@@ -26,7 +26,16 @@
 
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
-const STATES: EntityState[] = ["active", "visited", "comparing", "path", "sorted", "pivot", "highlight", "error"];
+const STATES: EntityState[] = [
+    "active",
+    "visited",
+    "comparing",
+    "path",
+    "sorted",
+    "pivot",
+    "highlight",
+    "error",
+];
 
 const defaultEdges: Array<[string, string]> = [
     ["A", "B"],
@@ -38,7 +47,11 @@ const defaultEdges: Array<[string, string]> = [
     ["C", "D"],
 ];
 
-function modularity(nodes: string[], edges: Array<[string, string]>, labels: Map<string, number>): number {
+function modularity(
+    nodes: string[],
+    edges: Array<[string, string]>,
+    labels: Map<string, number>,
+): number {
     const m = edges.length;
     if (m === 0) {
         return 0;
@@ -88,13 +101,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let moves = 0;
     let q = modularity(nodes, edges, labels);
 
-    const snapshot = (description: string, codeLineNumber: number, active: string, pass: number): VisualFrame => {
+    const snapshot = (
+        description: string,
+        codeLineNumber: number,
+        active: string,
+        pass: number,
+    ): VisualFrame => {
         const entities: VisualEntity[] = nodes.map((v) => ({
             id: `node-${v}`,
             type: "node" as const,
             label: v,
             value: labels.get(v) ?? 0,
-            state: (v === active ? "comparing" : STATES[(labels.get(v) ?? 0) % STATES.length]) as EntityState,
+            state: (v === active
+                ? "comparing"
+                : STATES[(labels.get(v) ?? 0) % STATES.length]) as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -131,10 +151,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    yield snapshot(`Greedy percolation on ${nodes.length} node(s) and ${edges.length} edge(s); initial modularity ${q.toFixed(3)}.`, 0, "", 0);
+    yield snapshot(
+        `Greedy percolation on ${nodes.length} node(s) and ${edges.length} edge(s); initial modularity ${q.toFixed(3)}.`,
+        0,
+        "",
+        0,
+    );
+    yield snapshot(
+        `Every vertex starts in its own community; modularity is ${q.toFixed(3)}.`,
+        1,
+        "",
+        0,
+    );
 
+    let improved = false;
     for (let pass = 1; pass <= maxPasses; pass += 1) {
-        let improved = false;
+        improved = false;
         for (const v of nodes) {
             const own = labels.get(v) ?? 0;
             const candidates = new Set<number>();
@@ -144,6 +176,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     candidates.add(c);
                 }
             }
+            yield snapshot(
+                `Vertex ${v}: ${candidates.size} neighboring community(ies) to consider.`,
+                2,
+                v,
+                pass,
+            );
+            yield snapshot(`Trying each neighboring community for ${v}.`, 3, v, pass);
             let bestLabel = own;
             let bestQ = q;
             for (const candidate of candidates) {
@@ -155,12 +194,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     bestLabel = candidate;
                 }
             }
+            yield snapshot(
+                `Best candidate for ${v}: community ${bestLabel} at modularity ${bestQ.toFixed(3)}.`,
+                4,
+                v,
+                pass,
+            );
             if (bestLabel !== own) {
                 labels.set(v, bestLabel);
                 q = bestQ;
                 moves += 1;
                 improved = true;
-                yield snapshot(`Pass ${pass}: move ${v} into community ${bestLabel}; modularity rises to ${q.toFixed(3)}.`, 3, v, pass);
+                yield snapshot(
+                    `Pass ${pass}: move ${v} into community ${bestLabel}; modularity rises to ${q.toFixed(3)}.`,
+                    5,
+                    v,
+                    pass,
+                );
             }
         }
         yield snapshot(
@@ -174,7 +224,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield snapshot(`Converged after ${moves} move(s) with modularity ${q.toFixed(3)}; the partition is a union of connected communities.`, 6, "", maxPasses);
+    if (improved) {
+        yield snapshot(
+            `Reached the pass limit; stopping without a no-improvement pass.`,
+            6,
+            "",
+            maxPasses,
+        );
+    } else {
+        yield snapshot(
+            `No vertex move improves modularity; stop repeating passes.`,
+            6,
+            "",
+            maxPasses,
+        );
+    }
+    yield snapshot(
+        `Done after ${moves} move(s) with modularity ${q.toFixed(3)}; the partition is a union of connected communities.`,
+        7,
+        "",
+        maxPasses,
+    );
 }
 
 const module: AlgorithmModule = {

@@ -71,7 +71,9 @@ function jacobiEigen(matrix: Matrix): { values: number[]; vectors: Matrix; sweep
             for (let q = p + 1; q < n; q += 1) {
                 const apq = (a[p] as number[])[q] as number;
                 if (Math.abs(apq) < 1e-15) continue;
-                const theta = (((a[q] as number[])[q] as number) - ((a[p] as number[])[p] as number)) / (2 * apq);
+                const theta =
+                    (((a[q] as number[])[q] as number) - ((a[p] as number[])[p] as number)) /
+                    (2 * apq);
                 const sign = theta >= 0 ? 1 : -1;
                 const t = sign / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
                 const c = 1 / Math.sqrt(t * t + 1);
@@ -168,18 +170,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         new Map(),
         { energy: 0, partialEnergy: 0 },
     );
-    yield frame("Initialize the working matrix and the identity basis for the rotations.", 1, new Map(), {
-        energy: 0,
-        partialEnergy: 0,
-        sweeps: 0,
-    });
+    yield frame(
+        "Initialize the working matrix and the identity basis for the rotations.",
+        1,
+        new Map(),
+        {
+            energy: 0,
+            partialEnergy: 0,
+            sweeps: 0,
+        },
+    );
 
     const { values, vectors, sweeps } = jacobiEigen(matrix);
-    yield frame(`Run ${sweeps} Jacobi sweep(s) until the off-diagonal norm is below 1e-12.`, 2, new Map(), {
-        energy: 0,
-        partialEnergy: 0,
-        sweeps,
-    });
+    yield frame(
+        `Run ${sweeps} Jacobi sweep(s) until the off-diagonal norm is below 1e-12.`,
+        2,
+        new Map(),
+        {
+            energy: 0,
+            partialEnergy: 0,
+            sweeps,
+        },
+    );
 
     const spectrum = values
         .map((value, i) => ({ value, vector: vectors.map((row) => row[i] as number) }))
@@ -198,7 +210,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         partial += contribution;
         const states = new Map<number, EntityState>();
         entry.vector.forEach((component, vertex) => {
-            states.set(vertex, component > 1e-9 ? "active" : component < -1e-9 ? "visited" : "idle");
+            states.set(
+                vertex,
+                component > 1e-9 ? "active" : component < -1e-9 ? "visited" : "idle",
+            );
         });
         yield frame(
             `mu ${i + 1} = ${entry.value.toFixed(4)}; |mu - ${mean.toFixed(4)}| adds ${contribution.toFixed(4)} for a partial energy of ${partial.toFixed(4)}.`,

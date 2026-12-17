@@ -42,7 +42,10 @@ function edgeList(adjacency: Adj): Array<[string, string]> {
     return out;
 }
 
-function bruteIsing(adjacency: Adj, beta: number): { z: number; ground: number; degeneracy: number } {
+function bruteIsing(
+    adjacency: Adj,
+    beta: number,
+): { z: number; ground: number; degeneracy: number } {
     const vertices = Object.keys(adjacency).sort();
     const index = new Map(vertices.map((v, i) => [v, i] as const));
     const edges = edgeList(adjacency);
@@ -54,7 +57,9 @@ function bruteIsing(adjacency: Adj, beta: number): { z: number; ground: number; 
         if (i === vertices.length) {
             let product = 0;
             for (const [a, b] of edges) {
-                product += (spins[index.get(a) as number] as number) * (spins[index.get(b) as number] as number);
+                product +=
+                    (spins[index.get(a) as number] as number) *
+                    (spins[index.get(b) as number] as number);
             }
             const energy = -product;
             z += Math.exp(beta * product);
@@ -106,10 +111,12 @@ describe("Ising Partition Function", () => {
         expect(Number(edge?.["groundStateEnergy"])).toBe(-1);
         expect(Number(edge?.["degeneracy"])).toBe(2);
 
-        const triangle = [...mod.run({
-            adjacency: { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] },
-            beta,
-        })].at(-1)?.meta;
+        const triangle = [
+            ...mod.run({
+                adjacency: { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] },
+                beta,
+            }),
+        ].at(-1)?.meta;
         expect(Number(triangle?.["partitionFunction"])).toBeCloseTo(
             2 * Math.exp(3 * beta) + 6 * Math.exp(-beta),
             8,

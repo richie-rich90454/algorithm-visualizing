@@ -143,15 +143,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const source = sources[bee] ?? 0;
             const direction = rand() < 0.5 ? -1 : 1;
             const neighbor = Math.max(0, Math.min(SIZE - 1, source + direction));
-            yield emit(source, `Cycle ${cycle + 1}, employed bee ${bee}: test x=${neighbor} against x=${source}.`, 2);
+            yield emit(
+                source,
+                `Cycle ${cycle + 1}, employed bee ${bee}: test x=${neighbor} against x=${source}.`,
+                2,
+            );
 
             if (objective(neighbor) < objective(source)) {
                 sources[bee] = neighbor;
                 trials[bee] = 0;
-                yield emit(neighbor, `Employed bee ${bee} keeps x=${neighbor} (f=${objective(neighbor).toFixed(2)}).`, 3, new Map([[neighbor, "highlight"]]));
+                yield emit(
+                    neighbor,
+                    `Employed bee ${bee} keeps x=${neighbor} (f=${objective(neighbor).toFixed(2)}).`,
+                    3,
+                    new Map([[neighbor, "highlight"]]),
+                );
             } else {
                 trials[bee] = (trials[bee] ?? 0) + 1;
-                yield emit(source, `Employed bee ${bee} discards x=${neighbor}; trials for x=${source} = ${trials[bee]}.`, 3);
+                yield emit(
+                    source,
+                    `Employed bee ${bee} discards x=${neighbor}; trials for x=${source} = ${trials[bee]}.`,
+                    3,
+                );
             }
             if (objective(sources[bee] ?? source) < objective(best)) {
                 best = sources[bee] ?? source;
@@ -159,7 +172,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         // Onlooker bees: roulette selection on fitness, then a neighbor test.
-        const weights = sources.map((source) => 1 / (1 + objective(source) - Math.min(...sources.map(objective))));
+        const weights = sources.map(
+            (source) => 1 / (1 + objective(source) - Math.min(...sources.map(objective))),
+        );
         const total = weights.reduce((sum, weight) => sum + weight, 0);
         for (let bee = 0; bee < COLONY; bee += 1) {
             let ticket = rand() * total;
@@ -172,17 +187,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             const source = sources[chosen] ?? 0;
-            yield emit(source, `Onlooker bee ${bee} picks source ${chosen} at x=${source} (weight ${(weights[chosen] ?? 0).toFixed(2)}).`, 4);
+            yield emit(
+                source,
+                `Onlooker bee ${bee} picks source ${chosen} at x=${source} (weight ${(weights[chosen] ?? 0).toFixed(2)}).`,
+                4,
+            );
 
             const direction = rand() < 0.5 ? -1 : 1;
             const neighbor = Math.max(0, Math.min(SIZE - 1, source + direction));
             if (objective(neighbor) < objective(source)) {
                 sources[chosen] = neighbor;
                 trials[chosen] = 0;
-                yield emit(neighbor, `Onlooker bee ${bee} improves source ${chosen} to x=${neighbor}.`, 5, new Map([[neighbor, "highlight"]]));
+                yield emit(
+                    neighbor,
+                    `Onlooker bee ${bee} improves source ${chosen} to x=${neighbor}.`,
+                    5,
+                    new Map([[neighbor, "highlight"]]),
+                );
             } else {
                 trials[chosen] = (trials[chosen] ?? 0) + 1;
-                yield emit(source, `Onlooker bee ${bee} finds no improvement at x=${source}; trials = ${trials[chosen]}.`, 5);
+                yield emit(
+                    source,
+                    `Onlooker bee ${bee} finds no improvement at x=${source}; trials = ${trials[chosen]}.`,
+                    5,
+                );
             }
             if (objective(sources[chosen] ?? source) < objective(best)) {
                 best = sources[chosen] ?? source;
@@ -192,15 +220,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // Scouts: abandon exhausted sources.
         for (let bee = 0; bee < COLONY; bee += 1) {
             if ((trials[bee] ?? 0) > limit) {
-                yield emit(sources[bee] ?? 0, `Source ${bee} at x=${sources[bee]} is exhausted after ${trials[bee]} trials.`, 6);
+                yield emit(
+                    sources[bee] ?? 0,
+                    `Source ${bee} at x=${sources[bee]} is exhausted after ${trials[bee]} trials.`,
+                    6,
+                );
                 const fresh = Math.floor(rand() * SIZE);
                 sources[bee] = fresh;
                 trials[bee] = 0;
-                yield emit(fresh, `Scout bee ${bee} replaces it with a random source x=${fresh}.`, 7, new Map([[fresh, "highlight"]]));
+                yield emit(
+                    fresh,
+                    `Scout bee ${bee} replaces it with a random source x=${fresh}.`,
+                    7,
+                    new Map([[fresh, "highlight"]]),
+                );
             }
         }
 
-        yield emit(best, `Cycle ${cycle + 1} complete; best x=${best} with f=${objective(best).toFixed(2)}.`, 8);
+        yield emit(
+            best,
+            `Cycle ${cycle + 1} complete; best x=${best} with f=${objective(best).toFixed(2)}.`,
+            8,
+        );
     }
 
     yield emit(best, `Done: best x=${best} with f=${objective(best).toFixed(2)}.`, 9);

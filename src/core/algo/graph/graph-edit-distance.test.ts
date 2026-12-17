@@ -127,24 +127,25 @@ function referenceDistance(
 
 describe("Graph Edit Distance", () => {
     it("matches an independent mapping enumerator on small graphs", () => {
-        const cases: Array<{ source: Record<string, string[]>; target: Record<string, string[]> }> = [
-            {
-                source: { A: ["B"], B: ["A", "C"], C: ["B"] },
-                target: { X: ["Y", "Z"], Y: ["X", "Z"], Z: ["X", "Y"] },
-            },
-            {
-                source: { A: ["B", "C"], B: ["A"], C: ["A"] },
-                target: { X: ["Y"], Y: ["X"] },
-            },
-            {
-                source: { A: ["B"], B: ["A"] },
-                target: { X: ["Y", "Z"], Y: ["X"], Z: ["X"] },
-            },
-            {
-                source: { A: [], B: [], C: ["A"] },
-                target: { X: ["Y"], Y: ["X"], Z: [] },
-            },
-        ];
+        const cases: Array<{ source: Record<string, string[]>; target: Record<string, string[]> }> =
+            [
+                {
+                    source: { A: ["B"], B: ["A", "C"], C: ["B"] },
+                    target: { X: ["Y", "Z"], Y: ["X", "Z"], Z: ["X", "Y"] },
+                },
+                {
+                    source: { A: ["B", "C"], B: ["A"], C: ["A"] },
+                    target: { X: ["Y"], Y: ["X"] },
+                },
+                {
+                    source: { A: ["B"], B: ["A"] },
+                    target: { X: ["Y", "Z"], Y: ["X"], Z: ["X"] },
+                },
+                {
+                    source: { A: [], B: [], C: ["A"] },
+                    target: { X: ["Y"], Y: ["X"], Z: [] },
+                },
+            ];
         for (const { source, target } of cases) {
             const frames = collect({ source, target });
             checkFrames(frames);

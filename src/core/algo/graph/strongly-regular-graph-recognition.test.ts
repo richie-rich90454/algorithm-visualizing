@@ -27,7 +27,13 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 /** Independent srg check with a plain adjacency matrix and triple loops. */
-function oracle(edges: Array<[string, string]>): { accepted: boolean; n: number; k: number; lambda: number; mu: number } {
+function oracle(edges: Array<[string, string]>): {
+    accepted: boolean;
+    n: number;
+    k: number;
+    lambda: number;
+    mu: number;
+} {
     const labels = [...new Set(edges.flatMap(([a, b]) => [a, b]))].sort();
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i]));
@@ -79,11 +85,39 @@ describe("Strongly Regular Graph Recognition", () => {
 
     it("agrees with an independent check on several graphs", () => {
         const cases: Array<Array<[string, string]>> = [
-            [["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"]],
-            [["A", "B"], ["B", "C"], ["C", "A"]],
-            [["A", "B"], ["B", "C"], ["C", "D"]],
-            [["A", "B"], ["A", "C"], ["A", "D"], ["B", "C"], ["B", "D"], ["C", "D"]],
-            [["A", "B"], ["A", "C"], ["B", "C"], ["D", "E"], ["D", "F"], ["E", "F"], ["C", "D"]],
+            [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "D"],
+                ["D", "A"],
+            ],
+            [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "A"],
+            ],
+            [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "D"],
+            ],
+            [
+                ["A", "B"],
+                ["A", "C"],
+                ["A", "D"],
+                ["B", "C"],
+                ["B", "D"],
+                ["C", "D"],
+            ],
+            [
+                ["A", "B"],
+                ["A", "C"],
+                ["B", "C"],
+                ["D", "E"],
+                ["D", "F"],
+                ["E", "F"],
+                ["C", "D"],
+            ],
         ];
         for (const edges of cases) {
             const frames = [...mod.run({ edges })];

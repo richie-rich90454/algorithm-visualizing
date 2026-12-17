@@ -70,7 +70,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rawIds = Array.isArray(task.ids)
         ? task.ids.filter((id): id is string => typeof id === "string")
         : [];
-    const ids = [...new Set([...rawIds, ...(rawIds.length === 0 ? DEFAULT_IDS : []), ...pairs.flat()])];
+    const ids = [
+        ...new Set([...rawIds, ...(rawIds.length === 0 ? DEFAULT_IDS : []), ...pairs.flat()]),
+    ];
     const n = ids.length;
     const index = new Map(ids.map((id, i) => [id, i]));
     const neighbors = ids.map(() => new Set<number>());
@@ -141,7 +143,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: {
                 attempts,
                 placed: placedMask.filter((v) => v === 1).length,
-                word: word.map((value) => (value === null ? "_" : (ids[value] as string))).join(" "),
+                word: word
+                    .map((value) => (value === null ? "_" : (ids[value] as string)))
+                    .join(" "),
                 ...extra,
             },
         };
@@ -154,12 +158,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     push(
-        snap(
-            -1,
-            0,
-            `Read ${n} vertex/vertices and ${edges.length / 2} undirected edge(s).`,
-            { vertices: n },
-        ),
+        snap(-1, 0, `Read ${n} vertex/vertices and ${edges.length / 2} undirected edge(s).`, {
+            vertices: n,
+        }),
     );
     push(
         snap(
@@ -267,9 +268,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     place(0);
 
     const finalWord =
-        found === null
-            ? ""
-            : (found as number[]).map((value) => ids[value] as string).join(" ");
+        found === null ? "" : (found as number[]).map((value) => ids[value] as string).join(" ");
     frames.push({
         stepNumber: step++,
         entities: nodes.map((node) => ({

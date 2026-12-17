@@ -143,7 +143,9 @@ describe("UllmannSubgraphIsomorphism", () => {
                 for (let a = 0; a < mapping.length; a += 1) {
                     for (let b = a + 1; b < mapping.length; b += 1) {
                         if (input.pattern[a]?.[b]) {
-                            expect(input.graph[mapping[a] as number]?.[mapping[b] as number]).toBe(1);
+                            expect(input.graph[mapping[a] as number]?.[mapping[b] as number]).toBe(
+                                1,
+                            );
                         }
                     }
                 }

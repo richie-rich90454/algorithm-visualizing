@@ -77,8 +77,7 @@ function makeCells(
  * @param input `{ transactions, minSupport }`.
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { transactions?: number[][]; minSupport?: number } | null) ?? {};
+    const task = (input as { transactions?: number[][]; minSupport?: number } | null) ?? {};
     const transactions = Array.isArray(task.transactions)
         ? (task.transactions as number[][]).map((row) => [...row])
         : [
@@ -145,9 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             invertStates.set(`${row},${col}`, support >= minSupport ? "highlight" : "error");
         }
     }
-    const supports = items
-        .map((item) => `${item}:${tidsets.get(item)?.size ?? 0}`)
-        .join(", ");
+    const supports = items.map((item) => `${item}:${tidsets.get(item)?.size ?? 0}`).join(", ");
     const kept = items.filter((item) => (tidsets.get(item)?.size ?? 0) >= minSupport).length;
     yield frame(
         invertStates,
@@ -245,10 +242,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const row of tidset) {
             states.set(`${row},${col}`, "sorted");
         }
-        yield frame(states, `Emitting singleton ${formatSet([item])} with support ${tidset.size}.`, 2, {
-            prefix: formatSet([item]),
-            support: tidset.size,
-        });
+        yield frame(
+            states,
+            `Emitting singleton ${formatSet([item])} with support ${tidset.size}.`,
+            2,
+            {
+                prefix: formatSet([item]),
+                support: tidset.size,
+            },
+        );
         step += 1;
         yield* grow([item], tidset, col + 1);
     }

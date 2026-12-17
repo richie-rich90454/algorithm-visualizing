@@ -39,10 +39,12 @@ describe("Kleinberg Small World", () => {
         expect(longRange.length).toBe(input.size * input.size);
         const owners = new Set(longRange.map((entry) => entry.split("->")[0]));
         expect(owners.size).toBe(input.size * input.size);
-        expect(longRange.some((entry) => {
-            const [a, b] = entry.split("->") as [string, string];
-            return manhattan(a, b) > 1;
-        })).toBe(true);
+        expect(
+            longRange.some((entry) => {
+                const [a, b] = entry.split("->") as [string, string];
+                return manhattan(a, b) > 1;
+            }),
+        ).toBe(true);
         for (const entry of longRange) {
             const [a, b] = entry.split("->") as [string, string];
             expect(a).not.toBe(b);

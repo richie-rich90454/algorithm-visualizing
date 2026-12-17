@@ -63,7 +63,10 @@ function lexBFS(adjacency: Array<Set<number>>, allowed: Set<number>, start: numb
     while (remaining.size > 0) {
         let best = -1;
         for (const vertex of remaining) {
-            if (best === -1 || lexGreater(labels.get(vertex) as number[], labels.get(best) as number[])) {
+            if (
+                best === -1 ||
+                lexGreater(labels.get(vertex) as number[], labels.get(best) as number[])
+            ) {
                 best = vertex;
             }
         }
@@ -208,15 +211,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const start = members[0];
 
         const order1 = lexBFS(adjacency, allowed, start);
-        yield snap(`First lex-BFS sweep of component ${id + 1}.`, 1, {
-            order: order1.map((v) => labels[v]),
-        }, order1[order1.length - 1]);
+        yield snap(
+            `First lex-BFS sweep of component ${id + 1}.`,
+            1,
+            {
+                order: order1.map((v) => labels[v]),
+            },
+            order1[order1.length - 1],
+        );
         step += 1;
 
         const order2 = lexBFS(adjacency, allowed, order1[order1.length - 1]);
-        yield snap(`Second sweep starts from ${labels[order1[order1.length - 1]]}.`, 2, {
-            order: order2.map((v) => labels[v]),
-        }, order2[order2.length - 1]);
+        yield snap(
+            `Second sweep starts from ${labels[order1[order1.length - 1]]}.`,
+            2,
+            {
+                order: order2.map((v) => labels[v]),
+            },
+            order2[order2.length - 1],
+        );
         step += 1;
 
         const order3 = lexBFS(adjacency, allowed, order2[order2.length - 1]);
@@ -238,20 +251,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!pass) unitInterval = false;
         else acceptedComponents.add(id);
 
-        yield snap(
-            `Component ${id + 1} is ${pass ? "" : "not "}unit interval.`,
-            5,
-            { component: labels[members[0]], unitInterval: pass },
-        );
+        yield snap(`Component ${id + 1} is ${pass ? "" : "not "}unit interval.`, 5, {
+            component: labels[members[0]],
+            unitInterval: pass,
+        });
         step += 1;
     }
 
     activeComponent.id = -1;
-    yield snap(
-        `Done – the graph is ${unitInterval ? "" : "not "}unit interval.`,
-        6,
-        { unitInterval },
-    );
+    yield snap(`Done – the graph is ${unitInterval ? "" : "not "}unit interval.`, 6, {
+        unitInterval,
+    });
 }
 
 const module: AlgorithmModule = {

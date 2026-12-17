@@ -24,7 +24,9 @@ function oracle(domains: string[][], examples: Example[]): string[] {
     const covers = (h: string[], values: string[]): boolean =>
         h.every((test, index) => test === "?" || test === values[index]);
     const survivors = hypotheses.filter((h) =>
-        examples.every((example) => (example.positive ? covers(h, example.values) : !covers(h, example.values))),
+        examples.every((example) =>
+            example.positive ? covers(h, example.values) : !covers(h, example.values),
+        ),
     );
     return survivors.map((h) => h.join("/"));
 }
@@ -79,7 +81,9 @@ describe("VersionSpaceLearning", () => {
     });
 
     it("references every pseudocode line in the default run", () => {
-        const used = new Set(collect(versionSpace.defaultInput).map((frame) => frame.codeLineNumber));
+        const used = new Set(
+            collect(versionSpace.defaultInput).map((frame) => frame.codeLineNumber),
+        );
         for (let line = 0; line < (versionSpace.pseudocode?.length ?? 0); line += 1) {
             expect(used.has(line)).toBe(true);
         }

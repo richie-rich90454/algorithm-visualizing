@@ -33,7 +33,14 @@
  *     see different numbers of forward neighbors.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 const DEFAULT_GRAPH: Record<string, string[]> = {
@@ -134,7 +141,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     if (n === 0) {
-        yield snap("Empty graph – not distance–regular.", 6, { distanceRegular: false }, { final: true });
+        yield snap(
+            "Empty graph – not distance–regular.",
+            6,
+            { distanceRegular: false },
+            { final: true },
+        );
         return;
     }
 
@@ -166,10 +178,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             distanceRegular: false,
         });
         step += 1;
-        yield snap("Done – the graph is not distance–regular.", 6, {
-            distanceRegular: false,
-            intersectionArray: "",
-        }, { final: true });
+        yield snap(
+            "Done – the graph is not distance–regular.",
+            6,
+            {
+                distanceRegular: false,
+                intersectionArray: "",
+            },
+            { final: true },
+        );
         return;
     }
 
@@ -204,26 +221,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let u = 0; u < n && distanceRegular; u += 1) {
         for (let v = 0; v < n && distanceRegular; v += 1) {
             const d = distances[u][v];
-            yield snap(`Check the ordered pair (${labels[u]}, ${labels[v]}) at distance ${d}.`, 3, {
-                u: labels[u],
-                v: labels[v],
-                d,
-            }, { u, v });
+            yield snap(
+                `Check the ordered pair (${labels[u]}, ${labels[v]}) at distance ${d}.`,
+                3,
+                {
+                    u: labels[u],
+                    v: labels[v],
+                    d,
+                },
+                { u, v },
+            );
             step += 1;
 
             const counts = split(u, v, d);
-            yield snap(`Neighbors of ${labels[v]} split as c = ${counts[0]}, a = ${counts[1]}, b = ${counts[2]}.`, 4, {
-                c: counts[0],
-                a: counts[1],
-                b: counts[2],
-            }, { u, v });
+            yield snap(
+                `Neighbors of ${labels[v]} split as c = ${counts[0]}, a = ${counts[1]}, b = ${counts[2]}.`,
+                4,
+                {
+                    c: counts[0],
+                    a: counts[1],
+                    b: counts[2],
+                },
+                { u, v },
+            );
             step += 1;
 
             const expected = recorded[d];
             const matches =
-                counts[0] === expected[0] &&
-                counts[1] === expected[1] &&
-                counts[2] === expected[2];
+                counts[0] === expected[0] && counts[1] === expected[1] && counts[2] === expected[2];
             yield snap(
                 matches
                     ? "The counts match the recorded intersection numbers."

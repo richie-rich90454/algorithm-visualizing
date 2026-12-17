@@ -15,7 +15,13 @@ interface NodeDef {
 }
 
 const alternative: Record<string, NodeDef> = {
-    R: { h: 0, ops: [{ cost: 1, children: ["P", "Q"] }, { cost: 4, children: ["T"] }] },
+    R: {
+        h: 0,
+        ops: [
+            { cost: 1, children: ["P", "Q"] },
+            { cost: 4, children: ["T"] },
+        ],
+    },
     P: { h: 1, ops: [{ cost: 1, children: ["Z"] }] },
     Q: { h: 1, ops: [{ cost: 1, children: ["Z"] }] },
     T: { h: 4, ops: [{ cost: 4, children: ["Z"] }] },

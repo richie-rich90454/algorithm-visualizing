@@ -32,7 +32,14 @@
  *   - Ties (vertices equidistant from u and v) are counted on neither side.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Task {
     vertices?: Array<string | number>;
@@ -41,12 +48,20 @@ interface Task {
 
 const DEFAULT_VERTICES = [0, 1, 2, 3, 4, 5];
 const DEFAULT_EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3],
+    [0, 1],
+    [1, 2],
+    [2, 0],
+    [2, 3],
+    [3, 4],
+    [4, 5],
+    [5, 3],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const vertices = [...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)))];
+    const vertices = [
+        ...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value))),
+    ];
     const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -74,7 +89,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const nodeState = new Map<string, EntityState>(vertices.map((vertex) => [vertex, "unvisited"]));
-    const edgeState = new Map<string, EntityState>(edges.map(([u, v]) => [`edge-${u}-${v}`, "idle"]));
+    const edgeState = new Map<string, EntityState>(
+        edges.map(([u, v]) => [`edge-${u}-${v}`, "idle"]),
+    );
     let step = 0;
 
     const snapshot = (
@@ -126,7 +143,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const bfs = (source: string): Map<string, number> => {
-        const distance = new Map<string, number>(vertices.map((vertex) => [vertex, Number.POSITIVE_INFINITY]));
+        const distance = new Map<string, number>(
+            vertices.map((vertex) => [vertex, Number.POSITIVE_INFINITY]),
+        );
         distance.set(source, 0);
         const queue = [source];
         for (let head = 0; head < queue.length; head += 1) {
@@ -145,11 +164,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const showDistance = (value: number): number | string =>
         Number.isFinite(value) ? value : "inf";
 
-    yield snapshot(
-        `Read the graph: ${vertices.length} vertices and ${edges.length} edges.`,
-        0,
-        { vertices: vertices.length, edges: edges.length },
-    );
+    yield snapshot(`Read the graph: ${vertices.length} vertices and ${edges.length} edges.`, 0, {
+        vertices: vertices.length,
+        edges: edges.length,
+    });
 
     const allDistances = new Map<string, Map<string, number>>();
     for (const source of vertices) {
@@ -166,11 +184,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const vertex of vertices) {
             layers[vertex] = showDistance(distance.get(vertex) as number);
         }
-        const reached = vertices.filter((vertex) => Number.isFinite(distance.get(vertex) as number)).length;
-        yield snapshot(`BFS from ${source} reaches ${reached} vertices; record every distance.`, 1, {
-            source,
-            distances: layers,
-        });
+        const reached = vertices.filter((vertex) =>
+            Number.isFinite(distance.get(vertex) as number),
+        ).length;
+        yield snapshot(
+            `BFS from ${source} reaches ${reached} vertices; record every distance.`,
+            1,
+            {
+                source,
+                distances: layers,
+            },
+        );
     }
 
     reset();

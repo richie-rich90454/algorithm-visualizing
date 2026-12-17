@@ -149,10 +149,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cmin = 0.00004;
     for (let iteration = 0; iteration < iterations; iteration += 1) {
         const c = cmax - ((cmax - cmin) * iteration) / iterations;
-        yield emit(`Iteration ${iteration + 1}: comfort zone shrinks to c = ${c.toFixed(5)}.`, 3, occupancy(), {
-            iteration,
-            c,
-        });
+        yield emit(
+            `Iteration ${iteration + 1}: comfort zone shrinks to c = ${c.toFixed(5)}.`,
+            3,
+            occupancy(),
+            {
+                iteration,
+                c,
+            },
+        );
 
         // Sum the social kernel s(r) = f·exp(-r/l) - exp(-r) over the others.
         const forces: number[] = [];
@@ -190,12 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         // Clamp back into the bounded domain.
         positions = positions.map((position) => clamp(position));
-        yield emit(
-            `Clamped every grasshopper to [0, ${SIZE - 1}].`,
-            6,
-            occupancy(),
-            { iteration },
-        );
+        yield emit(`Clamped every grasshopper to [0, ${SIZE - 1}].`, 6, occupancy(), { iteration });
 
         // Re-evaluate and update the target if the move improved it.
         for (const position of positions) {
@@ -209,7 +209,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const finalStates = new Map<number, EntityState>(
-        Array.from({ length: SIZE }, (_, index) => [index, index === Math.round(bestPosition) ? "sorted" : "idle"]),
+        Array.from({ length: SIZE }, (_, index) => [
+            index,
+            index === Math.round(bestPosition) ? "sorted" : "idle",
+        ]),
     );
     yield emit(
         `Done: best position ${bestPosition.toFixed(3)} with objective ${bestValue.toFixed(4)} after ${evaluations} evaluations.`,

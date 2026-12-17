@@ -39,7 +39,14 @@
  *     exactly the least model.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Rule {
     head: string;
@@ -136,15 +143,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         table.set(atom, { answer: false });
         queue.push(atom);
         inQueue.add(atom);
-        yield frame(`Creating a table entry for ${atom} (${reason}).`, 1, new Map([[atom, "highlight"]]), {
-            atom,
-        });
+        yield frame(
+            `Creating a table entry for ${atom} (${reason}).`,
+            1,
+            new Map([[atom, "highlight"]]),
+            {
+                atom,
+            },
+        );
         step += 1;
     }
 
-    yield frame(`SLG resolves the goal ${query} with an empty answer table.`, 0, new Map([[query, "comparing"]]), {
-        atom: query,
-    });
+    yield frame(
+        `SLG resolves the goal ${query} with an empty answer table.`,
+        0,
+        new Map([[query, "comparing"]]),
+        {
+            atom: query,
+        },
+    );
     step += 1;
 
     yield* ensure(query, "the initial goal");
@@ -219,7 +236,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         "The queue is empty: every subgoal has reached its fixed-point answer.",
         6,
-        new Map(ATOMS.filter((atom) => table.get(atom)?.answer).map((atom) => [atom, "sorted"] as [string, EntityState])),
+        new Map(
+            ATOMS.filter((atom) => table.get(atom)?.answer).map(
+                (atom) => [atom, "sorted"] as [string, EntityState],
+            ),
+        ),
         { fixedPoint: true },
     );
     step += 1;
@@ -227,7 +248,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         `Done: the goal ${query} is ${table.get(query)?.answer ? "true" : "false"} with answers ${ATOMS.filter((atom) => table.get(atom)?.answer).join(", ")}.`,
         7,
-        new Map(ATOMS.map((atom) => [atom, table.get(atom)?.answer ? "sorted" : "idle"] as [string, EntityState])),
+        new Map(
+            ATOMS.map(
+                (atom) =>
+                    [atom, table.get(atom)?.answer ? "sorted" : "idle"] as [string, EntityState],
+            ),
+        ),
         { answer: table.get(query)?.answer ?? false },
     );
 }

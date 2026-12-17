@@ -122,11 +122,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         setN(u, "unvisited");
         const w = succ.get(u) as string;
         indegree.set(w, (indegree.get(w) ?? 0) - 1);
-        yield snap(
-            `Remove ${u}; in-degree of ${w} drops to ${indegree.get(w) ?? 0}.`,
-            2,
-            { removed: removed.size, remaining: vertices.length - removed.size },
-        );
+        yield snap(`Remove ${u}; in-degree of ${w} drops to ${indegree.get(w) ?? 0}.`, 2, {
+            removed: removed.size,
+            remaining: vertices.length - removed.size,
+        });
         step += 1;
         if ((indegree.get(w) ?? 0) === 0) {
             queue.push(w);

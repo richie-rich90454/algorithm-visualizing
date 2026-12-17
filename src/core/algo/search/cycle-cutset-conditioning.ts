@@ -68,7 +68,11 @@ function compatible(
     return true;
 }
 
-function isForest(variables: string[], constraints: CutsetConstraint[], removed: Set<string>): boolean {
+function isForest(
+    variables: string[],
+    constraints: CutsetConstraint[],
+    removed: Set<string>,
+): boolean {
     const parent = new Map<string, string>();
     const find = (x: string): string => {
         let root = x;
@@ -91,10 +95,7 @@ function isForest(variables: string[], constraints: CutsetConstraint[], removed:
     return true;
 }
 
-export function findCycleCutset(
-    variables: string[],
-    constraints: CutsetConstraint[],
-): string[] {
+export function findCycleCutset(variables: string[], constraints: CutsetConstraint[]): string[] {
     const sorted = [...variables].sort();
     const choose = (start: number, size: number, picked: string[]): string[] | null => {
         if (picked.length === size) {
@@ -119,7 +120,12 @@ export function cycleCutsetSolve(
     variables: string[],
     domains: Record<string, number[]>,
     constraints: CutsetConstraint[],
-): { solution: Record<string, number> | null; cutset: string[]; tried: number; events: CutsetEvent[] } {
+): {
+    solution: Record<string, number> | null;
+    cutset: string[];
+    tried: number;
+    events: CutsetEvent[];
+} {
     const events: CutsetEvent[] = [];
     const cutset = findCycleCutset(variables, constraints);
     const cutsetSet = new Set(cutset);
@@ -129,11 +135,7 @@ export function cycleCutsetSolve(
     let trees = 0;
     let solution: Record<string, number> | null = null;
 
-    const record = (
-        kind: CutsetEvent["kind"],
-        line: number,
-        description: string,
-    ): void => {
+    const record = (kind: CutsetEvent["kind"], line: number, description: string): void => {
         events.push({
             kind,
             line,
@@ -144,8 +146,16 @@ export function cycleCutsetSolve(
         });
     };
 
-    record("start", 0, `Constraint graph on ${variables.length} variables; looking for a cycle cutset.`);
-    record("cutset", 1, `Cutset {${cutset.join(", ")}} leaves a forest on ${treeVars.length} variable(s).`);
+    record(
+        "start",
+        0,
+        `Constraint graph on ${variables.length} variables; looking for a cycle cutset.`,
+    );
+    record(
+        "cutset",
+        1,
+        `Cutset {${cutset.join(", ")}} leaves a forest on ${treeVars.length} variable(s).`,
+    );
 
     const adjacency = new Map<string, string[]>();
     for (const v of treeVars) adjacency.set(v, []);
@@ -176,7 +186,11 @@ export function cycleCutsetSolve(
 
     const solveTree = (component: string[]): boolean => {
         trees += 1;
-        record("tree", 4, `Solve tree component [${component.join(", ")}] against the fixed cutset.`);
+        record(
+            "tree",
+            4,
+            `Solve tree component [${component.join(", ")}] against the fixed cutset.`,
+        );
         const local: Record<string, number> = {};
         const dfs = (index: number): boolean => {
             if (index === component.length) return true;
@@ -211,27 +225,43 @@ export function cycleCutsetSolve(
         if (index === cutset.length) {
             tried += 1;
             record("condition", 2, `Try cutset assignment #${tried}.`);
-            record("check", 3, "Check the cutset assignment against every cutset-cutset constraint.");
+            record(
+                "check",
+                3,
+                "Check the cutset assignment against every cutset-cutset constraint.",
+            );
             for (const c of constraints) {
                 const av = assignment[c.a];
                 const bv = assignment[c.b];
                 if (av === undefined || bv === undefined) continue;
                 if (!pairAllowed(c, av, bv)) {
-                    record("reject", 5, `Cutset values ${c.a}=${av}, ${c.b}=${bv} violate a constraint.`);
+                    record(
+                        "reject",
+                        5,
+                        `Cutset values ${c.a}=${av}, ${c.b}=${bv} violate a constraint.`,
+                    );
                     for (const v of cutset) delete assignment[v];
                     return false;
                 }
             }
             for (const component of components) {
                 if (!solveTree(component)) {
-                    record("reject", 5, "A tree component has no consistent extension; discard this assignment.");
+                    record(
+                        "reject",
+                        5,
+                        "A tree component has no consistent extension; discard this assignment.",
+                    );
                     for (const v of treeVars) delete assignment[v];
                     for (const v of cutset) delete assignment[v];
                     return false;
                 }
             }
             solution = { ...assignment };
-            record("solution", 6, `Solution found: ${variables.map((v) => `${v}=${solution?.[v]}`).join(", ")}.`);
+            record(
+                "solution",
+                6,
+                `Solution found: ${variables.map((v) => `${v}=${solution?.[v]}`).join(", ")}.`,
+            );
             return true;
         }
 
@@ -307,13 +337,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const event = events[step] as CutsetEvent;
         const states = new Map<string, EntityState>();
         if (event.kind === "condition") {
-            for (const v of cutset) if (event.assignment[v] !== undefined) states.set(v, "comparing");
+            for (const v of cutset)
+                if (event.assignment[v] !== undefined) states.set(v, "comparing");
         }
         if (event.kind === "tree") {
             for (const v of variables) if (!cutsetSet.has(v)) states.set(v, "comparing");
         }
         if (event.kind === "reject") {
-            for (const v of variables) if (event.assignment[v] !== undefined) states.set(v, "error");
+            for (const v of variables)
+                if (event.assignment[v] !== undefined) states.set(v, "error");
         }
         if (event.kind === "solution") {
             for (const v of variables) states.set(v, "sorted");

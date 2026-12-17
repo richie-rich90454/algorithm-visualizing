@@ -71,7 +71,7 @@ function checkInvariants(meta: Record<string, unknown>): void {
     for (let index = 1; index < used.length; index += 1) {
         expect(used[index]?.[0]).toBeGreaterThanOrEqual(used[index - 1]?.[1] ?? 0);
     }
-    const lowest = used.length > 0 ? used[0]?.[0] ?? PAGE_BYTES : PAGE_BYTES;
+    const lowest = used.length > 0 ? (used[0]?.[0] ?? PAGE_BYTES) : PAGE_BYTES;
     expect(freeStart).toBeLessThanOrEqual(lowest);
     expect(freeStart).toBeGreaterThanOrEqual(1 + slots.length);
 }
@@ -81,11 +81,20 @@ describe("SlottedPage", () => {
         const input = mod.defaultInput as { operations: string[] };
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        expect(liveRecords(frames[frames.length - 1]?.meta ?? {})).toEqual(simulate(input.operations));
+        expect(liveRecords(frames[frames.length - 1]?.meta ?? {})).toEqual(
+            simulate(input.operations),
+        );
     });
 
     it("keeps slots non-overlapping and inside the page on every frame", () => {
-        const operations = ["insert:hi", "insert:xyz", "delete:0", "insert:uvw", "compact", "insert:q"];
+        const operations = [
+            "insert:hi",
+            "insert:xyz",
+            "delete:0",
+            "insert:uvw",
+            "compact",
+            "insert:q",
+        ];
         const frames = [...mod.run({ operations })];
         checkFrames(frames);
         for (const frame of frames) checkInvariants(frame.meta);
@@ -93,7 +102,9 @@ describe("SlottedPage", () => {
     });
 
     it("is deterministic and terminates", () => {
-        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(JSON.stringify([...mod.run(mod.defaultInput)]));
+        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(
+            JSON.stringify([...mod.run(mod.defaultInput)]),
+        );
         const generator = mod.run(mod.defaultInput);
         for (const _frame of generator) {
             // drain

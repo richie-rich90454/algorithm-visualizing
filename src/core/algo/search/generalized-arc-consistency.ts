@@ -89,7 +89,12 @@ export function gacSolve(
     for (const v of variables) for (const value of domains[v] ?? []) push(v, value);
 
     const supports = new Map<string, number>();
-    record("start", 0, `Initialized ${variables.length} domains and queued every value.`, variables[0] ?? "");
+    record(
+        "start",
+        0,
+        `Initialized ${variables.length} domains and queued every value.`,
+        variables[0] ?? "",
+    );
 
     while (queue.length > 0) {
         const [x, a] = queue.shift() as [string, number];
@@ -101,10 +106,16 @@ export function gacSolve(
             const constraint = constraints[ci] as NaryConstraint;
             const pos = constraint.scope.indexOf(x);
             if (pos < 0) continue;
-            record("constraint", 2, `Revise ${x}=${a} against constraint ${ci} on [${constraint.scope.join(", ")}].`, x, {
-                value: a,
-                constraint: ci,
-            });
+            record(
+                "constraint",
+                2,
+                `Revise ${x}=${a} against constraint ${ci} on [${constraint.scope.join(", ")}].`,
+                x,
+                {
+                    value: a,
+                    constraint: ci,
+                },
+            );
 
             const key = `${x}|${a}|${ci}`;
             let support = supports.get(key) ?? 0;
@@ -149,10 +160,16 @@ export function gacSolve(
                     for (const value of domains[y] ?? []) push(y, value);
                 }
             }
-            record("enqueue", 5, `Re-enqueued values that may have lost ${x}=${a} as a support.`, x, {
-                value: a,
-                constraint: ci,
-            });
+            record(
+                "enqueue",
+                5,
+                `Re-enqueued values that may have lost ${x}=${a} as a support.`,
+                x,
+                {
+                    value: a,
+                    constraint: ci,
+                },
+            );
             break;
         }
     }
@@ -224,10 +241,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let step = 0; step < events.length; step += 1) {
         const event = events[step] as GacEvent;
         const states = new Map<string, EntityState>();
-        if (event.kind === "pop" || event.kind === "support") states.set(event.variable, "comparing");
+        if (event.kind === "pop" || event.kind === "support")
+            states.set(event.variable, "comparing");
         if (event.kind === "constraint") {
             const c = constraints[event.constraint ?? 0];
-            for (const v of c?.scope ?? []) states.set(v, v === event.variable ? "comparing" : "highlight");
+            for (const v of c?.scope ?? [])
+                states.set(v, v === event.variable ? "comparing" : "highlight");
         }
         if (event.kind === "remove") states.set(event.variable, "error");
         if (event.kind === "enqueue") states.set(event.variable, "highlight");

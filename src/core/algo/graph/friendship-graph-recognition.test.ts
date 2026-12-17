@@ -28,8 +28,9 @@ function referenceAccepted(vertices: string[], edges: Array<[string, string]>): 
     }
     for (let i = 0; i < vertices.length; i += 1) {
         for (let j = i + 1; j < vertices.length; j += 1) {
-            const common = [...(neighbors.get(vertices[i]) ?? [])]
-                .filter((candidate) => neighbors.get(vertices[j])?.has(candidate));
+            const common = [...(neighbors.get(vertices[i]) ?? [])].filter((candidate) =>
+                neighbors.get(vertices[j])?.has(candidate),
+            );
             if (common.length !== 1) return false;
         }
     }
@@ -74,10 +75,45 @@ describe("FriendshipGraphRecognition", () => {
 
     it("matches an independent common-neighbor oracle", () => {
         const cases = [
-            { vertices: ["0", "1", "2", "3", "4"], edges: [["0", "1"], ["1", "2"], ["2", "0"], ["0", "3"], ["3", "4"], ["4", "0"]] as Array<[string, string]> },
-            { vertices: ["a", "b", "c"], edges: [["a", "b"], ["b", "c"], ["c", "a"]] as Array<[string, string]> },
-            { vertices: ["1", "2", "3", "4"], edges: [["1", "2"], ["2", "3"], ["3", "4"], ["4", "1"]] as Array<[string, string]> },
-            { vertices: ["p", "q", "r", "s"], edges: [["p", "q"], ["p", "r"], ["p", "s"], ["q", "r"], ["q", "s"], ["r", "s"]] as Array<[string, string]> },
+            {
+                vertices: ["0", "1", "2", "3", "4"],
+                edges: [
+                    ["0", "1"],
+                    ["1", "2"],
+                    ["2", "0"],
+                    ["0", "3"],
+                    ["3", "4"],
+                    ["4", "0"],
+                ] as Array<[string, string]>,
+            },
+            {
+                vertices: ["a", "b", "c"],
+                edges: [
+                    ["a", "b"],
+                    ["b", "c"],
+                    ["c", "a"],
+                ] as Array<[string, string]>,
+            },
+            {
+                vertices: ["1", "2", "3", "4"],
+                edges: [
+                    ["1", "2"],
+                    ["2", "3"],
+                    ["3", "4"],
+                    ["4", "1"],
+                ] as Array<[string, string]>,
+            },
+            {
+                vertices: ["p", "q", "r", "s"],
+                edges: [
+                    ["p", "q"],
+                    ["p", "r"],
+                    ["p", "s"],
+                    ["q", "r"],
+                    ["q", "s"],
+                    ["r", "s"],
+                ] as Array<[string, string]>,
+            },
         ];
         for (const input of cases) {
             const frames = collect(input);
@@ -87,7 +123,8 @@ describe("FriendshipGraphRecognition", () => {
     });
 
     it("is deterministic across repeated runs", () => {
-        expect(JSON.stringify(collect(friendshipRecognition.defaultInput)))
-            .toBe(JSON.stringify(collect(friendshipRecognition.defaultInput)));
+        expect(JSON.stringify(collect(friendshipRecognition.defaultInput))).toBe(
+            JSON.stringify(collect(friendshipRecognition.defaultInput)),
+        );
     });
 });

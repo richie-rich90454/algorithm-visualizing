@@ -102,7 +102,8 @@ describe("OmegaNetworkRouting", () => {
     });
 
     it("is deterministic across repeated runs", () => {
-        expect(JSON.stringify(collect(omegaRouting.defaultInput)))
-            .toBe(JSON.stringify(collect(omegaRouting.defaultInput)));
+        expect(JSON.stringify(collect(omegaRouting.defaultInput))).toBe(
+            JSON.stringify(collect(omegaRouting.defaultInput)),
+        );
     });
 });

@@ -54,7 +54,13 @@ function normalizeClauses(raw: number[][], variableCount: number): number[][] {
     const result: number[][] = [];
     for (const clause of raw) {
         if (!Array.isArray(clause)) continue;
-        const literals = [...new Set(clause.filter((lit) => Number.isInteger(lit) && lit !== 0 && Math.abs(lit) <= variableCount))];
+        const literals = [
+            ...new Set(
+                clause.filter(
+                    (lit) => Number.isInteger(lit) && lit !== 0 && Math.abs(lit) <= variableCount,
+                ),
+            ),
+        ];
         if (clause.length > 0 && literals.length === 0) continue;
         if (literals.some((lit) => literals.includes(-lit))) continue;
         result.push(literals);
@@ -71,7 +77,9 @@ function makeCells(
     return Array.from({ length: variableCount }, (_, variable) => ({
         id: `var-${variable}`,
         type: "cell" as const,
-        label: assign.has(variable) ? `x${variable + 1}=${assign.get(variable) ? "T" : "F"}` : `x${variable + 1}=?`,
+        label: assign.has(variable)
+            ? `x${variable + 1}=${assign.get(variable) ? "T" : "F"}`
+            : `x${variable + 1}=?`,
         value: assign.has(variable) ? 1 : 0,
         state: states.get(variable) ?? "idle",
         x: 0,
@@ -86,23 +94,22 @@ function makeCells(
     }));
 }
 
-function clauseStatus(clause: number[], assign: Map<number, boolean>): "sat" | "unsat" | "unit" | "open" {
+function clauseStatus(
+    clause: number[],
+    assign: Map<number, boolean>,
+): "sat" | "unsat" | "unit" | "open" {
     let unassigned = 0;
     for (const lit of clause) {
         const value = assign.get(Math.abs(lit) - 1);
         if (value === undefined) unassigned += 1;
-        else if ((lit > 0) === value) return "sat";
+        else if (lit > 0 === value) return "sat";
     }
     if (unassigned === 0) return "unsat";
     if (unassigned === 1) return "unit";
     return "open";
 }
 
-function propagate(
-    clauses: number[][],
-    assign: Map<number, boolean>,
-    forced: number[],
-): boolean {
+function propagate(clauses: number[][], assign: Map<number, boolean>, forced: number[]): boolean {
     let changed = true;
     while (changed) {
         changed = false;
@@ -110,7 +117,9 @@ function propagate(
             const status = clauseStatus(clause, assign);
             if (status === "unsat") return false;
             if (status !== "unit") continue;
-            const lit = clause.find((candidate) => assign.get(Math.abs(candidate) - 1) === undefined) as number;
+            const lit = clause.find(
+                (candidate) => assign.get(Math.abs(candidate) - 1) === undefined,
+            ) as number;
             const variable = Math.abs(lit) - 1;
             const value = lit > 0;
             if (assign.has(variable)) {
@@ -202,10 +211,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             order.push(chosen);
             pool.splice(pool.indexOf(chosen), 1);
         }
-        yield emit(`Trial ${trial + 1}: order ${order.map((v) => `x${v + 1}`).join(" → ")}.`, 1, new Map(), new Map(), new Map(), {
-            trial: trial + 1,
-            order: order.join(","),
-        });
+        yield emit(
+            `Trial ${trial + 1}: order ${order.map((v) => `x${v + 1}`).join(" → ")}.`,
+            1,
+            new Map(),
+            new Map(),
+            new Map(),
+            {
+                trial: trial + 1,
+                order: order.join(","),
+            },
+        );
 
         const assign = new Map<number, boolean>();
         const source = new Map<number, string>();
@@ -228,7 +244,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const forced: number[] = [];
             const ok = propagate(clauses, assign, forced);
             for (const forcedVariable of forced) source.set(forcedVariable, "unit");
-            const forcedStates = new Map<number, EntityState>(forced.map((v) => [v, "comparing"] as [number, EntityState]));
+            const forcedStates = new Map<number, EntityState>(
+                forced.map((v) => [v, "comparing"] as [number, EntityState]),
+            );
             forcedStates.set(variable, "comparing");
             yield emit(
                 forced.length > 0
@@ -242,10 +260,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             if (!ok) {
                 conflict = true;
-                yield emit("A clause is falsified; abandon this trial.", 4, assign, new Map([[variable, "error"]]), source, {
-                    trial: trial + 1,
-                    conflict: true,
-                });
+                yield emit(
+                    "A clause is falsified; abandon this trial.",
+                    4,
+                    assign,
+                    new Map([[variable, "error"]]),
+                    source,
+                    {
+                        trial: trial + 1,
+                        conflict: true,
+                    },
+                );
                 break;
             }
         }
@@ -265,25 +290,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Every clause is satisfied: model ${model}.`,
                 5,
                 assign,
-                new Map(Array.from({ length: variableCount }, (_, v) => [v, "sorted"] as [number, EntityState])),
+                new Map(
+                    Array.from(
+                        { length: variableCount },
+                        (_, v) => [v, "sorted"] as [number, EntityState],
+                    ),
+                ),
                 source,
                 { trial: trial + 1, model, found: true },
             );
-            yield emit(`Done: PPSZ returned a satisfying assignment.`, 7, assign, new Map(), source, {
-                found: true,
-                model,
-            });
+            yield emit(
+                `Done: PPSZ returned a satisfying assignment.`,
+                7,
+                assign,
+                new Map(),
+                source,
+                {
+                    found: true,
+                    model,
+                },
+            );
             return;
         }
 
-        yield emit(`Trial ${trial + 1} failed; draw another random order.`, 6, assign, new Map(), source, {
-            trial: trial + 1,
-        });
+        yield emit(
+            `Trial ${trial + 1} failed; draw another random order.`,
+            6,
+            assign,
+            new Map(),
+            source,
+            {
+                trial: trial + 1,
+            },
+        );
     }
 
-    yield emit(`Done: no model after ${trialLimit} trials, so the result is undetermined.`, 7, new Map(), new Map(), new Map(), {
-        found: false,
-    });
+    yield emit(
+        `Done: no model after ${trialLimit} trials, so the result is undetermined.`,
+        7,
+        new Map(),
+        new Map(),
+        new Map(),
+        {
+            found: false,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

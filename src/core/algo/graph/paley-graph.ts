@@ -61,7 +61,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edges: VisualEdge[] = [];
 
     let step = 0;
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean | number[]> = {}): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean | number[]> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
@@ -96,7 +100,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         for (let j = i + 1; j < q; j += 1) {
-            const difference = ((i - j) % q + q) % q;
+            const difference = (((i - j) % q) + q) % q;
             if (!residues.has(difference)) {
                 continue;
             }

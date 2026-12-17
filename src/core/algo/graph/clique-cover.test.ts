@@ -29,7 +29,9 @@ function checkFrames(frames: VisualFrame[]): void {
 
 /** Exhaustive coloring of the complement with canonical color introduction. */
 function bruteForceCliqueCover(adjacency: Adj): number {
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const n = labels.length;
     const key = (a: string, b: string): string => [a, b].sort().join("|");
     const original = new Set<string>();

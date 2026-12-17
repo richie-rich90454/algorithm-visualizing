@@ -80,22 +80,43 @@ function normalize(input: unknown): PlanTask {
     const raw = (input as Partial<PlanTask> | null) ?? {};
     const actions: PlanAction[] = Array.isArray(raw.actions)
         ? raw.actions
-              .filter((action): action is PlanAction => Boolean(action) && typeof action.name === "string")
+              .filter(
+                  (action): action is PlanAction =>
+                      Boolean(action) && typeof action.name === "string",
+              )
               .map((action) => ({
                   name: action.name,
-                  pre: Array.isArray(action.pre) ? action.pre.filter((f) => typeof f === "string") : [],
-                  add: Array.isArray(action.add) ? action.add.filter((f) => typeof f === "string") : [],
-                  del: Array.isArray(action.del) ? action.del.filter((f) => typeof f === "string") : [],
+                  pre: Array.isArray(action.pre)
+                      ? action.pre.filter((f) => typeof f === "string")
+                      : [],
+                  add: Array.isArray(action.add)
+                      ? action.add.filter((f) => typeof f === "string")
+                      : [],
+                  del: Array.isArray(action.del)
+                      ? action.del.filter((f) => typeof f === "string")
+                      : [],
               }))
         : DEFAULT_TASK.actions;
-    const init = Array.isArray(raw.init) ? raw.init.filter((f) => typeof f === "string") : DEFAULT_TASK.init;
-    const goal = Array.isArray(raw.goal) ? raw.goal.filter((f) => typeof f === "string") : DEFAULT_TASK.goal;
+    const init = Array.isArray(raw.init)
+        ? raw.init.filter((f) => typeof f === "string")
+        : DEFAULT_TASK.init;
+    const goal = Array.isArray(raw.goal)
+        ? raw.goal.filter((f) => typeof f === "string")
+        : DEFAULT_TASK.goal;
     const facts = new Set<string>();
-    if (Array.isArray(raw.facts)) for (const fact of raw.facts) if (typeof fact === "string") facts.add(fact);
-    for (const fact of [...init, ...goal, ...actions.flatMap((action) => [...action.pre, ...action.add, ...action.del])]) {
+    if (Array.isArray(raw.facts))
+        for (const fact of raw.facts) if (typeof fact === "string") facts.add(fact);
+    for (const fact of [
+        ...init,
+        ...goal,
+        ...actions.flatMap((action) => [...action.pre, ...action.add, ...action.del]),
+    ]) {
         facts.add(fact);
     }
-    const maxHorizon = Math.max(0, Math.min(6, Math.floor(typeof raw.maxHorizon === "number" ? raw.maxHorizon : 4)));
+    const maxHorizon = Math.max(
+        0,
+        Math.min(6, Math.floor(typeof raw.maxHorizon === "number" ? raw.maxHorizon : 4)),
+    );
     return { facts: [...facts], init, goal, actions, maxHorizon };
 }
 
@@ -111,7 +132,10 @@ function encode(task: PlanTask, horizon: number): Encoding {
     const fluentVar = new Map<string, number[]>();
     let next = 1;
     for (const fact of task.facts) {
-        fluentVar.set(fact, Array.from({ length: horizon + 1 }, () => next++));
+        fluentVar.set(
+            fact,
+            Array.from({ length: horizon + 1 }, () => next++),
+        );
     }
     const actionVar: number[][] = Array.from({ length: actionCount }, () =>
         Array.from({ length: horizon }, () => next++),
@@ -139,10 +163,14 @@ function encode(task: PlanTask, horizon: number): Encoding {
         const deleters: number[][] = [];
         for (let t = 0; t < horizon; t += 1) {
             adders.push(
-                task.actions.flatMap((action, index) => (action.add.includes(fact) ? [a(index, t)] : [])),
+                task.actions.flatMap((action, index) =>
+                    action.add.includes(fact) ? [a(index, t)] : [],
+                ),
             );
             deleters.push(
-                task.actions.flatMap((action, index) => (action.del.includes(fact) ? [a(index, t)] : [])),
+                task.actions.flatMap((action, index) =>
+                    action.del.includes(fact) ? [a(index, t)] : [],
+                ),
             );
         }
         for (let t = 0; t < horizon; t += 1) {
@@ -167,7 +195,10 @@ function encode(task: PlanTask, horizon: number): Encoding {
 }
 
 /** A small deterministic DPLL solver with unit propagation. */
-function solve(clauses: number[][], numVars: number): { model: Int8Array | null; nodes: number; timeout: boolean } {
+function solve(
+    clauses: number[][],
+    numVars: number,
+): { model: Int8Array | null; nodes: number; timeout: boolean } {
     const assignment = new Int8Array(numVars + 1);
     const trail: Array<[number, number]> = [];
     let nodes = 0;
@@ -197,7 +228,7 @@ function solve(clauses: number[][], numVars: number): { model: Int8Array | null;
                     if (value === 0) {
                         unassigned += 1;
                         unit = lit;
-                    } else if ((value > 0) === lit > 0) {
+                    } else if (value > 0 === lit > 0) {
                         satisfied = true;
                         break;
                     }
@@ -244,10 +275,17 @@ function solve(clauses: number[][], numVars: number): { model: Int8Array | null;
     return { model: found ? model : null, nodes, timeout };
 }
 
-function planFromModel(task: PlanTask, encoding: Encoding, model: Int8Array, horizon: number): string[] {
+function planFromModel(
+    task: PlanTask,
+    encoding: Encoding,
+    model: Int8Array,
+    horizon: number,
+): string[] {
     const plan: string[] = [];
     for (let t = 0; t < horizon; t += 1) {
-        const index = task.actions.findIndex((_, ai) => model[encoding.actionVar[ai]?.[t] ?? 0] === 1);
+        const index = task.actions.findIndex(
+            (_, ai) => model[encoding.actionVar[ai]?.[t] ?? 0] === 1,
+        );
         if (index >= 0) plan.push((task.actions[index] as PlanAction).name);
     }
     return plan;
@@ -327,24 +365,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     for (let horizon = 0; horizon <= task.maxHorizon; horizon += 1) {
-        yield snap(`Try horizon ${horizon}: at most ${horizon} action(s).`, 1, horizon, null, { horizon });
+        yield snap(`Try horizon ${horizon}: at most ${horizon} action(s).`, 1, horizon, null, {
+            horizon,
+        });
 
         const encoding = encode(task, horizon);
-        yield snap(`Build ${encoding.numVars} Boolean variables for fluents and actions.`, 2, horizon, null, {
-            variables: encoding.numVars,
-        });
-        yield snap(`Assert the initial state at time 0 and the goal at time ${horizon}.`, 3, horizon, null, {
-            clauses: encoding.clauses.length,
-        });
-        yield snap("Add precondition and add/delete effect clauses for every action.", 4, horizon, null, {
-            clauses: encoding.clauses.length,
-        });
-        yield snap("Add explanatory frame axioms and exactly-one-action clauses.", 5, horizon, null, {
-            clauses: encoding.clauses.length,
-        });
-        yield snap(`Run the DPLL solver on ${encoding.clauses.length} clause(s).`, 6, horizon, null, {
-            clauses: encoding.clauses.length,
-        });
+        yield snap(
+            `Build ${encoding.numVars} Boolean variables for fluents and actions.`,
+            2,
+            horizon,
+            null,
+            {
+                variables: encoding.numVars,
+            },
+        );
+        yield snap(
+            `Assert the initial state at time 0 and the goal at time ${horizon}.`,
+            3,
+            horizon,
+            null,
+            {
+                clauses: encoding.clauses.length,
+            },
+        );
+        yield snap(
+            "Add precondition and add/delete effect clauses for every action.",
+            4,
+            horizon,
+            null,
+            {
+                clauses: encoding.clauses.length,
+            },
+        );
+        yield snap(
+            "Add explanatory frame axioms and exactly-one-action clauses.",
+            5,
+            horizon,
+            null,
+            {
+                clauses: encoding.clauses.length,
+            },
+        );
+        yield snap(
+            `Run the DPLL solver on ${encoding.clauses.length} clause(s).`,
+            6,
+            horizon,
+            null,
+            {
+                clauses: encoding.clauses.length,
+            },
+        );
 
         const { model, nodes, timeout } = solve(encoding.clauses, encoding.numVars);
         if (model) {
@@ -360,13 +430,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const changed = new Map<string, EntityState>();
             for (const fact of task.facts) {
                 for (let t = 1; t <= horizon; t += 1) {
-                    if (values.get(`${fact}@${t}`) !== values.get(`${fact}@${t - 1}`)) changed.set(`${fact}@${t}`, "swapped");
+                    if (values.get(`${fact}@${t}`) !== values.get(`${fact}@${t - 1}`))
+                        changed.set(`${fact}@${t}`, "swapped");
                 }
             }
-            yield snap(`Satisfiable at horizon ${horizon}: the model decodes to a plan.`, 7, horizon, values, {
-                nodes,
-                planLength: plan.length,
-            }, changed);
+            yield snap(
+                `Satisfiable at horizon ${horizon}: the model decodes to a plan.`,
+                7,
+                horizon,
+                values,
+                {
+                    nodes,
+                    planLength: plan.length,
+                },
+                changed,
+            );
             break;
         }
 
@@ -396,16 +474,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (model) {
             for (const fact of task.facts) {
                 for (let t = 0; t <= usedHorizon; t += 1) {
-                    finalValues.set(`${fact}@${t}`, model[encoding.fluentVar.get(fact)?.[t] ?? 0] === 1);
+                    finalValues.set(
+                        `${fact}@${t}`,
+                        model[encoding.fluentVar.get(fact)?.[t] ?? 0] === 1,
+                    );
                 }
             }
             frame.entities = makeCells(task, usedHorizon, finalValues, true);
         }
         yield frame;
     } else {
-        yield snap(`Done: no plan exists within ${task.maxHorizon} step(s).`, 8, task.maxHorizon, null, {
-            shortest: -1,
-        });
+        yield snap(
+            `Done: no plan exists within ${task.maxHorizon} step(s).`,
+            8,
+            task.maxHorizon,
+            null,
+            {
+                shortest: -1,
+            },
+        );
     }
 }
 

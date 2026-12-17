@@ -13,8 +13,14 @@ import sos from "./set-of-support-resolution";
 function satisfiable(clauses: number[][]): boolean {
     const variables = [...new Set(clauses.flat().map((literal) => Math.abs(literal)))];
     for (let mask = 0; mask < 1 << variables.length; mask += 1) {
-        const values = new Map(variables.map((variable, index) => [variable, ((mask >> index) & 1) === 1]));
-        if (clauses.every((clause) => clause.some((literal) => values.get(Math.abs(literal)) === literal > 0))) {
+        const values = new Map(
+            variables.map((variable, index) => [variable, ((mask >> index) & 1) === 1]),
+        );
+        if (
+            clauses.every((clause) =>
+                clause.some((literal) => values.get(Math.abs(literal)) === literal > 0),
+            )
+        ) {
             return true;
         }
     }
@@ -78,6 +84,8 @@ describe("Set-of-Support Resolution", () => {
     });
 
     it("is deterministic", () => {
-        expect(JSON.stringify(collect(sos.defaultInput))).toBe(JSON.stringify(collect(sos.defaultInput)));
+        expect(JSON.stringify(collect(sos.defaultInput))).toBe(
+            JSON.stringify(collect(sos.defaultInput)),
+        );
     });
 });

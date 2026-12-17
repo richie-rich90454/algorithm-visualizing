@@ -125,7 +125,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (grid[r]?.[c] === "E") goal = { row: r, col: c };
         }
     }
-    const readPoint = (value: { row?: number; col?: number } | undefined, fallback: Point): Point => {
+    const readPoint = (
+        value: { row?: number; col?: number } | undefined,
+        fallback: Point,
+    ): Point => {
         if (value && Number.isInteger(value.row) && Number.isInteger(value.col)) {
             const row = value.row as number;
             const col = value.col as number;

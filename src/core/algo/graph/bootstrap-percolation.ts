@@ -71,11 +71,12 @@ function normalize(input: unknown): Record<string, string[]> {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        graph?: Record<string, string[]>;
-        threshold?: number;
-        seeds?: string[];
-    } | null) ?? {};
+    const task =
+        (input as {
+            graph?: Record<string, string[]>;
+            threshold?: number;
+            seeds?: string[];
+        } | null) ?? {};
     const adjacency = normalize(input);
     const labels = Object.keys(adjacency);
     const threshold = Math.max(1, Math.floor(task.threshold ?? 2));
@@ -91,7 +92,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const paint = (fresh: Set<string>): void => {
         for (const n of nodes) {
             const label = n.label;
-            n.state = (fresh.has(label) ? "active" : active.has(label) ? "sorted" : "unvisited") as EntityState;
+            n.state = (
+                fresh.has(label) ? "active" : active.has(label) ? "sorted" : "unvisited"
+            ) as EntityState;
         }
         for (const e of edges) e.state = "idle";
     };
@@ -123,7 +126,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     paint(new Set(active));
-    yield snap(`Seeds [${[...active].sort().join(", ")}] start active with threshold ${threshold}.`, 0);
+    yield snap(
+        `Seeds [${[...active].sort().join(", ")}] start active with threshold ${threshold}.`,
+        0,
+    );
 
     for (;;) {
         const counts: Record<string, number> = {};

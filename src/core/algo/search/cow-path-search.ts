@@ -70,8 +70,12 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CowPathTask | null) ?? {};
-    const target = typeof task.target === "number" && Number.isFinite(task.target) ? Math.trunc(task.target) : 7;
-    const maxSteps = typeof task.maxSteps === "number" ? Math.max(1, Math.trunc(task.maxSteps)) : 1_000_000;
+    const target =
+        typeof task.target === "number" && Number.isFinite(task.target)
+            ? Math.trunc(task.target)
+            : 7;
+    const maxSteps =
+        typeof task.maxSteps === "number" ? Math.max(1, Math.trunc(task.maxSteps)) : 1_000_000;
     const reach = Math.min(48, Math.max(8, 2 * Math.abs(target) + 2));
     const visited = new Set<number>();
     let position = 0;
@@ -116,7 +120,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     while (leg <= maxLegs) {
         const arrow = direction > 0 ? "right" : "left";
-        yield emit(`Leg ${leg}: walk ${arrow} for ${legLength} units.`, 1, new Map(), { leg, legLength });
+        yield emit(`Leg ${leg}: walk ${arrow} for ${legLength} units.`, 1, new Map(), {
+            leg,
+            legLength,
+        });
 
         const from = position;
         const to = position + direction * legLength;
@@ -157,9 +164,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         if (distance > maxSteps) {
-            yield emit("The step budget was exhausted before the target was reached.", 5, new Map(), {
-                found: false,
-            });
+            yield emit(
+                "The step budget was exhausted before the target was reached.",
+                5,
+                new Map(),
+                {
+                    found: false,
+                },
+            );
             return;
         }
 

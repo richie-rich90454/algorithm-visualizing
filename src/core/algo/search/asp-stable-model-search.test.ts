@@ -34,7 +34,9 @@ function oracle(rules: Rule[], atoms: string[]): string[] {
             .map((rule) => ({ head: rule.head, positive: rule.positive }));
         const models = allSubsets.filter((candidate) =>
             reduct.every((rule) =>
-                rule.positive.every((atom) => candidate.has(atom)) ? candidate.has(rule.head) : true,
+                rule.positive.every((atom) => candidate.has(atom))
+                    ? candidate.has(rule.head)
+                    : true,
             ),
         );
         const least = new Set(atoms.filter((atom) => models.every((model) => model.has(atom))));
@@ -62,7 +64,9 @@ describe("AnswerSetSearch", () => {
 
     it("agrees with the independent oracle on the default program", () => {
         const last = collect(stableModel.defaultInput).at(-1) as VisualFrame;
-        expect([...(last.meta.stableModels as string[])].sort()).toEqual(oracle(defaultRules, atomsOf(defaultRules)));
+        expect([...(last.meta.stableModels as string[])].sort()).toEqual(
+            oracle(defaultRules, atomsOf(defaultRules)),
+        );
     });
 
     it("agrees with the oracle on other programs", () => {
@@ -80,7 +84,9 @@ describe("AnswerSetSearch", () => {
         ];
         for (const rules of programs) {
             const last = collect({ rules }).at(-1) as VisualFrame;
-            expect([...(last.meta.stableModels as string[])].sort()).toEqual(oracle(rules, atomsOf(rules)));
+            expect([...(last.meta.stableModels as string[])].sort()).toEqual(
+                oracle(rules, atomsOf(rules)),
+            );
         }
     });
 
@@ -99,7 +105,9 @@ describe("AnswerSetSearch", () => {
     });
 
     it("references every pseudocode line in the default run", () => {
-        const used = new Set(collect(stableModel.defaultInput).map((frame) => frame.codeLineNumber));
+        const used = new Set(
+            collect(stableModel.defaultInput).map((frame) => frame.codeLineNumber),
+        );
         for (let line = 0; line < (stableModel.pseudocode?.length ?? 0); line += 1) {
             expect(used.has(line)).toBe(true);
         }

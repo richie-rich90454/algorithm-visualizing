@@ -129,7 +129,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return states;
     };
 
-    yield emit(occupancy(), `Seed ${POPULATION} antibodies; best cost is ${bestValue.toFixed(3)}.`, 0);
+    yield emit(
+        occupancy(),
+        `Seed ${POPULATION} antibodies; best cost is ${bestValue.toFixed(3)}.`,
+        0,
+    );
 
     for (let generation = 0; generation < generations; generation += 1) {
         yield emit(occupancy(), `Generation ${generation + 1}: evaluate the repertoire.`, 1);
@@ -140,7 +144,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         const bestNow = order[0] as number;
         yield emit(
-            occupancy(new Map<number, EntityState>([[Math.round(population[bestNow] as number), "comparing"]])),
+            occupancy(
+                new Map<number, EntityState>([
+                    [Math.round(population[bestNow] as number), "comparing"],
+                ]),
+            ),
             `Affinity of each antibody; the best is ${(affinities[bestNow] as number).toFixed(3)}.`,
             2,
         );
@@ -150,7 +158,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const index of selected) {
             selectedStates.set(Math.round(population[index] as number), "comparing");
         }
-        yield emit(occupancy(selectedStates), `Select the ${SELECTED} highest-affinity antibodies.`, 3);
+        yield emit(
+            occupancy(selectedStates),
+            `Select the ${SELECTED} highest-affinity antibodies.`,
+            3,
+        );
 
         // Clone with counts decreasing down the ranking.
         const clones: number[] = [];
@@ -207,9 +219,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    yield emit(occupancy(), `Done: best cost ${bestValue.toFixed(3)} at position ${bestPosition.toFixed(2)}.`, 7, {
-        final: true,
-    });
+    yield emit(
+        occupancy(),
+        `Done: best cost ${bestValue.toFixed(3)} at position ${bestPosition.toFixed(2)}.`,
+        7,
+        {
+            final: true,
+        },
+    );
 }
 
 /** The Clonal Selection module, registered with the engine. */

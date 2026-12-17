@@ -85,7 +85,10 @@ describe("CNM Community Detection", () => {
         }
         const finalFrame = frames[frames.length - 1] as VisualFrame;
         const expected = modularity(graph, partitionOf(finalFrame));
-        expect(Number(finalFrame.meta.modularity)).toBeCloseTo(Math.round(expected * 1000) / 1000, 2);
+        expect(Number(finalFrame.meta.modularity)).toBeCloseTo(
+            Math.round(expected * 1000) / 1000,
+            2,
+        );
     });
 
     it("separates the two halves of the barbell graph", () => {

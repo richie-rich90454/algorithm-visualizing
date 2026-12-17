@@ -103,7 +103,9 @@ describe("Partial-Order Planning", () => {
                 expect(solution.plan, `trial ${trial} should be solvable`).not.toBeNull();
             }
             if (solution.plan !== null) {
-                expect(execute(problem, solution.plan), `trial ${trial} plan must execute`).toBe(true);
+                expect(execute(problem, solution.plan), `trial ${trial} plan must execute`).toBe(
+                    true,
+                );
             }
         }
     });

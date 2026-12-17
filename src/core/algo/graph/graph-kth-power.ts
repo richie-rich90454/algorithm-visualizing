@@ -53,7 +53,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]>; k?: number } | null) ?? {};
     const provided = task.graph;
     const raw = provided && Object.keys(provided).length > 0 ? provided : DEFAULT_ADJACENCY;
-    const k = Math.max(1, Math.floor(typeof task.k === "number" && Number.isFinite(task.k) ? task.k : 2));
+    const k = Math.max(
+        1,
+        Math.floor(typeof task.k === "number" && Number.isFinite(task.k) ? task.k : 2),
+    );
 
     const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])];
     if (labels.length === 0) {
@@ -194,11 +197,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const sorted = [...powerEdges].sort();
-    yield snap(
-        `G^${k} has ${sorted.length} edge(s): ${added} beyond the original graph.`,
-        5,
-        { edges: sorted, added, originalEdges: original.size },
-    );
+    yield snap(`G^${k} has ${sorted.length} edge(s): ${added} beyond the original graph.`, 5, {
+        edges: sorted,
+        added,
+        originalEdges: original.size,
+    });
 }
 
 const module: AlgorithmModule = {

@@ -20,7 +20,9 @@ function extract(frames: VisualFrame[]): Extracted {
     const last = frames[frames.length - 1] as VisualFrame;
     const items = Number(last.meta.items);
     const tests = Number(last.meta.tests);
-    const design: boolean[][] = Array.from({ length: tests }, () => Array.from({ length: items }, () => false));
+    const design: boolean[][] = Array.from({ length: tests }, () =>
+        Array.from({ length: items }, () => false),
+    );
     const outcomes: boolean[] = Array.from({ length: tests }, () => false);
     for (const entity of last.entities) {
         const test = Number(entity.metadata.test);
@@ -31,7 +33,12 @@ function extract(frames: VisualFrame[]): Extracted {
     return { design, outcomes, items };
 }
 
-function consistentSets(design: boolean[][], outcomes: boolean[], items: number, bound: number): number[][] {
+function consistentSets(
+    design: boolean[][],
+    outcomes: boolean[],
+    items: number,
+    bound: number,
+): number[][] {
     const result: number[][] = [];
     for (let mask = 0; mask < 1 << items; mask += 1) {
         let count = 0;
@@ -39,7 +46,10 @@ function consistentSets(design: boolean[][], outcomes: boolean[], items: number,
         if (count > bound) continue;
         const set: number[] = [];
         for (let i = 0; i < items; i += 1) if ((mask & (1 << i)) !== 0) set.push(i);
-        const ok = design.every((row, test) => row.some((inside, item) => inside && set.includes(item)) === outcomes[test]);
+        const ok = design.every(
+            (row, test) =>
+                row.some((inside, item) => inside && set.includes(item)) === outcomes[test],
+        );
         if (ok) result.push(set);
     }
     return result;
@@ -76,7 +86,8 @@ describe("Non-Adaptive Group Testing", () => {
         expect(last.meta.success).toBe(true);
         const solutions = consistentSets(design, outcomes, items, 2);
         expect(solutions.length).toBe(1);
-        const picked = String(last.meta.picked) === "" ? [] : String(last.meta.picked).split(",").map(Number);
+        const picked =
+            String(last.meta.picked) === "" ? [] : String(last.meta.picked).split(",").map(Number);
         expect([...picked].sort((a, b) => a - b)).toEqual(solutions[0]);
     });
 
@@ -101,7 +112,8 @@ describe("Non-Adaptive Group Testing", () => {
             const truth = [...defectives].sort((a, b) => a - b);
             expect(consistentSets(design, outcomes, items, bound)).toContainEqual(truth);
             const last = frames[frames.length - 1] as VisualFrame;
-            const picked = last.meta.picked === "" ? [] : String(last.meta.picked).split(",").map(Number);
+            const picked =
+                last.meta.picked === "" ? [] : String(last.meta.picked).split(",").map(Number);
             const pickedSorted = [...picked].sort((a, b) => a - b);
             if (last.meta.success === true) {
                 expect(consistentSets(design, outcomes, items, bound)).toContainEqual(pickedSorted);
@@ -114,6 +126,8 @@ describe("Non-Adaptive Group Testing", () => {
     });
 
     it("is deterministic", () => {
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
     });
 });

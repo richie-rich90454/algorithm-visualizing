@@ -8,7 +8,9 @@ type Graph = Record<string, string[]>;
 const input = mod.defaultInput as { graph: Graph; dimensions: number; seed: number };
 const graph = input.graph;
 
-const neighbors = new Map<string, Set<string>>(Object.keys(graph).map((v) => [v, new Set<string>()]));
+const neighbors = new Map<string, Set<string>>(
+    Object.keys(graph).map((v) => [v, new Set<string>()]),
+);
 for (const [u, vs] of Object.entries(graph)) {
     for (const v of vs) {
         neighbors.get(u)?.add(v);
@@ -49,7 +51,9 @@ describe("Node2vec", () => {
         for (const walk of walks) {
             const vertices = walk.split("-");
             for (let i = 1; i < vertices.length; i += 1) {
-                expect(neighbors.get(vertices[i - 1] as string)?.has(vertices[i] as string)).toBe(true);
+                expect(neighbors.get(vertices[i - 1] as string)?.has(vertices[i] as string)).toBe(
+                    true,
+                );
             }
         }
         const embedding = last.meta["embedding"] as number[];
@@ -75,6 +79,8 @@ describe("Node2vec", () => {
         const frames = [...generator];
         expect(generator.next().done).toBe(true);
         const again = collectFrames({});
-        expect(frames[frames.length - 1]?.meta["embedding"]).toEqual(again[again.length - 1]?.meta["embedding"]);
+        expect(frames[frames.length - 1]?.meta["embedding"]).toEqual(
+            again[again.length - 1]?.meta["embedding"],
+        );
     });
 });

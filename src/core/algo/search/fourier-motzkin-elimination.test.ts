@@ -4,7 +4,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { VisualFrame } from "@/types";
-import mod, { eliminateFourierMotzkin, type FourierMotzkinProblem, type LinearInequality } from "./fourier-motzkin-elimination";
+import mod, {
+    eliminateFourierMotzkin,
+    type FourierMotzkinProblem,
+    type LinearInequality,
+} from "./fourier-motzkin-elimination";
 
 function mulberry32(seed: number): () => number {
     let a = seed >>> 0;
@@ -77,7 +81,8 @@ describe("Fourier-Motzkin Elimination", () => {
             const witness = Array.from({ length: n }, () => Math.floor(rng() * 7) - 3);
             const inequalities = Array.from({ length: 2 + Math.floor(rng() * 4) }, () => {
                 let coefficients = Array.from({ length: n }, () => Math.floor(rng() * 5) - 2);
-                if (coefficients.every((value) => value === 0)) coefficients = [1, ...new Array(n - 1).fill(0)];
+                if (coefficients.every((value) => value === 0))
+                    coefficients = [1, ...new Array(n - 1).fill(0)];
                 const bound = dot(coefficients, witness) + Math.floor(rng() * 4);
                 return { coefficients, bound };
             });
@@ -88,7 +93,10 @@ describe("Fourier-Motzkin Elimination", () => {
             const solution = eliminateFourierMotzkin(problem);
             expect(solution.feasible, `trial ${trial} witness ${witness.join(",")}`).toBe(true);
             for (const stage of solution.stages) {
-                expect(satisfies(witness, stage), `trial ${trial} projection must keep the witness`).toBe(true);
+                expect(
+                    satisfies(witness, stage),
+                    `trial ${trial} projection must keep the witness`,
+                ).toBe(true);
             }
         }
     });
@@ -123,7 +131,9 @@ describe("Fourier-Motzkin Elimination", () => {
             const solution = eliminateFourierMotzkin(problem);
             const witness = bruteForce(problem, -5, 5);
             if (witness) {
-                expect(solution.feasible, `trial ${trial} found witness ${witness.join(",")}`).toBe(true);
+                expect(solution.feasible, `trial ${trial} found witness ${witness.join(",")}`).toBe(
+                    true,
+                );
             }
             if (!solution.feasible) {
                 expect(witness, `trial ${trial} infeasible must have no witness`).toBeNull();

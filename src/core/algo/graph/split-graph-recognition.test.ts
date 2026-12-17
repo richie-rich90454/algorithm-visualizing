@@ -98,7 +98,9 @@ describe("Split Graph Recognition", () => {
             }
         }
         const clique = String(finalMeta(mod.defaultInput, "clique")).split(",").filter(Boolean);
-        const independent = String(finalMeta(mod.defaultInput, "independent")).split(",").filter(Boolean);
+        const independent = String(finalMeta(mod.defaultInput, "independent"))
+            .split(",")
+            .filter(Boolean);
         expect(finalMeta(mod.defaultInput, "isSplit")).toBe(true);
         for (let i = 0; i < clique.length; i++) {
             for (let j = i + 1; j < clique.length; j++) {

@@ -68,7 +68,15 @@ const graphs: Adj[] = [
         G: ["E", "F", "H"],
         H: ["F", "G"],
     },
-    { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"], D: ["E", "F"], E: ["D", "F"], F: ["D", "E"], C2: ["D"] },
+    {
+        A: ["B", "C"],
+        B: ["A", "C"],
+        C: ["A", "B"],
+        D: ["E", "F"],
+        E: ["D", "F"],
+        F: ["D", "E"],
+        C2: ["D"],
+    },
 ];
 
 describe("MetisMultilevelPartitioning", () => {
@@ -85,13 +93,17 @@ describe("MetisMultilevelPartitioning", () => {
                 const frames = framesOf({ graph, k });
                 const meta = frames[frames.length - 1]?.meta ?? {};
                 const part = parsePartition(meta.partition);
-                const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])];
+                const labels = [
+                    ...new Set([...Object.keys(graph), ...Object.values(graph).flat()]),
+                ];
                 expect(part.size).toBe(labels.length);
                 for (const label of labels) expect(part.has(label)).toBe(true);
                 const sizes = new Array<number>(k).fill(0);
                 for (const p of part.values()) sizes[p as number] = (sizes[p as number] ?? 0) + 1;
                 expect(Math.max(...sizes)).toBeLessThanOrEqual(Math.ceil(labels.length / k) + 1);
-                expect(Math.min(...sizes)).toBeGreaterThanOrEqual(Math.floor(labels.length / k) - 1);
+                expect(Math.min(...sizes)).toBeGreaterThanOrEqual(
+                    Math.floor(labels.length / k) - 1,
+                );
                 let cut = 0;
                 for (const [u, v] of edgesOf(graph)) if (part.get(u) !== part.get(v)) cut += 1;
                 expect(meta.cut).toBe(cut);
@@ -103,7 +115,9 @@ describe("MetisMultilevelPartitioning", () => {
     it("never increases the cut during refinement and is deterministic", () => {
         const frames = framesOf(metis.defaultInput);
         const initial = frames.find((f) => f.meta.phase === "initial")?.meta.cut;
-        const refineCuts = frames.filter((f) => f.meta.phase === "refine").map((f) => Number(f.meta.cut));
+        const refineCuts = frames
+            .filter((f) => f.meta.phase === "refine")
+            .map((f) => Number(f.meta.cut));
         expect(typeof initial).toBe("number");
         let previous = Number(initial);
         for (const cut of refineCuts) {
@@ -111,7 +125,8 @@ describe("MetisMultilevelPartitioning", () => {
             previous = cut;
         }
         const a = frames[frames.length - 1]?.meta.partition;
-        const b = framesOf(metis.defaultInput)[framesOf(metis.defaultInput).length - 1]?.meta.partition;
+        const b = framesOf(metis.defaultInput)[framesOf(metis.defaultInput).length - 1]?.meta
+            .partition;
         expect(a).toEqual(b);
     });
 });

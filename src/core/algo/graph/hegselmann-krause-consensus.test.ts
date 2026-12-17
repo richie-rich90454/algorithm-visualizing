@@ -29,11 +29,12 @@ function simulate(
     let rounds = 0;
     while (rounds < maxSteps) {
         rounds += 1;
-        const next = x.map((value) =>
-            x
-                .filter((other) => Math.abs(other - value) <= confidence + 1e-12)
-                .reduce((sum, other) => sum + other, 0) /
-            x.filter((other) => Math.abs(other - value) <= confidence + 1e-12).length,
+        const next = x.map(
+            (value) =>
+                x
+                    .filter((other) => Math.abs(other - value) <= confidence + 1e-12)
+                    .reduce((sum, other) => sum + other, 0) /
+                x.filter((other) => Math.abs(other - value) <= confidence + 1e-12).length,
         );
         const change = Math.max(...next.map((value, i) => Math.abs(value - x[i]!)));
         x = next;
@@ -44,7 +45,11 @@ function simulate(
 
 describe("Hegselmann-Krause Consensus", () => {
     it("matches an independent simulation on the default input", () => {
-        const input = mod.defaultInput as { opinions: number[]; confidence: number; maxSteps: number };
+        const input = mod.defaultInput as {
+            opinions: number[];
+            confidence: number;
+            maxSteps: number;
+        };
         const expected = simulate(input.opinions, input.confidence, input.maxSteps);
         const frames = [...mod.run(input)];
         checkFrames(frames);
@@ -66,14 +71,18 @@ describe("Hegselmann-Krause Consensus", () => {
         for (const cluster of clusters) {
             for (const a of cluster) {
                 for (const b of cluster) {
-                    expect(Math.abs(values[a]! - values[b]!)).toBeLessThanOrEqual(confidence + 1e-9);
+                    expect(Math.abs(values[a]! - values[b]!)).toBeLessThanOrEqual(
+                        confidence + 1e-9,
+                    );
                 }
             }
         }
         for (let i = 0; i < clusters.length; i += 1) {
             for (let j = i + 1; j < clusters.length; j += 1) {
                 const gap = Math.min(
-                    ...clusters[i]!.flatMap((a) => clusters[j]!.map((b) => Math.abs(values[a]! - values[b]!))),
+                    ...clusters[i]!.flatMap((a) =>
+                        clusters[j]!.map((b) => Math.abs(values[a]! - values[b]!)),
+                    ),
                 );
                 expect(gap).toBeGreaterThan(confidence - 1e-9);
             }
@@ -81,7 +90,9 @@ describe("Hegselmann-Krause Consensus", () => {
     });
 
     it("handles full consensus and complete fragmentation", () => {
-        const consensus = [...mod.run({ opinions: [0, 1, 2], confidence: 5, maxSteps: 20 })].at(-1)!;
+        const consensus = [...mod.run({ opinions: [0, 1, 2], confidence: 5, maxSteps: 20 })].at(
+            -1,
+        )!;
         expect(consensus.meta["clusterCount"]).toBe(1);
         const values = Object.values(consensus.meta["opinions"] as Record<string, number>);
         for (const value of values) {

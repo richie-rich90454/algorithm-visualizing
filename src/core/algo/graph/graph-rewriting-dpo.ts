@@ -64,7 +64,13 @@ interface RewriteTask {
 
 const DEFAULT_HOST: RuleGraph = {
     vertices: ["A", "B", "C", "D", "E"],
-    edges: [["A", "B"], ["B", "C"], ["C", "A"], ["C", "D"], ["D", "E"]],
+    edges: [
+        ["A", "B"],
+        ["B", "C"],
+        ["C", "A"],
+        ["C", "D"],
+        ["D", "E"],
+    ],
 };
 const DEFAULT_RULE: RewriteRule = {
     left: { vertices: ["x", "y"], edges: [["x", "y"]] },
@@ -210,7 +216,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nodeState.set(target, "comparing");
         }
         for (const [u, v] of left.edges) {
-            edgeState.set(edgeKey(candidate.get(u) as string, candidate.get(v) as string), "active");
+            edgeState.set(
+                edgeKey(candidate.get(u) as string, candidate.get(v) as string),
+                "active",
+            );
         }
         yield snapshot(
             `Match L: ${left.vertices.map((vertex) => `${vertex}->${candidate.get(vertex)}`).join(", ")}.`,
@@ -219,7 +228,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
 
         const matchedEdges = new Set(
-            left.edges.map(([u, v]) => edgeKey(candidate.get(u) as string, candidate.get(v) as string)),
+            left.edges.map(([u, v]) =>
+                edgeKey(candidate.get(u) as string, candidate.get(v) as string),
+            ),
         );
         const deletedVertices = left.vertices
             .filter((vertex) => !keepVertices.has(vertex))
@@ -282,7 +293,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snapshot(
             `Keep the interface K: ${[...keepVertices].map((vertex) => candidate.get(vertex)).join(", ")}.`,
             4,
-            { interfaceVertices: [...keepVertices], kept: [...keepVertices].map((vertex) => candidate.get(vertex) ?? "") },
+            {
+                interfaceVertices: [...keepVertices],
+                kept: [...keepVertices].map((vertex) => candidate.get(vertex) ?? ""),
+            },
         );
 
         const fresh = new Map<string, string>();

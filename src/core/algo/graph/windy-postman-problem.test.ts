@@ -34,10 +34,19 @@ function brute(edges: Array<[string, string, number, number]>): number {
         for (let e = 0; e < m; e += 1) {
             const digit = digits % 4;
             digits = Math.floor(digits / 4);
-            if (digit === 0) { valid = false; break; }
+            if (digit === 0) {
+                valid = false;
+                break;
+            }
             const [a, b, forward, backward] = edges[e] as [string, string, number, number];
-            if (digit === 1 || digit === 3) { arcs.push([a, b]); cost += forward; }
-            if (digit === 2 || digit === 3) { arcs.push([b, a]); cost += backward; }
+            if (digit === 1 || digit === 3) {
+                arcs.push([a, b]);
+                cost += forward;
+            }
+            if (digit === 2 || digit === 3) {
+                arcs.push([b, a]);
+                cost += backward;
+            }
         }
         if (!valid) continue;
         const out = new Map<string, number>(vertices.map((v) => [v, 0]));
@@ -56,7 +65,10 @@ function brute(edges: Array<[string, string, number, number]>): number {
             const queue = [start];
             for (let head = 0; head < queue.length; head += 1) {
                 for (const v of adj.get(queue[head] as string) ?? []) {
-                    if (!seen.has(v)) { seen.add(v); queue.push(v); }
+                    if (!seen.has(v)) {
+                        seen.add(v);
+                        queue.push(v);
+                    }
                 }
             }
             return seen;
@@ -71,9 +83,29 @@ function brute(edges: Array<[string, string, number, number]>): number {
 describe("Windy Postman Problem", () => {
     const cases: Array<{ edges: Array<[string, string, number, number]>; start: string }> = [
         { edges: [["A", "B", 3, 1]], start: "A" },
-        { edges: [["A", "B", 3, 1], ["A", "C", 1, 4], ["B", "C", 2, 2]], start: "A" },
-        { edges: [["A", "B", 1, 5], ["C", "D", 2, 3]], start: "C" },
-        { edges: [["A", "B", 2, 7], ["B", "C", 1, 6], ["C", "A", 4, 1]], start: "B" },
+        {
+            edges: [
+                ["A", "B", 3, 1],
+                ["A", "C", 1, 4],
+                ["B", "C", 2, 2],
+            ],
+            start: "A",
+        },
+        {
+            edges: [
+                ["A", "B", 1, 5],
+                ["C", "D", 2, 3],
+            ],
+            start: "C",
+        },
+        {
+            edges: [
+                ["A", "B", 2, 7],
+                ["B", "C", 1, 6],
+                ["C", "A", 4, 1],
+            ],
+            start: "B",
+        },
     ];
 
     for (const input of cases) {

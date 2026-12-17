@@ -112,14 +112,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const ia = position.get(a);
             const ib = position.get(b);
             edge.state =
-                focus && ia !== undefined && ib !== undefined &&
+                focus &&
+                ia !== undefined &&
+                ib !== undefined &&
                 ((ia === focus.from && ib === focus.to) || (ia === focus.to && ib === focus.from))
                     ? "path"
                     : "idle";
         }
     };
 
-    const snap = (description: string, line: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         paint();
         const frame: VisualFrame = {
             stepNumber: step,
@@ -140,7 +146,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield snap(`Start arrangement ${start.join("")} with the hole at ${vertices[start.indexOf(0)] ?? "?"}.`, 0);
+    yield snap(
+        `Start arrangement ${start.join("")} with the hole at ${vertices[start.indexOf(0)] ?? "?"}.`,
+        0,
+    );
 
     const startKey = start.join(",");
     const goalKey = goal.join(",");
@@ -157,7 +166,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const config = key.split(",").map(Number);
         current = config;
         explored += 1;
-        yield snap(`Dequeue ${config.join("")} and look for slides into the hole.`, 2, { frontier });
+        yield snap(`Dequeue ${config.join("")} and look for slides into the hole.`, 2, {
+            frontier,
+        });
         if (key === goalKey) {
             goalReached = true;
             yield snap(`Reached the goal configuration ${goal.join("")}.`, 4, { frontier });
@@ -175,13 +186,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             queue.push(childKey);
             frontier = queue.length;
             focus = { from: next, to: hole };
-            yield snap(`Discover ${child.join("")} by sliding ${(config[next] ?? 0)} into the hole.`, 3, { frontier });
+            yield snap(
+                `Discover ${child.join("")} by sliding ${config[next] ?? 0} into the hole.`,
+                3,
+                { frontier },
+            );
             focus = null;
         }
     }
 
     if (!goalReached) {
-        yield snap(`Queue exhausted - ${goal.join("")} is unreachable from ${start.join("")}.`, 7, { solved: false });
+        yield snap(`Queue exhausted - ${goal.join("")} is unreachable from ${start.join("")}.`, 7, {
+            solved: false,
+        });
         return;
     }
 
@@ -204,19 +221,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         focus = { from: move.from, to: move.to };
         const token = current[move.from] ?? 0;
         current = [...move.config];
-        yield snap(
-            `Slide token ${token} from ${vertices[move.from]} to ${vertices[move.to]}.`,
-            6,
-            { solved, depth },
-        );
+        yield snap(`Slide token ${token} from ${vertices[move.from]} to ${vertices[move.to]}.`, 6, {
+            solved,
+            depth,
+        });
     }
     focus = null;
 
-    yield snap(
-        `Done: shortest solution uses ${depth} slide(s) to reach ${goal.join("")}.`,
-        7,
-        { solved, depth, solution: moves.map((move) => `${vertices[move.from]}>${vertices[move.to]}`).join(",") },
-    );
+    yield snap(`Done: shortest solution uses ${depth} slide(s) to reach ${goal.join("")}.`, 7, {
+        solved,
+        depth,
+        solution: moves.map((move) => `${vertices[move.from]}>${vertices[move.to]}`).join(","),
+    });
 }
 
 const module: AlgorithmModule = {

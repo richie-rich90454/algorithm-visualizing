@@ -165,23 +165,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         stack.push({ value: x, index: position });
-        yield emit(`Push (${x}, ${position}); advance to next(${x}) = ${next[x]}.`, 4, x, null, null, {
-            comparisons,
-        });
+        yield emit(
+            `Push (${x}, ${position}); advance to next(${x}) = ${next[x]}.`,
+            4,
+            x,
+            null,
+            null,
+            {
+                comparisons,
+            },
+        );
         x = next[x] as number;
         position += 1;
     }
 
     if (lambda !== null && lambda > 0) {
-        yield emit(`Cycle length lambda = ${lambda}; now locate the first vertex of the cycle.`, 5, x, x, null, {
-            lambda,
-        });
+        yield emit(
+            `Cycle length lambda = ${lambda}; now locate the first vertex of the cycle.`,
+            5,
+            x,
+            x,
+            null,
+            {
+                lambda,
+            },
+        );
 
         let fast = start;
         for (let k = 0; k < lambda; k += 1) fast = next[fast] as number;
-        yield emit(`Advance a fast pointer ${lambda} steps from the start to vertex ${fast}.`, 6, fast, x, null, {
-            lambda,
-        });
+        yield emit(
+            `Advance a fast pointer ${lambda} steps from the start to vertex ${fast}.`,
+            6,
+            fast,
+            x,
+            null,
+            {
+                lambda,
+            },
+        );
 
         let slow = start;
         let mu = 0;
@@ -189,13 +210,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             slow = next[slow] as number;
             fast = next[fast] as number;
             mu += 1;
-            yield emit(`Move both pointers: slow ${slow}, fast ${fast}.`, 7, fast, x, slow, { lambda, mu });
+            yield emit(`Move both pointers: slow ${slow}, fast ${fast}.`, 7, fast, x, slow, {
+                lambda,
+                mu,
+            });
         }
 
-        yield emit(`The cycle starts at mu = ${mu} and repeats every lambda = ${lambda} steps.`, 8, slow, x, slow, {
-            lambda,
-            mu,
-        });
+        yield emit(
+            `The cycle starts at mu = ${mu} and repeats every lambda = ${lambda} steps.`,
+            8,
+            slow,
+            x,
+            slow,
+            {
+                lambda,
+                mu,
+            },
+        );
     } else {
         yield emit("No repetition was found within the step limit.", 8, x);
     }

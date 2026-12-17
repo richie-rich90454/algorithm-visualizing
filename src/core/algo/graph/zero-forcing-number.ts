@@ -158,7 +158,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let stoppedShown = false;
 
     for (let index = 0; index < replay.length; index += 1) {
-        const attempt = replay[index] as { set: string[]; full: boolean; moves: Array<[string, string]> };
+        const attempt = replay[index] as {
+            set: string[];
+            full: boolean;
+            moves: Array<[string, string]>;
+        };
         const black = new Set(attempt.set);
         const shown = attempt.moves.slice(0, 8);
         for (const [forcer, forced] of shown) {

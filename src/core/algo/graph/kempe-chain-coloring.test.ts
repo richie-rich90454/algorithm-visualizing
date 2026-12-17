@@ -36,7 +36,9 @@ interface Case {
 }
 
 function referenceChain(test: Case): { chain: string[]; result: Record<string, number> } {
-    const labels = [...new Set([...Object.keys(test.graph), ...Object.values(test.graph).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(test.graph), ...Object.values(test.graph).flat()]),
+    ].sort();
     const result: Record<string, number> = { ...test.colors };
     const inColors = (v: string): boolean => result[v] === test.colorA || result[v] === test.colorB;
     const chain = new Set<string>();
@@ -96,7 +98,12 @@ describe("Kempe Chain Color Exchange", () => {
             const meta = frames[frames.length - 1]?.meta;
             const expected = referenceChain(testCase);
             expect(meta?.["chain"]).toEqual(expected.chain);
-            const labels = [...new Set([...Object.keys(testCase.graph), ...Object.values(testCase.graph).flat()])].sort();
+            const labels = [
+                ...new Set([
+                    ...Object.keys(testCase.graph),
+                    ...Object.values(testCase.graph).flat(),
+                ]),
+            ].sort();
             const result: Record<string, number> = {};
             (meta?.["resultColors"] as number[]).forEach((c, i) => {
                 result[labels[i] as string] = c;

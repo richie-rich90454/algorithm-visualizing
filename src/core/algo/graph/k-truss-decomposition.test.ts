@@ -86,7 +86,15 @@ describe("K-Truss Decomposition", () => {
         const graphs: Array<{ adjacency: Adj; k: number }> = [
             { adjacency: (mod.defaultInput as { adjacency: Adj }).adjacency, k: 3 },
             { adjacency: { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"], D: ["A"] }, k: 3 },
-            { adjacency: { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] }, k: 4 },
+            {
+                adjacency: {
+                    A: ["B", "C", "D"],
+                    B: ["A", "C", "D"],
+                    C: ["A", "B", "D"],
+                    D: ["A", "B", "C"],
+                },
+                k: 4,
+            },
         ];
         for (const { adjacency, k } of graphs) {
             const frames = [...mod.run({ adjacency, k })];

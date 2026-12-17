@@ -31,14 +31,24 @@ interface Pair {
 }
 
 const FALLBACK_EDGES: Array<[string, string]> = [
-    ["A", "B"], ["A", "C"], ["B", "C"], ["B", "D"], ["C", "D"], ["D", "E"],
+    ["A", "B"],
+    ["A", "C"],
+    ["B", "C"],
+    ["B", "D"],
+    ["C", "D"],
+    ["D", "E"],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Pair | null) ?? {};
-    const rawEdges = Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : FALLBACK_EDGES;
+    const rawEdges =
+        Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : FALLBACK_EDGES;
     const edgesIn = rawEdges.filter(
-        (pair) => Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string" && pair[0] !== pair[1],
+        (pair) =>
+            Array.isArray(pair) &&
+            typeof pair[0] === "string" &&
+            typeof pair[1] === "string" &&
+            pair[0] !== pair[1],
     );
     const labels = [...new Set(edgesIn.flatMap(([a, b]) => [a, b]))].sort();
     const adjacency: Record<string, Set<string>> = {};
@@ -61,23 +71,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const pairsIn = Array.isArray(task.pairs) ? task.pairs : [];
-    const supplied = pairsIn.filter(
-        (pair) => Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string"
-            && pair[0] !== pair[1] && adjacency[pair[0]] && adjacency[pair[1]] && !adjacency[pair[0]]?.has(pair[1]),
-    ).map(([a, b]) => [a, b] as [string, string]);
-    const candidates: Array<[string, string]> = supplied.length > 0 ? supplied : (() => {
-        const result: Array<[string, string]> = [];
-        for (let i = 0; i < labels.length; i += 1) {
-            for (let j = i + 1; j < labels.length; j += 1) {
-                const a = labels[i] ?? "";
-                const b = labels[j] ?? "";
-                if (!adjacency[a]?.has(b)) {
-                    result.push([a, b]);
-                }
-            }
-        }
-        return result;
-    })();
+    const supplied = pairsIn
+        .filter(
+            (pair) =>
+                Array.isArray(pair) &&
+                typeof pair[0] === "string" &&
+                typeof pair[1] === "string" &&
+                pair[0] !== pair[1] &&
+                adjacency[pair[0]] &&
+                adjacency[pair[1]] &&
+                !adjacency[pair[0]]?.has(pair[1]),
+        )
+        .map(([a, b]) => [a, b] as [string, string]);
+    const candidates: Array<[string, string]> =
+        supplied.length > 0
+            ? supplied
+            : (() => {
+                  const result: Array<[string, string]> = [];
+                  for (let i = 0; i < labels.length; i += 1) {
+                      for (let j = i + 1; j < labels.length; j += 1) {
+                          const a = labels[i] ?? "";
+                          const b = labels[j] ?? "";
+                          if (!adjacency[a]?.has(b)) {
+                              result.push([a, b]);
+                          }
+                      }
+                  }
+                  return result;
+              })();
 
     const scorePair = (a: string, b: string): { score: number; shared: string[] } => {
         const setA = adjacency[a] ?? new Set<string>();
@@ -142,21 +163,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const setup = snapshot(null, "Model resource flowing between each pair through shared neighbors.", 0, []);
+    const setup = snapshot(
+        null,
+        "Model resource flowing between each pair through shared neighbors.",
+        0,
+        [],
+    );
     setup.stepNumber = step;
     yield setup;
     step += 1;
 
+    const listFrame = snapshot(
+        null,
+        `Listed ${candidates.length} non-adjacent pair(s) to evaluate.`,
+        1,
+        [],
+    );
+    listFrame.stepNumber = step;
+    yield listFrame;
+    step += 1;
+
     for (let index = 0; index < candidates.length; index += 1) {
         const result = results[index];
-        const frame = snapshot(
+        const sharedFrame = snapshot(
             index,
-            `Pair ${pairLabels[index]}: resource score ${(result?.score ?? 0).toFixed(4)} from ${result?.shared.length ?? 0} shared neighbor(s).`,
+            `Pair ${pairLabels[index]} shares ${result?.shared.length ?? 0} neighbor(s): {${(result?.shared ?? []).join(", ")}}.`,
+            2,
+            [],
+        );
+        sharedFrame.stepNumber = step;
+        yield sharedFrame;
+        step += 1;
+        const scoreFrame = snapshot(
+            index,
+            `Pair ${pairLabels[index]}: resource score ${(result?.score ?? 0).toFixed(4)} = sum of 1/degree over shared neighbors.`,
             3,
             [],
         );
-        frame.stepNumber = step;
-        yield frame;
+        scoreFrame.stepNumber = step;
+        yield scoreFrame;
+        step += 1;
+        const repeatFrame = snapshot(index, `Repeating for the next candidate pair.`, 4, []);
+        repeatFrame.stepNumber = step;
+        yield repeatFrame;
         step += 1;
     }
 
@@ -167,7 +216,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const node of nodes) {
         node.state = "sorted";
     }
-    const final = snapshot(null, `Best candidate ${pairLabels[leader] ?? ""} scores ${(scores[leader] ?? 0).toFixed(4)}.`, 5, ranking);
+    const rankFrame = snapshot(null, "Ranked pairs by descending resource score.", 5, ranking);
+    rankFrame.stepNumber = step;
+    yield rankFrame;
+    step += 1;
+    const final = snapshot(
+        null,
+        `Done: best candidate ${pairLabels[leader] ?? ""} scores ${(scores[leader] ?? 0).toFixed(4)}.`,
+        6,
+        ranking,
+    );
     final.stepNumber = step;
     yield final;
 }
@@ -202,7 +260,14 @@ const module: AlgorithmModule = {
     category: "graph",
     complexity: { time: "O(P * min(deg(u), deg(v)))", space: "O(V + E)" },
     defaultInput: {
-        edges: [["A", "B"], ["A", "C"], ["B", "C"], ["B", "D"], ["C", "D"], ["D", "E"]],
+        edges: [
+            ["A", "B"],
+            ["A", "C"],
+            ["B", "C"],
+            ["B", "D"],
+            ["C", "D"],
+            ["D", "E"],
+        ],
     },
     visualType: "graph",
     run,

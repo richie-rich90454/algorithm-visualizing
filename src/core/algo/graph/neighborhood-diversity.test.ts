@@ -65,7 +65,10 @@ function oracleClasses(graph: Record<string, string[]>): string[] {
         for (let j = i + 1; j < labels.length; j += 1) {
             const u = labels[i] as string;
             const v = labels[j] as string;
-            if (openSignature(u) === openSignature(v) || closedSignature(u) === closedSignature(v)) {
+            if (
+                openSignature(u) === openSignature(v) ||
+                closedSignature(u) === closedSignature(v)
+            ) {
                 union(u, v);
             }
         }

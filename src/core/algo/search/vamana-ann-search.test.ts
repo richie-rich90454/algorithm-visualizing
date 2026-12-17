@@ -51,20 +51,16 @@ describe("Vamana Graph ANN Search", () => {
     it("matches the exact k-NN oracle when the beam is wide enough", () => {
         const task = mod.defaultInput as Task;
         const wide: Task = { ...task, L: task.points.length };
-        const queries = [
-            task.query,
-            [0.2, 0.3],
-            [5.7, 5.4],
-            [2.5, 2.5],
-            [9, 9],
-        ];
+        const queries = [task.query, [0.2, 0.3], [5.7, 5.4], [2.5, 2.5], [9, 9]];
         for (const query of queries) {
             const last = collect({ ...wide, query }).at(-1) as VisualFrame;
             const answer = String(last.meta["answer"])
                 .split(",")
                 .filter((entry) => entry.length > 0)
                 .map(Number);
-            const got = answer.map((node) => distance(task.points[node] as number[], query)).sort((a, b) => a - b);
+            const got = answer
+                .map((node) => distance(task.points[node] as number[], query))
+                .sort((a, b) => a - b);
             const expected = exactKnn(task.points, query, task.k);
             expect(got.length).toBe(expected.length);
             got.forEach((value, index) => {

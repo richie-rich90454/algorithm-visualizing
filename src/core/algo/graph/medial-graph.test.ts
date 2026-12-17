@@ -103,7 +103,8 @@ describe("MedialGraphConstruction", () => {
     });
 
     it("is deterministic across repeated runs", () => {
-        expect(JSON.stringify(collect(medialGraph.defaultInput)))
-            .toBe(JSON.stringify(collect(medialGraph.defaultInput)));
+        expect(JSON.stringify(collect(medialGraph.defaultInput))).toBe(
+            JSON.stringify(collect(medialGraph.defaultInput)),
+        );
     });
 });

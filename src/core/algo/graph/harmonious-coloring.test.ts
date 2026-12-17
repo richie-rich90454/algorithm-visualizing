@@ -29,7 +29,9 @@ function edgeList(adjacency: Adj): Array<[string, string]> {
 
 /** Independent oracle: try every color assignment for each k. */
 function bruteForce(adjacency: Adj): number {
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const edges = edgeList(adjacency);
     if (labels.length === 0) return 0;
     for (let k = 1; k <= labels.length; k += 1) {
@@ -81,7 +83,12 @@ describe("HarmoniousColoring", () => {
         const matching: Adj = { A: ["B"], B: ["A"], C: ["D"], D: ["C"], E: ["F"], F: ["E"] };
         expect(collect({ graph: matching }).at(-1)?.meta["best"]).toBe(3);
 
-        const k4: Adj = { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] };
+        const k4: Adj = {
+            A: ["B", "C", "D"],
+            B: ["A", "C", "D"],
+            C: ["A", "B", "D"],
+            D: ["A", "B", "C"],
+        };
         expect(collect({ graph: k4 }).at(-1)?.meta["best"]).toBe(4);
 
         const path: Adj = { A: ["B"], B: ["A", "C"], C: ["B"] };

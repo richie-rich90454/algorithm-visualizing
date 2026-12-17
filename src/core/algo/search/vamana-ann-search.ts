@@ -78,7 +78,10 @@ function dist(a: number[], b: number[]): number {
  * @param points The points being indexed.
  * @param states Optional node -> state overrides.
  */
-function makeNodes(points: number[][], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeNodes(
+    points: number[][],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return points.map((point, index) => ({
         id: `node-s${index}`,
         type: "node" as const,
@@ -100,12 +103,17 @@ function makeNodes(points: number[][], states: Map<number, EntityState> = new Ma
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as VamanaTask | null) ?? DEFAULT_TASK;
-    const points = Array.isArray(task.points) && task.points.length > 0
-        ? task.points.filter((point) => Array.isArray(point) && point.length > 0)
-        : (DEFAULT_TASK.points as number[][]);
+    const points =
+        Array.isArray(task.points) && task.points.length > 0
+            ? task.points.filter((point) => Array.isArray(point) && point.length > 0)
+            : (DEFAULT_TASK.points as number[][]);
     const n = points.length;
-    const query = Array.isArray(task.query) && task.query.length > 0 ? task.query : (DEFAULT_TASK.query as number[]);
-    const R = typeof task.R === "number" && task.R >= 1 ? Math.min(Math.floor(task.R), n - 1 || 1) : 3;
+    const query =
+        Array.isArray(task.query) && task.query.length > 0
+            ? task.query
+            : (DEFAULT_TASK.query as number[]);
+    const R =
+        typeof task.R === "number" && task.R >= 1 ? Math.min(Math.floor(task.R), n - 1 || 1) : 3;
     const L = typeof task.L === "number" && task.L >= 1 ? Math.floor(task.L) : 4;
     const alphaMax = typeof task.alpha === "number" && task.alpha >= 1 ? task.alpha : 1.2;
     const k = typeof task.k === "number" && task.k >= 1 ? Math.min(Math.floor(task.k), n) : 2;
@@ -122,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         const edges: VisualEdge[] = [];
         for (let from = 0; from < n; from += 1) {
-            for (const to of [...graph[from] as Set<number>].sort((a, b) => a - b)) {
+            for (const to of [...(graph[from] as Set<number>)].sort((a, b) => a - b)) {
                 edges.push({
                     id: `edge-${from}-${to}`,
                     sourceId: `node-s${from}`,
@@ -170,7 +178,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield frame(new Map([[medoid, "active"]]), `Starting graph has degree ≤ ${R}; medoid is s${medoid}.`, 0, { medoid });
+    yield frame(
+        new Map([[medoid, "active"]]),
+        `Starting graph has degree ≤ ${R}; medoid is s${medoid}.`,
+        0,
+        { medoid },
+    );
     step += 1;
 
     // Deterministic shuffle for the construction order.
@@ -202,7 +215,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (results.length >= beam && current.d > worstOf(results)) {
                 break;
             }
-            for (const neighbor of [...(graph[current.node] as Set<number>)].sort((a, b) => a - b)) {
+            for (const neighbor of [...(graph[current.node] as Set<number>)].sort(
+                (a, b) => a - b,
+            )) {
                 if (visited.has(neighbor)) {
                     continue;
                 }
@@ -222,10 +237,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     /** Robust prune: keep at most R diverse neighbors from the candidate set. */
-    const robustPrune = (p: number, candidates: number[], alpha: number, degree: number): number[] => {
+    const robustPrune = (
+        p: number,
+        candidates: number[],
+        alpha: number,
+        degree: number,
+    ): number[] => {
         const sorted = candidates
             .filter((candidate) => candidate !== p)
-            .map((candidate) => ({ node: candidate, d: dist(points[p] as number[], points[candidate] as number[]) }))
+            .map((candidate) => ({
+                node: candidate,
+                d: dist(points[p] as number[], points[candidate] as number[]),
+            }))
             .sort((a, b) => a.d - b.d || a.node - b.node);
         const kept: number[] = [];
         while (sorted.length > 0 && kept.length < degree) {
@@ -233,7 +256,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             kept.push(first.node);
             for (let index = sorted.length - 1; index >= 0; index -= 1) {
                 const candidate = sorted[index] as { node: number; d: number };
-                if (alpha * dist(points[first.node] as number[], points[candidate.node] as number[]) <= candidate.d) {
+                if (
+                    alpha *
+                        dist(points[first.node] as number[], points[candidate.node] as number[]) <=
+                    candidate.d
+                ) {
                     sorted.splice(index, 1);
                 }
             }
@@ -247,10 +274,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         for (const p of order) {
             const visited = greedySearch(points[p] as number[], L);
-            yield frame(new Map([[p, "active"]]), `Greedy search for s${p} visited ${visited.length} candidate(s).`, 2, {
-                p,
-                candidates: visited.join(","),
-            });
+            yield frame(
+                new Map([[p, "active"]]),
+                `Greedy search for s${p} visited ${visited.length} candidate(s).`,
+                2,
+                {
+                    p,
+                    candidates: visited.join(","),
+                },
+            );
             step += 1;
 
             const pruned = robustPrune(p, visited, passAlpha, R);
@@ -259,25 +291,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const neighbor of pruned) {
                 pruneStates.set(neighbor, "highlight");
             }
-            yield frame(pruneStates, `robustPrune keeps ${pruned.length} neighbor(s) for s${p}.`, 3, {
-                p,
-                neighbors: pruned.join(","),
-            });
+            yield frame(
+                pruneStates,
+                `robustPrune keeps ${pruned.length} neighbor(s) for s${p}.`,
+                3,
+                {
+                    p,
+                    neighbors: pruned.join(","),
+                },
+            );
             step += 1;
 
             for (const neighbor of pruned) {
                 (graph[neighbor] as Set<number>).add(p);
                 if ((graph[neighbor] as Set<number>).size > R) {
-                    graph[neighbor] = new Set(robustPrune(neighbor, [...(graph[neighbor] as Set<number>)], passAlpha, R));
+                    graph[neighbor] = new Set(
+                        robustPrune(neighbor, [...(graph[neighbor] as Set<number>)], passAlpha, R),
+                    );
                 }
             }
             const reverseStates = new Map<number, EntityState>([[p, "active"]]);
             for (const neighbor of pruned) {
                 reverseStates.set(neighbor, "visited");
             }
-            yield frame(reverseStates, `Reverse edges from s${p} added; any overfull node was pruned back to ${R}.`, 4, {
-                p,
-            });
+            yield frame(
+                reverseStates,
+                `Reverse edges from s${p} added; any overfull node was pruned back to ${R}.`,
+                4,
+                {
+                    p,
+                },
+            );
             step += 1;
         }
     }
@@ -295,10 +339,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         candidates.sort((a, b) => a.d - b.d || a.node - b.node);
         const current = candidates.shift() as { node: number; d: number };
 
-        yield frame(new Map([[current.node, "comparing"]]), `Pop s${current.node} at distance ${current.d.toFixed(3)}.`, 6, {
-            current: current.node,
-            distance: Number(current.d.toFixed(3)),
-        });
+        yield frame(
+            new Map([[current.node, "comparing"]]),
+            `Pop s${current.node} at distance ${current.d.toFixed(3)}.`,
+            6,
+            {
+                current: current.node,
+                distance: Number(current.d.toFixed(3)),
+            },
+        );
         step += 1;
 
         if (results.length >= L && current.d > worstOf(results)) {
@@ -328,9 +377,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 states.set(neighbor, "highlight");
             }
         }
-        yield frame(states, `Expanded ${expanded} new neighbor(s); beam holds ${results.length} of ${L}.`, 7, {
-            beam: results.map((entry) => entry.node).join(","),
-        });
+        yield frame(
+            states,
+            `Expanded ${expanded} new neighbor(s); beam holds ${results.length} of ${L}.`,
+            7,
+            {
+                beam: results.map((entry) => entry.node).join(","),
+            },
+        );
         step += 1;
     }
 
@@ -343,9 +397,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const node of answer) {
         finalStates.set(node, "sorted");
     }
-    yield frame(finalStates, `Returned ${answer.length} approximate nearest neighbor(s): ${answer.join(", ")}.`, 8, {
-        answer: answer.join(","),
-    });
+    yield frame(
+        finalStates,
+        `Returned ${answer.length} approximate nearest neighbor(s): ${answer.join(", ")}.`,
+        8,
+        {
+            answer: answer.join(","),
+        },
+    );
 }
 
 /** The Vamana module, registered with the engine. */

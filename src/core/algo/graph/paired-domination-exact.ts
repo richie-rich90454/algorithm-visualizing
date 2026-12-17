@@ -32,7 +32,12 @@ interface Input {
 }
 
 const FALLBACK: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "F"], ["F", "A"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "E"],
+    ["E", "F"],
+    ["F", "A"],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -41,7 +46,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const entry of rawEdges) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const [a, b] = entry;
         if (a === b) continue;
         const key = [a, b].sort().join("|");
@@ -151,13 +157,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let mask = 0; mask < 1 << n; mask += 1) {
         const size = popcount(mask);
-        yield snap(
-            `Try S = {${members(mask).join(", ")}} with |S| = ${size}.`,
-            1,
+        yield snap(`Try S = {${members(mask).join(", ")}} with |S| = ${size}.`, 1, mask, bestMask, {
             mask,
-            bestMask,
-            { mask, size, best },
-        );
+            size,
+            best,
+        });
         const dom = dominates(mask);
         yield snap(
             dom
@@ -193,13 +197,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     if (bestMask < 0) {
-        yield snap(
-            `Done: no paired dominating set exists for this graph.`,
-            5,
-            0,
-            bestMask,
-            { best: null },
-        );
+        yield snap(`Done: no paired dominating set exists for this graph.`, 5, 0, bestMask, {
+            best: null,
+        });
         return;
     }
 

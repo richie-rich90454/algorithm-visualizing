@@ -15,14 +15,21 @@ interface Frame {
     meta: Record<string, unknown>;
 }
 
-const ORIGINAL: Record<string, string[]> = { A: ["B", "D"], B: ["A", "C"], C: ["B", "D"], D: ["A", "C"] };
+const ORIGINAL: Record<string, string[]> = {
+    A: ["B", "D"],
+    B: ["A", "C"],
+    C: ["B", "D"],
+    D: ["A", "C"],
+};
 
 function frames(): Frame[] {
     return [...module.run(module.defaultInput)] as unknown as Frame[];
 }
 
 function toAdjacency(pairs: Array<[string, string]>): Map<string, Set<string>> {
-    const adjacency = new Map<string, Set<string>>(["A", "B", "C", "D"].map((v) => [v, new Set<string>()]));
+    const adjacency = new Map<string, Set<string>>(
+        ["A", "B", "C", "D"].map((v) => [v, new Set<string>()]),
+    );
     for (const [u, v] of pairs) {
         adjacency.get(u)?.add(v);
         adjacency.get(v)?.add(u);
@@ -38,7 +45,8 @@ function isChordal(adjacency: Map<string, Set<string>>): boolean {
         if (subset.length < 4) continue;
         const inside = new Set(subset);
         const degreeOk = subset.every(
-            (vertex) => [...(adjacency.get(vertex) ?? [])].filter((u) => inside.has(u)).length === 2,
+            (vertex) =>
+                [...(adjacency.get(vertex) ?? [])].filter((u) => inside.has(u)).length === 2,
         );
         if (!degreeOk) continue;
         const seen = new Set<string>([subset[0] as string]);
@@ -63,7 +71,8 @@ describe("MCSMTriangulation", () => {
         const last = all[all.length - 1] as Frame;
         const fill = last.meta.fillEdges as string[];
         const pairs: Array<[string, string]> = [];
-        for (const [u, targets] of Object.entries(ORIGINAL)) for (const v of targets) if (u < v) pairs.push([u, v]);
+        for (const [u, targets] of Object.entries(ORIGINAL))
+            for (const v of targets) if (u < v) pairs.push([u, v]);
         for (const edge of fill) {
             const [u, v] = edge.split("-") as [string, string];
             pairs.push([u, v]);
@@ -77,7 +86,8 @@ describe("MCSMTriangulation", () => {
         const last = all[all.length - 1] as Frame;
         const fill = last.meta.fillEdges as string[];
         const base: Array<[string, string]> = [];
-        for (const [u, targets] of Object.entries(ORIGINAL)) for (const v of targets) if (u < v) base.push([u, v]);
+        for (const [u, targets] of Object.entries(ORIGINAL))
+            for (const v of targets) if (u < v) base.push([u, v]);
         for (const removed of fill) {
             const pairs: Array<[string, string]> = [...base];
             for (const edge of fill) {

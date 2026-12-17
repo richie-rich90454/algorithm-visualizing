@@ -38,7 +38,15 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 /** One recorded step of the lazy-select run. */
 export interface LazySelectEvent {
-    kind: "start" | "sample" | "sample-sorted" | "bounds" | "filter" | "check" | "candidates" | "answer";
+    kind:
+        | "start"
+        | "sample"
+        | "sample-sorted"
+        | "bounds"
+        | "filter"
+        | "check"
+        | "candidates"
+        | "answer";
     line: number;
     description: string;
     attempt: number;
@@ -115,7 +123,10 @@ export function lazySelectTrace(
             sampleIndices: [...sampleIndices],
         });
 
-        const center = Math.min(sampleSize - 1, Math.max(0, Math.floor(((rank - 1) * sampleSize) / n)));
+        const center = Math.min(
+            sampleSize - 1,
+            Math.max(0, Math.floor(((rank - 1) * sampleSize) / n)),
+        );
         const loIdx = Math.max(0, center - margin);
         const hiIdx = Math.min(sampleSize - 1, center + margin);
         const lower = sortedSample[loIdx] as number;
@@ -146,7 +157,10 @@ export function lazySelectTrace(
             less,
         });
 
-        const ok = less < rank && less + candidateIndices.length >= rank && candidateIndices.length <= 2 * sampleSize;
+        const ok =
+            less < rank &&
+            less + candidateIndices.length >= rank &&
+            candidateIndices.length <= 2 * sampleSize;
         events.push({
             kind: "check",
             line: 5,
@@ -229,7 +243,9 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { array?: number[]; k?: number } | null) ?? {};
-    const arr = Array.isArray(task.array) ? [...(task.array as number[])] : [17, 3, 11, 7, 2, 19, 5, 13, 23, 9, 29, 31];
+    const arr = Array.isArray(task.array)
+        ? [...(task.array as number[])]
+        : [17, 3, 11, 7, 2, 19, 5, 13, 23, 9, 29, 31];
     const k = typeof task.k === "number" ? task.k : 5;
     const { events } = lazySelectTrace(arr, k);
 

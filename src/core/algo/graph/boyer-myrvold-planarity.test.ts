@@ -27,10 +27,11 @@ function bipartiteGraph(a: number, b: number): Graph {
     const right = Array.from({ length: b }, (_, i) => `R${i}`);
     const g: Graph = {};
     for (const v of [...left, ...right]) g[v] = [];
-    for (const l of left) for (const r of right) {
-        g[l]!.push(r);
-        g[r]!.push(l);
-    }
+    for (const l of left)
+        for (const r of right) {
+            g[l]!.push(r);
+            g[r]!.push(l);
+        }
     return g;
 }
 
@@ -50,9 +51,20 @@ describe("BoyerMyrvoldPlanarity", () => {
     });
 
     it("classifies known planar and nonplanar graphs correctly", () => {
-        const cycle: Graph = { A: ["B", "E"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D", "A"] };
+        const cycle: Graph = {
+            A: ["B", "E"],
+            B: ["A", "C"],
+            C: ["B", "D"],
+            D: ["C", "E"],
+            E: ["D", "A"],
+        };
         const tree: Graph = { A: ["B", "C"], B: ["A", "D"], C: ["A"], D: ["B"] };
-        const squareChord: Graph = { A: ["B", "D", "C"], B: ["A", "C"], C: ["B", "D", "A"], D: ["C", "A"] };
+        const squareChord: Graph = {
+            A: ["B", "D", "C"],
+            B: ["A", "C"],
+            C: ["B", "D", "A"],
+            D: ["C", "A"],
+        };
         const cases: Array<[Graph, boolean]> = [
             [completeGraph(4), true],
             [cycle, true],

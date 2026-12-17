@@ -56,7 +56,16 @@ describe("Nowhere-Zero Z_k Flow", () => {
         const meta = frames[frames.length - 1]!.meta as FrameMeta;
         const labels = new Set(input.edges.flatMap(([a, b]) => [a, b]));
         expect(meta.dimension).toBe(input.edges.length - labels.size + 1);
-        const tree = [...mod.run({ edges: [["A", "B"], ["B", "C"], ["C", "D"]], modulus: 3 })];
+        const tree = [
+            ...mod.run({
+                edges: [
+                    ["A", "B"],
+                    ["B", "C"],
+                    ["C", "D"],
+                ],
+                modulus: 3,
+            }),
+        ];
         const treeMeta = tree[tree.length - 1]!.meta as FrameMeta;
         expect(treeMeta.found).toBe(false);
     });

@@ -76,8 +76,7 @@ function makeCells(rows: string[], states: Map<string, EntityState>): VisualEnti
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const cfg =
-        (input as { seed?: number; detectors?: number; attempts?: number } | null) ?? {};
+    const cfg = (input as { seed?: number; detectors?: number; attempts?: number } | null) ?? {};
     const seed = Number.isInteger(cfg.seed) ? (cfg.seed as number) : 12345;
     const target = Math.max(1, Math.min(6, Math.floor(cfg.detectors ?? 5)));
     const maxAttempts = Math.max(10, Math.min(80, Math.floor(cfg.attempts ?? 60)));
@@ -129,7 +128,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let col = 0; col < LENGTH; col += 1) {
             candidateStates.set(`${candidateRow},${col}`, "comparing");
         }
-        yield frame(rows, candidateStates, `Attempt ${attempts}: inspect candidate ${candidate}.`, 1);
+        yield frame(
+            rows,
+            candidateStates,
+            `Attempt ${attempts}: inspect candidate ${candidate}.`,
+            1,
+        );
         step += 1;
 
         let closest = 0;

@@ -61,8 +61,14 @@ describe("Adamic-Adar Index", () => {
 
     it("prefers a rare shared neighbor over a high-degree hub", () => {
         const edges: Array<[string, string]> = [
-            ["A", "X"], ["A", "Y"], ["B", "X"], ["B", "Y"],
-            ["Y", "P"], ["Y", "Q"], ["Y", "R"], ["Y", "S"],
+            ["A", "X"],
+            ["A", "Y"],
+            ["B", "X"],
+            ["B", "Y"],
+            ["Y", "P"],
+            ["Y", "Q"],
+            ["Y", "R"],
+            ["Y", "S"],
         ];
         const frames = [...mod.run({ edges, pairs: [["A", "B"]] })];
         const meta = frames[frames.length - 1]!.meta;

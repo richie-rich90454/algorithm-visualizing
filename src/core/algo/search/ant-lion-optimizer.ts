@@ -74,7 +74,12 @@ function makeBars(states: Map<number, EntityState> = new Map()): VisualEntity[] 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { ants?: number; antlions?: number; iterations?: number; seed?: number } | null) ?? {};
+        (input as {
+            ants?: number;
+            antlions?: number;
+            iterations?: number;
+            seed?: number;
+        } | null) ?? {};
     const antCount = Math.max(2, Math.min(12, Math.floor(task.ants ?? 6)));
     const lionCount = Math.max(2, Math.min(12, Math.floor(task.antlions ?? 6)));
     const iterations = Math.max(1, Math.min(40, Math.floor(task.iterations ?? 20)));
@@ -163,14 +168,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             if (objective(position) < objective(best)) {
                 best = position;
-                yield emit(`New elite antlion at ${best} with objective ${objective(best).toFixed(3)}.`, 6, {
-                    iteration: iteration + 1,
-                    ant: position,
-                });
+                yield emit(
+                    `New elite antlion at ${best} with objective ${objective(best).toFixed(3)}.`,
+                    6,
+                    {
+                        iteration: iteration + 1,
+                        ant: position,
+                    },
+                );
             }
         }
 
-        yield emit(`Shrink the walk range for the next iteration.`, 4, { iteration: iteration + 1 });
+        yield emit(`Shrink the walk range for the next iteration.`, 4, {
+            iteration: iteration + 1,
+        });
     }
 
     yield emit(`Done: elite antlion ${best} with objective ${objective(best).toFixed(6)}.`, 7, {

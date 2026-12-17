@@ -14,7 +14,9 @@ function collect(input: unknown): VisualFrame[] {
 }
 
 function normalize(adjacency: Adj): Map<string, Set<string>> {
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const sets = new Map(labels.map((label) => [label, new Set<string>()]));
     for (const [u, neighbors] of Object.entries(adjacency)) {
         for (const v of neighbors) {
@@ -34,7 +36,9 @@ function bruteForce(adjacency: Adj, k: number): string[] {
     const choose = (start: number, set: string[]): void => {
         if (set.length > 0) {
             const threshold = set.length - k;
-            const ok = set.every((v) => set.filter((u) => u !== v && graph.get(v)?.has(u)).length >= threshold);
+            const ok = set.every(
+                (v) => set.filter((u) => u !== v && graph.get(v)?.has(u)).length >= threshold,
+            );
             if (ok) kept.push([...set]);
         }
         for (let i = start; i < labels.length; i += 1) {
@@ -44,7 +48,10 @@ function bruteForce(adjacency: Adj, k: number): string[] {
         }
     };
     choose(0, []);
-    const maximal = kept.filter((set) => !kept.some((other) => other.length > set.length && set.every((v) => other.includes(v))));
+    const maximal = kept.filter(
+        (set) =>
+            !kept.some((other) => other.length > set.length && set.every((v) => other.includes(v))),
+    );
     return maximal.map((set) => [...set].sort().join("")).sort();
 }
 
@@ -52,25 +59,28 @@ describe("KPlexEnumeration", () => {
     it("matches the recursive oracle on several graphs and k values", () => {
         const cases: Array<[Adj, number]> = [
             [
-                { A: ["B", "C", "D", "E"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"], E: ["A"] },
+                {
+                    A: ["B", "C", "D", "E"],
+                    B: ["A", "C", "D"],
+                    C: ["A", "B", "D"],
+                    D: ["A", "B", "C"],
+                    E: ["A"],
+                },
                 2,
             ],
             [
-                { A: ["B", "C", "D", "E"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"], E: ["A"] },
+                {
+                    A: ["B", "C", "D", "E"],
+                    B: ["A", "C", "D"],
+                    C: ["A", "B", "D"],
+                    D: ["A", "B", "C"],
+                    E: ["A"],
+                },
                 1,
             ],
-            [
-                { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C"], E: ["F"], F: ["E"] },
-                2,
-            ],
-            [
-                { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] },
-                1,
-            ],
-            [
-                { A: ["B", "C", "D"], B: ["A", "C"], C: ["A", "B", "D"], D: ["A", "C"] },
-                2,
-            ],
+            [{ A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C"], E: ["F"], F: ["E"] }, 2],
+            [{ A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] }, 1],
+            [{ A: ["B", "C", "D"], B: ["A", "C"], C: ["A", "B", "D"], D: ["A", "C"] }, 2],
         ];
         for (const [graph, k] of cases) {
             const last = collect({ graph, k }).at(-1) as VisualFrame;

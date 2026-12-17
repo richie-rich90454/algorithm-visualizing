@@ -47,9 +47,7 @@ interface Normalized {
 /** Read an undirected graph, dropping self-loops and duplicate edges. */
 function normalize(raw: unknown): Normalized {
     const source =
-        raw && typeof raw === "object"
-            ? (raw as Record<string, string[]>)
-            : DEFAULT_ADJACENCY;
+        raw && typeof raw === "object" ? (raw as Record<string, string[]>) : DEFAULT_ADJACENCY;
     const neighbors = new Map<string, Set<string>>();
     for (const [a, list] of Object.entries(source)) {
         if (!neighbors.has(a)) neighbors.set(a, new Set());
@@ -134,11 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snapshot([], [], `Odd cycle transversal on ${vertices.length} vertices.`, 0);
 
-    const buildCycle = (
-        u: string,
-        v: string,
-        parent: Map<string, string | null>,
-    ): string[] => {
+    const buildCycle = (u: string, v: string, parent: Map<string, string | null>): string[] => {
         const seen = new Map<string, number>();
         let cursor: string | null = u;
         let index = 0;
@@ -257,10 +251,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finalStates = new Map<string, EntityState>();
     for (const vertex of vertices) {
-        finalStates.set(
-            `node-${vertex}`,
-            best.includes(vertex) ? "sorted" : "visited",
-        );
+        finalStates.set(`node-${vertex}`, best.includes(vertex) ? "sorted" : "visited");
     }
     for (const node of nodes) {
         node.state = finalStates.get(node.id) ?? "visited";

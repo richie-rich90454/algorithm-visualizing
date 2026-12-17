@@ -73,7 +73,11 @@ function bruteForce(
     return dfs(0) ? { ...assignment } : null;
 }
 
-function isForest(variables: string[], constraints: CutsetConstraint[], removed: Set<string>): boolean {
+function isForest(
+    variables: string[],
+    constraints: CutsetConstraint[],
+    removed: Set<string>,
+): boolean {
     const parent = new Map<string, string>();
     const find = (x: string): string => {
         let root = x;
@@ -107,7 +111,11 @@ describe("Cycle Cutset Conditioning", () => {
                     for (let x = 1; x <= 3; x += 1) {
                         for (let y = 1; y <= 3; y += 1) if (x !== y) allowed.push([x, y]);
                     }
-                    constraints.push({ a: variables[i] as string, b: variables[j] as string, allowed });
+                    constraints.push({
+                        a: variables[i] as string,
+                        b: variables[j] as string,
+                        allowed,
+                    });
                 }
             }
             const expected = bruteForce(variables, domains, constraints);

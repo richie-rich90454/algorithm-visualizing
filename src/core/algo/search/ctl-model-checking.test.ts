@@ -24,7 +24,8 @@ type F =
     | { k: "and" | "or" | "implies"; l: F; r: F }
     | { k: "EX" | "AX" | "EF" | "AF" | "EG" | "AG"; c: F };
 
-const succ = (state: number): number[] => EDGES.filter(([from]) => from === state).map(([, to]) => to);
+const succ = (state: number): number[] =>
+    EDGES.filter(([from]) => from === state).map(([, to]) => to);
 
 /** Transitive closure inside a set, computed by repeated relaxation. */
 function reachesWithin(from: number, to: number, set: Set<number>): boolean {
@@ -46,7 +47,9 @@ function reachesWithin(from: number, to: number, set: Set<number>): boolean {
 /** States that can reach an infinite path staying inside the set. */
 function canReachCycleWithin(set: Set<number>): Set<number> {
     const onCycle = new Set(
-        [...set].filter((state) => succ(state).some((next) => set.has(next) && reachesWithin(next, state, set))),
+        [...set].filter((state) =>
+            succ(state).some((next) => set.has(next) && reachesWithin(next, state, set)),
+        ),
     );
     const result = new Set<number>();
     for (const state of set) {
@@ -80,7 +83,8 @@ function preForall(target: Set<number>): Set<number> {
 /** Independent oracle using reachability and cycle reasoning, not fixed points. */
 function oracle(node: F): Set<number> {
     const all = new Set(STATES);
-    const complement = (set: Set<number>): Set<number> => new Set([...all].filter((state) => !set.has(state)));
+    const complement = (set: Set<number>): Set<number> =>
+        new Set([...all].filter((state) => !set.has(state)));
     switch (node.k) {
         case "atom":
             return new Set(PROPS[node.n] ?? []);
@@ -128,7 +132,16 @@ function collect(input: unknown): VisualFrame[] {
 
 describe("CTLModelChecking", () => {
     const cases: { source: string; ast: F }[] = [
-        { source: "(AG (p -> AF q) & EG q) | EX p", ast: or(and(unary("AG", implies(atom("p"), unary("AF", atom("q")))), unary("EG", atom("q"))), unary("EX", atom("p"))) },
+        {
+            source: "(AG (p -> AF q) & EG q) | EX p",
+            ast: or(
+                and(
+                    unary("AG", implies(atom("p"), unary("AF", atom("q")))),
+                    unary("EG", atom("q")),
+                ),
+                unary("EX", atom("p")),
+            ),
+        },
         { source: "AF p", ast: unary("AF", atom("p")) },
         { source: "EG (p | q)", ast: unary("EG", or(atom("p"), atom("q"))) },
         { source: "EX (p & q)", ast: unary("EX", and(atom("p"), atom("q"))) },

@@ -79,7 +79,10 @@ function maxInducedMatching(
 ): Array<[string, string]> {
     const memo = new Map<string, Array<[string, string]>>();
 
-    const solve = (availableLeft: Set<string>, availableRight: Set<string>): Array<[string, string]> => {
+    const solve = (
+        availableLeft: Set<string>,
+        availableRight: Set<string>,
+    ): Array<[string, string]> => {
         const key = `${[...availableLeft].sort().join(",")}|${[...availableRight].sort().join(",")}`;
         const cached = memo.get(key);
         if (cached !== undefined) {
@@ -211,7 +214,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const crossing = left.has(u) !== left.has(v);
             return {
                 ...edge,
-                state: (matchedEdges.has(key) ? "path" : crossing ? "active" : "idle") as EntityState,
+                state: (matchedEdges.has(key)
+                    ? "path"
+                    : crossing
+                      ? "active"
+                      : "idle") as EntityState,
             };
         });
         return {
@@ -240,18 +247,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             right: [...right],
         });
 
-        yield snap(`Left side has ${left.size} vertices, right side has ${right.size}.`, 3, left, [], {
-            cut,
-            left: [...left],
-            right: [...right],
-        });
+        yield snap(
+            `Left side has ${left.size} vertices, right side has ${right.size}.`,
+            3,
+            left,
+            [],
+            {
+                cut,
+                left: [...left],
+                right: [...right],
+            },
+        );
 
         const matching = maxInducedMatching(left, right, neighbors);
-        yield snap(`Maximum induced matching across the cut has size ${matching.length}.`, 4, left, matching, {
-            cut,
-            mim: matching.length,
-            matching: matching.map(([u, v]) => `${u}-${v}`),
-        });
+        yield snap(
+            `Maximum induced matching across the cut has size ${matching.length}.`,
+            4,
+            left,
+            matching,
+            {
+                cut,
+                mim: matching.length,
+                matching: matching.map(([u, v]) => `${u}-${v}`),
+            },
+        );
 
         if (matching.length > best) {
             best = matching.length;

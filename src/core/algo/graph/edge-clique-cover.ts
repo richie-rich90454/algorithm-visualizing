@@ -34,7 +34,12 @@ import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
 import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
 const DEFAULT_EDGES: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["A", "C"], ["B", "D"], ["C", "D"], ["D", "E"],
+    ["A", "B"],
+    ["B", "C"],
+    ["A", "C"],
+    ["B", "D"],
+    ["C", "D"],
+    ["D", "E"],
 ];
 
 function readEdges(raw: unknown): Array<[string, string]> {
@@ -42,7 +47,12 @@ function readEdges(raw: unknown): Array<[string, string]> {
     if (!Array.isArray(task.edges)) return DEFAULT_EDGES;
     const edges: Array<[string, string]> = [];
     for (const item of task.edges) {
-        if (Array.isArray(item) && typeof item[0] === "string" && typeof item[1] === "string" && item[0] !== item[1]) {
+        if (
+            Array.isArray(item) &&
+            typeof item[0] === "string" &&
+            typeof item[1] === "string" &&
+            item[0] !== item[1]
+        ) {
             edges.push([item[0], item[1]]);
         }
     }
@@ -89,7 +99,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         extra: Record<string, number | string | boolean | number[] | string[]> = {},
     ): VisualFrame => ({
         stepNumber: step,
-        entities: nodes.map((node) => ({ ...node, state: nodeStates.get(node.id.replace("node-", "")) ?? "unvisited" })),
+        entities: nodes.map((node) => ({
+            ...node,
+            state: nodeStates.get(node.id.replace("node-", "")) ?? "unvisited",
+        })),
         edges: edges.map((edge) => ({ ...edge, state: edgeStates.get(edge.id) ?? "idle" })),
         description,
         codeLineNumber,
@@ -102,7 +115,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Stage 1: enumerate maximal cliques with Bron-Kerbosch and a pivot.
     const maximal: number[][] = [];
-    const bronKerbosch = (current: number[], candidates: Set<number>, excluded: Set<number>): void => {
+    const bronKerbosch = (
+        current: number[],
+        candidates: Set<number>,
+        excluded: Set<number>,
+    ): void => {
         if (candidates.size === 0 && excluded.size === 0) {
             if (current.length >= 2) maximal.push([...current].sort((a, b) => a - b));
             return;
@@ -118,7 +135,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 pivot = u;
             }
         }
-        const options = [...candidates].filter((v) => !adjacency[pivot]?.has(v)).sort((a, b) => a - b);
+        const options = [...candidates]
+            .filter((v) => !adjacency[pivot]?.has(v))
+            .sort((a, b) => a - b);
         for (const v of options) {
             const nextCandidates = new Set([...candidates].filter((w) => adjacency[v]?.has(w)));
             const nextExcluded = new Set([...excluded].filter((w) => adjacency[v]?.has(w)));
@@ -142,7 +161,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const key of clique.edges) universe.add(key);
     }
 
-    const setup = snapshot(new Map(), new Map(), "Edge clique cover: every edge must lie inside one chosen clique.", 0);
+    const setup = snapshot(
+        new Map(),
+        new Map(),
+        "Edge clique cover: every edge must lie inside one chosen clique.",
+        0,
+    );
     yield setup;
     step += 1;
 
@@ -161,14 +185,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 edgeStates,
                 `Maximal clique {${clique.vertices.map((v) => labels[v]).join(", ")}} covers ${clique.edges.length} edge(s).`,
                 0,
-                { clique: clique.vertices.map((v) => labels[v]).join(","), cliqueCount: cliques.length },
+                {
+                    clique: clique.vertices.map((v) => labels[v]).join(","),
+                    cliqueCount: cliques.length,
+                },
             );
             yield frame;
             step += 1;
         }
     }
     if (cliques.length === 0) {
-        const frame = snapshot(new Map(), new Map(), "No clique has more than one vertex, so no edge can be covered.", 0);
+        const frame = snapshot(
+            new Map(),
+            new Map(),
+            "No clique has more than one vertex, so no edge can be covered.",
+            0,
+        );
         yield frame;
         step += 1;
     }
@@ -181,10 +213,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     const coverageFrame = snapshot(
         new Map(),
-        new Map(allEdges.map((key) => {
-            const [a, b] = key.split("|");
-            return [`edge-${a}-${b}`, "idle"] as [string, EntityState];
-        })),
+        new Map(
+            allEdges.map((key) => {
+                const [a, b] = key.split("|");
+                return [`edge-${a}-${b}`, "idle"] as [string, EntityState];
+            }),
+        ),
         `${allEdges.length} edge(s) must be covered using ${cliques.length} maximal clique(s).`,
         1,
         { edgeCount: allEdges.length },
@@ -201,7 +235,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield initialFrame;
     step += 1;
 
-    const search = function* (chosen: number[], uncovered: Set<string>): Generator<VisualFrame, void, unknown> {
+    const search = function* (
+        chosen: number[],
+        uncovered: Set<string>,
+    ): Generator<VisualFrame, void, unknown> {
         if (uncovered.size === 0) {
             if (chosen.length < best) {
                 best = chosen.length;
@@ -209,11 +246,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (frameBudget > 0) {
                     frameBudget -= 1;
                     const states = new Map<string, EntityState>();
-                    for (const c of chosen) for (const v of cliques[c]?.vertices ?? []) states.set(labels[v] ?? "", "sorted");
-                    yield snapshot(states, new Map(), `All edges covered with ${chosen.length} clique(s): new best.`, 3, {
-                        coverSize: chosen.length,
-                        bestCover: chosen.map((c) => (cliques[c]?.vertices ?? []).map((v) => labels[v]).join(",")),
-                    });
+                    for (const c of chosen)
+                        for (const v of cliques[c]?.vertices ?? [])
+                            states.set(labels[v] ?? "", "sorted");
+                    yield snapshot(
+                        states,
+                        new Map(),
+                        `All edges covered with ${chosen.length} clique(s): new best.`,
+                        3,
+                        {
+                            coverSize: chosen.length,
+                            bestCover: chosen.map((c) =>
+                                (cliques[c]?.vertices ?? []).map((v) => labels[v]).join(","),
+                            ),
+                        },
+                    );
                     step += 1;
                 }
             }
@@ -222,22 +269,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (chosen.length + 1 >= best) {
             if (frameBudget > 0) {
                 frameBudget -= 1;
-                yield snapshot(new Map(), new Map(), `Prune: ${chosen.length + 1} clique(s) cannot beat the best of ${best}.`, 6, {
-                    coverSize: chosen.length,
-                    bestSize: best,
-                    pruned: true,
-                });
+                yield snapshot(
+                    new Map(),
+                    new Map(),
+                    `Prune: ${chosen.length + 1} clique(s) cannot beat the best of ${best}.`,
+                    6,
+                    {
+                        coverSize: chosen.length,
+                        bestSize: best,
+                        pruned: true,
+                    },
+                );
                 step += 1;
             }
             return;
         }
         if (frameBudget > 0) {
             frameBudget -= 1;
-            yield snapshot(new Map(), new Map(), `Bound check: ${chosen.length + 1} clique(s) may still beat ${Number.isFinite(best) ? best : "infinity"}.`, 6, {
-                coverSize: chosen.length,
-                bestSize: Number.isFinite(best) ? best : -1,
-                pruned: false,
-            });
+            yield snapshot(
+                new Map(),
+                new Map(),
+                `Bound check: ${chosen.length + 1} clique(s) may still beat ${Number.isFinite(best) ? best : "infinity"}.`,
+                6,
+                {
+                    coverSize: chosen.length,
+                    bestSize: Number.isFinite(best) ? best : -1,
+                    pruned: false,
+                },
+            );
             step += 1;
         }
         let target = "";
@@ -282,7 +341,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     edgeStates,
                     `Try clique {${clique.vertices.map((v) => labels[v]).join(", ")}}.`,
                     5,
-                    { coverSize: chosen.length + 1, trying: clique.vertices.map((v) => labels[v]).join(",") },
+                    {
+                        coverSize: chosen.length + 1,
+                        trying: clique.vertices.map((v) => labels[v]).join(","),
+                    },
                 );
                 step += 1;
             }
@@ -294,7 +356,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield* search([], initialUncovered);
 
     if (best === Number.POSITIVE_INFINITY) {
-        const noClique = snapshot(new Map(), new Map(), "No clique covers any edge, so no cover exists.", 5);
+        const noClique = snapshot(
+            new Map(),
+            new Map(),
+            "No clique covers any edge, so no cover exists.",
+            5,
+        );
         yield noClique;
         step += 1;
         const noPrune = snapshot(new Map(), new Map(), "Nothing to prune: the search is empty.", 6);
@@ -303,7 +370,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const finalStates = new Map<string, EntityState>();
-    for (const c of bestCover) for (const v of cliques[c]?.vertices ?? []) finalStates.set(labels[v] ?? "", "sorted");
+    for (const c of bestCover)
+        for (const v of cliques[c]?.vertices ?? []) finalStates.set(labels[v] ?? "", "sorted");
     const finalEdgeStates = new Map<string, EntityState>();
     for (const c of bestCover) {
         for (const key of cliques[c]?.edges ?? []) {
@@ -318,7 +386,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         7,
         {
             coverSize: bestCover.length,
-            bestCover: bestCover.map((c) => (cliques[c]?.vertices ?? []).map((v) => labels[v]).join(",")),
+            bestCover: bestCover.map((c) =>
+                (cliques[c]?.vertices ?? []).map((v) => labels[v]).join(","),
+            ),
         },
     );
     yield finalFrame;

@@ -273,10 +273,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (yield* search(0, k)) {
             best = colors.slice();
             bestK = k;
-            yield snapshot(`All ${edgeCount} edges are colored with k = ${k}; this is optimal.`, 5, {
-                trying: k,
-                optimal: true,
-            });
+            yield snapshot(
+                `All ${edgeCount} edges are colored with k = ${k}; this is optimal.`,
+                5,
+                {
+                    trying: k,
+                    optimal: true,
+                },
+            );
             break;
         }
         yield snapshot(`No acyclic edge coloring with k = ${k} colors; increase k.`, 1, {
@@ -288,11 +292,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let index = 0; index < edgeCount; index += 1) colors[index] = best[index] as number;
     }
     cursor = -1;
-    yield snapshot(
-        `Done: acyclic edge coloring with ${bestK} color(s): ${colorsText()}.`,
-        6,
-        { optimal: true },
-    );
+    yield snapshot(`Done: acyclic edge coloring with ${bestK} color(s): ${colorsText()}.`, 6, {
+        optimal: true,
+    });
 }
 
 const module: AlgorithmModule = {

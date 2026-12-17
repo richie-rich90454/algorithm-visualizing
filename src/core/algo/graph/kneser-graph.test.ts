@@ -30,7 +30,9 @@ function kneserAdjacency(n: number, k: number): number[][] {
     const adjacency = subsets.map(() => [] as number[]);
     for (let i = 0; i < subsets.length; i += 1) {
         for (let j = i + 1; j < subsets.length; j += 1) {
-            const disjoint = (subsets[i] as number[]).every((x) => !(subsets[j] as number[]).includes(x));
+            const disjoint = (subsets[i] as number[]).every(
+                (x) => !(subsets[j] as number[]).includes(x),
+            );
             if (disjoint) {
                 adjacency[i]?.push(j);
                 adjacency[j]?.push(i);

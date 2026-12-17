@@ -65,7 +65,9 @@ describe("MaxScore Top-k Retrieval", () => {
             const task: Task = { documents, postings, k };
             const frames = collect(task);
             const last = frames[frames.length - 1] as VisualFrame;
-            expect(last.meta["topK"], `trial ${trial}: ${JSON.stringify(task)}`).toEqual(oracle(task));
+            expect(last.meta["topK"], `trial ${trial}: ${JSON.stringify(task)}`).toEqual(
+                oracle(task),
+            );
         }
     });
 

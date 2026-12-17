@@ -43,10 +43,15 @@ type Label = "unknown" | "healthy" | "defective";
  * @param known Current labels.
  * @param states Optional index → state overrides.
  */
-function makeCells(n: number, known: Label[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    n: number,
+    known: Label[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return Array.from({ length: n }, (_, index) => {
         const label = known[index] ?? "unknown";
-        const base: EntityState = label === "healthy" ? "sorted" : label === "defective" ? "error" : "idle";
+        const base: EntityState =
+            label === "healthy" ? "sorted" : label === "defective" ? "error" : "idle";
         return {
             id: `item-${index}`,
             type: "cell" as const,
@@ -135,7 +140,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (size === 1) {
                 known[group.lo] = "defective";
                 found.push(group.lo);
-                yield frame(new Map<number, EntityState>([[group.lo, "error"]]), `Item ${group.lo} is defective.`, 4);
+                yield frame(
+                    new Map<number, EntityState>([[group.lo, "error"]]),
+                    `Item ${group.lo} is defective.`,
+                    4,
+                );
             } else {
                 const mid = group.lo + (size >> 1);
                 queue.push({ lo: group.lo, hi: mid }, { lo: mid, hi: group.hi });
@@ -158,9 +167,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 known[i] = "healthy";
                 clearStates.set(i, "sorted");
             }
-            yield frame(clearStates, `All ${size} item(s) in [${group.lo}, ${group.hi}) are healthy.`, 5, {
-                cleared: size,
-            });
+            yield frame(
+                clearStates,
+                `All ${size} item(s) in [${group.lo}, ${group.hi}) are healthy.`,
+                5,
+                {
+                    cleared: size,
+                },
+            );
         }
     }
 

@@ -111,10 +111,44 @@ function graphFrom(n: number, edges: Array<[number, number]>): Record<string, st
 describe("Book Thickness", () => {
     it("matches brute force on small graphs", () => {
         const cases: Array<{ n: number; edges: Array<[number, number]> }> = [
-            { n: 3, edges: [[0, 1], [1, 2], [0, 2]] },
-            { n: 4, edges: [[0, 1], [1, 2], [2, 3], [3, 0]] },
-            { n: 4, edges: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] },
-            { n: 4, edges: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2]] },
+            {
+                n: 3,
+                edges: [
+                    [0, 1],
+                    [1, 2],
+                    [0, 2],
+                ],
+            },
+            {
+                n: 4,
+                edges: [
+                    [0, 1],
+                    [1, 2],
+                    [2, 3],
+                    [3, 0],
+                ],
+            },
+            {
+                n: 4,
+                edges: [
+                    [0, 1],
+                    [0, 2],
+                    [0, 3],
+                    [1, 2],
+                    [1, 3],
+                    [2, 3],
+                ],
+            },
+            {
+                n: 4,
+                edges: [
+                    [0, 1],
+                    [1, 2],
+                    [2, 3],
+                    [3, 0],
+                    [0, 2],
+                ],
+            },
         ];
         for (const { n, edges } of cases) {
             const frames = collect({ graph: graphFrom(n, edges) });

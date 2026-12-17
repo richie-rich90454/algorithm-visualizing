@@ -12,13 +12,18 @@ function edgesOf(graph: GraphInput): Array<[string, string]> {
     for (const [source, neighbors] of Object.entries(graph)) {
         for (const target of neighbors) {
             if (source < target) edges.push([source, target]);
-            else if (source !== target && !graph[target]?.includes(source)) edges.push([source, target]);
+            else if (source !== target && !graph[target]?.includes(source))
+                edges.push([source, target]);
         }
     }
     return edges;
 }
 
-function acyclic(vertices: string[], edges: Array<[string, string]>, removed: Set<string>): boolean {
+function acyclic(
+    vertices: string[],
+    edges: Array<[string, string]>,
+    removed: Set<string>,
+): boolean {
     const adj = new Map<string, string[]>();
     for (const v of vertices) if (!removed.has(v)) adj.set(v, []);
     for (const [a, b] of edges) {

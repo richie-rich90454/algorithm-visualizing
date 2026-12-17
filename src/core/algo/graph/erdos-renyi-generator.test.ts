@@ -29,7 +29,9 @@ describe("Erdos-Renyi Generator", () => {
         const edges = meta["edges"] as string[];
         expect(edges.length).toBe(input.m);
         expect(new Set(edges).size).toBe(edges.length);
-        const labels = new Set((meta["degree"] as number[]).map((_, i) => String.fromCharCode(65 + i)));
+        const labels = new Set(
+            (meta["degree"] as number[]).map((_, i) => String.fromCharCode(65 + i)),
+        );
         const degree = new Map<string, number>();
         for (const edge of edges) {
             const [a, b] = edge.split("-");

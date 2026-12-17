@@ -71,7 +71,11 @@ function makeNodes(scores: number[], states: EntityState[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { scores?: number[] } | null) ?? {};
-    const raw = Array.isArray(task.scores) ? task.scores : Array.isArray(input) ? input : [1, 1, 2, 2];
+    const raw = Array.isArray(task.scores)
+        ? task.scores
+        : Array.isArray(input)
+          ? input
+          : [1, 1, 2, 2];
     const scores = raw
         .map((value) => Number(value))
         .filter((value) => Number.isFinite(value))
@@ -82,7 +86,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const states: EntityState[] = scores.map(() => "idle");
     let step = 0;
 
-    const snap = (description: string, line: number, meta: Record<string, number | string | boolean>): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean>,
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeNodes(scores, states),
@@ -122,7 +130,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(`Every score lies between 0 and ${Math.max(0, n - 1)}.`, 1, { phase: "bounds" });
 
     let prefix = 0;
-    yield snap("Start the running total at zero.", 2, { phase: "prefix", k: 0, prefix: 0, required: 0 });
+    yield snap("Start the running total at zero.", 2, {
+        phase: "prefix",
+        k: 0,
+        prefix: 0,
+        required: 0,
+    });
 
     for (let k = 1; k <= n; k += 1) {
         yield snap(`Check the k = ${k} weakest players.`, 3, {

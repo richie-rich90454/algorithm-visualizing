@@ -36,7 +36,8 @@ function frames(): Frame[] {
 /** Independent oracle: recompute components from the final edge list. */
 function componentCount(nodeCount: number, edges: Frame["edges"]): number {
     const parent = Array.from({ length: nodeCount }, (_, i) => i);
-    const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x] as number)));
+    const find = (x: number): number =>
+        parent[x] === x ? x : (parent[x] = find(parent[x] as number));
     for (const edge of edges) {
         const a = Number(edge.sourceId.replace("node-", ""));
         const b = Number(edge.targetId.replace("node-", ""));

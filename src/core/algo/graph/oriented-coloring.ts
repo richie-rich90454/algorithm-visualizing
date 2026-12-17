@@ -45,7 +45,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const arcSet = new Set<string>();
     const pairs = new Map<string, [string, string]>();
     for (const arc of rawArcs) {
-        if (!Array.isArray(arc) || typeof arc[0] !== "string" || typeof arc[1] !== "string") continue;
+        if (!Array.isArray(arc) || typeof arc[0] !== "string" || typeof arc[1] !== "string")
+            continue;
         const [from, to] = arc;
         if (from === to) continue;
         const key = [from, to].sort().join("|");
@@ -63,7 +64,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         (a, b) => (degree.get(b) ?? 0) - (degree.get(a) ?? 0) || a.localeCompare(b),
     );
     const nodes = makeGraphNodes(labels);
-    const neighbors = new Map<string, Set<string>>(labels.map((label) => [label, new Set<string>()]));
+    const neighbors = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
     for (const [a, b] of pairs.values()) {
         neighbors.get(a)?.add(b);
         neighbors.get(b)?.add(a);
@@ -102,7 +105,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 targetId: `node-${b}`,
                 label: "",
                 state:
-                    assignment.has(a) && assignment.has(b) && assignment.get(a) !== assignment.get(b)
+                    assignment.has(a) &&
+                    assignment.has(b) &&
+                    assignment.get(a) !== assignment.get(b)
                         ? "sorted"
                         : "idle",
                 directed: true,
@@ -113,7 +118,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: {
                 k,
                 bestK,
-                assignment: Object.fromEntries([...assignment].map(([label, color]) => [label, color])),
+                assignment: Object.fromEntries(
+                    [...assignment].map(([label, color]) => [label, color]),
+                ),
                 colorDirections: Object.fromEntries(
                     [...colorDir].map(([pair, dir]) => [pair, dir === 0 ? "min->max" : "max->min"]),
                 ),
@@ -164,9 +171,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const clash = assignedNeighbors.some((other) => assignment.get(other) === color);
                 if (clash) {
                     reject = true;
-                    yield* emit(`${vertex} cannot take color ${color}: a neighbor already has it.`, 3, {
-                        color,
-                    });
+                    yield* emit(
+                        `${vertex} cannot take color ${color}: a neighbor already has it.`,
+                        3,
+                        {
+                            color,
+                        },
+                    );
                     reject = false;
                     continue;
                 }
@@ -210,9 +221,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         added.push(pair);
                     }
                 }
-                yield* emit(`Colored ${vertex} with ${color}; record the directions of its edges.`, 5, {
-                    color,
-                });
+                yield* emit(
+                    `Colored ${vertex} with ${color}; record the directions of its edges.`,
+                    5,
+                    {
+                        color,
+                    },
+                );
 
                 if (yield* assign(index + 1)) return true;
 
@@ -235,7 +250,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return {
                 ...node,
                 label: color === undefined ? label : `${label}:${color}`,
-                state: color === undefined ? ("unvisited" as EntityState) : ("sorted" as EntityState),
+                state:
+                    color === undefined ? ("unvisited" as EntityState) : ("sorted" as EntityState),
             };
         }),
         edges: [...pairs.values()].map(([a, b]) => ({

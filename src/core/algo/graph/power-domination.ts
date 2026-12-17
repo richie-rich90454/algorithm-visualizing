@@ -62,7 +62,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         F: ["D", "E"],
     };
 
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i]));
     const adj: number[][] = Array.from({ length: n }, () => []);
@@ -132,8 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 return { ...edge };
             }
             const [u, v] = pair;
-            const isForceEdge =
-                (u === forcing && v === forced) || (v === forcing && u === forced);
+            const isForceEdge = (u === forcing && v === forced) || (v === forcing && u === forced);
             const both = coloredNow.has(u) && coloredNow.has(v);
             return {
                 ...edge,
@@ -193,10 +194,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     coloredNow.add(w);
                 }
             }
-            yield snap(`Dominate: observe every vertex in N[{${chosen.map((i) => labels[i]).join(", ")}}].`, 2, {
-                k,
-                observed: coloredNow.size,
-            });
+            yield snap(
+                `Dominate: observe every vertex in N[{${chosen.map((i) => labels[i]).join(", ")}}].`,
+                2,
+                {
+                    k,
+                    observed: coloredNow.size,
+                },
+            );
 
             let grew = true;
             while (grew) {

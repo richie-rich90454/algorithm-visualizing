@@ -64,7 +64,11 @@ const DEFAULT_ACCEPTING = ["C", "F"];
 const MAX_VERTICES = 18;
 const MAX_FRAMES = 700;
 
-function normalize(input: unknown): { adjacency: Adjacency; max: Set<string>; accepting: Set<string> } {
+function normalize(input: unknown): {
+    adjacency: Adjacency;
+    max: Set<string>;
+    accepting: Set<string>;
+} {
     const task = (input as Task | null) ?? {};
     const source = task.graph ?? DEFAULT_GRAPH;
     const labels = [...new Set([...Object.keys(source), ...Object.values(source).flat()])].sort();
@@ -120,7 +124,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const u = String(edge.sourceId).replace("node-", "");
                 const v = String(edge.targetId).replace("node-", "");
                 const state: EntityState =
-                    active.has(u) && active.has(v) ? "active" : removed.has(u) || removed.has(v) ? "unvisited" : "idle";
+                    active.has(u) && active.has(v)
+                        ? "active"
+                        : removed.has(u) || removed.has(v)
+                          ? "unvisited"
+                          : "idle";
                 return { ...edge, state };
             }),
             description,
@@ -178,9 +186,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     if (n > MAX_VERTICES) {
-        yield snap(`Input has ${n} vertices; the exact attractor loop is capped at ${MAX_VERTICES}.`, 7, {
-            meta: { winning: [] },
-        });
+        yield snap(
+            `Input has ${n} vertices; the exact attractor loop is capped at ${MAX_VERTICES}.`,
+            7,
+            {
+                meta: { winning: [] },
+            },
+        );
         return;
     }
 
@@ -195,7 +207,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
 
         const target = new Set([...accepting].filter((v) => remaining.has(v)));
-        yield snap(`Compute the Max attractor of the accepting set [${[...target].sort().join(", ")}].`, 1, {});
+        yield snap(
+            `Compute the Max attractor of the accepting set [${[...target].sort().join(", ")}].`,
+            1,
+            {},
+        );
         const maxAttr = attractor("max", target, remaining);
 
         yield snap(
@@ -215,9 +231,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         const outside = new Set([...remaining].filter((v) => !maxAttr.has(v)));
-        yield snap(`Min can stay outside the attractor; compute her attractor of [${[...outside].sort().join(", ")}].`, 4, {
-            meta: { outside: [...outside].sort() },
-        });
+        yield snap(
+            `Min can stay outside the attractor; compute her attractor of [${[...outside].sort().join(", ")}].`,
+            4,
+            {
+                meta: { outside: [...outside].sort() },
+            },
+        );
         const minAttr = attractor("min", outside, remaining);
 
         const nextRemaining = new Set([...remaining].filter((v) => !minAttr.has(v)));
@@ -236,11 +256,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     winning = remaining;
     active = new Set();
     latest = [];
-    yield snap(
-        `Done: Max's winning region is [${[...winning].sort().join(", ")}].`,
-        7,
-        { winning, meta: { winning: [...winning].sort() } },
-    );
+    yield snap(`Done: Max's winning region is [${[...winning].sort().join(", ")}].`, 7, {
+        winning,
+        meta: { winning: [...winning].sort() },
+    });
 }
 
 const module: AlgorithmModule = {

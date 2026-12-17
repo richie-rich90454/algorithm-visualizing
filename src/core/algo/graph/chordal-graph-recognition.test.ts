@@ -28,7 +28,9 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 function bruteChordal(raw: Adj): boolean {
-    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)])].sort();
+    const labels = [
+        ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)]),
+    ].sort();
     const n = labels.length;
     if (n <= 1) return true;
     const idx = new Map(labels.map((label, i) => [label, i] as [string, number]));

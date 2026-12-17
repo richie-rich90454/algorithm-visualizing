@@ -13,7 +13,9 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
         expect(frame.codeLineNumber ?? -1).toBeGreaterThanOrEqual(0);
-        expect(frame.codeLineNumber ?? 999).toBeLessThan(clarkeWrightSavings.pseudocode?.length ?? 0);
+        expect(frame.codeLineNumber ?? 999).toBeLessThan(
+            clarkeWrightSavings.pseudocode?.length ?? 0,
+        );
         expect(frame.layout).toBe("graph");
         expect(frame.meta).toBeTypeOf("object");
         frame.edges.forEach((edge) => {
@@ -44,7 +46,9 @@ describe("Clarke-Wright Savings", () => {
         const frames = sumAll(clarkeWrightSavings.run(input));
         const final = frames[frames.length - 1];
 
-        const toDepot = input.customers.map((point) => Math.hypot(point[0] - input.depot[0], point[1] - input.depot[1]));
+        const toDepot = input.customers.map((point) =>
+            Math.hypot(point[0] - input.depot[0], point[1] - input.depot[1]),
+        );
         const expected: number[] = [];
         for (let i = 0; i < input.customers.length; i += 1) {
             for (let j = i + 1; j < input.customers.length; j += 1) {
@@ -52,7 +56,9 @@ describe("Clarke-Wright Savings", () => {
                     input.customers[i]?.[0] - input.customers[j]?.[0],
                     input.customers[i]?.[1] - input.customers[j]?.[1],
                 );
-                expected.push(Math.round(((toDepot[i] ?? 0) + (toDepot[j] ?? 0) - between) * 1000) / 1000);
+                expected.push(
+                    Math.round(((toDepot[i] ?? 0) + (toDepot[j] ?? 0) - between) * 1000) / 1000,
+                );
             }
         }
         expected.sort((a, b) => b - a);

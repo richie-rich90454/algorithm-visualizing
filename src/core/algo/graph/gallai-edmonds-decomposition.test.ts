@@ -13,7 +13,9 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
         expect(frame.codeLineNumber ?? -1).toBeGreaterThanOrEqual(0);
-        expect(frame.codeLineNumber ?? 999).toBeLessThan(gallaiEdmondsDecomposition.pseudocode?.length ?? 0);
+        expect(frame.codeLineNumber ?? 999).toBeLessThan(
+            gallaiEdmondsDecomposition.pseudocode?.length ?? 0,
+        );
         expect(frame.layout).toBe("graph");
         expect(frame.meta).toBeTypeOf("object");
         frame.edges.forEach((edge) => {
@@ -33,7 +35,10 @@ function sumAll(generator: Generator<VisualFrame, void, unknown>): VisualFrame[]
     return frames;
 }
 
-function brutePartition(nodes: string[], edges: Array<[string, string]>): { D: string[]; A: string[]; C: string[] } {
+function brutePartition(
+    nodes: string[],
+    edges: Array<[string, string]>,
+): { D: string[]; A: string[]; C: string[] } {
     let best = -1;
     const freeSets: Array<Set<string>> = [];
     for (let mask = 0; mask < 2 ** edges.length; mask += 1) {
@@ -83,10 +88,39 @@ function brutePartition(nodes: string[], edges: Array<[string, string]>): { D: s
 describe("Gallai-Edmonds Decomposition", () => {
     it("matches an independent partition computation", () => {
         const cases = [
-            { nodes: ["A", "B", "C", "D", "E"], edges: [["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"]] },
-            { nodes: ["A", "B", "C", "D"], edges: [["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"]] },
-            { nodes: ["A", "B", "C"], edges: [["A", "B"], ["B", "C"]] },
-            { nodes: ["A", "B", "C"], edges: [["A", "B"], ["B", "C"], ["A", "C"]] },
+            {
+                nodes: ["A", "B", "C", "D", "E"],
+                edges: [
+                    ["A", "B"],
+                    ["B", "C"],
+                    ["C", "D"],
+                    ["D", "E"],
+                ],
+            },
+            {
+                nodes: ["A", "B", "C", "D"],
+                edges: [
+                    ["A", "B"],
+                    ["B", "C"],
+                    ["C", "D"],
+                    ["D", "A"],
+                ],
+            },
+            {
+                nodes: ["A", "B", "C"],
+                edges: [
+                    ["A", "B"],
+                    ["B", "C"],
+                ],
+            },
+            {
+                nodes: ["A", "B", "C"],
+                edges: [
+                    ["A", "B"],
+                    ["B", "C"],
+                    ["A", "C"],
+                ],
+            },
         ] as Array<{ nodes: string[]; edges: Array<[string, string]> }>;
         for (const graph of cases) {
             const frames = sumAll(gallaiEdmondsDecomposition.run({ graph }));
@@ -99,7 +133,9 @@ describe("Gallai-Edmonds Decomposition", () => {
     });
 
     it("emits well-formed frames and terminates on the default input", () => {
-        checkFrames(sumAll(gallaiEdmondsDecomposition.run(gallaiEdmondsDecomposition.defaultInput)));
+        checkFrames(
+            sumAll(gallaiEdmondsDecomposition.run(gallaiEdmondsDecomposition.defaultInput)),
+        );
         const generator = gallaiEdmondsDecomposition.run(gallaiEdmondsDecomposition.defaultInput);
         let count = 0;
         while (generator.next().done !== true) {

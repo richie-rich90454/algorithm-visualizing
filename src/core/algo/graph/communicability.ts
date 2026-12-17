@@ -34,7 +34,12 @@ import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
 import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
 const DEFAULT_EDGES: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "A"], ["A", "C"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "E"],
+    ["E", "A"],
+    ["A", "C"],
 ];
 
 type Matrix = number[][];
@@ -44,7 +49,12 @@ function readEdges(raw: unknown): Array<[string, string]> {
     if (!Array.isArray(task.edges)) return DEFAULT_EDGES;
     const edges: Array<[string, string]> = [];
     for (const item of task.edges) {
-        if (Array.isArray(item) && typeof item[0] === "string" && typeof item[1] === "string" && item[0] !== item[1]) {
+        if (
+            Array.isArray(item) &&
+            typeof item[0] === "string" &&
+            typeof item[1] === "string" &&
+            item[0] !== item[1]
+        ) {
             edges.push([item[0], item[1]]);
         }
     }
@@ -52,7 +62,9 @@ function readEdges(raw: unknown): Array<[string, string]> {
 }
 
 function identity(n: number): Matrix {
-    return Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+    return Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+    );
 }
 
 function multiply(a: Matrix, b: Matrix): Matrix {
@@ -133,13 +145,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let rowNorm = 0;
-    for (const row of adjacency) rowNorm = Math.max(rowNorm, row.reduce((sum, value) => sum + value, 0));
+    for (const row of adjacency)
+        rowNorm = Math.max(
+            rowNorm,
+            row.reduce((sum, value) => sum + value, 0),
+        );
     let squarings = 0;
     while (rowNorm / 2 ** squarings > 0.5) squarings += 1;
     const scale = 2 ** squarings;
     const scaled: Matrix = adjacency.map((row) => row.map((value) => value / scale));
 
-    const setup = snapshot(new Array<number>(n).fill(0), "Communicability sums discounted walks from each vertex to all others.", 0);
+    const setup = snapshot(
+        new Array<number>(n).fill(0),
+        "Communicability sums discounted walks from each vertex to all others.",
+        0,
+    );
     setup.stepNumber = step;
     yield setup;
     step += 1;
@@ -161,7 +181,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield initFrame;
     step += 1;
 
-    const loopFrame = snapshot(rowSums(sum), "Add series terms k = 1, 2, 3, ... until the term becomes negligible.", 3);
+    const loopFrame = snapshot(
+        rowSums(sum),
+        "Add series terms k = 1, 2, 3, ... until the term becomes negligible.",
+        3,
+    );
     loopFrame.stepNumber = step;
     yield loopFrame;
     step += 1;

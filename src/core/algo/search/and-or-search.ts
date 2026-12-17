@@ -58,17 +58,18 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { root?: string; nodes?: SearchNode[] } | null) ?? {};
-    const list: SearchNode[] = Array.isArray(task.nodes) && task.nodes.length > 0
-        ? task.nodes
-        : [
-              { id: "root", op: "OR", children: ["a", "b"] },
-              { id: "a", op: "AND", children: ["a1", "a2"] },
-              { id: "a1", op: "LEAF", solved: true },
-              { id: "a2", op: "LEAF", solved: false },
-              { id: "b", op: "AND", children: ["b1", "b2"] },
-              { id: "b1", op: "LEAF", solved: true },
-              { id: "b2", op: "LEAF", solved: true },
-          ];
+    const list: SearchNode[] =
+        Array.isArray(task.nodes) && task.nodes.length > 0
+            ? task.nodes
+            : [
+                  { id: "root", op: "OR", children: ["a", "b"] },
+                  { id: "a", op: "AND", children: ["a1", "a2"] },
+                  { id: "a1", op: "LEAF", solved: true },
+                  { id: "a2", op: "LEAF", solved: false },
+                  { id: "b", op: "AND", children: ["b1", "b2"] },
+                  { id: "b1", op: "LEAF", solved: true },
+                  { id: "b2", op: "LEAF", solved: true },
+              ];
     const nodes = new Map(list.map((n) => [n.id, n]));
     const root = task.root ?? list[0]?.id ?? "root";
     const parent = new Map<string, string>();
@@ -88,7 +89,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const solution = new Set<string>();
     let step = 0;
 
-    const emit = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean | Array<number | string>> = {}): VisualFrame => {
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean | Array<number | string>> = {},
+    ): VisualFrame => {
         const s = step;
         step += 1;
         return {
@@ -123,13 +128,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (r.ok) {
                     outcome.set(id, true);
                     states.set(id, "path");
-                    yield emit(`OR node ${id} is solved by child ${c}.`, 3, { node: id, solved: true });
+                    yield emit(`OR node ${id} is solved by child ${c}.`, 3, {
+                        node: id,
+                        solved: true,
+                    });
                     return { ok: true, proof: [id, ...r.proof] };
                 }
             }
             outcome.set(id, false);
             states.set(id, "error");
-            yield emit(`OR node ${id} is unsolved: no child succeeded.`, 3, { node: id, solved: false });
+            yield emit(`OR node ${id} is unsolved: no child succeeded.`, 3, {
+                node: id,
+                solved: false,
+            });
             return { ok: false, proof: [] };
         }
         const proof: string[] = [id];
@@ -141,7 +152,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         outcome.set(id, ok);
         states.set(id, ok ? "path" : "error");
-        yield emit(`AND node ${id} is ${ok ? "solved, all children hold" : "unsolved, a child failed"}.`, 4, { node: id, solved: ok });
+        yield emit(
+            `AND node ${id} is ${ok ? "solved, all children hold" : "unsolved, a child failed"}.`,
+            4,
+            { node: id, solved: ok },
+        );
         return { ok, proof: ok ? proof : [] };
     }
 
@@ -149,7 +164,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const solved = result.ok;
     for (const id of result.proof) solution.add(id);
     yield emit(
-        solved ? `Root proved: ${result.proof.join(", ")}.` : "Root cannot be proved from the given leaves.",
+        solved
+            ? `Root proved: ${result.proof.join(", ")}.`
+            : "Root cannot be proved from the given leaves.",
         5,
         { solved, proof: result.proof },
     );

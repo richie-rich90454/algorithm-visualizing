@@ -51,10 +51,20 @@ function parseRows(value: unknown): Row[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rows?: unknown; buckets?: unknown } | null) ?? {};
     const parsed = parseRows(task.rows);
-    const rows: Row[] = parsed.length > 0
-        ? parsed
-        : [{ group: "a", value: 3 }, { group: "b", value: 1 }, { group: "a", value: 4 }, { group: "c", value: 2 }, { group: "f", value: 7 }, { group: "b", value: 5 }];
-    const requested = Number.isFinite(Number(task.buckets)) ? Math.max(2, Math.min(8, Math.floor(Number(task.buckets)))) : 5;
+    const rows: Row[] =
+        parsed.length > 0
+            ? parsed
+            : [
+                  { group: "a", value: 3 },
+                  { group: "b", value: 1 },
+                  { group: "a", value: 4 },
+                  { group: "c", value: 2 },
+                  { group: "f", value: 7 },
+                  { group: "b", value: 5 },
+              ];
+    const requested = Number.isFinite(Number(task.buckets))
+        ? Math.max(2, Math.min(8, Math.floor(Number(task.buckets))))
+        : 5;
     const distinct = new Set(rows.map((row) => row.group)).size;
     const size = Math.max(requested, distinct);
 
@@ -86,7 +96,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "cell" as const,
                 label: `${row.group}:${row.value}`,
                 value: row.value,
-                state: (index === current ? "comparing" : index < current ? "visited" : "idle") as EntityState,
+                state: (index === current
+                    ? "comparing"
+                    : index < current
+                      ? "visited"
+                      : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -103,7 +117,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "grid",
             meta: {
                 buckets: table.map((bucket) => (bucket ? `${bucket.group}=${bucket.sum}` : null)),
-                output: table.filter((bucket): bucket is Bucket => bucket !== null).sort((a, b) => a.group.localeCompare(b.group)).map((bucket) => `${bucket.group}=${bucket.sum}`),
+                output: table
+                    .filter((bucket): bucket is Bucket => bucket !== null)
+                    .sort((a, b) => a.group.localeCompare(b.group))
+                    .map((bucket) => `${bucket.group}=${bucket.sum}`),
                 current,
             },
         };

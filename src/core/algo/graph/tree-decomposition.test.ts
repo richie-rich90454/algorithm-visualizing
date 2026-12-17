@@ -91,7 +91,9 @@ describe("Min-fill tree decomposition", () => {
             expect(bags.some((bag) => bag.includes(u) && bag.includes(v))).toBe(true);
         }
         for (const vertex of new Set(input.edges.flat())) {
-            const containing = bags.map((bag, i) => (bag.includes(vertex) ? i : -1)).filter((i) => i >= 0);
+            const containing = bags
+                .map((bag, i) => (bag.includes(vertex) ? i : -1))
+                .filter((i) => i >= 0);
             expect(containing.length).toBeGreaterThan(0);
             const tops = containing.map((bag) => {
                 let cursor = bag;

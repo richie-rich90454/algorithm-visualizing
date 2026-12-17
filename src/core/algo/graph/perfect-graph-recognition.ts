@@ -104,7 +104,9 @@ function isCycle(subset: number[], neighbors: Array<Set<number>>, complement: bo
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Adjacency } | null) ?? {};
     const adjacency: Adjacency = task.graph ?? DEFAULT_GRAPH;
-    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const labels = vertices.length > 0 ? vertices : ["A"];
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i]));

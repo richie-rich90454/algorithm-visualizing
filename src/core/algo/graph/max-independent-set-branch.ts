@@ -24,13 +24,7 @@
  *   - Edges from that vertex to remaining candidates are BLUE (active).
  */
 
-import type {
-    AlgorithmModule,
-    EntityState,
-    VisualEdge,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 interface IndependentInput {
@@ -50,7 +44,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])].sort();
-    const neighbors = new Map<string, Set<string>>(labels.map((label) => [label, new Set<string>()]));
+    const neighbors = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const [u, vs] of Object.entries(graph)) {

@@ -123,7 +123,12 @@ function boundingTriangle(points: IndexedPoint[]): Triangle {
     return vertices as Triangle;
 }
 
-function buildTree(points: IndexedPoint[], depth: number, leafSize: number, counter: { next: number }): PartitionNode {
+function buildTree(
+    points: IndexedPoint[],
+    depth: number,
+    leafSize: number,
+    counter: { next: number },
+): PartitionNode {
     const id = counter.next;
     counter.next += 1;
     const node: PartitionNode = {
@@ -141,9 +146,11 @@ function buildTree(points: IndexedPoint[], depth: number, leafSize: number, coun
         return primary || secondary || a.index - b.index;
     });
     const third = Math.ceil(sorted.length / 3);
-    const groups = [sorted.slice(0, third), sorted.slice(third, 2 * third), sorted.slice(2 * third)].filter(
-        (group) => group.length > 0,
-    );
+    const groups = [
+        sorted.slice(0, third),
+        sorted.slice(third, 2 * third),
+        sorted.slice(2 * third),
+    ].filter((group) => group.length > 0);
     node.children = groups.map((group) => buildTree(group, depth + 1, leafSize, counter));
     return node;
 }
@@ -167,7 +174,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SimplexTask | null) ?? {};
     const rawPoints: Point[] =
         Array.isArray(task.points) && task.points.length > 0
-            ? task.points.filter((p) => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]))
+            ? task.points.filter(
+                  (p) =>
+                      Array.isArray(p) &&
+                      p.length >= 2 &&
+                      Number.isFinite(p[0]) &&
+                      Number.isFinite(p[1]),
+              )
             : [
                   [1, 1],
                   [2, 4],
@@ -231,17 +244,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit("Build a partition tree: every node stores a bounding triangle around its points.", 0);
-    yield emit(`Query with triangle ${query.map((p) => `(${p[0]},${p[1]})`).join(" ")} from the root.`, 1);
+    yield emit(
+        "Build a partition tree: every node stores a bounding triangle around its points.",
+        0,
+    );
+    yield emit(
+        `Query with triangle ${query.map((p) => `(${p[0]},${p[1]})`).join(" ")} from the root.`,
+        1,
+    );
 
     function* search(node: PartitionNode): Generator<VisualFrame, void, unknown> {
         if (triangleDisjoint(node.bounds, query)) {
             for (const point of node.points) states.set(point.index, "unvisited");
-            yield emit(`Node ${node.id} at depth ${node.depth}: bound is disjoint, prune ${node.points.length} point(s).`, 2, {
-                node: node.id,
-                depth: node.depth,
-                action: "prune",
-            });
+            yield emit(
+                `Node ${node.id} at depth ${node.depth}: bound is disjoint, prune ${node.points.length} point(s).`,
+                2,
+                {
+                    node: node.id,
+                    depth: node.depth,
+                    action: "prune",
+                },
+            );
             return;
         }
         if (triangleInside(node.bounds, query)) {
@@ -249,11 +272,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 states.set(point.index, "sorted");
                 answer.push(point.index);
             }
-            yield emit(`Node ${node.id}: bound lies inside the query, report all ${node.points.length} point(s).`, 3, {
-                node: node.id,
-                depth: node.depth,
-                action: "take",
-            });
+            yield emit(
+                `Node ${node.id}: bound lies inside the query, report all ${node.points.length} point(s).`,
+                3,
+                {
+                    node: node.id,
+                    depth: node.depth,
+                    action: "take",
+                },
+            );
             return;
         }
         if (node.children.length === 0) {
@@ -276,11 +303,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return;
         }
         for (const point of node.points) states.set(point.index, "comparing");
-        yield emit(`Node ${node.id}: bound crosses the query, so split into ${node.children.length} children.`, 4, {
-            node: node.id,
-            depth: node.depth,
-            action: "split",
-        });
+        yield emit(
+            `Node ${node.id}: bound crosses the query, so split into ${node.children.length} children.`,
+            4,
+            {
+                node: node.id,
+                depth: node.depth,
+                action: "split",
+            },
+        );
         for (const child of node.children) yield* search(child);
     }
 

@@ -72,7 +72,8 @@ describe("Three-vertex motif census", () => {
             expect(last?.meta["triangle"]).toBe(expected[3]);
             const total = expected.reduce((a, b) => a + b, 0);
             expect(last?.meta["triples"]).toBe(total);
-            const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])].length;
+            const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])]
+                .length;
             expect(total).toBe((labels * (labels - 1) * (labels - 2)) / 6);
         }
     });

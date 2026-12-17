@@ -63,7 +63,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const variable of ["X", "Y", "Z"]) {
         const supplied = task.domains?.[variable];
         const raw = Array.isArray(supplied) ? supplied : (defaults[variable] as number[]);
-        domains.set(variable, [...new Set(raw)].sort((a, b) => a - b));
+        domains.set(
+            variable,
+            [...new Set(raw)].sort((a, b) => a - b),
+        );
     }
     const constraints: Array<[string, string]> =
         Array.isArray(task.constraints) && task.constraints.length > 0
@@ -192,7 +195,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         if ((domains.get(xi) ?? []).length === 0) {
-            yield emit(new Map([[xi, "error"]]), `${xi} is empty, so no assignment can satisfy the constraints.`, 5);
+            yield emit(
+                new Map([[xi, "error"]]),
+                `${xi} is empty, so no assignment can satisfy the constraints.`,
+                5,
+            );
             return;
         }
         let requeued = 0;

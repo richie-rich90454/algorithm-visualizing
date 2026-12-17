@@ -10,7 +10,9 @@ import type { VisualFrame } from "@/types";
 type Adj = Record<string, string[]>;
 
 function bruteForceDimension(adjacency: Adj): number {
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const n = labels.length;
     const edges: Array<[number, number]> = [];
     for (let u = 0; u < n; u += 1) {

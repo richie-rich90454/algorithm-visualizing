@@ -72,7 +72,9 @@ describe("GraphWave heat kernel diffusion", () => {
                 const actual = last?.meta["distribution"] as number[];
                 const expected = bruteDiffusion(graph, steps);
                 expect(actual.length).toBe(expected.length);
-                actual.forEach((value, index) => expect(value).toBeCloseTo(expected[index] as number, 5));
+                actual.forEach((value, index) =>
+                    expect(value).toBeCloseTo(expected[index] as number, 5),
+                );
                 expect(actual.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 5);
                 actual.forEach((value) => expect(value).toBeGreaterThanOrEqual(0));
                 expect(Number(last?.meta["mass"])).toBeCloseTo(1, 5);

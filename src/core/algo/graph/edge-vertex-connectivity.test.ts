@@ -42,7 +42,11 @@ function edgeList(g: Graph): Array<[string, string]> {
     return out;
 }
 
-function components(vertices: string[], edges: Array<[string, string]>, removed: Set<string>): number {
+function components(
+    vertices: string[],
+    edges: Array<[string, string]>,
+    removed: Set<string>,
+): number {
     const present = vertices.filter((v) => !removed.has(v));
     if (present.length === 0) {
         return 0;

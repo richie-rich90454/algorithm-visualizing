@@ -36,12 +36,7 @@
  *   - h(G) never exceeds the number of vertices.
  */
 
-import type {
-    AlgorithmModule,
-    MetaValue,
-    VisualEdge,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, MetaValue, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 interface HadwigerInput {
@@ -106,7 +101,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             adj[j] = (adj[j] ?? 0) | (1 << i);
             const key = i < j ? `${i}|${j}` : `${j}|${i}`;
             if (!pairs.has(key)) {
-                pairs.set(key, i < j ? [labels[i] ?? "", labels[j] ?? ""] : [labels[j] ?? "", labels[i] ?? ""]);
+                pairs.set(
+                    key,
+                    i < j ? [labels[i] ?? "", labels[j] ?? ""] : [labels[j] ?? "", labels[i] ?? ""],
+                );
             }
         }
     }
@@ -136,15 +134,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: nodes.map((node, i) => ({
                 ...node,
-                state: final ? "sorted" : BLOCK_STATES[(blockOf[i] ?? 0) % BLOCK_STATES.length] ?? "idle",
+                state: final
+                    ? "sorted"
+                    : (BLOCK_STATES[(blockOf[i] ?? 0) % BLOCK_STATES.length] ?? "idle"),
             })),
             edges: edges.map((edge) => {
                 const i = index.get(edge.sourceId.replace(/^node-/, "")) ?? -1;
                 const j = index.get(edge.targetId.replace(/^node-/, "")) ?? -1;
                 return {
                     ...edge,
-                    state:
-                        blockOf[i] === blockOf[j] ? ("path" as const) : ("active" as const),
+                    state: blockOf[i] === blockOf[j] ? ("path" as const) : ("active" as const),
                 };
             }),
             description,
@@ -177,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 seen.add(v);
                 for (let w = 0; w < n; w += 1) {
-                    if (blockOf[w] === b && (((adj[v] ?? 0) >> w) & 1) && !seen.has(w)) {
+                    if (blockOf[w] === b && ((adj[v] ?? 0) >> w) & 1 && !seen.has(w)) {
                         stack.push(w);
                     }
                 }
@@ -223,9 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             row.every((value, b) => a === b || value === 1),
         );
         yield snap(
-            complete
-                ? "The quotient is a complete graph."
-                : "The quotient is missing an edge.",
+            complete ? "The quotient is a complete graph." : "The quotient is missing an edge.",
             3,
             blockOf,
             { quotientComplete: complete, quotient: quotient.map((row) => row.join("")) },

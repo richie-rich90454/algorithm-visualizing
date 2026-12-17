@@ -33,13 +33,22 @@
  *   - The orbit of K is eventually periodic.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Map<string, Set<string>>;
 
 function buildGraph(raw: Record<string, string[]>): { labels: string[]; adjacency: Adjacency } {
-    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)])].sort();
+    const labels = [
+        ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)]),
+    ].sort();
     const adjacency: Adjacency = new Map(labels.map((label) => [label, new Set<string>()]));
     for (const [source, targets] of Object.entries(raw)) {
         for (const target of targets) {
@@ -74,7 +83,9 @@ function maximalCliques(labels: string[], adjacency: Adjacency): string[][] {
             continue;
         }
         const maximal = labels.every(
-            (outside) => subset.includes(outside) || !subset.every((member) => adjacency.get(outside)?.has(member)),
+            (outside) =>
+                subset.includes(outside) ||
+                !subset.every((member) => adjacency.get(outside)?.has(member)),
         );
         if (maximal) {
             out.push(subset);
@@ -84,7 +95,11 @@ function maximalCliques(labels: string[], adjacency: Adjacency): string[][] {
 }
 
 function canonical(cliques: string[][]): string {
-    return JSON.stringify(cliques.map((clique) => [...clique].sort()).sort((a, b) => a.join().localeCompare(b.join())));
+    return JSON.stringify(
+        cliques
+            .map((clique) => [...clique].sort())
+            .sort((a, b) => a.join().localeCompare(b.join())),
+    );
 }
 
 function edgesOf(labels: string[], adjacency: Adjacency): VisualEdge[] {
@@ -151,7 +166,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const labels = cliques.map((_, i) => `q${i}`);
         const entities: VisualEntity[] = makeGraphNodes(labels).map((node, i) => {
             const index = Number(String(node.value).slice(1));
-            const state: EntityState = connected.some(([a, b]) => a === index || b === index) ? "path" : "visited";
+            const state: EntityState = connected.some(([a, b]) => a === index || b === index)
+                ? "path"
+                : "visited";
             return {
                 ...node,
                 label: `{${(cliques[i] ?? []).join(",")}}`,
@@ -216,13 +233,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
 
-        yield cliqueFrame(
-            cliques,
-            [],
-            "Create one clique-graph vertex per maximal clique.",
-            2,
-            { iteration, cliqueCount: cliques.length },
-        );
+        yield cliqueFrame(cliques, [], "Create one clique-graph vertex per maximal clique.", 2, {
+            iteration,
+            cliqueCount: cliques.length,
+        });
         step += 1;
 
         const connected: Array<[number, number]> = [];
@@ -253,7 +267,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         const nextLabels = cliques.map((_, i) => `q${i}`);
-        const nextAdjacency: Adjacency = new Map(nextLabels.map((label) => [label, new Set<string>()]));
+        const nextAdjacency: Adjacency = new Map(
+            nextLabels.map((label) => [label, new Set<string>()]),
+        );
         for (const [a, b] of connected) {
             nextAdjacency.get(`q${a}`)?.add(`q${b}`);
             nextAdjacency.get(`q${b}`)?.add(`q${a}`);

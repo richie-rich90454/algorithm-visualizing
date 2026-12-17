@@ -96,7 +96,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (m === 0 || m > n) {
         yield frame(
             new Map(),
-            m === 0 ? "Empty pattern: nothing to search for." : "Pattern is longer than the text: no match is possible.",
+            m === 0
+                ? "Empty pattern: nothing to search for."
+                : "Pattern is longer than the text: no match is possible.",
             7,
         );
         return;

@@ -81,7 +81,11 @@ function fVector(graph: Adjacency): number[] {
 /** Independent oracle for triangle-free graphs: the complex is just the graph. */
 function triangleFreeReference(graph: Adjacency): number[] {
     const { vertices, edges } = normalize(graph);
-    expect(fVector(graph).slice(2).every((count) => (count ?? 0) === 0)).toBe(true);
+    expect(
+        fVector(graph)
+            .slice(2)
+            .every((count) => (count ?? 0) === 0),
+    ).toBe(true);
     const beta0 = components(graph);
     return [beta0, edges.length - vertices.length + beta0, 0];
 }
@@ -104,7 +108,10 @@ const cycle = (n: number): Adjacency => {
     const names = Array.from({ length: n }, (_, i) => String(i));
     const graph: Adjacency = {};
     for (let i = 0; i < n; i += 1) {
-        graph[names[i] as string] = [names[(i + 1) % n] as string, names[(i + n - 1) % n] as string];
+        graph[names[i] as string] = [
+            names[(i + 1) % n] as string,
+            names[(i + n - 1) % n] as string,
+        ];
     }
     return graph;
 };
@@ -132,7 +139,10 @@ describe("Clique Complex Betti Numbers", () => {
             expect(got[0]).toBe(components(graph));
             const f = fVector(graph);
             const euler = f.reduce((total, count, k) => total + (k % 2 === 0 ? count : -count), 0);
-            const alternating = got.reduce((total, value, k) => total + (k % 2 === 0 ? value : -value), 0);
+            const alternating = got.reduce(
+                (total, value, k) => total + (k % 2 === 0 ? value : -value),
+                0,
+            );
             expect(alternating).toBe(euler);
             for (const value of got) expect(value).toBeGreaterThanOrEqual(0);
         }
@@ -202,7 +212,9 @@ describe("Clique Complex Betti Numbers", () => {
             F: ["A", "B", "C"],
         };
         expect(
-            String(collect({ graph: bipartite }).at(-1)?.meta.betti).split(",").map(Number),
+            String(collect({ graph: bipartite }).at(-1)?.meta.betti)
+                .split(",")
+                .map(Number),
         ).toEqual(triangleFreeReference(bipartite).slice(0, 2));
     });
 

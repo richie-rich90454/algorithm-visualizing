@@ -37,11 +37,12 @@ function independentMapEquation(g: Graph, communities: number[]): number {
     const P: number[][] = Array.from({ length: n }, () => Array<number>(n).fill(0));
     for (let i = 0; i < n; i += 1) {
         for (let j = 0; j < n; j += 1) {
-            const walk = deg[i]! > 0 && (ng[verts[i]!] ?? []).includes(verts[j]!)
-                ? 1 / deg[i]!
-                : deg[i] === 0
-                  ? 1 / n
-                  : 0;
+            const walk =
+                deg[i]! > 0 && (ng[verts[i]!] ?? []).includes(verts[j]!)
+                    ? 1 / deg[i]!
+                    : deg[i] === 0
+                      ? 1 / n
+                      : 0;
             P[i]![j] = (1 - tele) * walk + tele / n;
         }
     }
@@ -127,7 +128,10 @@ describe("InfomapCommunity", () => {
         const frames = [...infomap.run({ graph: twoTriangles })];
         const final = frames.at(-1);
         const communities = final?.meta.communities as number[];
-        expect(final?.meta.mapEquation).toBeCloseTo(independentMapEquation(twoTriangles, communities), 6);
+        expect(final?.meta.mapEquation).toBeCloseTo(
+            independentMapEquation(twoTriangles, communities),
+            6,
+        );
         const singletons = [0, 1, 2, 3, 4, 5];
         expect(final?.meta.mapEquation as number).toBeLessThanOrEqual(
             independentMapEquation(twoTriangles, singletons) + 1e-9,

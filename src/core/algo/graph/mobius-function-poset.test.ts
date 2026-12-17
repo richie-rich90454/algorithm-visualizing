@@ -92,7 +92,14 @@ describe("Moebius Function of a Poset", () => {
     });
 
     it("matches closed forms on chains and Boolean lattices", () => {
-        const chain: Task = { ids: ["0", "1", "2", "3"], edges: [["0", "1"], ["1", "2"], ["2", "3"]] };
+        const chain: Task = {
+            ids: ["0", "1", "2", "3"],
+            edges: [
+                ["0", "1"],
+                ["1", "2"],
+                ["2", "3"],
+            ],
+        };
         const chainMu = muTable(collect(chain));
         expect(chainMu["0|0"]).toBe(1);
         expect(chainMu["0|1"]).toBe(-1);
@@ -102,7 +109,12 @@ describe("Moebius Function of a Poset", () => {
 
         const boolean: Task = {
             ids: ["00", "10", "01", "11"],
-            edges: [["00", "10"], ["00", "01"], ["10", "11"], ["01", "11"]],
+            edges: [
+                ["00", "10"],
+                ["00", "01"],
+                ["10", "11"],
+                ["01", "11"],
+            ],
         };
         const boolMu = muTable(collect(boolean));
         expect(boolMu["00|11"]).toBe(1);

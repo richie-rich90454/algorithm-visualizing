@@ -54,7 +54,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["A", "B", "C", "D"],
     };
 
-    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const index = new Map(vertices.map((v, i) => [v, i]));
     const n = vertices.length;
     const edgeKeys = new Set<string>();
@@ -109,7 +111,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 sourceId: `node-${vertices[a]}`,
                 targetId: `node-${vertices[b]}`,
                 label: assigned >= 0 ? String(assigned) : "",
-                state: assigned >= 0 ? (COLOR_STATES[assigned % COLOR_STATES.length] as EntityState) : "idle",
+                state:
+                    assigned >= 0
+                        ? (COLOR_STATES[assigned % COLOR_STATES.length] as EntityState)
+                        : "idle",
                 directed: false,
             };
         });
@@ -173,7 +178,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const [u, v] = edges[e] as [number, number];
             for (let c = 0; c < k; c += 1) {
-                const legal = (deg[c]?.[u] ?? 0) < 2 && (deg[c]?.[v] ?? 0) < 2 && find(c, u) !== find(c, v);
+                const legal =
+                    (deg[c]?.[u] ?? 0) < 2 && (deg[c]?.[v] ?? 0) < 2 && find(c, u) !== find(c, v);
                 if (budget > 0) {
                     budget -= 1;
                     yield render(`Try color ${c} for edge ${vertices[u]}–${vertices[v]}.`, 2, {
@@ -208,11 +214,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 deg[c]![v] = (deg[c]?.[v] ?? 0) - 1;
                 if (budget > 0) {
                     budget -= 1;
-                    yield render(`Undo color ${c} on edge ${vertices[u]}–${vertices[v]} and backtrack.`, 4, {
-                        k,
-                        edge: e,
-                        color: c,
-                    });
+                    yield render(
+                        `Undo color ${c} on edge ${vertices[u]}–${vertices[v]} and backtrack.`,
+                        4,
+                        {
+                            k,
+                            edge: e,
+                            color: c,
+                        },
+                    );
                 }
             }
             return false;

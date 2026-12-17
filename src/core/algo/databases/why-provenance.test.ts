@@ -70,14 +70,21 @@ function oracle(task: Task): Record<string, string[][]> {
     };
 
     walk(0);
-    return Object.fromEntries([...result.entries()].map(([key, witnesses]) => [key, [...witnesses].map((witness) => witness.split(","))]));
+    return Object.fromEntries(
+        [...result.entries()].map(([key, witnesses]) => [
+            key,
+            [...witnesses].map((witness) => witness.split(",")),
+        ]),
+    );
 }
 
 function normalized(provenance: Record<string, string[][]>): Record<string, string[][]> {
     return Object.fromEntries(
         Object.entries(provenance).map(([key, witnesses]) => [
             key,
-            witnesses.map((witness) => [...witness].sort()).sort((left, right) => left.join(",").localeCompare(right.join(","))),
+            witnesses
+                .map((witness) => [...witness].sort())
+                .sort((left, right) => left.join(",").localeCompare(right.join(","))),
         ]),
     );
 }
@@ -85,7 +92,9 @@ function normalized(provenance: Record<string, string[][]>): Record<string, stri
 function checkFrames(frames: VisualFrame[], task: Task): Set<number> {
     const lines = new Set<number>();
     const code = mod.pseudocode ?? [];
-    const maxTuples = Math.max(...task.query.body.map((atom) => task.relations[atom.relation]?.length ?? 0));
+    const maxTuples = Math.max(
+        ...task.query.body.map((atom) => task.relations[atom.relation]?.length ?? 0),
+    );
     expect(frames.length).toBeGreaterThan(0);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
@@ -110,7 +119,9 @@ describe("Why-Provenance", () => {
         const frames = collect();
         checkFrames(frames, input);
         const last = frames.at(-1)!;
-        expect(normalized(last.meta["provenance"] as Record<string, string[][]>)).toEqual(normalized(oracle(input)));
+        expect(normalized(last.meta["provenance"] as Record<string, string[][]>)).toEqual(
+            normalized(oracle(input)),
+        );
     });
 
     it("gives one witness per atom for every answer", () => {
@@ -123,11 +134,19 @@ describe("Why-Provenance", () => {
 
     it("handles a single-atom query", () => {
         const task: Task = {
-            relations: { T: [{ id: "t1", values: [5] }, { id: "t2", values: [5] }, { id: "t3", values: [9] }] },
+            relations: {
+                T: [
+                    { id: "t1", values: [5] },
+                    { id: "t2", values: [5] },
+                    { id: "t3", values: [9] },
+                ],
+            },
             query: { head: ["A"], body: [{ relation: "T", vars: ["A"] }] },
         };
         const last = collect(task).at(-1)!;
-        expect(normalized(last.meta["provenance"] as Record<string, string[][]>)).toEqual(normalized(oracle(task)));
+        expect(normalized(last.meta["provenance"] as Record<string, string[][]>)).toEqual(
+            normalized(oracle(task)),
+        );
         expect((last.meta["provenance"] as Record<string, string[][]>)["5"]).toHaveLength(2);
     });
 
@@ -137,7 +156,13 @@ describe("Why-Provenance", () => {
                 P: [{ id: "p1", values: [1] }],
                 Q: [{ id: "q1", values: [2] }],
             },
-            query: { head: ["X"], body: [{ relation: "P", vars: ["X"] }, { relation: "Q", vars: ["X"] }] },
+            query: {
+                head: ["X"],
+                body: [
+                    { relation: "P", vars: ["X"] },
+                    { relation: "Q", vars: ["X"] },
+                ],
+            },
         };
         const last = collect(task).at(-1)!;
         expect(last.meta["provenance"]).toEqual({});
@@ -145,7 +170,9 @@ describe("Why-Provenance", () => {
 
     it("emits well-formed frames covering every pseudocode line", () => {
         const lines = checkFrames(collect(), input);
-        expect([...lines].sort((a, b) => a - b)).toEqual((mod.pseudocode ?? []).map((_, index) => index));
+        expect([...lines].sort((a, b) => a - b)).toEqual(
+            (mod.pseudocode ?? []).map((_, index) => index),
+        );
     });
 
     it("is deterministic and terminates", () => {

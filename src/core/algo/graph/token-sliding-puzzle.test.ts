@@ -16,7 +16,12 @@ function verticesOf(adjacency: Adj): string[] {
 function neighborsOf(adjacency: Adj): number[][] {
     const vs = verticesOf(adjacency);
     const index = new Map(vs.map((v, i) => [v, i]));
-    return vs.map((v) => (adjacency[v] ?? []).map((w) => index.get(w)).filter((x): x is number => x !== undefined).sort((a, b) => a - b));
+    return vs.map((v) =>
+        (adjacency[v] ?? [])
+            .map((w) => index.get(w))
+            .filter((x): x is number => x !== undefined)
+            .sort((a, b) => a - b),
+    );
 }
 
 function shortestSlide(start: number[], goal: number[], adjacency: Adj): number | null {

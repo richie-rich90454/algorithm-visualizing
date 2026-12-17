@@ -49,7 +49,9 @@ function makeArmBars(
     return arms.map((value, index) => ({
         id: `arm-${index}`,
         type: "bar" as const,
-        label: estimates.has(index) ? `#${index}: ${(estimates.get(index) as number).toFixed(2)}` : `#${index}`,
+        label: estimates.has(index)
+            ? `#${index}: ${(estimates.get(index) as number).toFixed(2)}`
+            : `#${index}`,
         value,
         state: states.get(index) ?? "idle",
         x: 0,
@@ -67,8 +69,11 @@ function makeArmBars(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { arms?: number[]; budget?: number } | null) ?? {};
-    const arms = Array.isArray(task.arms) ? [...(task.arms as number[])] : [0.62, 0.81, 0.43, 0.74, 0.55, 0.91, 0.37, 0.68];
-    const budget = typeof task.budget === "number" && task.budget > 0 ? Math.floor(task.budget) : 32;
+    const arms = Array.isArray(task.arms)
+        ? [...(task.arms as number[])]
+        : [0.62, 0.81, 0.43, 0.74, 0.55, 0.91, 0.37, 0.68];
+    const budget =
+        typeof task.budget === "number" && task.budget > 0 ? Math.floor(task.budget) : 32;
 
     let step = 0;
     let round = 0;
@@ -159,7 +164,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const best = survivors[0] ?? -1;
     yield frame(
         best >= 0 ? new Map<number, EntityState>([[best, "sorted"]]) : new Map(),
-        best >= 0 ? `Done: arm ${best} wins with reward ${(arms[best] ?? 0).toFixed(2)}.` : "Done: no arms.",
+        best >= 0
+            ? `Done: arm ${best} wins with reward ${(arms[best] ?? 0).toFixed(2)}.`
+            : "Done: no arms.",
         6,
         new Map(),
         { best },

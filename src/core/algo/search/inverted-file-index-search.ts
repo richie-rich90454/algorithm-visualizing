@@ -48,8 +48,11 @@ function makeBars(values: number[], states: Map<number, EntityState> = new Map()
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cfg =
-        (input as { points?: number[]; query?: number; lists?: number; probes?: number } | null) ?? {};
-    const points = Array.isArray(cfg.points) ? [...(cfg.points as number[])] : [3, 8, 15, 16, 22, 27, 30, 34];
+        (input as { points?: number[]; query?: number; lists?: number; probes?: number } | null) ??
+        {};
+    const points = Array.isArray(cfg.points)
+        ? [...(cfg.points as number[])]
+        : [3, 8, 15, 16, 22, 27, 30, 34];
     const query = Number.isFinite(cfg.query) ? (cfg.query as number) : 17;
     const n = points.length;
 
@@ -82,17 +85,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (n === 0) {
-        yield frame(new Map(), "No points to index; nothing can be returned.", 7, { found: -1, distance: -1 });
+        yield frame(new Map(), "No points to index; nothing can be returned.", 7, {
+            found: -1,
+            distance: -1,
+        });
         return;
     }
 
     const listCount = Math.max(1, Math.min(6, Math.floor(cfg.lists ?? 3), n));
     const probeCount = Math.max(1, Math.min(listCount, Math.floor(cfg.probes ?? 1)));
     const sorted = [...points].sort((a, b) => a - b);
-    centroids = Array.from({ length: listCount }, (_, i) => sorted[Math.min(n - 1, Math.floor(((i + 0.5) * n) / listCount))] as number);
+    centroids = Array.from(
+        { length: listCount },
+        (_, i) => sorted[Math.min(n - 1, Math.floor(((i + 0.5) * n) / listCount))] as number,
+    );
     assignments = new Array<number>(n).fill(0);
 
-    yield frame(new Map(), `Initialize ${listCount} centroids at ${centroids.map((c) => c.toFixed(1)).join(", ")}.`, 1);
+    yield frame(
+        new Map(),
+        `Initialize ${listCount} centroids at ${centroids.map((c) => c.toFixed(1)).join(", ")}.`,
+        1,
+    );
     step += 1;
 
     for (let iteration = 1; iteration <= 4; iteration += 1) {
@@ -102,7 +115,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let index = 0; index < n; index += 1) {
             let best = 0;
             for (let c = 1; c < listCount; c += 1) {
-                if (Math.abs((points[index] as number) - (centroids[c] as number)) < Math.abs((points[index] as number) - (centroids[best] as number))) {
+                if (
+                    Math.abs((points[index] as number) - (centroids[c] as number)) <
+                    Math.abs((points[index] as number) - (centroids[best] as number))
+                ) {
                     best = c;
                 }
             }

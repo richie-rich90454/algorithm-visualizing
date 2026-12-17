@@ -3,8 +3,17 @@ import type { VisualFrame } from "@/types";
 import petri from "./petri-net-reachability";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 const PLACES = ["wait1", "crit1", "wait2", "crit2", "sem"];

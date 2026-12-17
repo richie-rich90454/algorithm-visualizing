@@ -79,10 +79,16 @@ describe("Bootstrap Percolation", () => {
     });
 
     it("matches an independent closure oracle on several thresholds", () => {
-        const input = mod.defaultInput as { graph: Record<string, string[]>; threshold: number; seeds: string[] };
+        const input = mod.defaultInput as {
+            graph: Record<string, string[]>;
+            threshold: number;
+            seeds: string[];
+        };
         for (const threshold of [1, 2, 3, 5]) {
             const expected = closure(input.graph, threshold, input.seeds);
-            const actual = String(finalMeta({ ...input, threshold }, "activeList")).split(",").filter(Boolean);
+            const actual = String(finalMeta({ ...input, threshold }, "activeList"))
+                .split(",")
+                .filter(Boolean);
             expect(actual).toEqual(expected);
         }
     });
@@ -94,14 +100,19 @@ describe("Bootstrap Percolation", () => {
     it("with threshold 1 activates exactly the seed components", () => {
         const input = mod.defaultInput as { graph: Record<string, string[]>; seeds: string[] };
         const expected = new Set<string>();
-        for (const seed of input.seeds) for (const v of component(input.graph, seed)) expected.add(v);
-        const actual = String(finalMeta({ ...input, threshold: 1 }, "activeList")).split(",").filter(Boolean);
+        for (const seed of input.seeds)
+            for (const v of component(input.graph, seed)) expected.add(v);
+        const actual = String(finalMeta({ ...input, threshold: 1 }, "activeList"))
+            .split(",")
+            .filter(Boolean);
         expect(new Set(actual)).toEqual(expected);
     });
 
     it("with a huge threshold keeps only the seeds", () => {
         const input = mod.defaultInput as { graph: Record<string, string[]>; seeds: string[] };
-        const actual = String(finalMeta({ ...input, threshold: 50 }, "activeList")).split(",").filter(Boolean);
+        const actual = String(finalMeta({ ...input, threshold: 50 }, "activeList"))
+            .split(",")
+            .filter(Boolean);
         expect(actual).toEqual([...input.seeds].sort());
     });
 
@@ -115,7 +126,9 @@ describe("Bootstrap Percolation", () => {
     });
 
     it("is deterministic", () => {
-        expect(finalMeta(mod.defaultInput, "activeList")).toEqual(finalMeta(mod.defaultInput, "activeList"));
+        expect(finalMeta(mod.defaultInput, "activeList")).toEqual(
+            finalMeta(mod.defaultInput, "activeList"),
+        );
         expect(finalMeta(mod.defaultInput, "round")).toBe(finalMeta(mod.defaultInput, "round"));
     });
 });

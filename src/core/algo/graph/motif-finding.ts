@@ -69,11 +69,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (labels.length < 3) {
-        yield snap(
-            `Fewer than three vertices: every triad count is zero.`,
-            0,
-            { empty: 0, single: 0, wedge: 0, triangle: 0, triples: 0 },
-        );
+        yield snap(`Fewer than three vertices: every triad count is zero.`, 0, {
+            empty: 0,
+            single: 0,
+            wedge: 0,
+            triangle: 0,
+            triples: 0,
+        });
         return;
     }
 
@@ -84,6 +86,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
         { triples: (labels.length * (labels.length - 1) * (labels.length - 2)) / 6 },
     );
+    step += 1;
+    yield snap("Initialized four counters for edge counts zero through three.", 1, {
+        counters: [0, 0, 0, 0],
+    });
+    step += 1;
+    yield snap("Enumerating every unordered triple of distinct vertices.", 2);
     step += 1;
 
     let shown = 0;
@@ -110,22 +118,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     for (let x = 0; x < 3; x += 1) {
                         for (let y = x + 1; y < 3; y += 1) {
                             if (!sets.get(trio[x] as string)?.has(trio[y] as string)) continue;
-                            const edge = edges.find((e) =>
-                                (e.sourceId === `node-${trio[x]}` && e.targetId === `node-${trio[y]}`) ||
-                                (e.sourceId === `node-${trio[y]}` && e.targetId === `node-${trio[x]}`),
+                            const edge = edges.find(
+                                (e) =>
+                                    (e.sourceId === `node-${trio[x]}` &&
+                                        e.targetId === `node-${trio[y]}`) ||
+                                    (e.sourceId === `node-${trio[y]}` &&
+                                        e.targetId === `node-${trio[x]}`),
                             );
                             if (edge) edge.state = "sorted";
                         }
                     }
+                    yield snap(`Triple ${trio.join(", ")}: counted ${present} joined pair(s).`, 3, {
+                        present,
+                    });
+                    step += 1;
                     yield snap(
-                        `Triple ${trio.join(", ")} has ${present} edge(s): ${names[present]} motif.`,
-                        3,
+                        `Incremented the counter for ${present} edge(s); it is now ${count[present]}.`,
+                        4,
                         {
                             motif: names[present] as string,
                             present,
-                            classified: (count[0] as number) + (count[1] as number) + (count[2] as number) + (count[3] as number),
+                            classified:
+                                (count[0] as number) +
+                                (count[1] as number) +
+                                (count[2] as number) +
+                                (count[3] as number),
                         },
                     );
+                    step += 1;
+                    yield snap(`Highlighted triple ${trio.join(", ")} and its internal edges.`, 5, {
+                        present,
+                    });
                     step += 1;
                     shown += 1;
                 }
@@ -146,7 +169,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             single: count[1] as number,
             wedge: count[2] as number,
             triangle: count[3] as number,
-            triples: (count[0] as number) + (count[1] as number) + (count[2] as number) + (count[3] as number),
+            triples:
+                (count[0] as number) +
+                (count[1] as number) +
+                (count[2] as number) +
+                (count[3] as number),
         },
     };
 }

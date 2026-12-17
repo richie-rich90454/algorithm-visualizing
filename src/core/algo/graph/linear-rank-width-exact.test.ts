@@ -51,7 +51,8 @@ function boolRank(rows: boolean[][]): number {
         for (let row = 0; row < height; row += 1) {
             if (row !== rank && matrix[row]?.[col]) {
                 for (let c = 0; c < width; c += 1) {
-                    (matrix[row] as boolean[])[c] = (matrix[row]?.[c] ?? false) !== (matrix[rank]?.[c] ?? false);
+                    (matrix[row] as boolean[])[c] =
+                        (matrix[row]?.[c] ?? false) !== (matrix[rank]?.[c] ?? false);
                 }
             }
         }
@@ -104,7 +105,9 @@ describe("Linear Rank-Width (Exact)", () => {
             const last = frames.at(-1)!;
             expect(last.meta["width"]).toBe(bruteForce(adjacency));
             const { labels, matrix } = setup(adjacency);
-            const ordering = (last.meta["ordering"] as string[]).map((label) => labels.indexOf(label));
+            const ordering = (last.meta["ordering"] as string[]).map((label) =>
+                labels.indexOf(label),
+            );
             expect([...ordering].sort((a, b) => a - b)).toEqual(labels.map((_, i) => i));
             expect(orderingWidth(matrix, ordering)).toBe(last.meta["width"]);
         }

@@ -149,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         fingerprints = keys.map((key) => {
             const hash = splitmix32(key ^ Math.imul(attempt + 1, 0x85ebca6b));
-            return ((hash >>> 24) & 0xff) || 1;
+            return (hash >>> 24) & 0xff || 1;
         });
 
         const degree = new Array<number>(size).fill(0);
@@ -196,11 +196,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     // Frame 0: the empty structure.
-    yield build(new Array<number>(size).fill(0), new Map(), "Initial filter – three empty segments.", 0, {
-        slots: size,
-        segment,
-        fingerprints: [],
-    });
+    yield build(
+        new Array<number>(size).fill(0),
+        new Map(),
+        "Initial filter – three empty segments.",
+        0,
+        {
+            slots: size,
+            segment,
+            fingerprints: [],
+        },
+    );
 
     // Frame: all keys hashed to their triples.
     yield build(
@@ -252,7 +258,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // ------------------------------------------------------------------
     // Queries: every key must match, and non-keys usually must not.
     // ------------------------------------------------------------------
-    const queries = [...keys.map((key) => ({ key, present: true })), ...PROBES.map((key) => ({ key, present: false }))];
+    const queries = [
+        ...keys.map((key) => ({ key, present: true })),
+        ...PROBES.map((key) => ({ key, present: false })),
+    ];
     for (const query of queries) {
         const hash = splitmix32(query.key ^ Math.imul(attempts, 0x85ebca6b));
         const triple = [
@@ -260,8 +269,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             segment + ((hash >>> 8) % segment),
             2 * segment + ((hash >>> 16) % segment),
         ];
-        const fingerprint = ((hash >>> 24) & 0xff) || 1;
-        const combined = (slots[triple[0] ?? 0] ?? 0) ^ (slots[triple[1] ?? 0] ?? 0) ^ (slots[triple[2] ?? 0] ?? 0);
+        const fingerprint = (hash >>> 24) & 0xff || 1;
+        const combined =
+            (slots[triple[0] ?? 0] ?? 0) ^
+            (slots[triple[1] ?? 0] ?? 0) ^
+            (slots[triple[2] ?? 0] ?? 0);
         const match = combined === fingerprint;
         if (match && !query.present) {
             falsePositives += 1;
@@ -269,7 +281,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield build(
             slots,
-            new Map<number, EntityState>(triple.map((slot) => [slot, "comparing"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                triple.map((slot) => [slot, "comparing"] as [number, EntityState]),
+            ),
             `Query ${query.key}: XOR of slots ${triple.join(", ")} is ${combined.toString(16)}, fingerprint ${fingerprint.toString(16)}.`,
             4,
             { query: query.key, expected: query.present, match, combined, fingerprint },
@@ -277,7 +291,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield build(
             slots,
-            new Map<number, EntityState>(triple.map((slot) => [slot, match ? "visited" : "idle"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                triple.map((slot) => [slot, match ? "visited" : "idle"] as [number, EntityState]),
+            ),
             match
                 ? `${query.key} matches – probably present${query.present ? " (it is)" : " (false positive)"}.`
                 : `${query.key} does not match – definitely absent.`,

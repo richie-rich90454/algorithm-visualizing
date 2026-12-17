@@ -63,10 +63,14 @@ describe("ShuffledFrogLeaping", () => {
     it("is deterministic for one seed and varies across seeds", () => {
         const first = collect(mod.defaultInput);
         const second = collect(mod.defaultInput);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
 
         const other = collect({ frogs: 8, memeplexes: 2, iterations: 24, seed: 987654 });
-        expect(other.map((frame) => frame.description)).not.toEqual(first.map((frame) => frame.description));
+        expect(other.map((frame) => frame.description)).not.toEqual(
+            first.map((frame) => frame.description),
+        );
     });
 
     it("references every pseudocode line", () => {

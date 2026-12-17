@@ -60,14 +60,15 @@ function normalize(input: unknown): {
     sweeps: number;
     seed: number;
 } {
-    const task = (input as {
-        graph?: Record<string, string[]>;
-        spins?: Record<string, number>;
-        beta?: number;
-        coupling?: number;
-        sweeps?: number;
-        seed?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            graph?: Record<string, string[]>;
+            spins?: Record<string, number>;
+            beta?: number;
+            coupling?: number;
+            sweeps?: number;
+            seed?: number;
+        } | null) ?? {};
     const source = task.graph ?? DEFAULT_GRAPH;
     const labels = [...new Set([...Object.keys(source), ...Object.values(source).flat()])].sort();
     const sets = new Map(labels.map((label) => [label, new Set<string>()]));
@@ -85,7 +86,7 @@ function normalize(input: unknown): {
     for (const label of labels) adjacency[label] = [...(sets.get(label) as Set<string>)].sort();
     const requested = task.spins ?? DEFAULT_SPINS;
     const spins: Record<string, number> = {};
-    for (const label of labels) spins[label] = (Math.floor(requested[label] ?? 0) % 2 + 2) % 2;
+    for (const label of labels) spins[label] = ((Math.floor(requested[label] ?? 0) % 2) + 2) % 2;
     return {
         adjacency,
         spins,
@@ -148,16 +149,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const magnetization = () =>
         labels.reduce((sum, label) => sum + ((spins.get(label) ?? 0) === 0 ? 1 : -1), 0);
     const spinStates = (): Map<string, EntityState> =>
-        new Map(labels.map((label) => [label, (spins.get(label) ?? 0) === 0 ? "visited" : "highlight"]));
+        new Map(
+            labels.map((label) => [label, (spins.get(label) ?? 0) === 0 ? "visited" : "highlight"]),
+        );
 
-    yield snapshot("Start from the current spin assignment and a seeded random stream.", 0, spinStates(), new Map(), {
-        spins: spinText(),
-        magnetization: magnetization(),
-        beta,
-        coupling,
-        bondProbability,
-        sweeps,
-    });
+    yield snapshot(
+        "Start from the current spin assignment and a seeded random stream.",
+        0,
+        spinStates(),
+        new Map(),
+        {
+            spins: spinText(),
+            magnetization: magnetization(),
+            beta,
+            coupling,
+            bondProbability,
+            sweeps,
+        },
+    );
     step += 1;
 
     for (let sweep = 0; sweep < sweeps; sweep += 1) {

@@ -3,13 +3,28 @@ import type { VisualFrame } from "@/types";
 import dpo from "./graph-rewriting-dpo";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 const HOST = {
     vertices: ["A", "B", "C", "D", "E"],
-    edges: [["A", "B"], ["B", "C"], ["C", "A"], ["C", "D"], ["D", "E"]] as Array<[string, string]>,
+    edges: [
+        ["A", "B"],
+        ["B", "C"],
+        ["C", "A"],
+        ["C", "D"],
+        ["D", "E"],
+    ] as Array<[string, string]>,
 };
 const LEFT = { vertices: ["x", "y"], edges: [["x", "y"]] as Array<[string, string]> };
 const KEEP = { vertices: ["x"], edges: [] as Array<[string, string]> };
@@ -43,8 +58,13 @@ function oracle(): { results: string[]; matches: Array<Record<string, string>> }
                     .map(([u, v]) => key(u, v))
                     .filter((e) => {
                         const [u, v] = e.split("|") as [string, string];
-                        return !deleted.includes(u) && !deleted.includes(v) && !(
-                            LEFT.edges.some(([a, b]) => !keepEdges.has(key(a, b)) && key(map[a]!, map[b]!) === e)
+                        return (
+                            !deleted.includes(u) &&
+                            !deleted.includes(v) &&
+                            !LEFT.edges.some(
+                                ([a, b]) =>
+                                    !keepEdges.has(key(a, b)) && key(map[a]!, map[b]!) === e,
+                            )
                         );
                     }),
             );

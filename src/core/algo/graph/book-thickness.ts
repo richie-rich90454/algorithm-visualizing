@@ -226,16 +226,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const { pages, assignment } = minimumPagesForOrder(order, edgePairs);
         applyEmbedding(order, assignment);
-        yield snap(
-            `Spine [${order.join(" -> ")}] needs ${pages} page(s).`,
-            3,
-            {
-                order,
-                pages,
-                pagesOfEdges: edgePairs.map(([u, v], index) => `${u}-${v}:p${(assignment[index] ?? 0) + 1}`),
-                bookThickness: Number.isFinite(best) ? best : pages,
-            },
-        );
+        yield snap(`Spine [${order.join(" -> ")}] needs ${pages} page(s).`, 3, {
+            order,
+            pages,
+            pagesOfEdges: edgePairs.map(
+                ([u, v], index) => `${u}-${v}:p${(assignment[index] ?? 0) + 1}`,
+            ),
+            bookThickness: Number.isFinite(best) ? best : pages,
+        });
         step += 1;
 
         if (pages < best) {
@@ -255,17 +253,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     applyEmbedding(bestOrder, bestAssignment);
-    yield snap(
-        `Done: book thickness is ${best} for spine [${bestOrder.join(" -> ")}].`,
-        6,
-        {
-            bookThickness: best,
-            bestOrder,
-            bestPages: edgePairs.map(
-                ([u, v], index) => `${u}-${v}:p${(bestAssignment[index] ?? 0) + 1}`,
-            ),
-        },
-    );
+    yield snap(`Done: book thickness is ${best} for spine [${bestOrder.join(" -> ")}].`, 6, {
+        bookThickness: best,
+        bestOrder,
+        bestPages: edgePairs.map(
+            ([u, v], index) => `${u}-${v}:p${(bestAssignment[index] ?? 0) + 1}`,
+        ),
+    });
 }
 
 const module: AlgorithmModule = {

@@ -2,13 +2,27 @@ import { describe, expect, it } from "vitest";
 import zagreb from "./zagreb-index";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 const VERTICES = [0, 1, 2, 3, 4];
 const EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [3, 4],
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 0],
+    [0, 2],
+    [3, 4],
 ];
 
 /** Independent oracle: degree sums computed directly from the edge list. */

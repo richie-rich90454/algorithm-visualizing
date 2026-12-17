@@ -138,10 +138,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(arr, states),
         edges: [],
-        description:
-            found
-                ? `Found ${target} at index ${last} after ${probes} probe(s).`
-                : `${target} is not in the array after ${probes} probe(s).`,
+        description: found
+            ? `Found ${target} at index ${last} after ${probes} probe(s).`
+            : `${target} is not in the array after ${probes} probe(s).`,
         codeLineNumber: 5,
         layout: "array",
         meta: { target, probes, found, index: found ? last : -1 },

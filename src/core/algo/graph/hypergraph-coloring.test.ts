@@ -70,16 +70,40 @@ function bruteForce(vertices: string[], hyperedges: string[][]): number {
 describe("Hypergraph Coloring", () => {
     it("matches brute force on several hypergraphs", () => {
         const cases: Array<{ vertices: string[]; hyperedges: string[][] }> = [
-            { vertices: ["A", "B", "C", "D", "E"], hyperedges: [["A", "B", "C"], ["B", "C", "D"], ["C", "D", "E"], ["A", "E"]] },
+            {
+                vertices: ["A", "B", "C", "D", "E"],
+                hyperedges: [
+                    ["A", "B", "C"],
+                    ["B", "C", "D"],
+                    ["C", "D", "E"],
+                    ["A", "E"],
+                ],
+            },
             { vertices: ["A", "B", "C"], hyperedges: [["A", "B", "C"]] },
-            { vertices: ["A", "B", "C", "D"], hyperedges: [["A", "B"], ["C", "D"]] },
-            { vertices: ["A", "B", "C", "D"], hyperedges: [["A", "B", "C"], ["A", "B", "D"], ["A", "C", "D"], ["B", "C", "D"]] },
+            {
+                vertices: ["A", "B", "C", "D"],
+                hyperedges: [
+                    ["A", "B"],
+                    ["C", "D"],
+                ],
+            },
+            {
+                vertices: ["A", "B", "C", "D"],
+                hyperedges: [
+                    ["A", "B", "C"],
+                    ["A", "B", "D"],
+                    ["A", "C", "D"],
+                    ["B", "C", "D"],
+                ],
+            },
         ];
         for (const testCase of cases) {
             const frames = [...mod.run(testCase)];
             checkFrames(frames);
             const meta = frames[frames.length - 1]?.meta;
-            expect(meta?.["chromaticNumber"]).toBe(bruteForce(testCase.vertices, testCase.hyperedges));
+            expect(meta?.["chromaticNumber"]).toBe(
+                bruteForce(testCase.vertices, testCase.hyperedges),
+            );
             const coloring = new Map(
                 (meta?.["coloring"] as string[]).map((entry) => {
                     const [v, c] = entry.split(":");

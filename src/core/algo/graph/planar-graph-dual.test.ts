@@ -29,7 +29,9 @@ function checkFrames(frames: VisualFrame[]): void {
 /** Independent trace using the successor turn instead of the predecessor turn. */
 function traceFacesSuccessor(rotation: Rotation): number[] {
     const labels = Object.keys(rotation).sort();
-    const darts = labels.flatMap((u) => (rotation[u] ?? []).filter((v) => labels.includes(v)).map((v) => `${u}|${v}`));
+    const darts = labels.flatMap((u) =>
+        (rotation[u] ?? []).filter((v) => labels.includes(v)).map((v) => `${u}|${v}`),
+    );
     const visited = new Set<string>();
     const sizes: number[] = [];
     const nextKey = (key: string): string => {

@@ -202,12 +202,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             const score = influenceOf(v, degrees, ball);
             scores.set(v, score);
-            yield snapshot(
-                `Collective influence of ${v} is ${score}.`,
-                3,
-                ballStates,
-                { vertex: v, score },
-            );
+            yield snapshot(`Collective influence of ${v} is ${score}.`, 3, ballStates, {
+                vertex: v,
+                score,
+            });
             step += 1;
         }
 

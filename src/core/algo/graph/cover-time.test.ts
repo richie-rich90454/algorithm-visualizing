@@ -110,7 +110,15 @@ describe("Expected Cover Time", () => {
     });
 
     it("gives the known value four on the path A-B-C", () => {
-        const frames = [...mod.run({ edges: [["A", "B"], ["B", "C"]], start: "A" })];
+        const frames = [
+            ...mod.run({
+                edges: [
+                    ["A", "B"],
+                    ["B", "C"],
+                ],
+                start: "A",
+            }),
+        ];
         const meta = frames[frames.length - 1]!.meta as FrameMeta;
         expect(meta.perStartValues![0]).toBeCloseTo(4, 5);
     });

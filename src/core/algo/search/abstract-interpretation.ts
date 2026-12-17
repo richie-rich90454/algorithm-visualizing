@@ -80,7 +80,9 @@ function joinState(left: AbstractState, right: AbstractState): AbstractState {
 }
 
 function equalState(left: AbstractState, right: AbstractState): boolean {
-    return VARIABLES.every((variable) => (left[variable] ?? BOTTOM) === (right[variable] ?? BOTTOM));
+    return VARIABLES.every(
+        (variable) => (left[variable] ?? BOTTOM) === (right[variable] ?? BOTTOM),
+    );
 }
 
 /** Transfer function for one block. */
@@ -88,7 +90,9 @@ function transfer(block: number, state: AbstractState, initial: number): Abstrac
     const out: AbstractState = { ...state };
     const value = (name: string): string => out[name] ?? BOTTOM;
     const sum = (left: string, right: string): string =>
-        Number.isFinite(Number(left)) && Number.isFinite(Number(right)) ? String(Number(left) + Number(right)) : TOP;
+        Number.isFinite(Number(left)) && Number.isFinite(Number(right))
+            ? String(Number(left) + Number(right))
+            : TOP;
 
     if (block === 0) {
         out.a = String(initial);
@@ -117,7 +121,8 @@ function formatState(state: AbstractState): string {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { initial?: number } | null) ?? {};
-    const initial = typeof task.initial === "number" && Number.isFinite(task.initial) ? task.initial : 2;
+    const initial =
+        typeof task.initial === "number" && Number.isFinite(task.initial) ? task.initial : 2;
 
     const incoming: AbstractState[] = BLOCKS.map(() => ({}));
     incoming[0] = {};
@@ -130,7 +135,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let iterations = 0;
 
     const snapshot = (): Array<Record<string, string>> =>
-        incoming.map((state) => Object.fromEntries(VARIABLES.map((variable) => [variable, state[variable] ?? BOTTOM])));
+        incoming.map((state) =>
+            Object.fromEntries(VARIABLES.map((variable) => [variable, state[variable] ?? BOTTOM])),
+        );
 
     const frame = (
         current: number,
@@ -144,7 +151,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "cell" as const,
             label: `B${block.id}`,
             value: block.label,
-            state: states.get(block.id) ?? (processed.has(block.id) ? "sorted" : queued.has(block.id) ? "highlight" : "idle"),
+            state:
+                states.get(block.id) ??
+                (processed.has(block.id) ? "sorted" : queued.has(block.id) ? "highlight" : "idle"),
             x: 0,
             y: 0,
             width: 0,
@@ -153,7 +162,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 block: block.id,
                 code: block.label,
                 inState: formatState(incoming[block.id] ?? {}),
-                reachable: VARIABLES.some((variable) => (incoming[block.id]?.[variable] ?? BOTTOM) !== BOTTOM),
+                reachable: VARIABLES.some(
+                    (variable) => (incoming[block.id]?.[variable] ?? BOTTOM) !== BOTTOM,
+                ),
             },
         }));
         return {
@@ -163,7 +174,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "grid",
-            meta: { initial, updates, iterations, worklist: [...worklist], states: snapshot(), ...extra },
+            meta: {
+                initial,
+                updates,
+                iterations,
+                worklist: [...worklist],
+                states: snapshot(),
+                ...extra,
+            },
         };
     };
 
@@ -203,7 +221,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             yield frame(
                 successor,
-                new Map([[block, "sorted" as EntityState], [successor, "comparing" as EntityState]]),
+                new Map([
+                    [block, "sorted" as EntityState],
+                    [successor, "comparing" as EntityState],
+                ]),
                 changed
                     ? `Join into B${successor}: ${formatState(before)} ⊔ out = ${formatState(after)}.`
                     : `Join into B${successor} changes nothing: ${formatState(after)}.`,

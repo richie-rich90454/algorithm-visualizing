@@ -26,7 +26,10 @@ function optimalPayoff(boxes: Box[]): number {
         for (let i = 0; i < n; i += 1) {
             if ((mask & (1 << i)) !== 0) continue;
             const box = boxes[i] as Box;
-            answer = Math.max(answer, -box.cost + solve(mask | (1 << i), Math.max(best, box.value)));
+            answer = Math.max(
+                answer,
+                -box.cost + solve(mask | (1 << i), Math.max(best, box.value)),
+            );
         }
         memo.set(key, answer);
         return answer;
@@ -85,6 +88,8 @@ describe("Pandora's Box Search", () => {
     });
 
     it("is deterministic", () => {
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
     });
 });

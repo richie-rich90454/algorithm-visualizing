@@ -40,11 +40,7 @@ function triangles(): string[] {
 
 function edgeSet(key: string): string[] {
     const [a, b, c] = key.split("");
-    return [
-        [a, b].sort().join("-"),
-        [a, c].sort().join("-"),
-        [b, c].sort().join("-"),
-    ] as string[];
+    return [[a, b].sort().join("-"), [a, c].sort().join("-"), [b, c].sort().join("-")] as string[];
 }
 
 function oracleMaximum(): number {

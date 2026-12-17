@@ -115,9 +115,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : 3;
     const limit = 1 << variables;
     const raw = Array.isArray(task.minterms) ? task.minterms : [0, 1, 2, 5, 6, 7];
-    const minterms = [...new Set(raw.filter((value) => Number.isInteger(value) && value >= 0 && value < limit))].sort(
-        (a, b) => a - b,
-    );
+    const minterms = [
+        ...new Set(raw.filter((value) => Number.isInteger(value) && value >= 0 && value < limit)),
+    ].sort((a, b) => a - b);
 
     let step = 0;
     const frame = (
@@ -188,7 +188,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const nextList = [...next].sort();
         yield frame(
             nextList.length > 0 ? nextList : current.filter((_, index) => !used.has(index)),
-            new Map((nextList.length > 0 ? nextList : current.filter((_, index) => !used.has(index))).map((_, index) => [index, "highlight" as EntityState])),
+            new Map(
+                (nextList.length > 0
+                    ? nextList
+                    : current.filter((_, index) => !used.has(index))
+                ).map((_, index) => [index, "highlight" as EntityState]),
+            ),
             nextList.length > 0
                 ? `Merge neighbors: ${nextList.length} larger implicant(s).`
                 : "Nothing merges: the remaining terms are prime.",
@@ -227,8 +232,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     yield frame(
-        minterms.map((m, index) => `m${m}: ${coversOf[index].map((p) => primes[p]).join(",") || "none"}`),
-        new Map(minterms.map((_, index) => [index, coversOf[index].length === 1 ? "error" : "comparing"] as [number, EntityState])),
+        minterms.map(
+            (m, index) => `m${m}: ${coversOf[index].map((p) => primes[p]).join(",") || "none"}`,
+        ),
+        new Map(
+            minterms.map(
+                (_, index) =>
+                    [index, coversOf[index].length === 1 ? "error" : "comparing"] as [
+                        number,
+                        EntityState,
+                    ],
+            ),
+        ),
         "Build the chart: each minterm lists the primes that cover it.",
         4,
         { covers: coversOf.map((list) => list.join(",")) },
@@ -264,7 +279,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const search = (uncovered: number[]): void => {
         if (uncovered.length === 0) {
             const cost = chosen.reduce((sum, p) => sum + literals(primes[p] as string), 0);
-            if (best.length === 0 || chosen.length < best.length || (chosen.length === best.length && cost < bestLiterals)) {
+            if (
+                best.length === 0 ||
+                chosen.length < best.length ||
+                (chosen.length === best.length && cost < bestLiterals)
+            ) {
                 best = [...chosen];
                 bestLiterals = cost;
             }
@@ -277,7 +296,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let pivot = uncovered[0] as number;
         let fewest = coversOf[pivot].length;
         for (const m of uncovered) {
-            const length = coversOf[m].filter((p) => !selected.has(p) && !chosen.includes(p)).length;
+            const length = coversOf[m].filter(
+                (p) => !selected.has(p) && !chosen.includes(p),
+            ).length;
             if (length < fewest) {
                 fewest = length;
                 pivot = m;
@@ -306,7 +327,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             new Map(
                 minterms.map((_, index) => [
                     index,
-                    (coversOf[index].some((p) => selected.has(p) || best.includes(p)) ? "sorted" : "error") as EntityState,
+                    (coversOf[index].some((p) => selected.has(p) || best.includes(p))
+                        ? "sorted"
+                        : "error") as EntityState,
                 ]),
             ),
             `Branch and bound completes the cover with ${best.map((p) => primes[p]).join(", ") || "nothing"}.`,

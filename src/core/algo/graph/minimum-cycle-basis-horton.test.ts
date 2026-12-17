@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import horton from "./minimum-cycle-basis-horton";
 
-const VALID = new Set(["idle", "active", "comparing", "swapped", "sorted", "pivot", "visited", "path", "highlight", "error", "unvisited"]);
+const VALID = new Set([
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
+]);
 
 function enumerateCycles(n: number, edges: Array<[number, number]>): bigint[] {
     const adjacency: number[][] = Array.from({ length: n }, () => []);
@@ -9,7 +21,8 @@ function enumerateCycles(n: number, edges: Array<[number, number]>): bigint[] {
         adjacency[a]!.push(e);
         adjacency[b]!.push(e);
     });
-    const other = (e: number, u: number): number => (edges[e]![0] === u ? edges[e]![1]! : edges[e]![0]!);
+    const other = (e: number, u: number): number =>
+        edges[e]![0] === u ? edges[e]![1]! : edges[e]![0]!;
     const found = new Map<string, bigint>();
     for (let start = 0; start < n; start += 1) {
         const seen = new Set<number>([start]);
@@ -76,7 +89,10 @@ function bruteForceMinimumBasisWeight(cycles: bigint[], dimension: number): numb
             for (const mask of chosen) {
                 if (!canAdd(basis, mask)) return;
             }
-            best = Math.min(best, chosen.reduce((sum, mask) => sum + weight(mask), 0));
+            best = Math.min(
+                best,
+                chosen.reduce((sum, mask) => sum + weight(mask), 0),
+            );
             return;
         }
         for (let i = start; i < cycles.length; i += 1) {

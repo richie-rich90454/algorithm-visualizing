@@ -50,7 +50,11 @@ interface GraphTask {
 
 const DEFAULT_VERTICES = ["A", "B", "C", "D"];
 const DEFAULT_EDGES: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"], ["A", "C"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "A"],
+    ["A", "C"],
 ];
 
 function permutationsOf(values: number[]): number[][] {
@@ -69,7 +73,9 @@ function permutationsOf(values: number[]): number[][] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GraphTask | null) ?? {};
-    const vertices = [...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)))];
+    const vertices = [
+        ...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value))),
+    ];
     const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -88,7 +94,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const nodeState = new Map<string, EntityState>(vertices.map((vertex) => [vertex, "unvisited"]));
-    const edgeState = new Map<string, EntityState>(edges.map(([u, v]) => [`edge-${u}-${v}`, "idle"]));
+    const edgeState = new Map<string, EntityState>(
+        edges.map(([u, v]) => [`edge-${u}-${v}`, "idle"]),
+    );
     const edgeLabel = new Map<string, string>(edges.map(([u, v]) => [`edge-${u}-${v}`, ""]));
     const vertexSum = new Map<string, number>(vertices.map((vertex) => [vertex, 0]));
     let step = 0;
@@ -157,11 +165,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const permutation of permutations) {
         attempted += 1;
         reset();
-        yield snapshot(
-            `Try label order (${permutation.join(", ")}) on the edges.`,
-            1,
-            { permutation, attempted },
-        );
+        yield snapshot(`Try label order (${permutation.join(", ")}) on the edges.`, 1, {
+            permutation,
+            attempted,
+        });
 
         for (let i = 0; i < edges.length; i += 1) {
             const [u, v] = edges[i] as [string, string];
@@ -185,7 +192,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const sum = vertexSum.get(vertex) ?? 0;
             counts.set(sum, (counts.get(sum) ?? 0) + 1);
         }
-        const duplicates = vertices.filter((vertex) => (counts.get(vertexSum.get(vertex) ?? 0) ?? 0) > 1);
+        const duplicates = vertices.filter(
+            (vertex) => (counts.get(vertexSum.get(vertex) ?? 0) ?? 0) > 1,
+        );
         for (const vertex of duplicates) {
             nodeState.set(vertex, "error");
         }
@@ -212,11 +221,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const [u, v] of edges) {
             edgeState.set(`edge-${u}-${v}`, "path");
         }
-        yield snapshot(
-            `Found an antimagic labeling: (${permutation.join(", ")}).`,
-            5,
-            { permutation, sums: Object.fromEntries(vertexSum) },
-        );
+        yield snapshot(`Found an antimagic labeling: (${permutation.join(", ")}).`, 5, {
+            permutation,
+            sums: Object.fromEntries(vertexSum),
+        });
         break;
     }
 

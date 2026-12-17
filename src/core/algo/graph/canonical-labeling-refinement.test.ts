@@ -63,7 +63,10 @@ function certificateFromOrder(graph: Record<string, string[]>, order: string[]):
     return bits;
 }
 
-function relabel(graph: Record<string, string[]>, rename: Map<string, string>): Record<string, string[]> {
+function relabel(
+    graph: Record<string, string[]>,
+    rename: Map<string, string>,
+): Record<string, string[]> {
     const out: Record<string, string[]> = {};
     for (const [u, neighbors] of Object.entries(graph)) {
         out[rename.get(u) as string] = neighbors.map((v) => rename.get(v) as string);

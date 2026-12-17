@@ -88,7 +88,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let queryIndex = -1;
 
     const keyText = (key: number): string =>
-        key === Number.NEGATIVE_INFINITY ? "-inf" : key === Number.POSITIVE_INFINITY ? "inf" : String(key);
+        key === Number.NEGATIVE_INFINITY
+            ? "-inf"
+            : key === Number.POSITIVE_INFINITY
+              ? "inf"
+              : String(key);
 
     const frame = (
         description: string,
@@ -133,13 +137,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(`Read ${n} column values and ${queries.length} range queries.`, 0);
     yield frame(`One piece covers indices 0..${n}; no crack has been made yet.`, 1);
 
-    function* crack(key: number, crackLine: number, recordLine: number): Generator<VisualFrame, Crack, unknown> {
+    function* crack(
+        key: number,
+        crackLine: number,
+        recordLine: number,
+    ): Generator<VisualFrame, Crack, unknown> {
         const existing = cracks.find((c) => c.key === key);
         if (existing) {
-            yield frame(`A crack at ${key} already exists at position ${existing.pos}; reuse it.`, crackLine, {
-                key,
-                reused: true,
-            });
+            yield frame(
+                `A crack at ${key} already exists at position ${existing.pos}; reuse it.`,
+                crackLine,
+                {
+                    key,
+                    reused: true,
+                },
+            );
             return existing;
         }
         let index = 0;
@@ -173,12 +185,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 swapped = i === j ? [j] : [i, j];
                 i += 1;
-                yield frame(`Move ${a[i - 1]} into the below region at index ${i - 1}.`, crackLine, {
-                    key,
-                    j,
-                    i,
-                    swapped: true,
-                });
+                yield frame(
+                    `Move ${a[i - 1]} into the below region at index ${i - 1}.`,
+                    crackLine,
+                    {
+                        key,
+                        j,
+                        i,
+                        swapped: true,
+                    },
+                );
             }
         }
         const crack: Crack = { key, pos: i };

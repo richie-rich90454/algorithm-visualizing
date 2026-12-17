@@ -80,7 +80,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rawIds = Array.isArray(task.ids)
         ? task.ids.filter((id): id is string => typeof id === "string")
         : [];
-    const ids = [...new Set([...rawIds, ...(rawIds.length === 0 ? DEFAULT_IDS : []), ...pairs.flat()])];
+    const ids = [
+        ...new Set([...rawIds, ...(rawIds.length === 0 ? DEFAULT_IDS : []), ...pairs.flat()]),
+    ];
     const n = ids.length;
     const index = new Map(ids.map((id, i) => [id, i]));
     const adjacency = Array.from({ length: n }, () => new Set<number>());
@@ -197,12 +199,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     push(
-        snap(
-            0,
-            0,
-            `Read ${n} vertex/vertices and ${edges.length / 2} undirected edge(s).`,
-            { vertices: n },
-        ),
+        snap(0, 0, `Read ${n} vertex/vertices and ${edges.length / 2} undirected edge(s).`, {
+            vertices: n,
+        }),
     );
 
     for (let mask = 0; mask < 1 << n && witness === null; mask += 1) {
@@ -210,11 +209,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (size < 5) {
             continue;
         }
-        push(snap(mask, 1, `Test subset {${verticesOf(mask).map((i) => ids[i]).join(", ")}} of size ${size}.`));
+        push(
+            snap(
+                mask,
+                1,
+                `Test subset {${verticesOf(mask)
+                    .map((i) => ids[i])
+                    .join(", ")}} of size ${size}.`,
+            ),
+        );
         const hole = isCycle(mask, false);
-        push(snap(mask, 2, `Induced subgraph is ${hole ? "" : "not "}a chordless cycle.`, { hole }));
+        push(
+            snap(mask, 2, `Induced subgraph is ${hole ? "" : "not "}a chordless cycle.`, { hole }),
+        );
         const antihole = isCycle(mask, true);
-        push(snap(mask, 3, `Complement on the subset is ${antihole ? "" : "not "}a chordless cycle.`, { antihole }));
+        push(
+            snap(
+                mask,
+                3,
+                `Complement on the subset is ${antihole ? "" : "not "}a chordless cycle.`,
+                { antihole },
+            ),
+        );
         push(
             snap(
                 mask,
@@ -235,11 +251,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: nodes.map((node, i) => ({
             ...node,
-            state: ((witnessMask === 0
+            state: (witnessMask === 0
                 ? "sorted"
                 : (witnessMask & (1 << i)) !== 0
                   ? "error"
-                  : "unvisited") as EntityState),
+                  : "unvisited") as EntityState,
         })),
         edges: edges.map((edge) => ({
             ...edge,

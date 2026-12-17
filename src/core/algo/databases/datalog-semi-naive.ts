@@ -48,7 +48,15 @@ function parseEdges(value: unknown): Edge[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { edges?: unknown } | null) ?? {};
     const parsed = parseEdges(task.edges);
-    const edges: Edge[] = parsed.length > 0 ? parsed : [[1, 2], [2, 3], [3, 1], [2, 4]];
+    const edges: Edge[] =
+        parsed.length > 0
+            ? parsed
+            : [
+                  [1, 2],
+                  [2, 3],
+                  [3, 1],
+                  [2, 4],
+              ];
 
     const reach = new Set<string>();
     let delta = new Set<string>();
@@ -73,9 +81,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }));
         return {
             stepNumber: step,
-            entities: ordered.length > 0
-                ? entities
-                : [{ id: "empty", type: "cell" as const, label: "(empty)", value: 0, state: "idle" as EntityState, x: 0, y: 0, width: 0, height: 0, metadata: { row: 0, col: 0, iteration } }],
+            entities:
+                ordered.length > 0
+                    ? entities
+                    : [
+                          {
+                              id: "empty",
+                              type: "cell" as const,
+                              label: "(empty)",
+                              value: 0,
+                              state: "idle" as EntityState,
+                              x: 0,
+                              y: 0,
+                              width: 0,
+                              height: 0,
+                              metadata: { row: 0, col: 0, iteration },
+                          },
+                      ],
             edges: [],
             description,
             codeLineNumber: line,
@@ -120,7 +142,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         delta = new Set(fresh);
-        yield snap(`Set delta to the new tuples; ${delta.size} tuple(s) carry to the next iteration.`, 6);
+        yield snap(
+            `Set delta to the new tuples; ${delta.size} tuple(s) carry to the next iteration.`,
+            6,
+        );
         step += 1;
     }
 
@@ -132,7 +157,14 @@ const module: AlgorithmModule = {
     name: "Semi-Naive Datalog",
     category: "databases",
     complexity: { time: "O(rounds * |delta| * |edge|)", space: "O(|reach|)" },
-    defaultInput: { edges: [[1, 2], [2, 3], [3, 1], [2, 4]] },
+    defaultInput: {
+        edges: [
+            [1, 2],
+            [2, 3],
+            [3, 1],
+            [2, 4],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [

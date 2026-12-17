@@ -170,8 +170,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let i = 0; i < infos.length; i += 1) {
                 const info = infos[i] as Info;
                 const shift = offsets[i] as number;
-                if (d - 1 < info.left.length) lo = Math.min(lo, shift + (info.left[d - 1] as number));
-                if (d - 1 < info.right.length) hi = Math.max(hi, shift + (info.right[d - 1] as number));
+                if (d - 1 < info.left.length)
+                    lo = Math.min(lo, shift + (info.left[d - 1] as number));
+                if (d - 1 < info.right.length)
+                    hi = Math.max(hi, shift + (info.right[d - 1] as number));
             }
             left.push(lo);
             right.push(hi);

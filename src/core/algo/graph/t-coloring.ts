@@ -46,8 +46,7 @@ const DEFAULT_GRAPH: Record<string, string[]> = {
 const DEFAULT_FORBIDDEN = [0, 1];
 
 function normalize(input: unknown): { adjacency: Record<string, string[]>; forbidden: number[] } {
-    const task =
-        (input as { graph?: Record<string, string[]>; forbidden?: number[] } | null) ?? {};
+    const task = (input as { graph?: Record<string, string[]>; forbidden?: number[] } | null) ?? {};
     const source = task.graph ?? DEFAULT_GRAPH;
     const forbidden = (task.forbidden ?? DEFAULT_FORBIDDEN)
         .filter((value) => Number.isInteger(value) && value >= 0)
@@ -139,7 +138,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((node) => ({
                 ...node,
                 state: state(node.label),
-                value: colors.has(node.label) ? `${node.label}=${colors.get(node.label)}` : node.label,
+                value: colors.has(node.label)
+                    ? `${node.label}=${colors.get(node.label)}`
+                    : node.label,
                 metadata: { label: node.label, color: colors.get(node.label) ?? -1 },
             })),
             edges: edges.map((edge) => ({
@@ -148,14 +149,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     colors.has(edge.sourceId.slice(5)) && colors.has(edge.targetId.slice(5))
                         ? "visited"
                         : "idle",
-                label: colors.has(edge.sourceId.slice(5)) && colors.has(edge.targetId.slice(5))
-                    ? String(
-                          Math.abs(
-                              (colors.get(edge.sourceId.slice(5)) as number) -
-                                  (colors.get(edge.targetId.slice(5)) as number),
-                          ),
-                      )
-                    : "",
+                label:
+                    colors.has(edge.sourceId.slice(5)) && colors.has(edge.targetId.slice(5))
+                        ? String(
+                              Math.abs(
+                                  (colors.get(edge.sourceId.slice(5)) as number) -
+                                      (colors.get(edge.targetId.slice(5)) as number),
+                              ),
+                          )
+                        : "",
             })),
             description,
             codeLineNumber,
@@ -172,7 +174,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot(`Read the graph and the forbidden differences T = {${forbidden.join(", ")}}.`, 0);
+    yield snapshot(
+        `Read the graph and the forbidden differences T = {${forbidden.join(", ")}}.`,
+        0,
+    );
     yield snapshot(`Order the vertices for coloring: ${order.join(", ")}.`, 1);
 
     for (const vertex of order) {

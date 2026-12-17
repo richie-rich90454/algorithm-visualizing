@@ -67,7 +67,10 @@ function normalize(input: unknown): Record<string, string[]> {
 }
 
 /** Breadth-first search returning distances and the parent of each vertex. */
-function bfs(adjacency: Record<string, string[]>, source: string): {
+function bfs(
+    adjacency: Record<string, string[]>,
+    source: string,
+): {
     distance: Map<string, number>;
     parent: Map<string, string>;
 } {
@@ -109,7 +112,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { labels: labels.join(","), scores: labels.map((l) => scores.get(l) ?? 0), ...meta },
     });
 
-    const paint = (source: string, distance: Map<string, number>, parent: Map<string, string>): void => {
+    const paint = (
+        source: string,
+        distance: Map<string, number>,
+        parent: Map<string, string>,
+    ): void => {
         for (const n of nodes) n.state = "unvisited";
         for (const e of edges) e.state = "idle";
         for (const [v, d] of distance) {
@@ -146,18 +153,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (d === 0) continue;
             scores.set(v, (scores.get(v) as number) + 1 / d);
         }
-        yield snap(
-            `Add 1 / d(${source}, v) to every reached vertex v; scores update.`,
-            2,
-            { source },
-        );
+        yield snap(`Add 1 / d(${source}, v) to every reached vertex v; scores update.`, 2, {
+            source,
+        });
 
         const unreachable = labels.length - distance.size;
-        yield snap(
-            `${unreachable} unreachable pair(s) from ${source} contribute zero.`,
-            3,
-            { source, unreachable },
-        );
+        yield snap(`${unreachable} unreachable pair(s) from ${source} contribute zero.`, 3, {
+            source,
+            unreachable,
+        });
     }
 
     const ranking = [...labels].sort(
@@ -165,11 +169,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     for (const n of nodes) n.state = "sorted";
     for (const e of edges) e.state = "idle";
-    yield snap(
-        `Done: harmonic ranking ${ranking.join(" > ")}.`,
-        4,
-        { ranking: ranking.join(","), top: ranking[0] ?? "" },
-    );
+    yield snap(`Done: harmonic ranking ${ranking.join(" > ")}.`, 4, {
+        ranking: ranking.join(","),
+        top: ranking[0] ?? "",
+    });
 }
 
 const module: AlgorithmModule = {

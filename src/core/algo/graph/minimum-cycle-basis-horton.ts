@@ -221,22 +221,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return false;
     };
 
-    yield frame(`Generated ${ordered.length} candidate cycles; basis needs ${target}.`, 0);
+    yield frame(`Started with the graph and an empty cycle basis over ${n} vertex/vertices.`, 0);
+    yield frame(`Ran shortest paths from all ${n} source(s).`, 1);
+    yield frame(
+        `Combined two source paths per edge into ${candidates.size} distinct candidate cycle(s).`,
+        2,
+    );
+    yield frame(`Sorted ${ordered.length} candidate cycles by total weight.`, 3);
 
     for (const candidate of ordered) {
         viewing = candidate.edges;
         if (!addIndependent(candidate.mask)) {
-            yield frame(`Candidate of weight ${candidate.weight} is dependent; skipped.`, 3);
+            yield frame(`Candidate of weight ${candidate.weight} is dependent; skipped.`, 4);
             continue;
         }
+        yield frame(
+            `Candidate of weight ${candidate.weight} is independent of the current basis.`,
+            4,
+        );
         accepted.push(candidate.edges);
         totalWeight += candidate.weight;
         for (const e of candidate.edges) {
             acceptedEdges.add(e);
         }
         yield frame(
-            `Accepted cycle of weight ${candidate.weight}; ${accepted.length} of ${target} found.`,
-            4,
+            `Added cycle of weight ${candidate.weight} to the basis; ${accepted.length} of ${target} found.`,
+            5,
         );
         if (accepted.length >= target) {
             break;
@@ -244,9 +254,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     viewing = [];
+    yield frame(`Cycle-space dimension ${target} reached; stopping.`, 6);
     yield frame(
-        `Minimum cycle basis has ${accepted.length} cycle(s) with total weight ${totalWeight}.`,
-        6,
+        `Done: minimum cycle basis has ${accepted.length} cycle(s) with total weight ${totalWeight}.`,
+        7,
     );
 }
 

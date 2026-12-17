@@ -82,7 +82,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const neighbors = new Map(vertices.map((v) => [v, new Set(adjacency[v] ?? [])]));
     const maxColors = Math.max(
         1,
-        Math.min(vertices.length, typeof task.maxColors === "number" ? Math.floor(task.maxColors) : vertices.length),
+        Math.min(
+            vertices.length,
+            typeof task.maxColors === "number" ? Math.floor(task.maxColors) : vertices.length,
+        ),
     );
 
     let step = 0;
@@ -95,18 +98,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const paint = (): void => {
         for (const node of nodes) {
             const c = color.get(String(node.value));
-            node.state = c === undefined ? "unvisited" : (COLOR_STATES[(c - 1) % COLOR_STATES.length] ?? "sorted");
+            node.state =
+                c === undefined
+                    ? "unvisited"
+                    : (COLOR_STATES[(c - 1) % COLOR_STATES.length] ?? "sorted");
         }
         for (const edge of visualEdges) {
             const a = edge.sourceId.slice("node-".length);
             const b = edge.targetId.slice("node-".length);
             const ca = color.get(a);
             const cb = color.get(b);
-            edge.state = ca !== undefined && cb !== undefined && ca === cb ? "error" : ca !== undefined && cb !== undefined ? "active" : "idle";
+            edge.state =
+                ca !== undefined && cb !== undefined && ca === cb
+                    ? "error"
+                    : ca !== undefined && cb !== undefined
+                      ? "active"
+                      : "idle";
         }
     };
 
-    const snap = (description: string, line: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         paint();
         const frame: VisualFrame = {
             stepNumber: step,
@@ -182,22 +197,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     function* search(index: number): Generator<VisualFrame, boolean, unknown> {
         if (index === vertices.length) {
             solvedWith = colorsTried;
-            yield snap(`All ${vertices.length} vertices colored with ${colorsTried} colors and no two-colored cycle.`, 5);
+            yield snap(
+                `All ${vertices.length} vertices colored with ${colorsTried} colors and no two-colored cycle.`,
+                5,
+            );
             return true;
         }
         const v = vertices[index] as string;
         for (let c = 1; c <= colorsTried; c += 1) {
             const clash = [...(neighbors.get(v) ?? [])].find((u) => color.get(u) === c);
             if (clash !== undefined) {
-                yield snap(`${v}: color ${c} clashes with neighbor ${clash}.`, 2, { rejected: `${v}=${c}` });
+                yield snap(`${v}: color ${c} clashes with neighbor ${clash}.`, 2, {
+                    rejected: `${v}=${c}`,
+                });
                 continue;
             }
             color.set(v, c);
             assignments += 1;
             if (closesBichromaticCycle(v, c)) {
-                yield snap(`${v}: color ${c} closes a cycle alternating colors ${c} and another color.`, 3, {
-                    rejected: `${v}=${c}`,
-                });
+                yield snap(
+                    `${v}: color ${c} closes a cycle alternating colors ${c} and another color.`,
+                    3,
+                    {
+                        rejected: `${v}=${c}`,
+                    },
+                );
                 color.delete(v);
                 backtracks += 1;
                 continue;

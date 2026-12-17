@@ -82,9 +82,15 @@ const defaultProblem: LagrangianProblem = {
 };
 
 /** Greedy value/weight incumbent, used to seed the lower bound. */
-function greedyIncumbent(items: KnapsackItem[], capacity: number): { value: number; chosen: number[] } {
+function greedyIncumbent(
+    items: KnapsackItem[],
+    capacity: number,
+): { value: number; chosen: number[] } {
     const order = items
-        .map((item, index) => ({ index, ratio: item.weight === 0 ? Number.POSITIVE_INFINITY : item.value / item.weight }))
+        .map((item, index) => ({
+            index,
+            ratio: item.weight === 0 ? Number.POSITIVE_INFINITY : item.value / item.weight,
+        }))
         .sort((left, right) => right.ratio - left.ratio || left.index - right.index);
     let weight = 0;
     let value = 0;
@@ -150,13 +156,19 @@ export function solveLagrangian(problem: LagrangianProblem): LagrangianSolution 
             break;
         }
         const gap = Math.max(0, upperBound - bestFeasible);
-        const step = gap > 0 ? (1.5 * gap) / (subgradient * subgradient) : 0.05 / Math.sqrt(iteration + 1);
+        const step =
+            gap > 0 ? (1.5 * gap) / (subgradient * subgradient) : 0.05 / Math.sqrt(iteration + 1);
         events.push({ kind: "subgradient", subgradient, step, lambda });
         lambda = Math.max(0, lambda + step * subgradient);
         events.push({ kind: "update", lambda });
     }
 
-    events.push({ kind: "done", upper: upperBound, incumbent: bestFeasible, bestItems: [...bestItems] });
+    events.push({
+        kind: "done",
+        upper: upperBound,
+        incumbent: bestFeasible,
+        bestItems: [...bestItems],
+    });
     return { upperBound, bestFeasible, bestItems, lambda, events };
 }
 
@@ -202,7 +214,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber: line,
             layout: "array",
-            meta: { capacity: problem.capacity, upper: solution.upperBound, incumbent: solution.bestFeasible, ...extra },
+            meta: {
+                capacity: problem.capacity,
+                upper: solution.upperBound,
+                incumbent: solution.bestFeasible,
+                ...extra,
+            },
         };
         step += 1;
         return frame;
@@ -214,13 +231,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 lambda: event.lambda,
             });
         } else if (event.kind === "relax") {
-            yield emit(new Map(), `Relax the capacity constraint with multiplier λ = ${event.lambda.toFixed(3)}.`, 1, {
-                lambda: event.lambda,
-            });
+            yield emit(
+                new Map(),
+                `Relax the capacity constraint with multiplier λ = ${event.lambda.toFixed(3)}.`,
+                1,
+                {
+                    lambda: event.lambda,
+                },
+            );
         } else if (event.kind === "select") {
             selected = new Set(event.selected);
             yield emit(
-                new Map(event.selected.map((index) => [index, "comparing"] as [number, EntityState])),
+                new Map(
+                    event.selected.map((index) => [index, "comparing"] as [number, EntityState]),
+                ),
                 `λ = ${event.lambda.toFixed(3)}: select items with value − λ·weight > 0 (value ${event.value}, weight ${event.weight}).`,
                 2,
                 { lambda: event.lambda, weight: event.weight },
@@ -254,7 +278,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
         } else {
             selected = new Set(event.bestItems);
-            const states = new Map<number, EntityState>(event.bestItems.map((index) => [index, "sorted"]));
+            const states = new Map<number, EntityState>(
+                event.bestItems.map((index) => [index, "sorted"]),
+            );
             yield emit(
                 states,
                 `Done: best upper bound ${event.upper.toFixed(3)}, best feasible value ${event.incumbent}.`,

@@ -71,7 +71,10 @@ function totalWeight(selected: boolean[]): number {
     return ITEMS.reduce((sum, item, index) => sum + (selected[index] ? item.weight : 0), 0);
 }
 
-function makeBars(selected: boolean[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    selected: boolean[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return ITEMS.map((item, index) => ({
         id: `item-${index}`,
         type: "bar" as const,
@@ -82,7 +85,12 @@ function makeBars(selected: boolean[], states: Map<number, EntityState> = new Ma
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, weight: item.weight, value: item.value, selected: selected[index] ?? false },
+        metadata: {
+            index,
+            weight: item.weight,
+            value: item.value,
+            selected: selected[index] ?? false,
+        },
     }));
 }
 
@@ -147,13 +155,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 return !selected[index] && item !== undefined && weight + item.weight <= capacity;
             });
             if (feasible.length === 0) {
-                yield emit(selected, `Restart ${restart + 1}: no item fits the remaining capacity ${capacity - weight}.`, 4);
+                yield emit(
+                    selected,
+                    `Restart ${restart + 1}: no item fits the remaining capacity ${capacity - weight}.`,
+                    4,
+                );
                 break;
             }
-            const bestRatio = Math.max(...feasible.map((index) => (ITEMS[index]?.value ?? 0) / (ITEMS[index]?.weight ?? 1)));
-            const rcl = feasible.filter((index) => (ITEMS[index]?.value ?? 0) / (ITEMS[index]?.weight ?? 1) >= alpha * bestRatio);
-            const rclStates = new Map<number, EntityState>(rcl.map((index) => [index, "comparing"]));
-            yield emit(selected, `Restart ${restart + 1}: RCL = [${rcl.join(", ")}] (α=${alpha}).`, 2, rclStates);
+            const bestRatio = Math.max(
+                ...feasible.map(
+                    (index) => (ITEMS[index]?.value ?? 0) / (ITEMS[index]?.weight ?? 1),
+                ),
+            );
+            const rcl = feasible.filter(
+                (index) =>
+                    (ITEMS[index]?.value ?? 0) / (ITEMS[index]?.weight ?? 1) >= alpha * bestRatio,
+            );
+            const rclStates = new Map<number, EntityState>(
+                rcl.map((index) => [index, "comparing"]),
+            );
+            yield emit(
+                selected,
+                `Restart ${restart + 1}: RCL = [${rcl.join(", ")}] (α=${alpha}).`,
+                2,
+                rclStates,
+            );
 
             const pick = rcl[Math.floor(rand() * rcl.length)] ?? rcl[0];
             if (pick === undefined) {
@@ -167,7 +193,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             weight += item.weight;
             added = true;
             const pickStates = new Map<number, EntityState>([[pick, "highlight"]]);
-            yield emit(selected, `Add item ${pick} (weight ${item.weight}, value ${item.value}); weight ${weight}/${capacity}.`, 3, pickStates);
+            yield emit(
+                selected,
+                `Add item ${pick} (weight ${item.weight}, value ${item.value}); weight ${weight}/${capacity}.`,
+                3,
+                pickStates,
+            );
         }
 
         // Local search: add anything that fits, then improve by swaps.
@@ -191,7 +222,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     weight += item.weight;
                     improving = true;
                     const states = new Map<number, EntityState>([[addIndex, "highlight"]]);
-                    yield emit(selected, `Local search adds item ${addIndex}; weight ${weight}/${capacity}, value ${totalValue(selected)}.`, 5, states);
+                    yield emit(
+                        selected,
+                        `Local search adds item ${addIndex}; weight ${weight}/${capacity}, value ${totalValue(selected)}.`,
+                        5,
+                        states,
+                    );
                     continue;
                 }
             }
@@ -225,27 +261,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const added = ITEMS[insertIndex];
                 weight = weight - (removed?.weight ?? 0) + (added?.weight ?? 0);
                 improving = true;
-                const states = new Map<number, EntityState>([[insertIndex, "highlight"], [removeIndex, "swapped"]]);
-                yield emit(selected, `Local search swaps ${removeIndex} → ${insertIndex} for a gain of ${bestGain}; weight ${weight}/${capacity}.`, 5, states);
+                const states = new Map<number, EntityState>([
+                    [insertIndex, "highlight"],
+                    [removeIndex, "swapped"],
+                ]);
+                yield emit(
+                    selected,
+                    `Local search swaps ${removeIndex} → ${insertIndex} for a gain of ${bestGain}; weight ${weight}/${capacity}.`,
+                    5,
+                    states,
+                );
             }
         }
 
         if (totalValue(selected) > bestValue) {
             bestValue = totalValue(selected);
             bestSelected = [...selected];
-            yield emit(bestSelected, `Restart ${restart + 1} improves the best value to ${bestValue}.`, 6);
+            yield emit(
+                bestSelected,
+                `Restart ${restart + 1} improves the best value to ${bestValue}.`,
+                6,
+            );
         } else {
-            yield emit(bestSelected, `Restart ${restart + 1} ends at value ${totalValue(selected)}, no better than ${bestValue}.`, 6);
+            yield emit(
+                bestSelected,
+                `Restart ${restart + 1} ends at value ${totalValue(selected)}, no better than ${bestValue}.`,
+                6,
+            );
         }
 
         if (restart < restarts - 1) {
-            yield emit(bestSelected, `Restart ${restart + 2} with a fresh randomized construction.`, 7);
+            yield emit(
+                bestSelected,
+                `Restart ${restart + 2} with a fresh randomized construction.`,
+                7,
+            );
         }
     }
 
     yield emit(
         bestSelected,
-        `Done: best selection [${bestSelected.map((on, index) => (on ? index : -1)).filter((index) => index >= 0).join(", ")}] with value ${bestValue} and weight ${totalWeight(bestSelected)}/${capacity}.`,
+        `Done: best selection [${bestSelected
+            .map((on, index) => (on ? index : -1))
+            .filter((index) => index >= 0)
+            .join(
+                ", ",
+            )}] with value ${bestValue} and weight ${totalWeight(bestSelected)}/${capacity}.`,
         8,
     );
 }

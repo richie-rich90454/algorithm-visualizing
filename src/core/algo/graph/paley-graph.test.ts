@@ -18,11 +18,7 @@ function adjacencyOf(frame: VisualFrame): Map<string, Set<string>> {
     return adjacency;
 }
 
-function commonNeighbors(
-    adjacency: Map<string, Set<string>>,
-    a: string,
-    b: string,
-): number {
+function commonNeighbors(adjacency: Map<string, Set<string>>, a: string, b: string): number {
     let count = 0;
     for (const neighbor of adjacency.get(a) ?? []) {
         if (adjacency.get(b)?.has(neighbor)) {

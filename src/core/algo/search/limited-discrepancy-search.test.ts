@@ -29,7 +29,9 @@ describe("Limited Discrepancy Search", () => {
     it("finds every target that exists in the tree", () => {
         for (let target = 1; target <= 8; target += 1) {
             const frames = collect({ target, depth: 3 });
-            expect(frames.some((f) => f.description.startsWith(`Leaf ${target} matches`))).toBe(true);
+            expect(frames.some((f) => f.description.startsWith(`Leaf ${target} matches`))).toBe(
+                true,
+            );
         }
     });
 

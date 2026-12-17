@@ -119,7 +119,10 @@ function assignmentKey(assignment: boolean[]): string {
     return assignment.map((value) => (value ? "1" : "0")).join("");
 }
 
-function makeCells(assignment: boolean[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    assignment: boolean[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return assignment.map((value, index) => ({
         id: `cell-${index}`,
         type: "cell" as const,
@@ -225,7 +228,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (unsatisfied.length === 0) {
             bestAssignment = [...current];
             bestUnsatisfied = 0;
-            yield frame("Every clause is satisfied; the penalty round has nothing to penalize.", 3, current);
+            yield frame(
+                "Every clause is satisfied; the penalty round has nothing to penalize.",
+                3,
+                current,
+            );
             step += 1;
             yield frame("No penalty is added this round.", 4, current);
             step += 1;
@@ -246,7 +253,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             3,
             current,
             new Map<number, EntityState>(
-                [...penalizedVariables].map((index) => [index, "highlight"] as [number, EntityState]),
+                [...penalizedVariables].map(
+                    (index) => [index, "highlight"] as [number, EntityState],
+                ),
             ),
         );
         step += 1;
@@ -274,7 +283,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Done: best assignment ${assignmentKey(bestAssignment)} leaves ${bestUnsatisfied} unsatisfied clause(s).`,
         5,
         bestAssignment,
-        new Map<number, EntityState>(bestAssignment.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            bestAssignment.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
     );
 }
 
@@ -282,7 +293,10 @@ const module: AlgorithmModule = {
     id: "guided-local-search",
     name: "Guided Local Search",
     category: "searching",
-    complexity: { time: "O(rounds × steps × variables × clauses)", space: "O(variables + clauses)" },
+    complexity: {
+        time: "O(rounds × steps × variables × clauses)",
+        space: "O(variables + clauses)",
+    },
     defaultInput: CLAUSES.map((clause) => [...clause]),
     visualType: "grid",
     run,

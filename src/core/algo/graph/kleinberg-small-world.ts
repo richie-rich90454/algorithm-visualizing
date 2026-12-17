@@ -63,7 +63,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels = [...coord.keys()];
     const nodes = makeGraphNodes(labels);
     const sourceLabel = coord.has(String(task.source)) ? String(task.source) : "A1";
-    const targetLabel = coord.has(String(task.target)) ? String(task.target) : label(size - 1, size - 1);
+    const targetLabel = coord.has(String(task.target))
+        ? String(task.target)
+        : label(size - 1, size - 1);
 
     const gridNeighbors = (name: string): string[] => {
         const [row, col] = coord.get(name) as [number, number];
@@ -176,7 +178,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             longRange.set(from, chosen);
         }
-        const visible = new Map([...longRange.entries()].filter(([a]) => a <= label(row, size - 1)));
+        const visible = new Map(
+            [...longRange.entries()].filter(([a]) => a <= label(row, size - 1)),
+        );
         yield frame(
             `Row ${String.fromCharCode(65 + row)}: added long-range contacts with weight 1/d².`,
             1,

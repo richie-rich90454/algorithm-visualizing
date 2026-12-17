@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import mod, { lossyCountingCandidates } from "./lossy-counting";
 
-function checkFrame(frame: { stepNumber: number; entities: unknown[]; edges: unknown[]; description: string; codeLineNumber?: number; layout: string; meta: object }, lines: number): void {
+function checkFrame(
+    frame: {
+        stepNumber: number;
+        entities: unknown[];
+        edges: unknown[];
+        description: string;
+        codeLineNumber?: number;
+        layout: string;
+        meta: object;
+    },
+    lines: number,
+): void {
     expect(Number.isInteger(frame.stepNumber)).toBe(true);
     expect(frame.entities.length).toBeGreaterThan(0);
     expect(Array.isArray(frame.edges)).toBe(true);
@@ -27,7 +38,10 @@ function reference(stream: string[], epsilon: number): string[] {
             b += 1;
         }
     }
-    return [...table.entries()].filter(([, v]) => v.c > epsilon * stream.length).map(([k]) => k).sort();
+    return [...table.entries()]
+        .filter(([, v]) => v.c > epsilon * stream.length)
+        .map(([k]) => k)
+        .sort();
 }
 
 describe("Lossy Counting", () => {
@@ -44,7 +58,28 @@ describe("Lossy Counting", () => {
 
     it("agrees with an independent reference and never drops a truly frequent item", () => {
         const streams = [
-            ["a", "b", "a", "c", "a", "b", "a", "d", "a", "b", "a", "e", "a", "b", "a", "c", "a", "b", "a", "d"],
+            [
+                "a",
+                "b",
+                "a",
+                "c",
+                "a",
+                "b",
+                "a",
+                "d",
+                "a",
+                "b",
+                "a",
+                "e",
+                "a",
+                "b",
+                "a",
+                "c",
+                "a",
+                "b",
+                "a",
+                "d",
+            ],
             ["x", "y", "x", "z", "x", "y", "x"],
             ["a", "b", "c", "d", "e"],
             [],
@@ -54,7 +89,7 @@ describe("Lossy Counting", () => {
             for (const eps of [0.1, 0.25]) {
                 const frames = [...mod.run({ stream, epsilon: eps })];
                 const last = frames[frames.length - 1];
-                const got = [...(last?.meta["candidates"] as string[] ?? [])].sort();
+                const got = [...((last?.meta["candidates"] as string[]) ?? [])].sort();
                 expect(got).toEqual(reference(stream, eps));
                 expect(got).toEqual([...lossyCountingCandidates(stream, eps)].sort());
                 const counts = new Map<string, number>();

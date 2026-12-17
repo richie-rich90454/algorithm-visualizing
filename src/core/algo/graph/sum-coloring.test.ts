@@ -13,7 +13,10 @@ function collect(input: unknown = mod.defaultInput): VisualFrame[] {
     return [...mod.run(input)];
 }
 
-function normalize(adjacency: Adjacency): { labels: string[]; neighbors: Map<string, Set<string>> } {
+function normalize(adjacency: Adjacency): {
+    labels: string[];
+    neighbors: Map<string, Set<string>>;
+} {
     const labels = [
         ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat().map(String)]),
     ].sort();
@@ -57,7 +60,11 @@ function bruteForce(adjacency: Adjacency): number {
     return best;
 }
 
-function isValidWitness(adjacency: Adjacency, coloring: Record<string, number>, sum: number): boolean {
+function isValidWitness(
+    adjacency: Adjacency,
+    coloring: Record<string, number>,
+    sum: number,
+): boolean {
     const { labels, neighbors } = normalize(adjacency);
     if (labels.some((label) => (coloring[label] ?? 0) < 1)) return false;
     if (labels.reduce((total, label) => total + (coloring[label] ?? 0), 0) !== sum) return false;
@@ -80,7 +87,13 @@ describe("Sum Coloring", () => {
             const last = frames.at(-1)!;
             const sum = last.meta["bestSum"] as number;
             expect(sum).toBe(bruteForce(adjacency));
-            expect(isValidWitness(adjacency, last.meta["bestAssignment"] as Record<string, number>, sum)).toBe(true);
+            expect(
+                isValidWitness(
+                    adjacency,
+                    last.meta["bestAssignment"] as Record<string, number>,
+                    sum,
+                ),
+            ).toBe(true);
         }
     });
 

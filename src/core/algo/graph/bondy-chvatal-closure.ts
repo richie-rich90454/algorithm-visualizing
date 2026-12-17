@@ -78,8 +78,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "graph" as const,
         meta: {
             added: edges.length - makeGraphEdges(source).length,
-            complete: vertices.every((u, i) =>
-                vertices.slice(i + 1).every((v) => hasEdge(u, v))),
+            complete: vertices.every((u, i) => vertices.slice(i + 1).every((v) => hasEdge(u, v))),
             degrees: Object.fromEntries(vertices.map((v) => [v, degree(v)])),
             ...extra,
         },
@@ -157,11 +156,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (const v of vertices) setN(v, complete ? "sorted" : "visited");
-    yield snap(
-        `Closure finished after ${added} added edge(s); complete = ${complete}.`,
-        5,
-        { closureComplete: complete, added },
-    );
+    yield snap(`Closure finished after ${added} added edge(s); complete = ${complete}.`, 5, {
+        closureComplete: complete,
+        added,
+    });
 }
 
 const module: AlgorithmModule = {

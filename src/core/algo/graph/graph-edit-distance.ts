@@ -116,7 +116,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const mapping = new Map<string, string>();
     const usedTargets = new Set<string>();
-    let best = source.vertices.length + target.vertices.length + sourceEdges.length + targetEdges.length;
+    let best =
+        source.vertices.length + target.vertices.length + sourceEdges.length + targetEdges.length;
     let bestMapping = new Map<string, string>();
     let step = 0;
 
@@ -183,18 +184,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const mappingLabel = (current: Map<string, string>): string[] =>
-        [...current.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([u, v]) => `${u}->${v}`);
+        [...current.entries()]
+            .sort((a, b) => a[0].localeCompare(b[0]))
+            .map(([u, v]) => `${u}->${v}`);
 
-    const costs = (current: Map<string, string>): { vertexCost: number; edgeCost: number; total: number } => {
+    const costs = (
+        current: Map<string, string>,
+    ): { vertexCost: number; edgeCost: number; total: number } => {
         const matched = current.size;
-        const vertexCost =
-            source.vertices.length - matched + (target.vertices.length - matched);
+        const vertexCost = source.vertices.length - matched + (target.vertices.length - matched);
         const reverse = new Map([...current].map(([u, v]) => [v, u]));
         let edgeCost = 0;
         for (const [u, v] of sourceEdges) {
             const tu = current.get(u);
             const tv = current.get(v);
-            if (tu !== undefined && tv !== undefined && targetEdgeSet.has(pairKey(tu, tv))) continue;
+            if (tu !== undefined && tv !== undefined && targetEdgeSet.has(pairKey(tu, tv)))
+                continue;
             edgeCost += 1;
         }
         for (const [x, y] of targetEdges) {
@@ -206,9 +211,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return { vertexCost, edgeCost, total: vertexCost + edgeCost };
     };
 
-    yield snap("Graph edit distance enumerates vertex mappings to minimize insertions plus deletions.", 0, {
-        bestCost: best,
-    });
+    yield snap(
+        "Graph edit distance enumerates vertex mappings to minimize insertions plus deletions.",
+        0,
+        {
+            bestCost: best,
+        },
+    );
     step += 1;
 
     yield snap("Enumerate every injective partial mapping from source to target vertices.", 1, {
@@ -221,11 +230,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (index === source.vertices.length) {
             const { vertexCost, edgeCost, total } = costs(mapping);
             paint(mapping);
-            yield snap(`Vertex edits for [${mappingLabel(mapping).join(", ")}]: ${vertexCost}.`, 2, {
-                mapping: mappingLabel(mapping),
-                vertexCost,
-                bestCost: best,
-            });
+            yield snap(
+                `Vertex edits for [${mappingLabel(mapping).join(", ")}]: ${vertexCost}.`,
+                2,
+                {
+                    mapping: mappingLabel(mapping),
+                    vertexCost,
+                    bestCost: best,
+                },
+            );
             step += 1;
             yield snap(`Edge edits for the same mapping: ${edgeCost}.`, 3, {
                 mapping: mappingLabel(mapping),

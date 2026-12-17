@@ -90,7 +90,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const faces: Dart[][] = [];
     let step = 0;
 
-    const primalSnap = (description: string, line: number, activeFace: Dart[], faceCount: number): VisualFrame => {
+    const primalSnap = (
+        description: string,
+        line: number,
+        activeFace: Dart[],
+        faceCount: number,
+    ): VisualFrame => {
         const activeKeys = new Set(activeFace.map((d) => `${d.from}|${d.to}`));
         for (const node of primalNodes) node.state = faceCount > 0 ? "sorted" : "unvisited";
         return {
@@ -112,7 +117,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ],
             edges: primalEdges.map((e) => ({
                 ...e,
-                state: activeKeys.has(`${(e.sourceId ?? "").replace("node-", "")}|${(e.targetId ?? "").replace("node-", "")}`)
+                state: activeKeys.has(
+                    `${(e.sourceId ?? "").replace("node-", "")}|${(e.targetId ?? "").replace("node-", "")}`,
+                )
                     ? "comparing"
                     : "idle",
             })),
@@ -128,7 +135,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield primalSnap(`Loaded a plane embedding with ${labels.length} vertices and ${darts.length} darts.`, 0, [], 0);
+    yield primalSnap(
+        `Loaded a plane embedding with ${labels.length} vertices and ${darts.length} darts.`,
+        0,
+        [],
+        0,
+    );
     step += 1;
 
     for (const start of darts) {
@@ -138,6 +150,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const face: Dart[] = [];
         let key: string | null = startKey;
         let guard = 0;
+        yield primalSnap(
+            `Starting a new face from unvisited dart ${start.from}->${start.to}.`,
+            1,
+            face,
+            faces.length,
+        );
+        step += 1;
         while (key !== null && !faceOf.has(key) && guard <= darts.length + 1) {
             const dart = byKey.get(key);
             if (!dart) break;
@@ -148,7 +167,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         faces.push(face);
         yield primalSnap(
-            `Traced face f${faceId} with ${face.length} directed edge${face.length === 1 ? "" : "s"}.`,
+            `Followed the predecessor turn rule until the face closed with ${face.length} directed edge${face.length === 1 ? "" : "s"}.`,
+            2,
+            face,
+            faces.length,
+        );
+        step += 1;
+        yield primalSnap(
+            `Labeled face f${faceId} on ${face.length} directed edge${face.length === 1 ? "" : "s"}.`,
             3,
             face,
             faces.length,
@@ -193,9 +219,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: step,
         entities: dualNodes,
-        edges: dualEdges,
-        description: `Dual has ${faces.length} face-vertices and ${dualEdges.length} edges (${loops} bridge loop${loops === 1 ? "" : "s"}); Euler checks F = E - V + 2.`,
+        edges: dualEdges.map((e) => ({ ...e, state: "idle" as const })),
+        description: `Connected the faces on both sides of each of ${primalEdgeCount} primal edge(s).`,
+        codeLineNumber: 4,
+        layout: "graph",
+        meta: { faces: faces.length, dualEdges: dualEdges.length, primalEdges: primalEdgeCount },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: dualNodes,
+        edges: dualEdges.map((e) => ({ ...e })),
+        description: `Used a self-loop for ${loops} bridge edge${loops === 1 ? "" : "s"} whose two sides bound the same face.`,
+        codeLineNumber: 5,
+        layout: "graph",
+        meta: { faces: faces.length, dualEdges: dualEdges.length, loops },
+    };
+    step += 1;
+    const euler = labels.length - primalEdgeCount + faces.length;
+    yield {
+        stepNumber: step,
+        entities: dualNodes,
+        edges: dualEdges.map((e) => ({ ...e })),
+        description: `Euler check: V - E + F = ${labels.length} - ${primalEdgeCount} + ${faces.length} = ${euler}.`,
         codeLineNumber: 6,
+        layout: "graph",
+        meta: { faces: faces.length, dualEdges: dualEdges.length, euler },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: dualNodes,
+        edges: dualEdges,
+        description: `Done: dual has ${faces.length} face-vertices, ${dualEdges.length} edges, and face sizes [${faces.map((f) => f.length).join(", ")}].`,
+        codeLineNumber: 7,
         layout: "graph",
         meta: {
             faces: faces.length,

@@ -81,17 +81,19 @@ describe("ButterflyNetworkRouting", () => {
                 expect(current.level).toBe(previous.level + 1);
                 const level = previous.level;
                 const straight = current.bits === previous.bits;
-                const flipped = current.bits
-                    === previous.bits.slice(0, level)
-                        + (previous.bits[level] === "1" ? "0" : "1")
-                        + previous.bits.slice(level + 1);
+                const flipped =
+                    current.bits ===
+                    previous.bits.slice(0, level) +
+                        (previous.bits[level] === "1" ? "0" : "1") +
+                        previous.bits.slice(level + 1);
                 expect(straight || flipped).toBe(true);
             }
         }
     });
 
     it("is deterministic across repeated runs", () => {
-        expect(JSON.stringify(collect(butterflyRouting.defaultInput)))
-            .toBe(JSON.stringify(collect(butterflyRouting.defaultInput)));
+        expect(JSON.stringify(collect(butterflyRouting.defaultInput))).toBe(
+            JSON.stringify(collect(butterflyRouting.defaultInput)),
+        );
     });
 });

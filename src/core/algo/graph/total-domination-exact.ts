@@ -49,14 +49,20 @@ interface GraphTask {
 
 const DEFAULT_VERTICES = ["A", "B", "C", "D", "E", "F"];
 const DEFAULT_EDGES: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "A"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "A"],
     ["C", "D"],
-    ["D", "E"], ["E", "F"], ["F", "D"],
+    ["D", "E"],
+    ["E", "F"],
+    ["F", "D"],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GraphTask | null) ?? {};
-    const vertices = [...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)))];
+    const vertices = [
+        ...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value))),
+    ];
     const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -84,7 +90,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const nodeState = new Map<string, EntityState>(vertices.map((vertex) => [vertex, "unvisited"]));
-    const edgeState = new Map<string, EntityState>(edges.map(([u, v]) => [`edge-${u}-${v}`, "idle"]));
+    const edgeState = new Map<string, EntityState>(
+        edges.map(([u, v]) => [`edge-${u}-${v}`, "idle"]),
+    );
     let step = 0;
 
     const snapshot = (
@@ -134,8 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return count;
     };
 
-    const members = (mask: number): string[] =>
-        vertices.filter((_, i) => (mask & (1 << i)) !== 0);
+    const members = (mask: number): string[] => vertices.filter((_, i) => (mask & (1 << i)) !== 0);
 
     const dominatedCount = (mask: number): number => {
         let count = 0;
@@ -169,11 +176,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
 
-    yield snapshot(
-        `Read the graph: ${vertices.length} vertices and ${edges.length} edges.`,
-        0,
-        { vertices: vertices.length, edges: edges.length },
-    );
+    yield snapshot(`Read the graph: ${vertices.length} vertices and ${edges.length} edges.`, 0, {
+        vertices: vertices.length,
+        edges: edges.length,
+    });
 
     const masks = Array.from({ length: 1 << vertices.length }, (_, mask) => mask).sort(
         (a, b) => popcount(a) - popcount(b) || a - b,
@@ -192,11 +198,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         attempted += 1;
 
         paintCandidate(mask, best);
-        yield snapshot(
-            `Candidate {${members(mask).join(", ") || "empty"}} of size ${size}.`,
-            2,
-            { size, candidate: members(mask), attempted },
-        );
+        yield snapshot(`Candidate {${members(mask).join(", ") || "empty"}} of size ${size}.`, 2, {
+            size,
+            candidate: members(mask),
+            attempted,
+        });
 
         const dominated = dominatedCount(mask);
         yield snapshot(
@@ -232,11 +238,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     paintCandidate(best, best);
-    yield snapshot(
-        `Done: the total domination number is ${popcount(best)}.`,
-        6,
-        { totalDominationNumber: popcount(best), optimal: members(best) },
-    );
+    yield snapshot(`Done: the total domination number is ${popcount(best)}.`, 6, {
+        totalDominationNumber: popcount(best),
+        optimal: members(best),
+    });
 }
 
 const module: AlgorithmModule = {

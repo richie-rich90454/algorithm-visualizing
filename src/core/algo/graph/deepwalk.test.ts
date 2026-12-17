@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import mod from "./deepwalk";
 
-function checkFrame(frame: { stepNumber: number; entities: unknown[]; edges: unknown[]; description: string; codeLineNumber?: number; layout: string; meta: object }, lines: number): void {
+function checkFrame(
+    frame: {
+        stepNumber: number;
+        entities: unknown[];
+        edges: unknown[];
+        description: string;
+        codeLineNumber?: number;
+        layout: string;
+        meta: object;
+    },
+    lines: number,
+): void {
     expect(Number.isInteger(frame.stepNumber)).toBe(true);
     expect(frame.entities.length).toBeGreaterThan(0);
     expect(Array.isArray(frame.edges)).toBe(true);
@@ -33,7 +44,9 @@ describe("DeepWalk", () => {
 
     it("walks follow real edges and co-occurrence counts match the walks", () => {
         const frames = [...mod.run(mod.defaultInput)];
-        const paths = frames.filter((f) => Array.isArray(f.meta["path"])).map((f) => f.meta["path"] as string[]);
+        const paths = frames
+            .filter((f) => Array.isArray(f.meta["path"]))
+            .map((f) => f.meta["path"] as string[]);
         expect(paths.length).toBeGreaterThan(0);
         const adj = input.graph;
         for (const path of paths) {
@@ -53,14 +66,17 @@ describe("DeepWalk", () => {
                     const a = path[i] as string;
                     const b = path[j] as string;
                     if (a === b) continue;
-                    const key = (rank.get(a) as number) < (rank.get(b) as number) ? `${a},${b}` : `${b},${a}`;
+                    const key =
+                        (rank.get(a) as number) < (rank.get(b) as number)
+                            ? `${a},${b}`
+                            : `${b},${a}`;
                     counts.set(key, (counts.get(key) ?? 0) + 1);
                 }
             }
         }
         const coocFrame = frames.find((f) => Array.isArray(f.meta["cooc"]));
         const reported = new Map<string, number>();
-        for (const entry of coocFrame?.meta["cooc"] as string[] ?? []) {
+        for (const entry of (coocFrame?.meta["cooc"] as string[]) ?? []) {
             const [a, b, c] = entry.split(",");
             reported.set(`${a},${b}`, Number(c));
         }

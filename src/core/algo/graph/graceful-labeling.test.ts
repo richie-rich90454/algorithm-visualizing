@@ -85,7 +85,9 @@ describe("Graceful Labeling", () => {
         const input = mod.defaultInput as { graph: Record<string, string[]> };
         const frames = collect(input);
         const last = frames[frames.length - 1] as FrameLike;
-        const labels = [...new Set([...Object.keys(input.graph), ...Object.values(input.graph).flat()])].sort();
+        const labels = [
+            ...new Set([...Object.keys(input.graph), ...Object.values(input.graph).flat()]),
+        ].sort();
         const values = String(last.meta.labeling).split(",").map(Number);
         expect(values.length).toBe(labels.length);
         expect(new Set(values).size).toBe(values.length);
@@ -95,9 +97,13 @@ describe("Graceful Labeling", () => {
             expect(v).toBeLessThanOrEqual(m);
         }
         const value = new Map(labels.map((v, i) => [v, values[i] as number]));
-        const diffs = pairsOf(input.graph).map(([u, v]) => Math.abs((value.get(u) as number) - (value.get(v) as number)));
+        const diffs = pairsOf(input.graph).map(([u, v]) =>
+            Math.abs((value.get(u) as number) - (value.get(v) as number)),
+        );
         expect(new Set(diffs).size).toBe(diffs.length);
-        expect([...diffs].sort((a, b) => a - b)).toEqual(Array.from({ length: m }, (_, i) => i + 1));
+        expect([...diffs].sort((a, b) => a - b)).toEqual(
+            Array.from({ length: m }, (_, i) => i + 1),
+        );
     });
 
     it("reports infeasibility when there are more vertices than labels", () => {

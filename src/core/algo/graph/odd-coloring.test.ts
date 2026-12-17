@@ -39,7 +39,9 @@ describe("Odd Coloring", () => {
     });
 
     it("is deterministic for the same input", () => {
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
     });
 
     it("returns a proper odd coloring (independent oracle)", () => {

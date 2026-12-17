@@ -131,9 +131,7 @@ describe("Cluster Editing (Exact)", () => {
         const input = mod.defaultInput as Graph;
         const list = frames(input);
         const final = list[list.length - 1] as VisualFrame;
-        const finalEdges = new Set(
-            (final.meta["finalEdges"] as string[] | undefined) ?? [],
-        );
+        const finalEdges = new Set((final.meta["finalEdges"] as string[] | undefined) ?? []);
         expect(isCluster(input.vertices, finalEdges)).toBe(true);
         const original = new Set(input.edges.map(([u, v]) => key(u, v)));
         let diff = 0;

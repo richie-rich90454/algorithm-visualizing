@@ -13,7 +13,9 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
         expect(frame.codeLineNumber ?? -1).toBeGreaterThanOrEqual(0);
-        expect(frame.codeLineNumber ?? 999).toBeLessThan(cliquePercolationMethod.pseudocode?.length ?? 0);
+        expect(frame.codeLineNumber ?? 999).toBeLessThan(
+            cliquePercolationMethod.pseudocode?.length ?? 0,
+        );
         expect(frame.layout).toBe("graph");
         expect(frame.meta).toBeTypeOf("object");
         frame.edges.forEach((edge) => {
@@ -53,8 +55,7 @@ function bruteCommunities(nodes: string[], pairs: Array<[string, string]>, k: nu
             continue;
         }
         const maximal = nodes.every(
-            (node) =>
-                subset.includes(node) || !isClique([...subset, node]),
+            (node) => subset.includes(node) || !isClique([...subset, node]),
         );
         if (maximal) {
             cliques.push([...subset].sort());
@@ -85,9 +86,7 @@ function bruteCommunities(nodes: string[], pairs: Array<[string, string]>, k: nu
         }
         groups.set(find(index), group);
     });
-    return [...groups.values()]
-        .map((group) => [...group].sort().join(","))
-        .sort();
+    return [...groups.values()].map((group) => [...group].sort().join(",")).sort();
 }
 
 describe("Clique Percolation Method", () => {
@@ -108,7 +107,9 @@ describe("Clique Percolation Method", () => {
         for (const k of [3, 2]) {
             const frames = sumAll(cliquePercolationMethod.run({ graph, k }));
             const final = frames[frames.length - 1];
-            expect(final?.meta["communities"]).toEqual(bruteCommunities(graph.nodes, graph.edges, k));
+            expect(final?.meta["communities"]).toEqual(
+                bruteCommunities(graph.nodes, graph.edges, k),
+            );
         }
     });
 

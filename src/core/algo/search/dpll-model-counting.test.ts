@@ -26,7 +26,7 @@ function bruteForceCount(variables: number, clauses: number[][]): number {
     for (let mask = 0; mask < 1 << variables; mask += 1) {
         const value = (variable: number): boolean => ((mask >> (variable - 1)) & 1) === 1;
         const satisfies = clauses.every((clause) =>
-            clause.some((literal) => (literal > 0) === value(Math.abs(literal))),
+            clause.some((literal) => literal > 0 === value(Math.abs(literal))),
         );
         if (satisfies) {
             count += 1;

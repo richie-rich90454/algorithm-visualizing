@@ -79,7 +79,8 @@ function reference(operations: string[]): { locks: string[]; queue: string[] } {
     const locks = new Map<string, Map<string, Mode>>();
     const queue: Array<{ txn: string; node: string; mode: Mode }> = [];
     const group = (node: string): Map<string, Mode> => locks.get(node) ?? new Map<string, Mode>();
-    const descendants = (node: string): string[] => HIERARCHY.filter((other) => other.startsWith(`${node}.`));
+    const descendants = (node: string): string[] =>
+        HIERARCHY.filter((other) => other.startsWith(`${node}.`));
     const covers = (node: string, txn: string, needed: Mode): boolean => {
         const current = group(node).get(txn);
         if (current === undefined) return false;
@@ -90,7 +91,8 @@ function reference(operations: string[]): { locks: string[]; queue: string[] } {
 
     const tryLock = (txn: string, node: string, mode: Mode): boolean => {
         for (const ancestor of pathTo(node)) {
-            const needed: Mode = ancestor === node ? mode : mode === "S" || mode === "IS" ? "IS" : "IX";
+            const needed: Mode =
+                ancestor === node ? mode : mode === "S" || mode === "IS" ? "IS" : "IX";
             if (covers(ancestor, txn, needed)) continue;
             if (!compatible(ancestor, txn, needed)) {
                 queue.push({ txn, node, mode });
@@ -120,12 +122,19 @@ function reference(operations: string[]): { locks: string[]; queue: string[] } {
 
     for (const operation of operations) {
         const [kind, txn, modeOrNode, maybeNode] = operation.split(/\s+/);
-        if (kind === "lock") tryLock(txn as string, maybeNode as string, (modeOrNode as string).toUpperCase() as Mode);
+        if (kind === "lock")
+            tryLock(
+                txn as string,
+                maybeNode as string,
+                (modeOrNode as string).toUpperCase() as Mode,
+            );
         else if (kind === "unlock") release(txn as string, modeOrNode as string);
     }
 
     return {
-        locks: HIERARCHY.flatMap((node) => [...group(node)].map(([txn, mode]) => `${node}:${txn}:${mode}`)),
+        locks: HIERARCHY.flatMap((node) =>
+            [...group(node)].map(([txn, mode]) => `${node}:${txn}:${mode}`),
+        ),
         queue: queue.map((request) => `${request.txn}:${request.node}:${request.mode}`),
     };
 }
@@ -143,7 +152,9 @@ describe("Multi-Granularity Locking", () => {
     it("matches an independent lock-manager simulation", () => {
         const expected = reference(operations);
         const final = collect().at(-1)!;
-        expect((final.meta["locks"] as string[]).slice().sort()).toEqual(expected.locks.slice().sort());
+        expect((final.meta["locks"] as string[]).slice().sort()).toEqual(
+            expected.locks.slice().sort(),
+        );
         expect(final.meta["queue"]).toEqual(expected.queue);
         expect(final.meta["queue"]).toEqual([]);
     });
@@ -164,7 +175,9 @@ describe("Multi-Granularity Locking", () => {
             for (const entry of entries) {
                 let cursor = parentOf(entry.node);
                 while (cursor !== null) {
-                    const ancestor = entries.find((other) => other.node === cursor && other.txn === entry.txn);
+                    const ancestor = entries.find(
+                        (other) => other.node === cursor && other.txn === entry.txn,
+                    );
                     expect(ancestor).toBeDefined();
                     if (entry.mode === "IS" || entry.mode === "S") {
                         expect(ancestor?.mode).toBeDefined();

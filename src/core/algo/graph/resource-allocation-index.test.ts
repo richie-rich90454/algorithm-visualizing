@@ -58,8 +58,14 @@ describe("Resource Allocation Index", () => {
 
     it("gives a low-degree shared neighbor more weight than a hub", () => {
         const edges: Array<[string, string]> = [
-            ["A", "X"], ["A", "Y"], ["B", "X"], ["B", "Y"],
-            ["Y", "P"], ["Y", "Q"], ["Y", "R"], ["Y", "S"],
+            ["A", "X"],
+            ["A", "Y"],
+            ["B", "X"],
+            ["B", "Y"],
+            ["Y", "P"],
+            ["Y", "Q"],
+            ["Y", "R"],
+            ["Y", "S"],
         ];
         const frames = [...mod.run({ edges, pairs: [["A", "B"]] })];
         const meta = frames[frames.length - 1]!.meta;

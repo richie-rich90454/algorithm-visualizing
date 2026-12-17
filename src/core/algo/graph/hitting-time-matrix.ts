@@ -124,7 +124,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         components.push(comp);
     }
     const totalEdges = labels.reduce((sum, label) => sum + adjacency[label].length, 0) / 2;
-    const stationary = labels.map((label) => (totalEdges === 0 ? 0 : degree[index.get(label) as number] / (2 * totalEdges)));
+    const stationary = labels.map((label) =>
+        totalEdges === 0 ? 0 : degree[index.get(label) as number] / (2 * totalEdges),
+    );
 
     const rows: number[][] = [];
     let target = "";
@@ -133,11 +135,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const paint = (): void => {
         const inComponent = new Set(target === "" ? [] : componentOf(target));
         for (const node of nodes) {
-            node.state = (node.label === target
-                ? "comparing"
-                : inComponent.has(node.label)
-                  ? "visited"
-                  : "unvisited") as EntityState;
+            node.state = (
+                node.label === target
+                    ? "comparing"
+                    : inComponent.has(node.label)
+                      ? "visited"
+                      : "unvisited"
+            ) as EntityState;
         }
         for (const edge of edges) edge.state = "idle";
     };
@@ -209,7 +213,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         const row = labels.map(() => -1);
-        for (let r = 0; r < size; r++) row[index.get(unknown[r]) as number] = Math.round(solution[r] * 1e6) / 1e6;
+        for (let r = 0; r < size; r++)
+            row[index.get(unknown[r]) as number] = Math.round(solution[r] * 1e6) / 1e6;
         row[index.get(t) as number] = 0;
         rows.push(row);
         yield snap(
@@ -217,11 +222,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             3,
             { hitting: row, solution },
         );
-        yield snap(
-            `Store the row for target ${t}; vertices outside its component stay at -1.`,
-            4,
-            { hitting: row, unreachable: row.filter((x) => x === -1).length },
-        );
+        yield snap(`Store the row for target ${t}; vertices outside its component stay at -1.`, 4, {
+            hitting: row,
+            unreachable: row.filter((x) => x === -1).length,
+        });
     }
 
     let weighted = 0;

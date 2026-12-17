@@ -27,7 +27,10 @@ function brute(lists: Entry[][], k: number): Array<{ id: string; score: number }
     const ids = [...new Set(lists.flatMap((list) => list.map((entry) => entry.id)))];
     const totals = ids.map((id) => ({
         id,
-        score: lists.reduce((sum, list) => sum + (list.find((entry) => entry.id === id)?.score ?? 0), 0),
+        score: lists.reduce(
+            (sum, list) => sum + (list.find((entry) => entry.id === id)?.score ?? 0),
+            0,
+        ),
     }));
     return totals.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, k);
 }
@@ -65,11 +68,16 @@ describe("Threshold algorithm", () => {
         const ids = [...new Set(input.lists.flatMap((list) => list.map((entry) => entry.id)))];
         const totals = ids.map((id) => ({
             id,
-            score: input.lists.reduce((sum, list) => sum + (list.find((entry) => entry.id === id)?.score ?? 0), 0),
+            score: input.lists.reduce(
+                (sum, list) => sum + (list.find((entry) => entry.id === id)?.score ?? 0),
+                0,
+            ),
         }));
         const outside = totals.filter((entry) => !topk.includes(entry.id));
         for (const entry of outside) expect(entry.score).toBeLessThanOrEqual(threshold);
-        const best = totals.filter((entry) => topk.includes(entry.id)).reduce((min, entry) => Math.min(min, entry.score), Number.POSITIVE_INFINITY);
+        const best = totals
+            .filter((entry) => topk.includes(entry.id))
+            .reduce((min, entry) => Math.min(min, entry.score), Number.POSITIVE_INFINITY);
         expect(best).toBeGreaterThanOrEqual(threshold);
     });
 
@@ -82,9 +90,39 @@ describe("Threshold algorithm", () => {
 
     it("handles ragged lists, missing objects, and k larger than the data", () => {
         const cases: Input[] = [
-            { k: 1, lists: [[{ id: "X", score: 5 }], [{ id: "Y", score: 4 }, { id: "X", score: 2 }]] },
-            { k: 5, lists: [[{ id: "P", score: 3 }, { id: "Q", score: 1 }], [{ id: "Q", score: 4 }]] },
-            { k: 2, lists: [[{ id: "M", score: 2 }, { id: "N", score: 2 }], [{ id: "N", score: 1 }, { id: "M", score: 1 }]] },
+            {
+                k: 1,
+                lists: [
+                    [{ id: "X", score: 5 }],
+                    [
+                        { id: "Y", score: 4 },
+                        { id: "X", score: 2 },
+                    ],
+                ],
+            },
+            {
+                k: 5,
+                lists: [
+                    [
+                        { id: "P", score: 3 },
+                        { id: "Q", score: 1 },
+                    ],
+                    [{ id: "Q", score: 4 }],
+                ],
+            },
+            {
+                k: 2,
+                lists: [
+                    [
+                        { id: "M", score: 2 },
+                        { id: "N", score: 2 },
+                    ],
+                    [
+                        { id: "N", score: 1 },
+                        { id: "M", score: 1 },
+                    ],
+                ],
+            },
         ];
         for (const testCase of cases) {
             const final = drain(testCase).at(-1)!;
@@ -98,7 +136,9 @@ describe("Threshold algorithm", () => {
         const frames = drain(input);
         checkFrames(frames, input.lists);
         const seen = new Set(frames.map((frame) => frame.codeLineNumber));
-        expect([...seen].sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual((mod.pseudocode ?? []).map((_, i) => i));
+        expect([...seen].sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual(
+            (mod.pseudocode ?? []).map((_, i) => i),
+        );
     });
 
     it("is deterministic and terminates", () => {

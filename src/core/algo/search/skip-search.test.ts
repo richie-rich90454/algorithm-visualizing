@@ -61,13 +61,20 @@ describe("Skip Search", () => {
         for (let trial = 0; trial < 200; trial += 1) {
             const textLength = 1 + (next() % 24);
             const patternLength = 1 + (next() % 5);
-            const text = Array.from({ length: textLength }, () => alphabet[next() % alphabet.length]).join("");
-            const pattern = Array.from({ length: patternLength }, () => alphabet[next() % alphabet.length]).join("");
+            const text = Array.from(
+                { length: textLength },
+                () => alphabet[next() % alphabet.length],
+            ).join("");
+            const pattern = Array.from(
+                { length: patternLength },
+                () => alphabet[next() % alphabet.length],
+            ).join("");
             const frames = collect({ text, pattern });
             checkFrames(frames);
-            expect(finalMatches(frames), `trial ${trial}, text=${text}, pattern=${pattern}`).toEqual(
-                bruteForceMatches(text, pattern),
-            );
+            expect(
+                finalMatches(frames),
+                `trial ${trial}, text=${text}, pattern=${pattern}`,
+            ).toEqual(bruteForceMatches(text, pattern));
         }
     });
 

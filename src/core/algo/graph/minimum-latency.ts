@@ -82,12 +82,15 @@ function popcount(mask: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as
-            | { graph?: Record<string, Array<[string, number]>>; start?: string }
-            | null) ?? {};
+        (input as { graph?: Record<string, Array<[string, number]>>; start?: string } | null) ?? {};
     const graph = task.graph ?? DEFAULT_GRAPH;
     const vertices = [
-        ...new Set([...Object.keys(graph), ...Object.values(graph).flat().map(([v]) => v)]),
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph)
+                .flat()
+                .map(([v]) => v),
+        ]),
     ].sort();
     const n = Math.min(vertices.length, 10);
     const active = vertices.slice(0, n);
@@ -122,7 +125,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const visualEdges = [...edgeMap.values()];
 
     let step = 0;
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean | string[]> = {}): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean | string[]> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
         edges: visualEdges.map((edge) => ({ ...edge })),
@@ -208,9 +215,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         step += 1;
 
-        yield snap(`Relaxing every unvisited vertex from every last vertex in {${members.join(", ")}}.`, 4, {
-            mask,
-        });
+        yield snap(
+            `Relaxing every unvisited vertex from every last vertex in {${members.join(", ")}}.`,
+            4,
+            {
+                mask,
+            },
+        );
         step += 1;
 
         let bestCandidate = INF;
@@ -224,7 +235,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if ((mask & (1 << w)) !== 0 || (dist[v]?.[w] ?? INF) >= INF) {
                     continue;
                 }
-                const candidate = (dp[mask]?.[v] as number) + (n - count) * (dist[v]?.[w] as number);
+                const candidate =
+                    (dp[mask]?.[v] as number) + (n - count) * (dist[v]?.[w] as number);
                 if (candidate < bestCandidate - 1e-12) {
                     bestCandidate = candidate;
                     bestFrom = v;
@@ -243,7 +255,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snap(
                 `Best extension in this subset: ${fromLabel} → ${toLabel} with candidate ${Math.round(bestCandidate * 1000) / 1000}.`,
                 5,
-                { from: fromLabel, to: toLabel, candidate: Math.round(bestCandidate * 1000) / 1000 },
+                {
+                    from: fromLabel,
+                    to: toLabel,
+                    candidate: Math.round(bestCandidate * 1000) / 1000,
+                },
             );
             step += 1;
 
@@ -254,7 +270,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield snap(
                     `dp[{${active.filter((_, i) => (targetMask & (1 << i)) !== 0).join(", ")}}][${toLabel}] improved to ${Math.round(bestCandidate * 1000) / 1000}.`,
                     6,
-                    { mask: targetMask, last: toLabel, value: Math.round(bestCandidate * 1000) / 1000 },
+                    {
+                        mask: targetMask,
+                        last: toLabel,
+                        value: Math.round(bestCandidate * 1000) / 1000,
+                    },
                 );
                 step += 1;
             }

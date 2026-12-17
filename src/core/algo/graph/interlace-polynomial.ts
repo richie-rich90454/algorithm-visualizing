@@ -38,12 +38,7 @@
  *   - Isolated vertices multiply q by x.
  */
 
-import type {
-    AlgorithmModule,
-    MetaValue,
-    VisualEdge,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, MetaValue, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 interface InterlaceInput {
@@ -96,7 +91,8 @@ function polynomialToString(coefficients: number[]): string {
         if (coefficient === 0) {
             continue;
         }
-        const sign = terms.length === 0 ? (coefficient < 0 ? "−" : "") : coefficient < 0 ? " − " : " + ";
+        const sign =
+            terms.length === 0 ? (coefficient < 0 ? "−" : "") : coefficient < 0 ? " − " : " + ";
         const magnitude = Math.abs(coefficient);
         const monomial = degree === 0 ? "" : degree === 1 ? "x" : `x^${degree}`;
         terms.push(`${sign}${magnitude === 1 && degree > 0 ? "" : magnitude}${monomial}`);
@@ -161,18 +157,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         extra: Record<string, MetaValue> = {},
         final = false,
     ): VisualFrame => {
-        const members = new Set(
-            labels.filter((_, i) => ((subset >> i) & 1) === 1),
-        );
+        const members = new Set(labels.filter((_, i) => ((subset >> i) & 1) === 1));
         return {
             stepNumber: step++,
             entities: nodes.map((node) => ({
                 ...node,
-                state: final
-                    ? "sorted"
-                    : members.has(node.label)
-                      ? "active"
-                      : "unvisited",
+                state: final ? "sorted" : members.has(node.label) ? "active" : "unvisited",
             })),
             edges: edges.map((edge) => {
                 const u = edge.sourceId.replace(/^node-/, "");
@@ -253,10 +243,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     const polynomial = polynomialToString(trimmed);
-    yield snap(`Done – q(G; x) = ${polynomial}.`, 6, (1 << n) - 1, {
-        polynomial,
-        coefficients: [...trimmed],
-    }, true);
+    yield snap(
+        `Done – q(G; x) = ${polynomial}.`,
+        6,
+        (1 << n) - 1,
+        {
+            polynomial,
+            coefficients: [...trimmed],
+        },
+        true,
+    );
 }
 
 /** The interlace polynomial module, registered with the engine. */

@@ -174,16 +174,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (allDominated && matching.length < best) {
                 best = matching.length;
                 bestMatching = [...matching];
-                yield snap(`Maximal matching of size ${best}: [${matching.map(edgeLabel).join(", ")}].`, 2, {
-                    matching: matching.map(edgeLabel),
-                    bestSize: best,
-                    bestMatching: bestMatching.map(edgeLabel),
-                });
+                yield snap(
+                    `Maximal matching of size ${best}: [${matching.map(edgeLabel).join(", ")}].`,
+                    2,
+                    {
+                        matching: matching.map(edgeLabel),
+                        bestSize: best,
+                        bestMatching: bestMatching.map(edgeLabel),
+                    },
+                );
             } else {
-                yield snap("No undominated edge remains unexcluded, but some edge is uncovered.", 2, {
-                    matching: matching.map(edgeLabel),
-                    bestSize: Number.isFinite(best) ? best : -1,
-                });
+                yield snap(
+                    "No undominated edge remains unexcluded, but some edge is uncovered.",
+                    2,
+                    {
+                        matching: matching.map(edgeLabel),
+                        bestSize: Number.isFinite(best) ? best : -1,
+                    },
+                );
             }
             step += 1;
             return;

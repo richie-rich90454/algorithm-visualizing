@@ -38,7 +38,9 @@ function directExpmRowSums(edges: Array<[string, string]>): Map<string, number> 
         a[i]![j] = 1;
         a[j]![i] = 1;
     }
-    let term: number[][] = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+    let term: number[][] = Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+    );
     const sum = term.map((row) => [...row]);
     for (let k = 1; k <= 80; k += 1) {
         const next = Array.from({ length: n }, () => new Array<number>(n).fill(0));

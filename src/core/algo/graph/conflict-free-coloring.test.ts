@@ -58,7 +58,10 @@ function minConflictFree(graph: Record<string, string[]>): number {
     return vertices.length;
 }
 
-function isValidConflictFree(graph: Record<string, string[]>, coloring: Record<string, number>): boolean {
+function isValidConflictFree(
+    graph: Record<string, string[]>,
+    coloring: Record<string, number>,
+): boolean {
     const vertices = Object.keys(graph);
     const present = new Set(vertices);
     return vertices.every((vertex) => {
@@ -78,7 +81,9 @@ describe("Conflict-Free Coloring", () => {
     it("returns the brute-force minimum and a valid witness", () => {
         const last = frames().at(-1) as Frame;
         expect(last.meta.k).toBe(minConflictFree(DEFAULT_GRAPH));
-        expect(isValidConflictFree(DEFAULT_GRAPH, last.meta.coloring as Record<string, number>)).toBe(true);
+        expect(
+            isValidConflictFree(DEFAULT_GRAPH, last.meta.coloring as Record<string, number>),
+        ).toBe(true);
     });
 
     it("matches the oracle on a second graph", () => {

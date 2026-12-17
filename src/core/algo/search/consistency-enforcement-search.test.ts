@@ -33,7 +33,10 @@ function bruteSatisfiable(domains: Domains, constraints: Array<[string, string]>
     const vars = Object.keys(domains);
     const rec = (i: number, assign: Record<string, number>): boolean => {
         if (i === vars.length) {
-            return constraints.every(([a, b]) => assign[a] !== undefined && assign[b] !== undefined && assign[a] !== assign[b]);
+            return constraints.every(
+                ([a, b]) =>
+                    assign[a] !== undefined && assign[b] !== undefined && assign[a] !== assign[b],
+            );
         }
         const v = vars[i] as string;
         for (const value of domains[v] ?? []) {
@@ -64,10 +67,37 @@ describe("ConsistencyEnforcementSearch", () => {
 
     it("agrees with brute force on satisfiable and unsatisfiable instances", () => {
         const cases: Array<{ domains: Domains; constraints: Array<[string, string]> }> = [
-            { domains: { X: [1, 2, 3], Y: [1, 2], Z: [1, 2, 3], W: [1, 2, 3] }, constraints: [["X", "Y"], ["Y", "Z"], ["Z", "W"]] },
-            { domains: { X: [1], Y: [1], Z: [1], W: [1] }, constraints: [["X", "Y"], ["Y", "Z"]] },
-            { domains: { X: [1, 2], Y: [1, 2], Z: [1, 2], W: [1, 2] }, constraints: [["X", "Y"], ["Y", "Z"], ["Z", "W"], ["X", "W"]] },
-            { domains: { X: [1, 2], Y: [1, 2], Z: [1], W: [1, 2] }, constraints: [["Y", "Z"], ["Z", "W"]] },
+            {
+                domains: { X: [1, 2, 3], Y: [1, 2], Z: [1, 2, 3], W: [1, 2, 3] },
+                constraints: [
+                    ["X", "Y"],
+                    ["Y", "Z"],
+                    ["Z", "W"],
+                ],
+            },
+            {
+                domains: { X: [1], Y: [1], Z: [1], W: [1] },
+                constraints: [
+                    ["X", "Y"],
+                    ["Y", "Z"],
+                ],
+            },
+            {
+                domains: { X: [1, 2], Y: [1, 2], Z: [1, 2], W: [1, 2] },
+                constraints: [
+                    ["X", "Y"],
+                    ["Y", "Z"],
+                    ["Z", "W"],
+                    ["X", "W"],
+                ],
+            },
+            {
+                domains: { X: [1, 2], Y: [1, 2], Z: [1], W: [1, 2] },
+                constraints: [
+                    ["Y", "Z"],
+                    ["Z", "W"],
+                ],
+            },
         ];
         for (const testCase of cases) {
             const frames = framesOf(testCase);

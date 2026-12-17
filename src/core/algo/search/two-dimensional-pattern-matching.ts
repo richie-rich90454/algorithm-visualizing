@@ -127,7 +127,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const candidatesList: Array<[number, number]> = [];
     for (let i = 0; i < rows; i += 1) {
-        yield frame(new Map(), `Row ${i}: scanning columns for the pattern's first row "${pattern[0]}".`, 1);
+        yield frame(
+            new Map(),
+            `Row ${i}: scanning columns for the pattern's first row "${pattern[0]}".`,
+            1,
+        );
         for (let j = 0; j <= cols - n; j += 1) {
             const scan = new Map<string, EntityState>();
             let ok = true;

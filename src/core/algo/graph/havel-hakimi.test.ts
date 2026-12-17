@@ -87,7 +87,9 @@ describe("Havel-Hakimi", () => {
                     built[u] = (built[u] as number) + 1;
                     built[v] = (built[v] as number) + 1;
                 }
-                expect([...built].sort((a, b) => a - b)).toEqual([...degrees].sort((a, b) => a - b));
+                expect([...built].sort((a, b) => a - b)).toEqual(
+                    [...degrees].sort((a, b) => a - b),
+                );
             }
         }
     });

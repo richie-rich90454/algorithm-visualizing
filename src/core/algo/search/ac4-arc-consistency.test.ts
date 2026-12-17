@@ -2,10 +2,29 @@ import { describe, expect, it } from "vitest";
 import type { VisualFrame } from "@/types";
 import ac4 from "./ac4-arc-consistency";
 
-interface Constraint { a: string; b: string; pairs: Array<[number, number]> }
-const VALID = new Set(["idle", "active", "comparing", "swapped", "sorted", "pivot", "visited", "path", "highlight", "error", "unvisited"]);
+interface Constraint {
+    a: string;
+    b: string;
+    pairs: Array<[number, number]>;
+}
+const VALID = new Set([
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
+]);
 
-function referenceAc3(domains: Record<string, number[]>, constraints: Constraint[]): Record<string, number[]> {
+function referenceAc3(
+    domains: Record<string, number[]>,
+    constraints: Constraint[],
+): Record<string, number[]> {
     const dom: Record<string, number[]> = {};
     for (const [v, vals] of Object.entries(domains)) dom[v] = [...vals];
     const allowed = new Map<string, Set<string>>();
@@ -26,7 +45,9 @@ function referenceAc3(domains: Record<string, number[]>, constraints: Constraint
         const [x, y] = queue.shift() as [string, string];
         const pairSet = allowed.get(`${x}|${y}`);
         if (!pairSet) continue;
-        const revised = (dom[x] ?? []).filter((a) => (dom[y] ?? []).some((b) => pairSet.has(`${a}|${b}`)));
+        const revised = (dom[x] ?? []).filter((a) =>
+            (dom[y] ?? []).some((b) => pairSet.has(`${a}|${b}`)),
+        );
         if (revised.length !== (dom[x] ?? []).length) {
             dom[x] = revised;
             for (const [p, q] of arcs) {

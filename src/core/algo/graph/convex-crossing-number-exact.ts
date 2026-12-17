@@ -39,9 +39,15 @@ interface Task {
 
 const DEFAULT_IDS = ["0", "1", "2", "3", "4", "5"];
 const DEFAULT_EDGES: Array<[string, string]> = [
-    ["0", "3"], ["0", "4"], ["0", "5"],
-    ["1", "3"], ["1", "4"], ["1", "5"],
-    ["2", "3"], ["2", "4"], ["2", "5"],
+    ["0", "3"],
+    ["0", "4"],
+    ["0", "5"],
+    ["1", "3"],
+    ["1", "4"],
+    ["1", "5"],
+    ["2", "3"],
+    ["2", "4"],
+    ["2", "5"],
 ];
 
 function readPairs(raw: unknown): Array<[string, string]> {
@@ -68,7 +74,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rawIds = Array.isArray(task.ids)
         ? task.ids.filter((id): id is string => typeof id === "string")
         : [];
-    const ids = [...new Set([...rawIds, ...(rawIds.length === 0 ? DEFAULT_IDS : []), ...pairs.flat()])];
+    const ids = [
+        ...new Set([...rawIds, ...(rawIds.length === 0 ? DEFAULT_IDS : []), ...pairs.flat()]),
+    ];
     const n = ids.length;
     const index = new Map(ids.map((id, i) => [id, i]));
 
@@ -101,8 +109,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const between = (p: number, a: number, b: number, size: number): boolean => {
-        const offset = ((p - a) % size + size) % size;
-        const span = ((b - a) % size + size) % size;
+        const offset = (((p - a) % size) + size) % size;
+        const span = (((b - a) % size) + size) % size;
         return offset > 0 && offset < span;
     };
 
@@ -195,17 +203,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     push(
-        snap(
-            0,
-            `Read ${n} vertex/vertices and ${edgePairs.length} unique undirected edge(s).`,
-            { vertices: n, edges: edgePairs.length },
-        ),
+        snap(0, `Read ${n} vertex/vertices and ${edgePairs.length} unique undirected edge(s).`, {
+            vertices: n,
+            edges: edgePairs.length,
+        }),
     );
     push(
-        snap(
-            1,
-            `Fix ${ids[0]} at position 0: rotations of the circle describe the same drawing.`,
-        ),
+        snap(1, `Fix ${ids[0]} at position 0: rotations of the circle describe the same drawing.`),
     );
 
     const place = (): void => {

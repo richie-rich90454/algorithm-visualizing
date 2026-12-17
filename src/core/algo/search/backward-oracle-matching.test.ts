@@ -65,7 +65,9 @@ describe("Backward Oracle Matching", () => {
         for (const [text, pattern] of cases) {
             const frames = collect({ text, pattern });
             const last = frames[frames.length - 1];
-            expect(last?.meta["matches"], `${text} / ${pattern}`).toEqual(naiveMatches(text, pattern));
+            expect(last?.meta["matches"], `${text} / ${pattern}`).toEqual(
+                naiveMatches(text, pattern),
+            );
         }
     });
 

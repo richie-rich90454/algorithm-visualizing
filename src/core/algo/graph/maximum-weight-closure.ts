@@ -42,7 +42,12 @@ interface ClosureInput {
 const DEFAULT_NODES = ["A", "B", "C", "D", "E", "F"];
 const DEFAULT_WEIGHTS: Record<string, number> = { A: 3, B: -2, C: 4, D: -5, E: 1, F: -1 };
 const DEFAULT_EDGES: Array<[string, string]> = [
-    ["A", "B"], ["A", "C"], ["B", "D"], ["C", "D"], ["D", "E"], ["E", "F"],
+    ["A", "B"],
+    ["A", "C"],
+    ["B", "D"],
+    ["C", "D"],
+    ["D", "E"],
+    ["E", "F"],
 ];
 
 interface Parsed {
@@ -106,7 +111,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sink = n + 1;
     const size = n + 2;
 
-    const capacity: number[][] = Array.from({ length: size }, () => new Array<number>(size).fill(0));
+    const capacity: number[][] = Array.from({ length: size }, () =>
+        new Array<number>(size).fill(0),
+    );
     let positiveSum = 0;
     let negativeSum = 0;
     for (const label of labels) {
@@ -135,7 +142,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const edge of edges) edge.directed = true;
 
     const closureAdjacency = new Map<string, string[]>();
-    for (const label of labels) closureAdjacency.set(label, [...(dependencyAdjacency[label] ?? [])].sort());
+    for (const label of labels)
+        closureAdjacency.set(label, [...(dependencyAdjacency[label] ?? [])].sort());
 
     let step = 0;
     const snapshot = (
@@ -192,7 +200,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const positives = labels.filter((label) => (weights.get(label) ?? 0) > 0);
     const negatives = labels.filter((label) => (weights.get(label) ?? 0) < 0);
     if (positives.length === 0) {
-        const frame = snapshot(baseStates(), new Map(), "No positive weights: the source has no outgoing capacity.", 1);
+        const frame = snapshot(
+            baseStates(),
+            new Map(),
+            "No positive weights: the source has no outgoing capacity.",
+            1,
+        );
         frame.stepNumber = step;
         yield frame;
         step += 1;
@@ -211,7 +224,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
     if (negatives.length === 0) {
-        const frame = snapshot(baseStates(), new Map(), "No negative weights: the sink has no incoming capacity.", 2);
+        const frame = snapshot(
+            baseStates(),
+            new Map(),
+            "No negative weights: the sink has no incoming capacity.",
+            2,
+        );
         frame.stepNumber = step;
         yield frame;
         step += 1;
@@ -230,7 +248,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
     if (dependencies.length === 0) {
-        const frame = snapshot(baseStates(), new Map(), "No dependencies: every vertex may be chosen independently.", 3);
+        const frame = snapshot(
+            baseStates(),
+            new Map(),
+            "No dependencies: every vertex may be chosen independently.",
+            3,
+        );
         frame.stepNumber = step;
         yield frame;
         step += 1;
@@ -280,7 +303,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bottleneck = Math.min(bottleneck, capacity[u]?.[v] ?? 0);
         }
 
-        const pathLabels = path.map((v) => (v === source ? "s" : v === sink ? "t" : labels[v] ?? ""));
+        const pathLabels = path.map((v) =>
+            v === source ? "s" : v === sink ? "t" : (labels[v] ?? ""),
+        );
         const pathNodes = new Set(path.filter((v) => v < n).map((v) => labels[v] ?? ""));
         const pathEdges = new Map<string, EntityState>();
         for (let i = 1; i < path.length; i += 1) {
@@ -325,13 +350,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
     if (augmentations === 0) {
-        const noPath = snapshot(baseStates(), new Map(), "No residual s-t path exists, so the flow is already maximum.", 4, {
-            flow: 0,
-        });
+        const noPath = snapshot(
+            baseStates(),
+            new Map(),
+            "No residual s-t path exists, so the flow is already maximum.",
+            4,
+            {
+                flow: 0,
+            },
+        );
         noPath.stepNumber = step;
         yield noPath;
         step += 1;
-        const noPush = snapshot(baseStates(), new Map(), "Nothing to push; the minimum cut is 0.", 5, { flow: 0 });
+        const noPush = snapshot(
+            baseStates(),
+            new Map(),
+            "Nothing to push; the minimum cut is 0.",
+            5,
+            { flow: 0 },
+        );
         noPush.stepNumber = step;
         yield noPush;
         step += 1;

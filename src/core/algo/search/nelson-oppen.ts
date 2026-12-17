@@ -58,13 +58,22 @@ function makeNodes(states: Map<string, EntityState>): VisualEntity[] {
     }));
 }
 
-function makeEdges(edges: EqualityEdge[], states: Map<string, EntityState> = new Map()): VisualEdge[] {
+function makeEdges(
+    edges: EqualityEdge[],
+    states: Map<string, EntityState> = new Map(),
+): VisualEdge[] {
     return edges.map((edge) => ({
         id: `edge-${edge.from}-${edge.to}-${edge.label}`,
         sourceId: `term-${edge.from}`,
         targetId: `term-${edge.to}`,
         label: edge.label,
-        state: states.get(`${edge.from}-${edge.to}`) ?? (edge.kind === "disequality" ? "error" : edge.kind === "arithmetic" ? "highlight" : "path"),
+        state:
+            states.get(`${edge.from}-${edge.to}`) ??
+            (edge.kind === "disequality"
+                ? "error"
+                : edge.kind === "arithmetic"
+                  ? "highlight"
+                  : "path"),
         directed: edge.kind === "arithmetic",
     }));
 }
@@ -127,34 +136,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame("Mixed literals: x = y + 1, y = z, f(z) = f(y), and f(x) ≠ f(y).", 0);
     step += 1;
 
-    yield frame("Purify: f(x), f(y), and f(z) are uninterpreted terms over the shared variables x, y, z.", 1, new Map([
-        ["x", "highlight"],
-        ["y", "highlight"],
-        ["z", "highlight"],
-    ]));
+    yield frame(
+        "Purify: f(x), f(y), and f(z) are uninterpreted terms over the shared variables x, y, z.",
+        1,
+        new Map([
+            ["x", "highlight"],
+            ["y", "highlight"],
+            ["z", "highlight"],
+        ]),
+    );
     step += 1;
 
     union("y", "z");
     equalities.push(["y", "z"]);
-    yield frame("Arithmetic derives y = z and contributes it to the shared equalities.", 2, new Map([
-        ["y", "comparing"],
-        ["z", "comparing"],
-    ]));
+    yield frame(
+        "Arithmetic derives y = z and contributes it to the shared equalities.",
+        2,
+        new Map([
+            ["y", "comparing"],
+            ["z", "comparing"],
+        ]),
+    );
     step += 1;
 
-    yield frame("Exchange: the equality y = z is handed to the equality theory.", 3, new Map([
-        ["y", "visited"],
-        ["z", "visited"],
-    ]));
+    yield frame(
+        "Exchange: the equality y = z is handed to the equality theory.",
+        3,
+        new Map([
+            ["y", "visited"],
+            ["z", "visited"],
+        ]),
+    );
     step += 1;
 
     union("f(y)", "f(z)");
     equalities.push(["f(y)", "f(z)"]);
     edges.push({ from: "f(y)", to: "f(z)", label: "=", kind: "equality" });
-    yield frame("Congruence: y = z implies f(y) = f(z).", 2, new Map([
-        ["f(y)", "comparing"],
-        ["f(z)", "comparing"],
-    ]));
+    yield frame(
+        "Congruence: y = z implies f(y) = f(z).",
+        2,
+        new Map([
+            ["f(y)", "comparing"],
+            ["f(z)", "comparing"],
+        ]),
+    );
     step += 1;
 
     const xyConsistent = find("x") !== find("y");
@@ -172,14 +197,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
-    yield frame("Exchange again: no theory derives a new equality, so the fixed point is reached.", 5, new Map([
-        ["x", "visited"],
-        ["y", "visited"],
-        ["z", "visited"],
-        ["f(x)", "visited"],
-        ["f(y)", "visited"],
-        ["f(z)", "visited"],
-    ]));
+    yield frame(
+        "Exchange again: no theory derives a new equality, so the fixed point is reached.",
+        5,
+        new Map([
+            ["x", "visited"],
+            ["y", "visited"],
+            ["z", "visited"],
+            ["f(x)", "visited"],
+            ["f(y)", "visited"],
+            ["f(z)", "visited"],
+        ]),
+    );
     step += 1;
 
     const fxConsistent = find("f(x)") !== find("f(y)");
@@ -196,9 +225,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
-    yield frame("Done: consistent; the shared equalities are y = z and f(y) = f(z).", 7, new Map(
-        TERMS.map((term) => [term, "visited"] as [string, EntityState]),
-    ));
+    yield frame(
+        "Done: consistent; the shared equalities are y = z and f(y) = f(z).",
+        7,
+        new Map(TERMS.map((term) => [term, "visited"] as [string, EntityState])),
+    );
 }
 
 const module: AlgorithmModule = {

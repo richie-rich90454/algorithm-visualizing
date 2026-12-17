@@ -100,7 +100,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield frame(new Map(), "Shift by one position.", 4);
         }
-        yield frame(new Map(), `Done: "${pattern}" occurs at ${matches.join(", ") || "no position"}.`, 7);
+        yield frame(
+            new Map(),
+            `Done: "${pattern}" occurs at ${matches.join(", ") || "no position"}.`,
+            7,
+        );
         return;
     }
 

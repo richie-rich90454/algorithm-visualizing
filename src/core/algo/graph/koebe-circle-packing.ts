@@ -77,7 +77,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const a = labels[i] as string;
                 const b = labels[j] as string;
                 const c = labels[k] as string;
-                if (neighbors.get(a)?.has(b) && neighbors.get(b)?.has(c) && neighbors.get(a)?.has(c)) {
+                if (
+                    neighbors.get(a)?.has(b) &&
+                    neighbors.get(b)?.has(c) &&
+                    neighbors.get(a)?.has(c)
+                ) {
                     outer = [a, b, c];
                     break;
                 }
@@ -135,7 +139,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 state: states.get(node.label) ?? (outerSet.has(node.label) ? "pivot" : "visited"),
                 x: p.x,
                 y: p.y,
-                metadata: { label: node.label, radius: Number((radius.get(node.label) ?? 0).toFixed(4)) },
+                metadata: {
+                    label: node.label,
+                    radius: Number((radius.get(node.label) ?? 0).toFixed(4)),
+                },
             };
         }),
         edges: edges.map((edge) => ({ ...edge })),
@@ -145,14 +152,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    const radiusText = () => labels.map((label) => `${label}:${(radius.get(label) ?? 0).toFixed(4)}`).join(",");
+    const radiusText = () =>
+        labels.map((label) => `${label}:${(radius.get(label) ?? 0).toFixed(4)}`).join(",");
     const tangencyError = () => {
         let worst = 0;
         for (const [u, v] of pairs) {
             const pu = position.get(u) as Point;
             const pv = position.get(v) as Point;
             const distance = Math.hypot(pu.x - pv.x, pu.y - pv.y);
-            worst = Math.max(worst, Math.abs(distance - ((radius.get(u) ?? 0) + (radius.get(v) ?? 0))));
+            worst = Math.max(
+                worst,
+                Math.abs(distance - ((radius.get(u) ?? 0) + (radius.get(v) ?? 0))),
+            );
         }
         return worst;
     };
@@ -214,7 +225,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             radius.set(v, next);
         }
         if (sweeps === 1 || sweeps % 5 === 0 || maxChange <= 1e-10) {
-            const states = new Map<string, EntityState>(interior.map((label) => [label, "visited"]));
+            const states = new Map<string, EntityState>(
+                interior.map((label) => [label, "visited"]),
+            );
             yield snapshot(
                 `Sweep ${sweeps}: adjust interior radii so each angle sum is 2 pi (max change ${maxChange.toExponential(2)}).`,
                 sweeps === 1 ? 2 : 3,
@@ -240,8 +253,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Interior starting guess: the centroid plus a tiny deterministic circle.
     const centroid: Point = {
-        x: ((position.get(oa) as Point).x + (position.get(ob) as Point).x + (position.get(oc) as Point).x) / 3,
-        y: ((position.get(oa) as Point).y + (position.get(ob) as Point).y + (position.get(oc) as Point).y) / 3,
+        x:
+            ((position.get(oa) as Point).x +
+                (position.get(ob) as Point).x +
+                (position.get(oc) as Point).x) /
+            3,
+        y:
+            ((position.get(oa) as Point).y +
+                (position.get(ob) as Point).y +
+                (position.get(oc) as Point).y) /
+            3,
     };
     interior.forEach((label, index) => {
         const angle = (2 * Math.PI * index) / Math.max(1, interior.length);
@@ -304,10 +325,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         {
             radii: radiusText(),
             tangencyError: Number(tangencyError().toFixed(4)),
-            positions: labels.map((label) => {
-                const p = position.get(label) as Point;
-                return `${label}:${p.x.toFixed(3)},${p.y.toFixed(3)}`;
-            }).join(";"),
+            positions: labels
+                .map((label) => {
+                    const p = position.get(label) as Point;
+                    return `${label}:${p.x.toFixed(3)},${p.y.toFixed(3)}`;
+                })
+                .join(";"),
             sweeps,
         },
     );

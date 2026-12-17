@@ -86,7 +86,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (m === 0 || m > n) {
         yield frame(
             new Map(),
-            m === 0 ? "Empty pattern: nothing to search for." : "Pattern is longer than the text: no match is possible.",
+            m === 0
+                ? "Empty pattern: nothing to search for."
+                : "Pattern is longer than the text: no match is possible.",
             7,
         );
         return;
@@ -108,7 +110,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (j < m) probe.set(s + j, "error");
         yield frame(
             probe,
-            j === m ? `All ${m} characters match at position ${s}.` : `Mismatch at pattern index ${j}.`,
+            j === m
+                ? `All ${m} characters match at position ${s}.`
+                : `Mismatch at pattern index ${j}.`,
             3,
         );
 
@@ -117,7 +121,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             matches.push(s);
             for (let k = 0; k < m; k += 1) matched.add(s + k);
             const qsShift = s + m < n ? (qs.get(text[s + m] as string) ?? m + 1) : m + 1;
-            yield frame(new Map(), `Recorded an occurrence at ${s}; Quick Search shift is ${qsShift}.`, 5);
+            yield frame(
+                new Map(),
+                `Recorded an occurrence at ${s}; Quick Search shift is ${qsShift}.`,
+                5,
+            );
             delta = qsShift;
         } else {
             const lastChar = text[s + m - 1] as string;

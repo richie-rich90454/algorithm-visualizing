@@ -81,7 +81,8 @@ function shortestPlan(problem: HtnProblem): number | null {
             for (const method of problem.methods[task] ?? []) {
                 if (!method.pre.every((fact) => node.state.has(fact))) continue;
                 const tasks = [...method.subtasks, ...rest];
-                if (tasks.length <= 30) successors.push({ state: node.state, tasks, depth: node.depth });
+                if (tasks.length <= 30)
+                    successors.push({ state: node.state, tasks, depth: node.depth });
             }
         }
         for (const successor of successors) {
@@ -153,7 +154,10 @@ describe("HTN Planning", () => {
                 expect(solution.plan, `trial ${trial} should be solvable`).not.toBeNull();
             }
             if (solution.plan !== null) {
-                expect(validDerivation(problem, solution.plan), `trial ${trial} plan must be valid`).toBe(true);
+                expect(
+                    validDerivation(problem, solution.plan),
+                    `trial ${trial} plan must be valid`,
+                ).toBe(true);
             }
         }
     });

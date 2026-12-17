@@ -48,14 +48,23 @@ const DEFAULT_DISTANCES: number[][] = [
 
 function readInput(input: unknown): { cities: string[]; distances: number[][] } {
     const task = (input as { cities?: unknown; distances?: unknown } | null) ?? {};
-    const cities = Array.isArray(task.cities) && task.cities.length >= 2 ? task.cities.map(String) : DEFAULT_CITIES;
+    const cities =
+        Array.isArray(task.cities) && task.cities.length >= 2
+            ? task.cities.map(String)
+            : DEFAULT_CITIES;
     const n = cities.length;
     const raw = task.distances;
     const valid =
         Array.isArray(raw) &&
         raw.length === n &&
-        raw.every((row) => Array.isArray(row) && row.length === n && row.every((x) => Number.isFinite(Number(x))));
-    if (!valid) return { cities: [...DEFAULT_CITIES], distances: DEFAULT_DISTANCES.map((row) => [...row]) };
+        raw.every(
+            (row) =>
+                Array.isArray(row) &&
+                row.length === n &&
+                row.every((x) => Number.isFinite(Number(x))),
+        );
+    if (!valid)
+        return { cities: [...DEFAULT_CITIES], distances: DEFAULT_DISTANCES.map((row) => [...row]) };
     const distances = (raw as unknown[][]).map((row) => row.map((x) => Math.max(0, Number(x))));
     for (let i = 0; i < n; i += 1) {
         distances[i]![i] = 0;
@@ -70,7 +79,8 @@ function readInput(input: unknown): { cities: string[]; distances: number[][] } 
 
 function tourLength(tour: number[], distances: number[][]): number {
     let total = 0;
-    for (let i = 0; i < tour.length; i += 1) total += distances[tour[i]!]![tour[(i + 1) % tour.length]!]!;
+    for (let i = 0; i < tour.length; i += 1)
+        total += distances[tour[i]!]![tour[(i + 1) % tour.length]!]!;
     return total;
 }
 
@@ -102,7 +112,10 @@ function bestThreeOpt(tour: number[], distances: number[][]): Candidate | null {
                             if (order === "BC" && !flipB && !flipC) continue;
                             const segB = flipB ? reversed(B) : B;
                             const segC = flipC ? reversed(C) : C;
-                            const candidate = order === "BC" ? [...A, ...segB, ...segC, ...D] : [...A, ...segC, ...segB, ...D];
+                            const candidate =
+                                order === "BC"
+                                    ? [...A, ...segB, ...segC, ...D]
+                                    : [...A, ...segC, ...segB, ...D];
                             const delta = tourLength(candidate, distances) - current;
                             if (best === null || delta < best.delta) {
                                 best = { tour: candidate, delta, cuts: [a, b, c], variant };
@@ -211,7 +224,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snap(`Nearest-neighbor tour ${tour.map((v) => cities[v]).join(" -> ")} (length ${tourLength(tour, distances)}).`, 0);
+    yield snap(
+        `Nearest-neighbor tour ${tour.map((v) => cities[v]).join(" -> ")} (length ${tourLength(tour, distances)}).`,
+        0,
+    );
     step += 1;
 
     for (;;) {
@@ -235,15 +251,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             cutEdges,
         );
         step += 1;
-        yield snap(`Evaluated 7 reconnections for this triple; variant ${best.variant} wins.`, 3, cutEdges);
+        yield snap(
+            `Evaluated 7 reconnections for this triple; variant ${best.variant} wins.`,
+            3,
+            cutEdges,
+        );
         step += 1;
-        yield snap(`Best delta is ${best.delta.toFixed(2)} (length ${tourLength(best.tour, distances)}).`, 4, cutEdges);
+        yield snap(
+            `Best delta is ${best.delta.toFixed(2)} (length ${tourLength(best.tour, distances)}).`,
+            4,
+            cutEdges,
+        );
         step += 1;
 
         if (best.delta >= -1e-9) {
-            yield snap("Best delta is non-negative, so the tour is already locally optimal.", 5, cutEdges, [], {
-                bestDelta: best.delta,
-            });
+            yield snap(
+                "Best delta is non-negative, so the tour is already locally optimal.",
+                5,
+                cutEdges,
+                [],
+                {
+                    bestDelta: best.delta,
+                },
+            );
             step += 1;
             break;
         }
@@ -255,9 +285,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         tour = best.tour;
         improvements += 1;
-        yield snap(`Apply the move; tour length drops to ${tourLength(tour, distances)}.`, 5, [], nextEdges, {
-            bestDelta: best.delta,
-        });
+        yield snap(
+            `Apply the move; tour length drops to ${tourLength(tour, distances)}.`,
+            5,
+            [],
+            nextEdges,
+            {
+                bestDelta: best.delta,
+            },
+        );
         step += 1;
     }
 

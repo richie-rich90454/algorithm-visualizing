@@ -50,12 +50,31 @@ describe("Common Neighbors Link Prediction", () => {
         });
         const maxScore = Math.max(...scores);
         expect(meta["topScore"]).toBe(maxScore);
-        expect(pairs.some((pair) => pair === meta["topPair"] && scores[pairs.indexOf(pair)] === maxScore)).toBe(true);
+        expect(
+            pairs.some(
+                (pair) => pair === meta["topPair"] && scores[pairs.indexOf(pair)] === maxScore,
+            ),
+        ).toBe(true);
     });
 
     it("honors an explicit candidate pair list", () => {
-        const edges: Array<[string, string]> = [["A", "B"], ["A", "C"], ["B", "C"], ["B", "D"], ["C", "D"], ["D", "E"]];
-        const frames = [...mod.run({ edges, pairs: [["A", "D"], ["A", "E"]] })];
+        const edges: Array<[string, string]> = [
+            ["A", "B"],
+            ["A", "C"],
+            ["B", "C"],
+            ["B", "D"],
+            ["C", "D"],
+            ["D", "E"],
+        ];
+        const frames = [
+            ...mod.run({
+                edges,
+                pairs: [
+                    ["A", "D"],
+                    ["A", "E"],
+                ],
+            }),
+        ];
         const meta = frames[frames.length - 1]!.meta;
         expect(meta["pairs"]).toEqual(["A-D", "A-E"]);
         expect(meta["scores"]).toEqual([2, 0]);

@@ -39,7 +39,9 @@ import { makeGraphNodes } from "./graph-util";
 type Adjacency = Map<string, Set<string>>;
 
 function buildGraph(raw: Record<string, string[]>): { labels: string[]; adjacency: Adjacency } {
-    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)])].sort();
+    const labels = [
+        ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)]),
+    ].sort();
     const adjacency: Adjacency = new Map(labels.map((label) => [label, new Set<string>()]));
     for (const [source, targets] of Object.entries(raw)) {
         for (const target of targets) {
@@ -111,10 +113,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const state: EntityState = error.includes(id)
                 ? "error"
                 : highlight.includes(id)
-                    ? "comparing"
-                    : [...colors.keys()].some((incidence) => byId.get(incidence)?.vertex === id)
-                        ? "sorted"
-                        : "unvisited";
+                  ? "comparing"
+                  : [...colors.keys()].some((incidence) => byId.get(incidence)?.vertex === id)
+                    ? "sorted"
+                    : "unvisited";
             return { ...node, state };
         });
         const edges: VisualEdge[] = pairs.map(([u, v], edge) => ({
@@ -139,10 +141,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot(`Read the graph: ${labels.length} vertices, ${pairs.length} edges, ${incidences.length} incidences.`, 0, {
-        vertices: labels.length,
-        edgeCount: pairs.length,
-    });
+    yield snapshot(
+        `Read the graph: ${labels.length} vertices, ${pairs.length} edges, ${incidences.length} incidences.`,
+        0,
+        {
+            vertices: labels.length,
+            edgeCount: pairs.length,
+        },
+    );
     step += 1;
 
     yield snapshot(
@@ -152,10 +158,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
-    yield snapshot(`Order them by edge then vertex: ${incidences.map((incidence) => incidence.id).join(", ")}.`, 2, {});
+    yield snapshot(
+        `Order them by edge then vertex: ${incidences.map((incidence) => incidence.id).join(", ")}.`,
+        2,
+        {},
+    );
     step += 1;
 
-    function* search(index: number, used: number, budget: number): Generator<VisualFrame, boolean, unknown> {
+    function* search(
+        index: number,
+        used: number,
+        budget: number,
+    ): Generator<VisualFrame, boolean, unknown> {
         if (index === incidences.length) {
             best = new Map(colors);
             yield snapshot(`Every incidence is colored with ${budget} color(s).`, 7, { budget });
@@ -210,13 +224,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
 
             colors.set(incidence.id, color);
-            yield snapshot(`Keep ${incidence.id}=${color}.`, 6, { incidence: incidence.id, color }, [incidence.vertex]);
+            yield snapshot(
+                `Keep ${incidence.id}=${color}.`,
+                6,
+                { incidence: incidence.id, color },
+                [incidence.vertex],
+            );
             step += 1;
             if (yield* search(index + 1, Math.max(used, color + 1), budget)) {
                 return true;
             }
             colors.delete(incidence.id);
-            yield snapshot(`Undo ${incidence.id}=${color}.`, 8, { incidence: incidence.id }, [incidence.vertex]);
+            yield snapshot(`Undo ${incidence.id}=${color}.`, 8, { incidence: incidence.id }, [
+                incidence.vertex,
+            ]);
             step += 1;
         }
         return false;
@@ -239,7 +260,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     yield snapshot(
-        `Incidence chromatic number ${answer}: ${[...colors].sort().map(([id, c]) => `${id}=${c}`).join(", ")}.`,
+        `Incidence chromatic number ${answer}: ${[...colors]
+            .sort()
+            .map(([id, c]) => `${id}=${c}`)
+            .join(", ")}.`,
         9,
         { incidenceChromatic: answer, coloring: [...colors].sort().map(([id, c]) => `${id}:${c}`) },
     );

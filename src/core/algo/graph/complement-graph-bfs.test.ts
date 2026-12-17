@@ -21,10 +21,7 @@ const VALID = new Set([
 ]);
 
 /** Independent oracle: build the complement explicitly, then run a plain BFS. */
-function complementComponent(
-    adjacency: Record<string, string[]>,
-    start: string,
-): Set<string> {
+function complementComponent(adjacency: Record<string, string[]>, start: string): Set<string> {
     const vertices = Object.keys(adjacency);
     const neighbors = new Map(vertices.map((v) => [v, new Set(adjacency[v] ?? [])]));
     const seen = new Set<string>([start]);

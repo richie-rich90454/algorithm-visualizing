@@ -61,9 +61,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as StickyInput | null) ?? {};
     const stream: string[] = Array.isArray(task.stream)
         ? task.stream.map((item) => String(item))
-        : [...Array(12).fill("x"), ...Array(8).fill("y"), ...Array(5).fill("z"), ...Array.from({ length: 15 }, (_, i) => `n${i}`)];
+        : [
+              ...Array(12).fill("x"),
+              ...Array(8).fill("y"),
+              ...Array(5).fill("z"),
+              ...Array.from({ length: 15 }, (_, i) => `n${i}`),
+          ];
     const support = typeof task.support === "number" && task.support > 0 ? task.support : 0.2;
-    const error = typeof task.error === "number" && task.error > 0 && task.error < support ? task.error : 0.05;
+    const error =
+        typeof task.error === "number" && task.error > 0 && task.error < support
+            ? task.error
+            : 0.05;
     const seed = typeof task.seed === "number" ? task.seed >>> 0 : 2026;
     let state = seed || 1;
     const random = (): number => {
@@ -104,7 +112,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(`Sticky sampling over ${stream.length} items with support ${support} and error ${error}.`, 0, { seed });
+    yield frame(
+        `Sticky sampling over ${stream.length} items with support ${support} and error ${error}.`,
+        0,
+        { seed },
+    );
     step += 1;
 
     for (let i = 0; i < stream.length; i += 1) {
@@ -133,10 +145,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rate /= 2;
             nextDecay *= 2;
             decays += 1;
-            yield frame(`Decay checkpoint: sample rate halved to ${rate}; counters decremented.`, 2, { decays });
+            yield frame(
+                `Decay checkpoint: sample rate halved to ${rate}; counters decremented.`,
+                2,
+                { decays },
+            );
             step += 1;
             if (deleted > 0) {
-                yield frame(`Removed ${deleted} counter(s) that fell to zero.`, 3, { decays, deleted });
+                yield frame(`Removed ${deleted} counter(s) that fell to zero.`, 3, {
+                    decays,
+                    deleted,
+                });
                 step += 1;
             }
         }
@@ -161,7 +180,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         estimates.push(`${item}:${estimate.toFixed(2)}`);
     }
     reported.sort();
-    const highlight = new Map<string, EntityState>(reported.map((item) => [item, "sorted" as EntityState]));
+    const highlight = new Map<string, EntityState>(
+        reported.map((item) => [item, "sorted" as EntityState]),
+    );
     yield frame(
         `Reported ${reported.length} frequent item(s) at threshold ${threshold.toFixed(2)}: ${reported.join(", ") || "none"}.`,
         4,

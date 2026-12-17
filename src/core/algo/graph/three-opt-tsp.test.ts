@@ -39,7 +39,9 @@ describe("3-Opt TSP Local Search", () => {
     });
 
     it("is deterministic for the same input", () => {
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
     });
 
     it("returns a 3-opt local optimum (independent oracle)", () => {
@@ -56,7 +58,8 @@ describe("3-Opt TSP Local Search", () => {
 
         const length = (order: number[]): number => {
             let total = 0;
-            for (let i = 0; i < order.length; i += 1) total += d[order[i]!]![order[(i + 1) % order.length]!]!;
+            for (let i = 0; i < order.length; i += 1)
+                total += d[order[i]!]![order[(i + 1) % order.length]!]!;
             return total;
         };
         expect(length(tourIndices)).toBe(last.meta.tourLength);

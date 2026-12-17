@@ -56,7 +56,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["C", "A"],
     };
 
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const nodes = makeGraphNodes(labels);
     const edgeSet = new Set<string>();
     const pairs: Array<[string, string]> = [];
@@ -137,7 +139,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const focusKey = focus ? key(focus[0], focus[1]) : "";
         const entities: VisualEntity[] = nodes.map((node) => {
             const label = node.label;
-            const touching = pairs.some(([lo, hi]) => (lo === label || hi === label) && dir.has(key(lo, hi)));
+            const touching = pairs.some(
+                ([lo, hi]) => (lo === label || hi === label) && dir.has(key(lo, hi)),
+            );
             const isFocus = focus ? focus[0] === label || focus[1] === label : false;
             return {
                 ...node,
@@ -184,7 +188,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snap("Comparability recognition – every edge starts unoriented.", 0, new Map(), null, false);
+    yield snap(
+        "Comparability recognition – every edge starts unoriented.",
+        0,
+        new Map(),
+        null,
+        false,
+    );
 
     function* search(dir: Map<string, Dir>): Generator<VisualFrame, void, unknown> {
         if (found) {
@@ -193,13 +203,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const working = new Map(dir);
         yield snap("Propagate the orientations forced by transitivity.", 3, working, null, false);
         if (propagate(working) === "contradiction") {
-            yield snap("A forced orientation clashes – abandon this branch.", 4, working, null, true);
+            yield snap(
+                "A forced orientation clashes – abandon this branch.",
+                4,
+                working,
+                null,
+                true,
+            );
             return;
         }
         if (working.size === pairs.length) {
             found = true;
             finalDir = working;
-            yield snap("All edges oriented transitively – this is a comparability graph.", 5, working, null, false);
+            yield snap(
+                "All edges oriented transitively – this is a comparability graph.",
+                5,
+                working,
+                null,
+                false,
+            );
             return;
         }
         const nextPair = pairs.find(([lo, hi]) => !working.has(key(lo, hi)));
@@ -232,7 +254,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield finalDir
         ? snap("Done – a transitive orientation exists.", 7, finalDir, null, false)
-        : snap("Done – no transitive orientation exists; the graph is not comparability.", 7, new Map(), null, false);
+        : snap(
+              "Done – no transitive orientation exists; the graph is not comparability.",
+              7,
+              new Map(),
+              null,
+              false,
+          );
 }
 
 const module: AlgorithmModule = {

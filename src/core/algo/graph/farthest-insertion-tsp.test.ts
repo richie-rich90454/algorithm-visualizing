@@ -51,7 +51,10 @@ function optimalLength(points: Point[]): number {
         }
         for (let i = 0; i < remaining.length; i += 1) {
             const next = remaining[i] as number;
-            permute([...order, next], remaining.filter((_value, index) => index !== i));
+            permute(
+                [...order, next],
+                remaining.filter((_value, index) => index !== i),
+            );
         }
     };
     permute([], rest);

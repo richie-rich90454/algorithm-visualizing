@@ -37,13 +37,7 @@
  *   - Consensus means every inventory is the same single word.
  */
 
-import type {
-    AlgorithmModule,
-    EntityState,
-    MetaValue,
-    VisualEdge,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 interface NamingInput {
@@ -93,8 +87,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const inventories = new Map<string, string[]>();
     for (const label of safeLabels) {
-        const words = (initial[label] ?? [label])
-            .filter((word) => typeof word === "string" && word.length > 0);
+        const words = (initial[label] ?? [label]).filter(
+            (word) => typeof word === "string" && word.length > 0,
+        );
         inventories.set(label, words.length > 0 ? [...new Set(words)] : [label]);
     }
 
@@ -175,7 +170,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap("Give every agent an inventory and start the interaction schedule.", 1);
 
     const schedule: Array<[string, string]> = [];
-    const rounds = edgePairs.length === 0 ? 0 : Math.ceil(maxInteractions / (2 * edgePairs.length)) + 1;
+    const rounds =
+        edgePairs.length === 0 ? 0 : Math.ceil(maxInteractions / (2 * edgePairs.length)) + 1;
     for (let round = 0; round < rounds; round += 1) {
         for (const [u, v] of edgePairs) {
             schedule.push([u, v]);
@@ -185,41 +181,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let interactions = 0;
     while (interactions < maxInteractions && shared() === null && schedule.length > 0) {
-        yield snap(`Interaction ${interactions + 1}: at most ${maxInteractions}, stop at consensus.`, 2);
+        yield snap(
+            `Interaction ${interactions + 1}: at most ${maxInteractions}, stop at consensus.`,
+            2,
+        );
 
         const [speaker, listener] = schedule.shift() as [string, string];
-        yield snap(`Agent ${speaker} speaks to agent ${listener}.`, 3, { speaker, listener }, {
-            speaker,
-            listener,
-        });
+        yield snap(
+            `Agent ${speaker} speaks to agent ${listener}.`,
+            3,
+            { speaker, listener },
+            {
+                speaker,
+                listener,
+            },
+        );
 
         const speakerWords = inventories.get(speaker) ?? [];
         const word = speakerWords[speakerWords.length - 1] ?? speaker;
-        yield snap(`${speaker} offers the most recent word "${word}".`, 4, { speaker, listener }, {
-            speaker,
-            listener,
-            word,
-        });
+        yield snap(
+            `${speaker} offers the most recent word "${word}".`,
+            4,
+            { speaker, listener },
+            {
+                speaker,
+                listener,
+                word,
+            },
+        );
 
         const listenerWords = inventories.get(listener) ?? [];
         const success = listenerWords.includes(word);
         if (success) {
             inventories.set(speaker, [word]);
             inventories.set(listener, [word]);
-            yield snap(`Both agents know "${word}": keep only it.`, 5, { speaker, listener }, {
-                speaker,
-                listener,
-                word,
-                success,
-            });
+            yield snap(
+                `Both agents know "${word}": keep only it.`,
+                5,
+                { speaker, listener },
+                {
+                    speaker,
+                    listener,
+                    word,
+                    success,
+                },
+            );
         } else {
             inventories.set(listener, [...listenerWords, word]);
-            yield snap(`${listener} learns "${word}" from ${speaker}.`, 6, { speaker, listener }, {
-                speaker,
-                listener,
-                word,
-                success,
-            });
+            yield snap(
+                `${listener} learns "${word}" from ${speaker}.`,
+                6,
+                { speaker, listener },
+                {
+                    speaker,
+                    listener,
+                    word,
+                    success,
+                },
+            );
         }
 
         interactions += 1;

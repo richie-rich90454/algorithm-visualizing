@@ -25,7 +25,10 @@ function checkFrames(frames: VisualFrame[]): void {
     });
 }
 
-function bruteForceArboricity(edges: Array<[string, string]>): { value: number; coloring: number[] } {
+function bruteForceArboricity(edges: Array<[string, string]>): {
+    value: number;
+    coloring: number[];
+} {
     const labels = [...new Set(edges.flatMap(([a, b]) => [a, b]))].sort();
     const index = new Map(labels.map((label, i) => [label, i]));
     const n = labels.length;

@@ -224,7 +224,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     for (const [u, neighbors] of Object.entries(adjacency)) {
         for (const v of neighbors) {
-            bandwidth = Math.max(bandwidth, Math.abs((position.get(u) as number) - (position.get(v) as number)));
+            bandwidth = Math.max(
+                bandwidth,
+                Math.abs((position.get(u) as number) - (position.get(v) as number)),
+            );
         }
     }
 

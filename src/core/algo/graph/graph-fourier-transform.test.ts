@@ -69,7 +69,10 @@ describe("Graph Fourier Transform", () => {
         checkFrames(frames);
         const meta = frames[frames.length - 1]!.meta as FrameMeta;
         const n = 5;
-        const expected = Array.from({ length: n }, (_, k) => 2 - 2 * Math.cos((Math.PI * k) / n)).sort((a, b) => a - b);
+        const expected = Array.from(
+            { length: n },
+            (_, k) => 2 - 2 * Math.cos((Math.PI * k) / n),
+        ).sort((a, b) => a - b);
         meta.eigenvalues!.forEach((value, i) => expect(value).toBeCloseTo(expected[i]!, 6));
     });
 
@@ -89,7 +92,9 @@ describe("Graph Fourier Transform", () => {
         const meta = frames[frames.length - 1]!.meta as FrameMeta;
         const n = 5;
         const laplacian = pathLaplacian(n);
-        const system = laplacian.map((row, i) => row.map((value, j) => (i === j ? 1 + input.tau * value : input.tau * value)));
+        const system = laplacian.map((row, i) =>
+            row.map((value, j) => (i === j ? 1 + input.tau * value : input.tau * value)),
+        );
         const expected = solve(system, input.signal);
         meta.filteredSignal!.forEach((value, i) => expect(value).toBeCloseTo(expected[i]!, 6));
         expect(meta.smoothnessAfter!).toBeLessThan(meta.smoothnessBefore!);

@@ -43,10 +43,7 @@ interface QueueEdge {
 
 /** True when one edge's endpoints strictly contain the other's. */
 function nests(edge: QueueEdge, other: QueueEdge): boolean {
-    return (
-        (edge.pa < other.pa && other.pb < edge.pb) ||
-        (other.pa < edge.pa && edge.pb < other.pb)
-    );
+    return (edge.pa < other.pa && other.pb < edge.pb) || (other.pa < edge.pa && edge.pb < other.pb);
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -66,7 +63,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const vertex of vertices) {
         neighbors.set(
             vertex,
-            [...new Set((adjacency[vertex] ?? []).map(String).filter((other) => known.has(other)))].sort(),
+            [
+                ...new Set(
+                    (adjacency[vertex] ?? []).map(String).filter((other) => known.has(other)),
+                ),
+            ].sort(),
         );
     }
 
@@ -243,11 +244,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     currentEdge = "";
     currentEndpoints.clear();
     conflictEdge = "";
-    yield snapshot(
-        7,
-        `Greedy BFS queue layout uses ${queues.length} queue(s).`,
-        { queues: queues.map((queue) => queue.map((edge) => edge.id)) },
-    );
+    yield snapshot(7, `Greedy BFS queue layout uses ${queues.length} queue(s).`, {
+        queues: queues.map((queue) => queue.map((edge) => edge.id)),
+    });
 }
 
 const module: AlgorithmModule = {

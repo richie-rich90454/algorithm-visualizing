@@ -112,7 +112,9 @@ function nonDominatedSort(values: number[]): number[][] {
     }
 
     const fronts: number[][] = [];
-    let current = values.map((_, index) => index).filter((index) => (dominatedBy[index] ?? 0) === 0);
+    let current = values
+        .map((_, index) => index)
+        .filter((index) => (dominatedBy[index] ?? 0) === 0);
     while (current.length > 0) {
         fronts.push(current);
         const next: number[] = [];
@@ -158,8 +160,7 @@ function crowdingDistance(front: number[], values: number[]): Map<number, number
             const previous = ordered[k - 1] ?? 0;
             const current = ordered[k] ?? 0;
             const next = ordered[k + 1] ?? 0;
-            const gap =
-                objective(values[next] ?? 0) - objective(values[previous] ?? 0);
+            const gap = objective(values[next] ?? 0) - objective(values[previous] ?? 0);
             distance.set(current, (distance.get(current) ?? 0) + gap / span);
         }
     }
@@ -172,9 +173,10 @@ function crowdingDistance(front: number[], values: number[]): Map<number, number
  * @param input Optional population override (an array of decision values).
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    let population = Array.isArray(input) && input.length > 1
-        ? (input as number[]).map((value) => clamp(Number(value)))
-        : [...INITIAL];
+    let population =
+        Array.isArray(input) && input.length > 1
+            ? (input as number[]).map((value) => clamp(Number(value)))
+            : [...INITIAL];
 
     let step = 0;
     let generation = 0;
@@ -234,7 +236,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rankStates(ranks),
             `Generation ${generation + 1}: ${fronts.length} Pareto fronts, front 1 has ${fronts[0]?.length ?? 0} members.`,
             1,
-            { fronts: fronts.map((front) => [...front]), ranks: [...ranks], values: [...population] },
+            {
+                fronts: fronts.map((front) => [...front]),
+                ranks: [...ranks],
+                values: [...population],
+            },
         );
 
         // --- 2. Crowding distance inside every front.
@@ -266,7 +272,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield build(
             parents,
-            new Map<number, EntityState>(parents.map((_, index) => [index, "active"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                parents.map((_, index) => [index, "active"] as [number, EntityState]),
+            ),
             "Binary tournament selected eight parents.",
             3,
             { parents: [...parents] },
@@ -278,14 +286,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const first = parents[2 * k] ?? 0;
             const second = parents[2 * k + 1] ?? 0;
             const midpoint = (first + second) / 2;
-            const deltaA = (((generation + 1) * 7 + k * 5) % 7 - 3) * 0.12;
-            const deltaB = (((generation + 1) * 11 + k * 3) % 7 - 3) * 0.12;
+            const deltaA = ((((generation + 1) * 7 + k * 5) % 7) - 3) * 0.12;
+            const deltaB = ((((generation + 1) * 11 + k * 3) % 7) - 3) * 0.12;
             offspring.push(clamp(midpoint + deltaA));
             offspring.push(clamp(midpoint + deltaB));
         }
         yield build(
             offspring,
-            new Map<number, EntityState>(offspring.map((_, index) => [index, "comparing"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                offspring.map((_, index) => [index, "comparing"] as [number, EntityState]),
+            ),
             "Crossover plus mutation produced eight offspring.",
             4,
             { offspring: [...offspring] },

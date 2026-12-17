@@ -166,7 +166,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(`Step ${s + 1} complete; ${faces.length} face(s) remain in the queue.`, 5);
     }
 
-    yield snap("Done: the Apollonian network is a maximal planar graph with every face a triangle.", 6);
+    yield snap(
+        "Done: the Apollonian network is a maximal planar graph with every face a triangle.",
+        6,
+    );
 }
 
 const module: AlgorithmModule = {

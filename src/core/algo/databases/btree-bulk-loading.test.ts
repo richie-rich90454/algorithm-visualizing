@@ -23,11 +23,13 @@ function oracle({ keys, order }: Input): number[][][] {
     const sorted = [...new Set(keys)].sort((a, b) => a - b);
     const levels: number[][][] = [];
     let level: number[][] = [];
-    for (let index = 0; index < sorted.length; index += maxKeys) level.push(sorted.slice(index, index + maxKeys));
+    for (let index = 0; index < sorted.length; index += maxKeys)
+        level.push(sorted.slice(index, index + maxKeys));
     levels.push(level);
     while (level.length > 1) {
         const groups: number[][][] = [];
-        for (let index = 0; index < level.length; index += order) groups.push(level.slice(index, index + order));
+        for (let index = 0; index < level.length; index += order)
+            groups.push(level.slice(index, index + order));
         if (groups.length > 1) {
             const last = groups[groups.length - 1]!;
             while (last.length === 1) {
@@ -48,14 +50,18 @@ describe("B+ tree bulk loading", () => {
     it("matches the independent level packing", () => {
         const expected = oracle(input);
         const last = collect().at(-1)!;
-        const tree = (last.meta["tree"] as string[][]).map((level) => level.map((keys) => keys.split(",").map(Number)));
+        const tree = (last.meta["tree"] as string[][]).map((level) =>
+            level.map((keys) => keys.split(",").map(Number)),
+        );
         expect(tree).toHaveLength(expected.length);
         expected.forEach((level, index) => expect(tree[index]).toEqual(level));
     });
 
     it("covers every sorted key exactly once across the leaves", () => {
         const last = collect().at(-1)!;
-        const leaves = (last.meta["tree"] as string[][])[0]!.flatMap((keys) => keys.split(",").map(Number));
+        const leaves = (last.meta["tree"] as string[][])[0]!.flatMap((keys) =>
+            keys.split(",").map(Number),
+        );
         expect(leaves).toEqual([...new Set(input.keys)].sort((a, b) => a - b));
     });
 
@@ -67,7 +73,10 @@ describe("B+ tree bulk loading", () => {
             const children = tree[level - 1]!;
             parents.forEach((parent, index) => {
                 const keys = parent.length > 0 ? parent.split(",").map(Number) : [];
-                const group = children.slice(index * input.order, index * input.order + input.order);
+                const group = children.slice(
+                    index * input.order,
+                    index * input.order + input.order,
+                );
                 expect(keys).toEqual(group.slice(1).map((child) => Number(child.split(",")[0])));
             });
         }
@@ -87,7 +96,9 @@ describe("B+ tree bulk loading", () => {
             expect(ids.has(edge.targetId)).toBe(true);
             expect(edge.directed).toBe(false);
         }
-        expect(new Set(last.entities.map((entity) => entity.metadata["parentId"])).size).toBeGreaterThan(1);
+        expect(
+            new Set(last.entities.map((entity) => entity.metadata["parentId"])).size,
+        ).toBeGreaterThan(1);
     });
 
     it("emits well-formed tree frames covering every pseudocode line", () => {

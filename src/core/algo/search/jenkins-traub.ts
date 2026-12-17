@@ -79,7 +79,8 @@ function derivative(coeff: Complex[]): Complex[] {
 function deflate(coeff: Complex[], root: Complex): Complex[] {
     const n = coeff.length - 1;
     const q: Complex[] = [coeff[0] as Complex];
-    for (let i = 1; i < n; i += 1) q.push(cAdd(coeff[i] as Complex, cMul(q[i - 1] as Complex, root)));
+    for (let i = 1; i < n; i += 1)
+        q.push(cAdd(coeff[i] as Complex, cMul(q[i - 1] as Complex, root)));
     return q;
 }
 
@@ -151,8 +152,7 @@ function makeEntities(roots: Complex[], current: Complex, final: boolean): Visua
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { coefficients?: number[]; maxIterations?: number } | null) ?? {};
+    const task = (input as { coefficients?: number[]; maxIterations?: number } | null) ?? {};
     const raw =
         Array.isArray(task.coefficients) && task.coefficients.length >= 2
             ? task.coefficients.map((c) => Number(c) || 0)
@@ -195,7 +195,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame([0, 0], `Find the roots of the degree-${coeff.length - 1} polynomial by Jenkins-Traub.`, 0);
+    yield frame(
+        [0, 0],
+        `Find the roots of the degree-${coeff.length - 1} polynomial by Jenkins-Traub.`,
+        0,
+    );
 
     let guard = 0;
     while (coeff.length > 1 && guard < 20) {
@@ -249,9 +253,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (cAbs(hSig) < 1e-12 * hNorm && stage < 2) {
                 stage += 1;
                 stageIter = 0;
-                yield frame(s, `H(σ) is nearly zero at the shift, so advance to stage ${stage + 1}.`, 6, {
-                    reason: "degenerate H",
-                });
+                yield frame(
+                    s,
+                    `H(σ) is nearly zero at the shift, so advance to stage ${stage + 1}.`,
+                    6,
+                    {
+                        reason: "degenerate H",
+                    },
+                );
                 sigma = stage === 0 ? [0, 0] : stage === 1 ? shift2 : s;
                 pSig = evaluate(coeff, sigma);
                 hSig = evaluate(H, sigma);
@@ -259,11 +268,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             if (lastStageShown !== stage) {
                 lastStageShown = stage;
-                yield frame(
-                    s,
-                    `Stage ${stage + 1}: shift σ = ${formatRoot(sigma)}.`,
-                    1,
-                );
+                yield frame(s, `Stage ${stage + 1}: shift σ = ${formatRoot(sigma)}.`, 1);
                 yield frame(
                     s,
                     `Evaluate p(σ) = ${formatRoot(pSig)} and H(σ) = ${formatRoot(hSig)}.`,

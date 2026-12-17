@@ -43,8 +43,11 @@ describe("FruchtermanReingoldLayout", () => {
         expect(frames.length).toBeGreaterThan(3);
         expect(frames.length).toBeLessThan(100);
         checkFrameShape(frames);
-        const temps = frames.map((f) => Number(f.meta.temperature)).filter((t) => Number.isFinite(t));
-        for (let i = 1; i < temps.length; i += 1) expect(temps[i]!).toBeLessThanOrEqual(temps[i - 1]!);
+        const temps = frames
+            .map((f) => Number(f.meta.temperature))
+            .filter((t) => Number.isFinite(t));
+        for (let i = 1; i < temps.length; i += 1)
+            expect(temps[i]!).toBeLessThanOrEqual(temps[i - 1]!);
     });
 
     it("is deterministic, finite, and spreads vertices to distinct positions", () => {
@@ -62,7 +65,8 @@ describe("FruchtermanReingoldLayout", () => {
     it("draws a triangle roughly equilateral", () => {
         const graph = { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] };
         const pos = positionsOf(framesOf({ graph, iterations: 80 }));
-        const dist = (i: number, j: number) => Math.hypot(pos[i]![0] - pos[j]![0], pos[i]![1] - pos[j]![1]);
+        const dist = (i: number, j: number) =>
+            Math.hypot(pos[i]![0] - pos[j]![0], pos[i]![1] - pos[j]![1]);
         const d = [dist(0, 1), dist(1, 2), dist(0, 2)];
         expect(Math.min(...d)).toBeGreaterThan(0);
         expect(Math.max(...d) / Math.min(...d)).toBeLessThan(3);

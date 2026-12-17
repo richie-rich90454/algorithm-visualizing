@@ -37,7 +37,9 @@ describe("maximum-clique-branch-and-bound", () => {
         for (let t = 0; t < 80; t += 1) {
             const n = 1 + (rand() % 10);
             const labels = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
-            const graph: Record<string, string[]> = Object.fromEntries(labels.map((v) => [v, [] as string[]]));
+            const graph: Record<string, string[]> = Object.fromEntries(
+                labels.map((v) => [v, [] as string[]]),
+            );
             const p = (rand() % 80) / 100 + 0.1;
             for (let i = 0; i < n; i += 1) {
                 for (let j = i + 1; j < n; j += 1) {
@@ -53,8 +55,12 @@ describe("maximum-clique-branch-and-bound", () => {
 
     it("the reported clique is genuinely a clique", () => {
         const graph: Record<string, string[]> = {
-            A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"],
-            D: ["A", "B", "C", "E"], E: ["D", "F"], F: ["E"],
+            A: ["B", "C", "D"],
+            B: ["A", "C", "D"],
+            C: ["A", "B", "D"],
+            D: ["A", "B", "C", "E"],
+            E: ["D", "F"],
+            F: ["E"],
         };
         const frames = [...module.run({ graph })];
         const clique = frames[frames.length - 1]!.meta.best as string[];

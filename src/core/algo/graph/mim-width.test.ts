@@ -67,9 +67,7 @@ function oracleForCut(left: string[], right: string[]): number {
 function oracle(): { perCut: number[]; best: number } {
     const perCut: number[] = [];
     for (let cut = 1; cut < input.ordering.length; cut += 1) {
-        perCut.push(
-            oracleForCut(input.ordering.slice(0, cut), input.ordering.slice(cut)),
-        );
+        perCut.push(oracleForCut(input.ordering.slice(0, cut), input.ordering.slice(cut)));
     }
     return { perCut, best: Math.max(0, ...perCut) };
 }

@@ -90,7 +90,10 @@ describe("Forward Checking Search", () => {
             expect(moduleSat, `seed ${seed}`).toBe(expected);
 
             if (moduleSat) {
-                const solution = JSON.parse(String(last.meta["solution"])) as Record<string, number>;
+                const solution = JSON.parse(String(last.meta["solution"])) as Record<
+                    string,
+                    number
+                >;
                 for (const c of input.constraints) {
                     const av = solution[c.a];
                     const bv = solution[c.b];
@@ -108,7 +111,16 @@ describe("Forward Checking Search", () => {
         const input: Input = {
             variables: ["X", "Y"],
             domains: { X: [1], Y: [1] },
-            constraints: [{ a: "X", b: "Y", allowed: [[1, 2], [2, 1]] }],
+            constraints: [
+                {
+                    a: "X",
+                    b: "Y",
+                    allowed: [
+                        [1, 2],
+                        [2, 1],
+                    ],
+                },
+            ],
         };
         const all = frames(input);
         expect(all[all.length - 1]!.meta["sat"]).toBe(false);
@@ -128,7 +140,19 @@ describe("Forward Checking Search", () => {
             for (const e of f.entities) {
                 expect(e.id).toBeTruthy();
                 expect(typeof e.label).toBe("string");
-                expect(["idle", "active", "comparing", "swapped", "sorted", "pivot", "visited", "path", "highlight", "error", "unvisited"]).toContain(e.state);
+                expect([
+                    "idle",
+                    "active",
+                    "comparing",
+                    "swapped",
+                    "sorted",
+                    "pivot",
+                    "visited",
+                    "path",
+                    "highlight",
+                    "error",
+                    "unvisited",
+                ]).toContain(e.state);
                 expect(Number.isFinite(e.x)).toBe(true);
                 expect(Number.isFinite(e.y)).toBe(true);
                 expect(typeof e.metadata).toBe("object");

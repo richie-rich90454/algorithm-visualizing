@@ -179,11 +179,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (components.length > 1) {
             if (!lineThreeShown) {
                 lineThreeShown = true;
-                yield snap(
-                    `${labelOf(value)} splits into ${components.length} components.`,
-                    3,
-                    { mask: labelOf(value), components: components.map(labelOf).join(";") },
-                );
+                yield snap(`${labelOf(value)} splits into ${components.length} components.`, 3, {
+                    mask: labelOf(value),
+                    components: components.map(labelOf).join(";"),
+                });
             }
             let best = 0;
             let bestComponent = 0;
@@ -194,16 +193,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             td[value] = best;
-            highlighted = new Set(
-                labels.filter((_, i) => bestComponent & (1 << i)),
-            );
+            highlighted = new Set(labels.filter((_, i) => bestComponent & (1 << i)));
             if (!lineFourShown) {
                 lineFourShown = true;
-                yield snap(
-                    `Take the maximum over components: tree-depth ${best}.`,
-                    4,
-                    { mask: labelOf(value), treeDepth: best, components: components.map(labelOf).join(";") },
-                );
+                yield snap(`Take the maximum over components: tree-depth ${best}.`, 4, {
+                    mask: labelOf(value),
+                    treeDepth: best,
+                    components: components.map(labelOf).join(";"),
+                });
             }
             continue;
         }

@@ -47,8 +47,7 @@ import { makeGraphEdges, makeGraphNodes } from "./graph-util";
  * @param input `{ graph, start }` where graph is an adjacency list.
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { graph?: Record<string, string[]>; start?: string } | null) ?? {};
+    const task = (input as { graph?: Record<string, string[]>; start?: string } | null) ?? {};
     const adjacency: Record<string, string[]> = task.graph ?? {
         A: ["B", "C"],
         B: ["A", "D"],
@@ -90,10 +89,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         startNode.state = "visited";
     }
 
-    yield buildFrame(
-        `Start at ${start}. The unvisited list holds every other vertex.`,
-        0,
-    );
+    yield buildFrame(`Start at ${start}. The unvisited list holds every other vertex.`, 0);
     step += 1;
 
     while (queue.length > 0) {

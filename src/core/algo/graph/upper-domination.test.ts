@@ -30,7 +30,8 @@ function minimal(set: Set<string>): boolean {
     if (!dominates(set)) return false;
     for (const vertex of set) {
         const hasPrivate = closed(vertex).some(
-            (target) => ![...set].some((other) => other !== vertex && closed(other).includes(target)),
+            (target) =>
+                ![...set].some((other) => other !== vertex && closed(other).includes(target)),
         );
         if (!hasPrivate) return false;
     }

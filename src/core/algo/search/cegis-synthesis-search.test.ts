@@ -44,7 +44,8 @@ describe("CEGIS Synthesis Search", () => {
         const specKeys = new Set(examples.map((example) => `${example.x},${example.y}`));
         for (const frame of all) {
             const kept = frame.meta["kept"] as unknown as Example[];
-            for (const example of kept) expect(specKeys.has(`${example.x},${example.y}`)).toBe(true);
+            for (const example of kept)
+                expect(specKeys.has(`${example.x},${example.y}`)).toBe(true);
         }
         const solution = final.meta["solution"] as { a: number; b: number };
         expect(satisfies(solution, examples)).toBe(true);

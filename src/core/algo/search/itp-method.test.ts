@@ -74,7 +74,13 @@ describe("ITP method", () => {
         for (const [name, f] of Object.entries(FUNCTIONS)) {
             const [lo, hi] = BRACKETS[name] as [number, number];
             const oracle = bisection(f, lo, hi);
-            const frames = collect({ func: name, a: lo, b: hi, epsilon: 1e-12, maxIterations: 100 });
+            const frames = collect({
+                func: name,
+                a: lo,
+                b: hi,
+                epsilon: 1e-12,
+                maxIterations: 100,
+            });
             const last = frames[frames.length - 1] as VisualFrame;
             const root = last.meta["root"] as number;
             expect(Math.abs(root - oracle), `${name} root`).toBeLessThan(1e-7);

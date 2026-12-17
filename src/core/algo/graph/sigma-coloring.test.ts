@@ -27,7 +27,10 @@ const EDGES: Array<[string, string]> = [
 function sums(color: Map<string, number>): Map<string, number> {
     const out = new Map<string, number>();
     for (const label of LABELS) {
-        out.set(label, (GRAPH[label] ?? []).reduce((total, nb) => total + (color.get(nb) ?? 0), 0));
+        out.set(
+            label,
+            (GRAPH[label] ?? []).reduce((total, nb) => total + (color.get(nb) ?? 0), 0),
+        );
     }
     return out;
 }

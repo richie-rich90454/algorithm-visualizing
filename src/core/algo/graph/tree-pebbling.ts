@@ -47,11 +47,12 @@ const DEFAULT_GRAPH: Record<string, string[]> = {
 const DEFAULT_PEBBLES: Record<string, number> = { D: 8 };
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        graph?: Record<string, string[]>;
-        root?: string;
-        pebbles?: Record<string, number>;
-    } | null) ?? {};
+    const task =
+        (input as {
+            graph?: Record<string, string[]>;
+            root?: string;
+            pebbles?: Record<string, number>;
+        } | null) ?? {};
     const adjacencyInput = task.graph ?? DEFAULT_GRAPH;
     const labels = [
         ...new Set([...Object.keys(adjacencyInput), ...Object.values(adjacencyInput).flat()]),
@@ -160,10 +161,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (const vertex of postorder) {
-        yield snap(`Process ${labels[vertex]} from the leaves upward.`, 2, {
-            vertex: labels[vertex],
-            avail: [...avail],
-        }, vertex);
+        yield snap(
+            `Process ${labels[vertex]} from the leaves upward.`,
+            2,
+            {
+                vertex: labels[vertex],
+                avail: [...avail],
+            },
+            vertex,
+        );
         step += 1;
 
         const send = Math.floor(avail[vertex] / 2);
@@ -203,11 +209,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
-    yield snap(`Done – pebbling the root is ${rootReachable ? "" : "not "}possible.`, 6, {
+    yield snap(
+        `Done – pebbling the root is ${rootReachable ? "" : "not "}possible.`,
+        6,
+        {
+            rootReachable,
+            rootPebbles: avail[root],
+            avail: [...avail],
+        },
+        root,
+        null,
         rootReachable,
-        rootPebbles: avail[root],
-        avail: [...avail],
-    }, root, null, rootReachable);
+    );
 }
 
 const module: AlgorithmModule = {

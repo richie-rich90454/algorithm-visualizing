@@ -44,7 +44,16 @@ function parseEdges(value: unknown): Edge[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { edges?: unknown; start?: unknown } | null) ?? {};
     const parsed = parseEdges(task.edges);
-    const edges: Edge[] = parsed.length > 0 ? parsed : [[1, 2], [2, 3], [3, 4], [2, 5], [5, 1]];
+    const edges: Edge[] =
+        parsed.length > 0
+            ? parsed
+            : [
+                  [1, 2],
+                  [2, 3],
+                  [3, 4],
+                  [2, 5],
+                  [5, 1],
+              ];
     const start = Number.isFinite(Number(task.start)) ? Math.floor(Number(task.start)) : 1;
 
     const magic: number[] = [start];
@@ -84,9 +93,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         return {
             stepNumber: step,
-            entities: entities.length > 0
-                ? entities
-                : [{ id: "empty", type: "cell" as const, label: "(empty)", value: 0, state: "idle" as EntityState, x: 0, y: 0, width: 0, height: 0, metadata: { row: 0, col: 0 } }],
+            entities:
+                entities.length > 0
+                    ? entities
+                    : [
+                          {
+                              id: "empty",
+                              type: "cell" as const,
+                              label: "(empty)",
+                              value: 0,
+                              state: "idle" as EntityState,
+                              x: 0,
+                              y: 0,
+                              width: 0,
+                              height: 0,
+                              metadata: { row: 0, col: 0 },
+                          },
+                      ],
             edges: [],
             description,
             codeLineNumber: line,
@@ -95,7 +118,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snap(`Adorn the query reach(${start}, Z): the first argument is bound and the second is free.`, 0);
+    yield snap(
+        `Adorn the query reach(${start}, Z): the first argument is bound and the second is free.`,
+        0,
+    );
     step += 1;
 
     yield snap(`Seed the magic predicate with the query constant: magic(${start}).`, 1);
@@ -120,7 +146,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         frontier = next;
     }
 
-    yield snap("Magic set is complete; rewrite each rule to require magic on its bound argument.", 4);
+    yield snap(
+        "Magic set is complete; rewrite each rule to require magic on its bound argument.",
+        4,
+    );
     step += 1;
 
     const queue = [start];
@@ -135,7 +164,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 queue.push(to);
             }
         }
-        yield snap(`Evaluate only magic-bound sources: reach(${start}, Z) now has ${answer.size} tuple(s).`, 5);
+        yield snap(
+            `Evaluate only magic-bound sources: reach(${start}, Z) now has ${answer.size} tuple(s).`,
+            5,
+        );
         step += 1;
     }
 
@@ -147,7 +179,16 @@ const module: AlgorithmModule = {
     name: "Magic Sets",
     category: "databases",
     complexity: { time: "O(|magic| * |edge| + |answer|)", space: "O(|magic| + |answer|)" },
-    defaultInput: { edges: [[1, 2], [2, 3], [3, 4], [2, 5], [5, 1]], start: 1 },
+    defaultInput: {
+        edges: [
+            [1, 2],
+            [2, 3],
+            [3, 4],
+            [2, 5],
+            [5, 1],
+        ],
+        start: 1,
+    },
     visualType: "grid",
     run,
     pseudocode: [

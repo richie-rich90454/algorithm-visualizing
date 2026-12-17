@@ -69,7 +69,11 @@ interface PC2Result {
     events: Array<{ focus: string; snapshot: string[]; pairs: string }>;
 }
 
-function runPC2(vars: string[], domain: number[], allowed: Record<string, [number, number][]>): PC2Result {
+function runPC2(
+    vars: string[],
+    domain: number[],
+    allowed: Record<string, [number, number][]>,
+): PC2Result {
     const relations = new Map<PairKey, Relation>();
     for (const v of vars) relations.set(key(v, v), identity(domain));
     for (let i = 0; i < vars.length; i += 1) {
@@ -86,11 +90,17 @@ function runPC2(vars: string[], domain: number[], allowed: Record<string, [numbe
     }
 
     const queue: Array<[string, string, string]> = [];
-    for (const i of vars) for (const j of vars) for (const k of vars) {
-        if (i !== j && j !== k && i !== k) queue.push([i, j, k]);
-    }
+    for (const i of vars)
+        for (const j of vars)
+            for (const k of vars) {
+                if (i !== j && j !== k && i !== k) queue.push([i, j, k]);
+            }
 
-    const pairs = [key(vars[0] as string, vars[1] as string), key(vars[0] as string, vars[2] as string), key(vars[1] as string, vars[2] as string)];
+    const pairs = [
+        key(vars[0] as string, vars[1] as string),
+        key(vars[0] as string, vars[2] as string),
+        key(vars[1] as string, vars[2] as string),
+    ];
     const snapshot = (): string[] =>
         pairs.map((pk) => {
             const [a, b] = [pk[0] as string, pk[1] as string];
@@ -110,7 +120,11 @@ function runPC2(vars: string[], domain: number[], allowed: Record<string, [numbe
         relations.set(key(i, j), next);
         relations.set(key(j, i), new Set([...next].map(inverse)));
         result.revisions += 1;
-        result.events.push({ focus: key(i, j), snapshot: snapshot(), pairs: [...next].sort().join(" ") });
+        result.events.push({
+            focus: key(i, j),
+            snapshot: snapshot(),
+            pairs: [...next].sort().join(" "),
+        });
         for (const m of vars) {
             if (m !== i && m !== j) {
                 queue.push([i, j, m]);
@@ -137,12 +151,13 @@ function makeCells(labels: string[], states: Map<string, EntityState> = new Map(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { domain?: number[]; relations?: Record<string, [number, number][]> } | null
-    ) ?? {};
-    const domain: number[] = Array.isArray(task.domain) && task.domain.length > 0
-        ? [...(task.domain as number[])]
-        : [1, 2];
+    const task =
+        (input as { domain?: number[]; relations?: Record<string, [number, number][]> } | null) ??
+        {};
+    const domain: number[] =
+        Array.isArray(task.domain) && task.domain.length > 0
+            ? [...(task.domain as number[])]
+            : [1, 2];
     const vars = ["X", "Y", "Z"];
     const allPairs = (): [number, number][] =>
         [...universal(domain)].map((p) => p.split(",").map(Number) as [number, number]);
@@ -176,6 +191,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { revisions: 0, variables: vars, domain },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(initial),
+        edges: [],
+        description: `Queued every directed triple of ${vars.length} distinct variables.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            revisions: 0,
+            variables: vars,
+            triples: vars.length * (vars.length - 1) * (vars.length - 2),
+        },
+    };
+    step += 1;
 
     for (const event of result.events) {
         const states = new Map<string, EntityState>([[event.focus, "swapped"]]);
@@ -183,14 +212,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(event.snapshot, states),
             edges: [],
-            description: `Revised ${event.focus[0]}->${event.focus[1]}; kept pairs ${event.pairs || "(none)"}.`,
+            description: `Composed the two relations through a shared middle value for ${event.focus[0]}->${event.focus[1]}.`,
             codeLineNumber: 2,
+            layout: "grid",
+            meta: { revisions: result.revisions, focus: event.focus },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(event.snapshot, states),
+            edges: [],
+            description: `Kept pairs ${event.pairs || "(none)"} that survive the composition.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { revisions: result.revisions, focus: event.focus, pairs: event.pairs },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(event.snapshot, states),
+            edges: [],
+            description: `R_${event.focus[0]}${event.focus[1]} shrank; re-queued triples through that pair.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { revisions: result.revisions, focus: event.focus },
         };
         step += 1;
         if (step > 60) break;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(initial),
+        edges: [],
+        description: "The queue is empty with no further change.",
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { revisions: result.revisions },
+    };
+    step += 1;
 
     const finalLabels = pairKeys.map((pk) => {
         const [a, b] = [pk[0] as string, pk[1] as string];
@@ -203,8 +263,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(finalLabels, finalStates),
         edges: [],
-        description: `Path consistent after ${result.revisions} revision(s); every allowed pair has a middle supporter.`,
-        codeLineNumber: 5,
+        description: `Done: path consistent after ${result.revisions} revision(s); every allowed pair has a middle supporter.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { revisions: result.revisions, relations: finalLabels },
     };

@@ -50,7 +50,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const k = Math.max(1, Math.min(5, Math.floor(Number(task.colors ?? 3)) || 3));
 
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const neighbors = new Map<string, Set<string>>();
     for (const label of labels) {
         neighbors.set(label, new Set((adjacency[label] ?? []).filter((n) => labels.includes(n))));
@@ -94,13 +96,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const paint = (current: string | null, candidate: number | null): void => {
         for (const node of nodes) {
             const color = colorOf.get(node.label);
-            node.state = color === undefined ? "unvisited" : (COLOR_STATES[color % COLOR_STATES.length] as EntityState);
+            node.state =
+                color === undefined
+                    ? "unvisited"
+                    : (COLOR_STATES[color % COLOR_STATES.length] as EntityState);
         }
         for (const edge of edges) {
             edge.state = "idle";
             const a = edge.sourceId.slice(5);
             const b = edge.targetId.slice(5);
-            if (colorOf.get(a) !== undefined && colorOf.get(a) === colorOf.get(b)) edge.state = "path";
+            if (colorOf.get(a) !== undefined && colorOf.get(a) === colorOf.get(b))
+                edge.state = "path";
         }
         if (current) {
             const node = byId.get(`node-${current}`);
@@ -109,7 +115,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (const edge of edges) {
                     const a = edge.sourceId.slice(5);
                     const b = edge.targetId.slice(5);
-                    if ((a === current && colorOf.get(b) === candidate) || (b === current && colorOf.get(a) === candidate)) {
+                    if (
+                        (a === current && colorOf.get(b) === candidate) ||
+                        (b === current && colorOf.get(a) === candidate)
+                    ) {
                         edge.state = "swapped";
                     }
                 }
@@ -129,11 +138,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [...(neighbors.get(vertex) ?? [])].every((neighbor) => colorOf.has(neighbor));
     const oddOk = (vertex: string): boolean => {
         if ((neighbors.get(vertex)?.size ?? 0) === 0) return true;
-        return !allNeighborsColored(vertex) || [...colorCounts(vertex).values()].some((count) => count % 2 === 1);
+        return (
+            !allNeighborsColored(vertex) ||
+            [...colorCounts(vertex).values()].some((count) => count % 2 === 1)
+        );
     };
 
     paint(null, null);
-    yield snap(`Search for an odd coloring with at most ${k} colors; vertex order ${order.join(", ")}.`, 0);
+    yield snap(
+        `Search for an odd coloring with at most ${k} colors; vertex order ${order.join(", ")}.`,
+        0,
+    );
     step += 1;
 
     function* search(position: number): Generator<VisualFrame, boolean, unknown> {
@@ -154,10 +169,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             colorOf.set(vertex, color);
             const bad =
-                !oddOk(vertex) || [...(neighbors.get(vertex) ?? [])].some((neighbor) => !oddOk(neighbor));
+                !oddOk(vertex) ||
+                [...(neighbors.get(vertex) ?? [])].some((neighbor) => !oddOk(neighbor));
             if (bad) {
                 colorOf.delete(vertex);
-                yield snap(`Keeping ${vertex} = ${color} would leave a vertex without an odd color; reject.`, 3);
+                yield snap(
+                    `Keeping ${vertex} = ${color} would leave a vertex without an odd color; reject.`,
+                    3,
+                );
                 step += 1;
                 continue;
             }

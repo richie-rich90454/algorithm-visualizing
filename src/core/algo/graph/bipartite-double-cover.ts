@@ -96,7 +96,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let edgeShown = 0;
     let components = 0;
 
-    const snap = (description: string, line: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: nodes.map((node) => ({ ...node })),
@@ -155,8 +159,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 queue.push(neighbor);
                 const edge = coverEdges.find(
                     (candidate) =>
-                        (candidate.sourceId === `node-${current}` && candidate.targetId === `node-${neighbor}`) ||
-                        (candidate.sourceId === `node-${neighbor}` && candidate.targetId === `node-${current}`),
+                        (candidate.sourceId === `node-${current}` &&
+                            candidate.targetId === `node-${neighbor}`) ||
+                        (candidate.sourceId === `node-${neighbor}` &&
+                            candidate.targetId === `node-${current}`),
                 );
                 if (edge) edge.state = "path";
             }

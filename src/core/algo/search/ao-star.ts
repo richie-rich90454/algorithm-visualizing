@@ -46,7 +46,13 @@ interface AoInput {
 }
 
 const DEFAULT_NODES: Record<string, NodeDef> = {
-    S: { h: 0, ops: [{ cost: 1, children: ["A", "B"] }, { cost: 2, children: ["E"] }] },
+    S: {
+        h: 0,
+        ops: [
+            { cost: 1, children: ["A", "B"] },
+            { cost: 2, children: ["E"] },
+        ],
+    },
     A: { h: 1, ops: [{ cost: 3, children: ["G1"] }] },
     B: { h: 1, ops: [{ cost: 3, children: ["G2"] }] },
     E: { h: 2, ops: [{ cost: 2, children: ["G3"] }] },
@@ -223,7 +229,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`AO* begins at ${root}; only the root is in the explicit graph so far.`, 0, bestGraph(), "");
+    yield frame(
+        `AO* begins at ${root}; only the root is in the explicit graph so far.`,
+        0,
+        bestGraph(),
+        "",
+    );
     step += 1;
 
     while (expansions < 100) {
@@ -240,15 +251,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (tips.length === 0) {
             break;
         }
-        tips.sort((a, b) => cost(a, new Set<string>()) - cost(b, new Set<string>()) || a.localeCompare(b));
-        const tip = tips[0] as string;
-        yield frame(
-            `Chose tip ${tip} with the smallest estimated cost.`,
-            2,
-            graph,
-            tip,
-            { partialCost: graph.cost },
+        tips.sort(
+            (a, b) => cost(a, new Set<string>()) - cost(b, new Set<string>()) || a.localeCompare(b),
         );
+        const tip = tips[0] as string;
+        yield frame(`Chose tip ${tip} with the smallest estimated cost.`, 2, graph, tip, {
+            partialCost: graph.cost,
+        });
         step += 1;
         expanded.add(tip);
         expansions += 1;

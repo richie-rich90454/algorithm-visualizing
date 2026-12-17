@@ -44,7 +44,10 @@ function bruteForce(relations: Relation[]): number {
         for (let left = (mask - 1) & mask; left > 0; left = (left - 1) & mask) {
             const right = mask ^ left;
             if (right === 0) continue;
-            best = Math.min(best, solve(left) + solve(right) + card(relations, left) * card(relations, right));
+            best = Math.min(
+                best,
+                solve(left) + solve(right) + card(relations, left) * card(relations, right),
+            );
         }
         memo.set(mask, best);
         return best;
@@ -66,9 +69,22 @@ describe("CascadesOptimizer", () => {
 
     it("matches the oracle on inputs where a greedy order would lose", () => {
         const cases: Relation[][] = [
-            [{ name: "A", rows: 2 }, { name: "B", rows: 1000 }, { name: "C", rows: 3 }],
-            [{ name: "A", rows: 7 }, { name: "B", rows: 11 }, { name: "C", rows: 13 }, { name: "D", rows: 17 }],
-            [{ name: "A", rows: 1 }, { name: "B", rows: 500 }, { name: "C", rows: 2 }],
+            [
+                { name: "A", rows: 2 },
+                { name: "B", rows: 1000 },
+                { name: "C", rows: 3 },
+            ],
+            [
+                { name: "A", rows: 7 },
+                { name: "B", rows: 11 },
+                { name: "C", rows: 13 },
+                { name: "D", rows: 17 },
+            ],
+            [
+                { name: "A", rows: 1 },
+                { name: "B", rows: 500 },
+                { name: "C", rows: 2 },
+            ],
         ];
         for (const relations of cases) {
             const frames = [...mod.run({ relations })];
@@ -78,7 +94,9 @@ describe("CascadesOptimizer", () => {
     });
 
     it("is deterministic and terminates", () => {
-        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(JSON.stringify([...mod.run(mod.defaultInput)]));
+        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(
+            JSON.stringify([...mod.run(mod.defaultInput)]),
+        );
         const generator = mod.run(mod.defaultInput);
         for (const _frame of generator) {
             // drain

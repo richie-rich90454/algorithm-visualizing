@@ -74,7 +74,10 @@ describe("Hitting Times and Kemeny Constant", () => {
                     expect(matrix[ti][si]).toBe(0);
                     return;
                 }
-                const expected = 1 + graph[start].reduce((sum, k) => sum + matrix[ti][labels.indexOf(k)], 0) / graph[start].length;
+                const expected =
+                    1 +
+                    graph[start].reduce((sum, k) => sum + matrix[ti][labels.indexOf(k)], 0) /
+                        graph[start].length;
                 expect(matrix[ti][si]).toBeCloseTo(expected, 5);
             });
         });
@@ -90,7 +93,9 @@ describe("Hitting Times and Kemeny Constant", () => {
     });
 
     it("is deterministic", () => {
-        expect(finalMeta(mod.defaultInput, "matrix")).toEqual(finalMeta(mod.defaultInput, "matrix"));
+        expect(finalMeta(mod.defaultInput, "matrix")).toEqual(
+            finalMeta(mod.defaultInput, "matrix"),
+        );
         expect(finalMeta(mod.defaultInput, "kemeny")).toBe(finalMeta(mod.defaultInput, "kemeny"));
     });
 });

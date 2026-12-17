@@ -66,13 +66,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const table = badCharacterTable(pattern);
-    yield frame(new Map(), `Horspool shift table built over ${table.size} pattern character(s).`, 1);
+    yield frame(
+        new Map(),
+        `Horspool shift table built over ${table.size} pattern character(s).`,
+        1,
+    );
     step += 1;
 
     if (m === 0 || m > n) {
         yield frame(
             new Map(),
-            m === 0 ? "Empty pattern: no window to check." : "Pattern longer than text: no matches possible.",
+            m === 0
+                ? "Empty pattern: no window to check."
+                : "Pattern longer than text: no matches possible.",
             6,
         );
         return;
@@ -90,9 +96,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = shift; k < shift + m; k += 1) {
             windowStates.set(k, "highlight");
         }
-        yield frame(windowStates, `Window at ${shift}: pre-check last, first, then middle character.`, 2, {
-            shift,
-        });
+        yield frame(
+            windowStates,
+            `Window at ${shift}: pre-check last, first, then middle character.`,
+            2,
+            {
+                shift,
+            },
+        );
         step += 1;
 
         checks: {
@@ -112,9 +123,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             compareStates.set(shift + m - 1, "comparing");
             compareStates.set(shift, "comparing");
             compareStates.set(shift + middleIndex, "comparing");
-            yield frame(compareStates, `Pre-check passed at ${shift}; verifying the whole window.`, 3, {
-                shift,
-            });
+            yield frame(
+                compareStates,
+                `Pre-check passed at ${shift}; verifying the whole window.`,
+                3,
+                {
+                    shift,
+                },
+            );
             step += 1;
             for (let k = 0; k < m; k += 1) {
                 comparisons += 1;

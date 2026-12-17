@@ -71,10 +71,16 @@ function isSubset(value: unknown, n: number, k: number): value is number[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const n = Number.isInteger(task.n) && (task.n as number) > 0 ? (task.n as number) : DEFAULT_N;
-    const k = Number.isInteger(task.k) && (task.k as number) > 0 && (task.k as number) <= n ? (task.k as number) : Math.min(DEFAULT_K, n);
+    const k =
+        Number.isInteger(task.k) && (task.k as number) > 0 && (task.k as number) <= n
+            ? (task.k as number)
+            : Math.min(DEFAULT_K, n);
     const rawGenerators = Array.isArray(task.generators) ? task.generators : [];
     const generators = rawGenerators.filter((generator) => isPermutation(generator, n));
-    const useGenerators = generators.length > 0 ? generators : DEFAULT_GENERATORS.filter((generator) => isPermutation(generator, n));
+    const useGenerators =
+        generators.length > 0
+            ? generators
+            : DEFAULT_GENERATORS.filter((generator) => isPermutation(generator, n));
     const start = isSubset(task.start, n, k)
         ? [...(task.start as number[])].sort((a, b) => a - b)
         : Array.from({ length: k }, (_, i) => i);

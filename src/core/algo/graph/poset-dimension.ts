@@ -42,8 +42,7 @@ const EXTENSION_CAP = 5000;
 const REQUIREMENT_CAP = 22;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { elements?: string[]; lessThan?: Relation[] } | null) ?? {};
+    const task = (input as { elements?: string[]; lessThan?: Relation[] } | null) ?? {};
     const elements = task.elements ?? ["a1", "a2", "a3", "b1", "b2", "b3"];
     const relations = task.lessThan ?? [
         ["a1", "b2"],
@@ -88,11 +87,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    yield snap(
-        `Read ${n} element(s) and ${relations.length} strict relation(s).`,
-        0,
-        { elements: n, relations: relations.length },
-    );
+    yield snap(`Read ${n} element(s) and ${relations.length} strict relation(s).`, 0, {
+        elements: n,
+        relations: relations.length,
+    });
     step += 1;
 
     for (let k = 0; k < n; k += 1) {
@@ -194,11 +192,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
     if (extensions.length > frameCap) {
-        yield snap(
-            `... ${extensions.length - frameCap} more linear extension(s) generated.`,
-            2,
-            { extensions: extensions.length },
-        );
+        yield snap(`... ${extensions.length - frameCap} more linear extension(s) generated.`, 2, {
+            extensions: extensions.length,
+        });
         step += 1;
     }
 
@@ -227,11 +223,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         return mask;
     });
-    yield snap(
-        `Encoded ${extensions.length} extension(s) by the directed pairs they satisfy.`,
-        3,
-        { encoded: extensions.length, requirements: requirementCount, truncated },
-    );
+    yield snap(`Encoded ${extensions.length} extension(s) by the directed pairs they satisfy.`, 3, {
+        encoded: extensions.length,
+        requirements: requirementCount,
+        truncated,
+    });
     step += 1;
 
     for (const node of nodes) node.state = "unvisited";

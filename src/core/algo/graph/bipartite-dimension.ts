@@ -175,8 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let edgeMask = 0;
         edgeList.forEach(([u, v], e) => {
             const hit =
-                (((aMask >> u) & 1) && ((bMask >> v) & 1)) ||
-                (((aMask >> v) & 1) && ((bMask >> u) & 1));
+                ((aMask >> u) & 1 && (bMask >> v) & 1) || ((aMask >> v) & 1 && (bMask >> u) & 1);
             if (hit) edgeMask |= 1 << e;
         });
         if (edgeMask === 0 || seen.has(edgeMask)) continue;
@@ -186,11 +185,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     candidates.sort((a, b) => b.size - a.size || a.edgeMask - b.edgeMask);
 
     const fullEdgeMask = (1 << m) - 1;
-    yield snap(
-        `Enumerated ${candidates.length} distinct bicliques over ${m} edges.`,
-        1,
-        { bicliques: candidates.length, edges: m },
-    );
+    yield snap(`Enumerated ${candidates.length} distinct bicliques over ${m} edges.`, 1, {
+        bicliques: candidates.length,
+        edges: m,
+    });
     step += 1;
 
     let remaining = fullEdgeMask;
@@ -234,7 +232,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let e = 0; e < m; e += 1) {
                 if (!((rest >> e) & 1)) continue;
                 let covering = 0;
-                for (const candidate of candidates) if ((candidate.edgeMask >> e) & 1) covering += 1;
+                for (const candidate of candidates)
+                    if ((candidate.edgeMask >> e) & 1) covering += 1;
                 if (covering < fewest) {
                     fewest = covering;
                     pick = e;

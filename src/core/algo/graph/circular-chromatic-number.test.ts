@@ -15,7 +15,9 @@ function collect(input: unknown = mod.defaultInput): VisualFrame[] {
 
 function cycle(length: number): Edges {
     const labels = Array.from({ length }, (_, i) => String.fromCharCode(65 + i));
-    return labels.map((label, i) => [label, labels[(i + 1) % length] as string] as [string, string]);
+    return labels.map(
+        (label, i) => [label, labels[(i + 1) % length] as string] as [string, string],
+    );
 }
 
 function complete(size: number): Edges {
@@ -39,7 +41,14 @@ describe("Circular Chromatic Number", () => {
             { edges: cycle(4), expected: 2 },
             { edges: complete(3), expected: 3 },
             { edges: complete(4), expected: 4 },
-            { edges: [["A", "B"], ["B", "C"], ["C", "D"]], expected: 2 },
+            {
+                edges: [
+                    ["A", "B"],
+                    ["B", "C"],
+                    ["C", "D"],
+                ],
+                expected: 2,
+            },
         ];
         for (const { edges, expected } of cases) {
             const last = collect({ edges }).at(-1)!;
@@ -54,7 +63,9 @@ describe("Circular Chromatic Number", () => {
         const k = last.meta["bestK"] as number;
         const d = last.meta["bestD"] as number;
         for (const [u, v] of input.edges) {
-            expect(circularDistance(coloring[u] as number, coloring[v] as number, k)).toBeGreaterThanOrEqual(d);
+            expect(
+                circularDistance(coloring[u] as number, coloring[v] as number, k),
+            ).toBeGreaterThanOrEqual(d);
         }
     });
 

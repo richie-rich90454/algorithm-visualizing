@@ -73,16 +73,12 @@ describe("SuccessiveHalving", () => {
 
     it("matches the reference and never eliminates the best arm", () => {
         const random = mulberry32(0xba11);
-        const cases: number[][] = [
-            [1],
-            [2, 1],
-            [1, 2, 3, 4],
-            [0.5, 0.5, 0.5, 0.5],
-            [3, 3, 1, 3],
-        ];
+        const cases: number[][] = [[1], [2, 1], [1, 2, 3, 4], [0.5, 0.5, 0.5, 0.5], [3, 3, 1, 3]];
         for (let t = 0; t < 25; t += 1) {
             const count = 1 + Math.floor(random() * 12);
-            cases.push(Array.from({ length: count }, () => Math.round((random() * 20 - 10) * 100) / 100));
+            cases.push(
+                Array.from({ length: count }, () => Math.round((random() * 20 - 10) * 100) / 100),
+            );
         }
 
         for (const arms of cases) {

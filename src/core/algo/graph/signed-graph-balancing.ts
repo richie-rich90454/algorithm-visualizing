@@ -48,9 +48,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ["A", "C", 1],
         ["B", "D", 1],
     ];
-    const vertices = [
-        ...new Set(signed.flatMap(([a, b]) => [a, b])),
-    ].sort();
+    const vertices = [...new Set(signed.flatMap(([a, b]) => [a, b]))].sort();
     const nodes = makeGraphNodes(vertices);
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const adjacency = new Map<string, Array<{ to: string; sign: number; id: string }>>(

@@ -67,7 +67,9 @@ describe("SwapMatching", () => {
     });
 
     it("references every pseudocode line in the default run", () => {
-        const used = new Set(collect(swapMatching.defaultInput).map((frame) => frame.codeLineNumber));
+        const used = new Set(
+            collect(swapMatching.defaultInput).map((frame) => frame.codeLineNumber),
+        );
         for (let line = 0; line < (swapMatching.pseudocode?.length ?? 0); line += 1) {
             expect(used.has(line)).toBe(true);
         }

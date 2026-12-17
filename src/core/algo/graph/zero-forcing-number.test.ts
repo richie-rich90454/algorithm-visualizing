@@ -98,9 +98,7 @@ describe("Zero Forcing Number", () => {
             const meta = frames[frames.length - 1]?.meta;
             expect(meta?.["bestSize"]).toBe(bruteForce(adjacency));
             const witness = meta?.["bestSet"] as string[];
-            expect(closureSize(witness, adjacencyOf(adjacency))).toBe(
-                adjacencyOf(adjacency).size,
-            );
+            expect(closureSize(witness, adjacencyOf(adjacency))).toBe(adjacencyOf(adjacency).size);
         }
     });
 

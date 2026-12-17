@@ -87,7 +87,7 @@ function makeCells(
             const state =
                 activeCell && activeCell.row === row && activeCell.col === col
                     ? "highlight"
-                    : rowStates.get(row) ?? "idle";
+                    : (rowStates.get(row) ?? "idle");
             cells.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
@@ -121,8 +121,13 @@ function buildReference(pool: number[][]): number[] {
                 continue;
             }
             const candidate = pool[entry.index] ?? [];
-            const distance = Math.min(...chosen.map((index) => hamming(candidate, pool[index] ?? [])));
-            if (distance > pickDistance || (distance === pickDistance && pick >= 0 && entry.value > score(pool[pick] ?? []))) {
+            const distance = Math.min(
+                ...chosen.map((index) => hamming(candidate, pool[index] ?? [])),
+            );
+            if (
+                distance > pickDistance ||
+                (distance === pickDistance && pick >= 0 && entry.value > score(pool[pick] ?? []))
+            ) {
                 pickDistance = distance;
                 pick = entry.index;
             }
@@ -177,8 +182,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             population.push(bits);
         }
     }
-    const initialStates = new Map<number, EntityState>(population.map((_, index) => [index, "visited"]));
-    yield emit(population, initialStates, `Initial population of ${POPULATION} distinct bit strings.`, 0);
+    const initialStates = new Map<number, EntityState>(
+        population.map((_, index) => [index, "visited"]),
+    );
+    yield emit(
+        population,
+        initialStates,
+        `Initial population of ${POPULATION} distinct bit strings.`,
+        0,
+    );
     yield emit(
         population,
         initialStates,
@@ -190,7 +202,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const refIndices = buildReference(population);
     const reference = refIndices.map((index) => population[index] ?? []);
     const refStates = new Map<number, EntityState>(reference.map((_, index) => [index, "visited"]));
-    yield emit(reference, refStates, `Reference set keeps the best solutions: [${reference.map((bits) => bits.join("")).join(", ")}].`, 2);
+    yield emit(
+        reference,
+        refStates,
+        `Reference set keeps the best solutions: [${reference.map((bits) => bits.join("")).join(", ")}].`,
+        2,
+    );
     yield emit(
         reference,
         refStates,
@@ -253,18 +270,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const rebuilt = poolIndices.map((index) => pool[index] ?? []);
         reference.length = 0;
         reference.push(...rebuilt);
-        const rebuiltStates = new Map<number, EntityState>(reference.map((_, index) => [index, "visited"]));
-        yield emit(reference, rebuiltStates, `Round ${round + 1}: reference set rebuilt from ${pool.length} candidates.`, 7);
+        const rebuiltStates = new Map<number, EntityState>(
+            reference.map((_, index) => [index, "visited"]),
+        );
+        yield emit(
+            reference,
+            rebuiltStates,
+            `Round ${round + 1}: reference set rebuilt from ${pool.length} candidates.`,
+            7,
+        );
 
-        const roundBest = reference.reduce((a, b) => (score(b) > score(a) ? b : a), reference[0] ?? best);
+        const roundBest = reference.reduce(
+            (a, b) => (score(b) > score(a) ? b : a),
+            reference[0] ?? best,
+        );
         if (score(roundBest) > score(best)) {
             best = roundBest;
         }
-        yield emit(reference, rebuiltStates, `Best so far ${best.join("")} with score ${score(best)}/${LENGTH}.`, 8);
+        yield emit(
+            reference,
+            rebuiltStates,
+            `Best so far ${best.join("")} with score ${score(best)}/${LENGTH}.`,
+            8,
+        );
     }
 
     const finalStates = new Map<number, EntityState>([[0, "sorted"]]);
-    yield emit([best], finalStates, `Done: best bit string ${best.join("")} with score ${score(best)}/${LENGTH}.`, 9);
+    yield emit(
+        [best],
+        finalStates,
+        `Done: best bit string ${best.join("")} with score ${score(best)}/${LENGTH}.`,
+        9,
+    );
 }
 
 const module: AlgorithmModule = {

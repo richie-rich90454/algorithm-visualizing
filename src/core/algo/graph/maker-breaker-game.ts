@@ -85,9 +85,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const maskOf = (indices: number[]): number => indices.reduce((mask, index) => mask | (1 << index), 0);
+    const maskOf = (indices: number[]): number =>
+        indices.reduce((mask, index) => mask | (1 << index), 0);
     const triangleMasks = triangles.map(maskOf);
-    const hasTriangle = (mask: number): boolean => triangleMasks.some((triangle) => (mask & triangle) === triangle);
+    const hasTriangle = (mask: number): boolean =>
+        triangleMasks.some((triangle) => (mask & triangle) === triangle);
     const full = (1 << edges.length) - 1;
     const memo = new Map<string, "maker" | "breaker">();
 
@@ -136,7 +138,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const node of nodes) node.state = "idle";
     };
 
-    const snap = (description: string, line: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         paint();
         const frame: VisualFrame = {
             stepNumber: step,
@@ -162,10 +168,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap("Solving the game tree with minimax and memoization.", 5);
 
-    yield snap(`Minimax value: ${winner === "maker" ? "Maker" : "Breaker"} can force the result.`, 6);
+    yield snap(
+        `Minimax value: ${winner === "maker" ? "Maker" : "Breaker"} can force the result.`,
+        6,
+    );
 
     if (edges.length === 0) {
-        yield snap("No edges - the board is already full, so Breaker wins.", 4, { reason: "empty-board" });
+        yield snap("No edges - the board is already full, so Breaker wins.", 4, {
+            reason: "empty-board",
+        });
         yield snap("Done: Breaker wins on an empty board.", 7);
         return;
     }
@@ -197,7 +208,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             plies += 1;
             yield snap(`Maker claims ${edge.key}.`, 1);
             const won = hasTriangle(makerMask);
-            yield snap(won ? `Maker's edges now contain a triangle.` : `Maker has no triangle yet.`, 2, { makerWon: won });
+            yield snap(
+                won ? `Maker's edges now contain a triangle.` : `Maker has no triangle yet.`,
+                2,
+                { makerWon: won },
+            );
         } else {
             breakerMask |= 1 << move;
             plies += 1;
@@ -210,7 +225,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (makerWon) {
         winEdges = triangleMasks
             .filter((triangle) => (makerMask & triangle) === triangle)
-            .flatMap((triangle) => edges.map((_, index) => index).filter((index) => triangle & (1 << index)));
+            .flatMap((triangle) =>
+                edges.map((_, index) => index).filter((index) => triangle & (1 << index)),
+            );
     }
     yield snap(
         makerWon
@@ -221,7 +238,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     yield snap(
-        makerWon ? `Done: Maker wins in ${plies} plies.` : `Done: Breaker wins after ${plies} plies.`,
+        makerWon
+            ? `Done: Maker wins in ${plies} plies.`
+            : `Done: Breaker wins after ${plies} plies.`,
         7,
         { makerWon },
     );

@@ -45,7 +45,10 @@ interface Bag {
     step: number;
 }
 
-function decompose(nodes: string[], edges: Array<[string, string]>): {
+function decompose(
+    nodes: string[],
+    edges: Array<[string, string]>,
+): {
     bags: Bag[];
     parents: Array<number | null>;
     fillCount: number;
@@ -140,13 +143,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const width = Math.max(...bags.map((bag) => bag.members.length)) - 1;
     let step = 0;
 
-    const frame = (description: string, codeLineNumber: number, upto: number, active: number): VisualFrame => {
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        upto: number,
+        active: number,
+    ): VisualFrame => {
         const entities = bags.slice(0, upto).map((bag, i) => ({
             id: `bag-${i}`,
             type: "node" as const,
             label: `{${bag.members.join(",")}}`,
             value: bag.members.length,
-            state: (i === active ? "comparing" : i === upto - 1 ? "visited" : "sorted") as "comparing" | "visited" | "sorted",
+            state: (i === active ? "comparing" : i === upto - 1 ? "visited" : "sorted") as
+                | "comparing"
+                | "visited"
+                | "sorted",
             x: 0,
             y: 0,
             width: 0,
@@ -184,21 +195,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Building a min-fill tree decomposition for ${nodes.length} vertex(s) and ${edges.length} edge(s).`, 0, 0, -1);
+    yield frame(
+        `Building a min-fill tree decomposition for ${nodes.length} vertex(s) and ${edges.length} edge(s).`,
+        0,
+        0,
+        -1,
+    );
 
     for (let i = 0; i < bags.length; i += 1) {
         const bag = bags[i]!;
+        yield frame(`Scored every remaining vertex by its fill-in count.`, 1, i + 1, i);
         yield frame(
-            `Eliminate ${bag.eliminated}: create bag {${bag.members.join(",")}} and connect it to the earliest-eliminated neighbor's bag.`,
+            `Chose ${bag.eliminated}, whose remaining neighbors need the fewest new edges.`,
+            2,
+            i + 1,
+            i,
+        );
+        yield frame(
+            `Create bag {${bag.members.join(",")}} for ${bag.eliminated} and its remaining neighbors.`,
             3,
+            i + 1,
+            i,
+        );
+        yield frame(
+            `Connected the ${bag.members.length - 1} remaining neighbor(s) of ${bag.eliminated} into a clique.`,
+            4,
             i + 1,
             i,
         );
     }
 
+    yield frame(`Linked every bag to its earliest-eliminated neighbor's bag.`, 5, bags.length, -1);
+    yield frame(`Removed every vertex; the elimination loop stops.`, 6, bags.length, -1);
     yield frame(
-        `Decomposition complete with ${bags.length} bag(s); largest bag has ${width + 1} vertex(s), so treewidth is at most ${width}.`,
-        6,
+        `Done: ${bags.length} bag(s), largest bag has ${width + 1} vertex(s), so treewidth is at most ${width}.`,
+        7,
         bags.length,
         -1,
     );

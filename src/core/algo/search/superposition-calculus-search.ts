@@ -62,7 +62,9 @@ function clauseKey(clause: Clause): string {
 }
 
 function formatLiteral(literal: Literal): string {
-    return literal.positive ? `${literal.left}=${literal.right}` : `¬(${literal.left}=${literal.right})`;
+    return literal.positive
+        ? `${literal.left}=${literal.right}`
+        : `¬(${literal.left}=${literal.right})`;
 }
 
 function formatClause(clause: Clause): string {
@@ -97,22 +99,30 @@ function makeNodes(clauses: Clause[], states: Map<number, EntityState>): VisualE
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { clauses?: Literal[][] } | null) ?? {};
-    const inputClauses: Literal[][] = Array.isArray(task.clauses) && task.clauses.length > 0
-        ? task.clauses
-              .filter((clause) => Array.isArray(clause))
-              .map((clause) => clause.map((literal) => ({
-                  positive: literal.positive === true,
-                  left: String(literal.left),
-                  right: String(literal.right),
-              })))
-        : [
-              [{ positive: true, left: "a", right: "b" }],
-              [{ positive: true, left: "b", right: "c" }],
-              [{ positive: false, left: "a", right: "c" }],
-          ];
-    const usable = inputClauses.length > 0
-        ? inputClauses
-        : [[{ positive: true, left: "a", right: "b" }], [{ positive: true, left: "b", right: "c" }], [{ positive: false, left: "a", right: "c" }]];
+    const inputClauses: Literal[][] =
+        Array.isArray(task.clauses) && task.clauses.length > 0
+            ? task.clauses
+                  .filter((clause) => Array.isArray(clause))
+                  .map((clause) =>
+                      clause.map((literal) => ({
+                          positive: literal.positive === true,
+                          left: String(literal.left),
+                          right: String(literal.right),
+                      })),
+                  )
+            : [
+                  [{ positive: true, left: "a", right: "b" }],
+                  [{ positive: true, left: "b", right: "c" }],
+                  [{ positive: false, left: "a", right: "c" }],
+              ];
+    const usable =
+        inputClauses.length > 0
+            ? inputClauses
+            : [
+                  [{ positive: true, left: "a", right: "b" }],
+                  [{ positive: true, left: "b", right: "c" }],
+                  [{ positive: false, left: "a", right: "c" }],
+              ];
 
     const clauses: Clause[] = [];
     const seen = new Set<string>();
@@ -143,7 +153,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "tree",
-            meta: { clauses: clauses.length, derived: clauses.length - usable.length, proved, ...meta },
+            meta: {
+                clauses: clauses.length,
+                derived: clauses.length - usable.length,
+                proved,
+                ...meta,
+            },
         };
         step += 1;
         return frame;
@@ -161,14 +176,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const literals of usable) addClause(literals, [], "input");
 
-    yield emit(
-        new Map(),
-        `Input clauses: ${clauses.map(formatClause).join("; ")}.`,
-        0,
-        { input: clauses.map(formatClause) },
-    );
+    yield emit(new Map(), `Input clauses: ${clauses.map(formatClause).join("; ")}.`, 0, {
+        input: clauses.map(formatClause),
+    });
 
-    for (let pass = 0; pass < LIMIT_PASSES && !proved && clauses.length < LIMIT_CLAUSES; pass += 1) {
+    for (
+        let pass = 0;
+        pass < LIMIT_PASSES && !proved && clauses.length < LIMIT_CLAUSES;
+        pass += 1
+    ) {
         const snapshot = clauses.length;
         let changed = false;
 
@@ -193,7 +209,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     if (!replaceLeft && !replaceRight) continue;
 
                     yield emit(
-                        new Map([[given.id, "active"], [target.id, "comparing"]]),
+                        new Map([
+                            [given.id, "active"],
+                            [target.id, "comparing"],
+                        ]),
                         `Target ${formatClause(target)} contains ${equation.left} in ${formatLiteral(literal)}.`,
                         2,
                         { given: formatClause(given), target: formatClause(target) },
@@ -202,10 +221,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const replaced: Literal = replaceLeft
                         ? { ...literal, left: equation.right }
                         : { ...literal, right: equation.right };
-                    const derivedLiterals = target.literals.map((current, index) => (index === k ? replaced : current));
+                    const derivedLiterals = target.literals.map((current, index) =>
+                        index === k ? replaced : current,
+                    );
 
                     yield emit(
-                        new Map([[given.id, "active"], [target.id, "comparing"]]),
+                        new Map([
+                            [given.id, "active"],
+                            [target.id, "comparing"],
+                        ]),
                         `Superpose: replace ${equation.left} by ${equation.right}, giving ${derivedLiterals.map(formatLiteral).join(" ∨ ")}.`,
                         3,
                         { result: derivedLiterals.map(formatLiteral).join(" v ") },
@@ -213,17 +237,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
                     if (isTautology(derivedLiterals)) {
                         yield emit(
-                            new Map([[given.id, "active"], [target.id, "comparing"]]),
+                            new Map([
+                                [given.id, "active"],
+                                [target.id, "comparing"],
+                            ]),
                             `The result is a tautology, so discard it.`,
                             4,
                             { discarded: "tautology" },
                         );
                         continue;
                     }
-                    const added = addClause(derivedLiterals, [given.id, target.id], `super(${given.id},${target.id})`);
+                    const added = addClause(
+                        derivedLiterals,
+                        [given.id, target.id],
+                        `super(${given.id},${target.id})`,
+                    );
                     if (added === null) {
                         yield emit(
-                            new Map([[given.id, "active"], [target.id, "comparing"]]),
+                            new Map([
+                                [given.id, "active"],
+                                [target.id, "comparing"],
+                            ]),
                             `The result is already present, so discard it.`,
                             4,
                             { discarded: "duplicate" },
@@ -232,7 +266,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     }
                     changed = true;
                     yield emit(
-                        new Map([[given.id, "active"], [target.id, "comparing"], [added.id, "highlight"]]),
+                        new Map([
+                            [given.id, "active"],
+                            [target.id, "comparing"],
+                            [added.id, "highlight"],
+                        ]),
                         `Add clause ${added.id}: ${formatClause(added)}.`,
                         6,
                         { added: formatClause(added) },
@@ -244,7 +282,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // Reflexivity resolution: a negative literal t ≠ t is always false.
         for (let i = 0; i < clauses.length && !proved; i += 1) {
             const clause = clauses[i] as Clause;
-            const index = clause.literals.findIndex((literal) => !literal.positive && literal.left === literal.right);
+            const index = clause.literals.findIndex(
+                (literal) => !literal.positive && literal.left === literal.right,
+            );
             if (index < 0) continue;
             const literal = clause.literals[index] as Literal;
             yield emit(
@@ -267,7 +307,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     );
                 } else {
                     yield emit(
-                        new Map([[clause.id, "active"], [added.id, "highlight"]]),
+                        new Map([
+                            [clause.id, "active"],
+                            [added.id, "highlight"],
+                        ]),
                         `Add reduced clause ${added.id}: ${formatClause(added)}.`,
                         6,
                         { added: formatClause(added) },
@@ -280,7 +323,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield emit(
-        new Map(proved ? clauses.filter((clause) => clause.literals.length === 0).map((clause) => [clause.id, "sorted"] as [number, EntityState]) : []),
+        new Map(
+            proved
+                ? clauses
+                      .filter((clause) => clause.literals.length === 0)
+                      .map((clause) => [clause.id, "sorted"] as [number, EntityState])
+                : [],
+        ),
         proved
             ? "Done: a refutation was found, so the conjecture holds."
             : "Done: saturation stopped without the empty clause, so no proof was found within the limit.",

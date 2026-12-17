@@ -85,7 +85,11 @@ describe("Backmarking Search", () => {
                     for (let x = 1; x <= 3; x += 1) {
                         for (let y = 1; y <= 3; y += 1) if (rand() % 3 !== 0) allowed.push([x, y]);
                     }
-                    constraints.push({ a: variables[i] as string, b: variables[j] as string, allowed });
+                    constraints.push({
+                        a: variables[i] as string,
+                        b: variables[j] as string,
+                        allowed,
+                    });
                 }
             }
             const expected = bruteForce(variables, domains, constraints);
@@ -112,6 +116,8 @@ describe("Backmarking Search", () => {
     });
 
     it("is deterministic: running twice returns identical frames", () => {
-        expect(framesFor(backmarkingSearch.defaultInput)).toEqual(framesFor(backmarkingSearch.defaultInput));
+        expect(framesFor(backmarkingSearch.defaultInput)).toEqual(
+            framesFor(backmarkingSearch.defaultInput),
+        );
     });
 });

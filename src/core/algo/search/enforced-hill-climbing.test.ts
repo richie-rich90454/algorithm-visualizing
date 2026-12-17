@@ -55,7 +55,7 @@ function referenceSequence(start: string): string[] {
         guard += 1;
         const improving = neighbors(current)
             .filter((next) => (H[next] ?? 0) < (H[current] ?? 0))
-            .sort((a, b) => ((H[a] ?? 0) - (H[b] ?? 0)) || a.localeCompare(b));
+            .sort((a, b) => (H[a] ?? 0) - (H[b] ?? 0) || a.localeCompare(b));
         if (improving.length > 0) {
             current = improving[0] as string;
             sequence.push(current);

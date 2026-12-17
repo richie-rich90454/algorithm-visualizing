@@ -101,7 +101,8 @@ function peel(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { graph?: Record<string, string[]>; k?: number; r?: number } | null) ?? {};
+    const task =
+        (input as { graph?: Record<string, string[]>; k?: number; r?: number } | null) ?? {};
     const graph = task.graph ?? {};
     const k = Number.isFinite(task.k) ? Math.max(1, Math.floor(task.k as number)) : 3;
     const r = Number.isFinite(task.r) ? Math.max(2, Math.floor(task.r as number)) : 4;
@@ -120,7 +121,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const snap = (
         description: string,
         codeLineNumber: number,
-        meta: Record<string, number | string | boolean | string[] | number[] | Record<string, number>> = {},
+        meta: Record<
+            string,
+            number | string | boolean | string[] | number[] | Record<string, number>
+        > = {},
     ): VisualFrame => ({
         stepNumber: step++,
         entities: nodes.map((n) => ({ ...n })),
@@ -152,6 +156,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
         { threshold: k, cliqueSize: r, vertices: labels.length },
     );
+    yield snap(`Stamped nucleus numbers for thresholds 1 through ${maxK}.`, 1, {
+        maxK,
+        threshold: k,
+        cliqueSize: r,
+    });
+    yield snap(`Counting ${r}-cliques for every alive vertex at k=${k}.`, 2, {
+        threshold: k,
+        cliqueSize: r,
+        vertices: labels.length,
+    });
 
     const requested = peel(k, r, labels, adj);
     for (const removal of requested.removals) {
@@ -161,18 +175,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 edge.state = "error";
             }
         }
-        yield snap(
-            `Peel ${removal.v}: only ${removal.count} r-clique(s), below ${k}.`,
-            3,
-            { removed: removal.v, cliqueCount: removal.count, remaining: labels.length - requested.removals.indexOf(removal) - 1 },
-        );
+        yield snap(`Peel ${removal.v}: only ${removal.count} r-clique(s), below ${k}.`, 3, {
+            removed: removal.v,
+            cliqueCount: removal.count,
+            remaining: labels.length - requested.removals.indexOf(removal) - 1,
+        });
     }
 
+    yield snap("Peeling repeated until no alive vertex fell below k.", 4, {
+        threshold: k,
+        removed: requested.removals.length,
+    });
     for (const v of requested.survivors) setState(v, "sorted");
+    yield snap(`The survivors form the maximal (${k}, ${r})-nucleus.`, 5, {
+        nucleus: [...requested.survivors],
+        threshold: k,
+        cliqueSize: r,
+    });
     const numbers: Record<string, number> = {};
     for (const v of labels) numbers[v] = nucleusNumber.get(v) ?? 0;
+    yield snap(`Recorded nucleus numbers up to k=${maxK}.`, 6, { maxK, nucleusNumbers: numbers });
     yield snap(
-        `The (${k}, ${r})-nucleus has ${requested.survivors.length} vertex(es): ${requested.survivors.join(", ") || "none"}.`,
+        `Done: the (${k}, ${r})-nucleus has ${requested.survivors.length} vertex(es): ${requested.survivors.join(", ") || "none"}.`,
         7,
         {
             nucleus: [...requested.survivors],

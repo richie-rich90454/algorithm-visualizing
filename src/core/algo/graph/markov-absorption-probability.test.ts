@@ -31,11 +31,16 @@ function checkFrames(frames: VisualFrame[]): void {
     });
 }
 
-function oracleAbsorption(input: Input): { transient: string[]; absorbing: string[]; probabilities: number[][] } {
+function oracleAbsorption(input: Input): {
+    transient: string[];
+    absorbing: string[];
+    probabilities: number[][];
+} {
     const absorbing = input.states.filter((state) => input.absorbing.includes(state));
     const transient = input.states.filter((state) => !absorbing.includes(state));
     const outgoing = new Map<string, Map<string, number>>(input.states.map((s) => [s, new Map()]));
-    for (const [a, b, p] of input.transitions) outgoing.get(a)!.set(b, (outgoing.get(a)!.get(b) ?? 0) + p);
+    for (const [a, b, p] of input.transitions)
+        outgoing.get(a)!.set(b, (outgoing.get(a)!.get(b) ?? 0) + p);
     for (const row of outgoing.values()) {
         const total = [...row.values()].reduce((sum, p) => sum + p, 0);
         if (total > 0) for (const [b, p] of row) row.set(b, p / total);

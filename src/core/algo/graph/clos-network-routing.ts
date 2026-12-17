@@ -80,15 +80,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const middles = Math.max(inlets, Math.min(6, Math.trunc(task.middles ?? inlets)));
     const ports = groups * inlets;
 
-    const fallback = Array.from({ length: ports }, (_, index) => (index + Math.floor(ports / 2)) % ports);
+    const fallback = Array.from(
+        { length: ports },
+        (_, index) => (index + Math.floor(ports / 2)) % ports,
+    );
     const supplied = Array.isArray(task.permutation) ? task.permutation : [];
-    const valid = supplied.length === ports
-        && new Set(supplied).size === ports
-        && supplied.every((value) => Number.isInteger(value) && value >= 0 && value < ports);
+    const valid =
+        supplied.length === ports &&
+        new Set(supplied).size === ports &&
+        supplied.every((value) => Number.isInteger(value) && value >= 0 && value < ports);
     const permutation = valid ? supplied : fallback;
 
     const nodes: VisualEntity[] = [];
-    const pushNodes = (kind: string, count: number, state: "active" | "visited" | "highlight"): void => {
+    const pushNodes = (
+        kind: string,
+        count: number,
+        state: "active" | "visited" | "highlight",
+    ): void => {
         for (let index = 0; index < count; index += 1) {
             nodes.push({
                 id: `node-${kind}-${index}`,
@@ -125,7 +133,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const frame = (description: string, line: number, meta: Record<string, MetaValue> = {}): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        meta: Record<string, MetaValue> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
@@ -166,7 +178,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const middleOfPort = new Array<number>(ports).fill(-1);
 
     for (let round = 0; round < inlets; round += 1) {
-        const connected = Array.from({ length: groups }, () => new Array<boolean>(groups).fill(false));
+        const connected = Array.from({ length: groups }, () =>
+            new Array<boolean>(groups).fill(false),
+        );
         for (const demand of remaining) {
             connected[demand.input][demand.output] = true;
         }
@@ -191,8 +205,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             middleOfPort[demand.port] = round;
             matchedPorts.push(demand.port);
 
-            addRouteEdge(`route-${demand.port}-in`, `node-input-${demand.input}`, `node-middle-${round}`);
-            addRouteEdge(`route-${demand.port}-out`, `node-middle-${round}`, `node-output-${demand.output}`);
+            addRouteEdge(
+                `route-${demand.port}-in`,
+                `node-input-${demand.input}`,
+                `node-middle-${round}`,
+            );
+            addRouteEdge(
+                `route-${demand.port}-out`,
+                `node-middle-${round}`,
+                `node-output-${demand.output}`,
+            );
             const inbound = edgeIndex.get(`route-${demand.port}-in`);
             const outbound = edgeIndex.get(`route-${demand.port}-out`);
             if (inbound) inbound.state = "active";
@@ -222,11 +244,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         middle: middleOfPort[port],
     }));
 
-    yield frame(
-        `Route all ${ports} ports through their assigned middle switches.`,
-        6,
-        { routing: routing.map((entry) => [entry.port, entry.middle, entry.destination]) },
-    );
+    yield frame(`Route all ${ports} ports through their assigned middle switches.`, 6, {
+        routing: routing.map((entry) => [entry.port, entry.middle, entry.destination]),
+    });
 
     yield frame(
         `Done: every port reaches its destination and no switch is used twice on the same side of a middle switch.`,

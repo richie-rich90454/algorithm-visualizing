@@ -57,7 +57,10 @@ function symmetrize(graph: Record<string, string[]>): Record<string, string[]> {
 }
 
 /** Compute the BFS depths, chosen separator level, and post-removal components. */
-export function planarSeparator(graph: Record<string, string[]>, start?: string): {
+export function planarSeparator(
+    graph: Record<string, string[]>,
+    start?: string,
+): {
     labels: string[];
     depth: Map<string, number>;
     separator: string[];
@@ -117,7 +120,11 @@ export function planarSeparator(graph: Record<string, string[]>, start?: string)
     return { labels, depth, separator, level, components };
 }
 
-function makeEntities(labels: string[], states: Map<string, EntityState>, depth: Map<string, number>): VisualEntity[] {
+function makeEntities(
+    labels: string[],
+    states: Map<string, EntityState>,
+    depth: Map<string, number>,
+): VisualEntity[] {
     return labels.map((label) => ({
         id: `node-${label}`,
         type: "node" as const,
@@ -156,7 +163,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const states = new Map<string, EntityState>();
     let step = 0;
-    const emit = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean | Array<number | string>> = {}): VisualFrame => {
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean | Array<number | string>> = {},
+    ): VisualFrame => {
         const s = step;
         step += 1;
         return {
@@ -176,23 +187,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield emit("Planar separator: run BFS and delete one level near one third of the order.", 0);
 
+    const perLevel = new Map<number, number>();
+    for (const d of depth.values()) perLevel.set(d, (perLevel.get(d) ?? 0) + 1);
+    yield emit(
+        `Counted vertices per BFS depth: ${[...perLevel.entries()].map(([d, c]) => `L${d}=${c}`).join(", ")}.`,
+        2,
+    );
+
     const maxDepth = Math.max(...depth.values());
     for (let d = 0; d <= maxDepth; d += 1) {
         for (const v of labels) {
             if (depth.get(v) === d) states.set(v, d === level ? "pivot" : "visited");
         }
-        yield emit(`BFS level ${d}: ${labels.filter((v) => depth.get(v) === d).join(", ")}.`, 1, { bfsLevel: d });
+        yield emit(`BFS level ${d}: ${labels.filter((v) => depth.get(v) === d).join(", ")}.`, 1, {
+            bfsLevel: d,
+        });
     }
+
+    yield emit(`Level ${level} is the first whose cumulative vertex count reaches n/3.`, 3, {
+        chosenLevel: level,
+    });
+    yield emit(`Vertices {${separator.join(", ")}} at that level form the separator.`, 4, {
+        separator,
+    });
 
     for (const [i, comp] of components.entries()) {
         for (const v of comp) states.set(v, i % 2 === 0 ? "sorted" : "path");
-        yield emit(`After removing level ${level}, component ${i + 1} has ${comp.length} vertex(es).`, 4, { component: comp, componentSize: comp.length });
+        yield emit(
+            `After removing the separator, component ${i + 1} has ${comp.length} vertex(es).`,
+            5,
+            { component: comp, componentSize: comp.length },
+        );
     }
 
     const biggest = Math.max(0, ...components.map((c) => c.length));
     yield emit(
-        `Separator {${separator.join(", ")}} splits ${labels.length} vertices into ${components.length} pieces, largest ${biggest}.`,
-        5,
+        `Largest component has ${biggest} vertex(es); the balance target is ${Math.ceil((2 * labels.length) / 3)}.`,
+        6,
+        { largest: biggest, bound: Math.ceil((2 * labels.length) / 3) },
+    );
+    yield emit(
+        `Done: separator {${separator.join(", ")}} splits ${labels.length} vertices into ${components.length} pieces, largest ${biggest}.`,
+        7,
         { separator, largest: biggest, final: true },
     );
 }

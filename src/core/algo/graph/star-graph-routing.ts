@@ -62,10 +62,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels = permutations(size);
     const known = new Set(labels);
 
-    const source = typeof task.source === "string" && known.has(task.source) ? task.source : labels[0];
-    const target = typeof task.target === "string" && known.has(task.target)
-        ? task.target
-        : labels[labels.length - 1];
+    const source =
+        typeof task.source === "string" && known.has(task.source) ? task.source : labels[0];
+    const target =
+        typeof task.target === "string" && known.has(task.target)
+            ? task.target
+            : labels[labels.length - 1];
 
     const nodes: VisualEntity[] = labels.map((label) => ({
         id: `node-${label}`,
@@ -105,7 +107,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
 
     let step = 0;
-    const frame = (description: string, line: number, meta: Record<string, MetaValue> = {}): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        meta: Record<string, MetaValue> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
@@ -174,11 +180,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
-        yield frame(
-            `Scan every vertex of layer ${layer} and look at its ${size - 1} swaps.`,
-            3,
-            { layer, scanned: frontier.length },
-        );
+        yield frame(`Scan every vertex of layer ${layer} and look at its ${size - 1} swaps.`, 3, {
+            layer,
+            scanned: frontier.length,
+        });
 
         for (const current of frontier) {
             const currentNode = nodeById.get(`node-${current}`);
@@ -200,10 +205,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (targetFrameNode) {
             targetFrameNode.state = "highlight";
         }
-        yield frame(`Target ${target} discovered at distance ${distance.get(target)}; stop the search.`, 5, {
-            target,
-            distance: distance.get(target) ?? 0,
-        });
+        yield frame(
+            `Target ${target} discovered at distance ${distance.get(target)}; stop the search.`,
+            5,
+            {
+                target,
+                distance: distance.get(target) ?? 0,
+            },
+        );
     }
 
     const route: string[] = [];
@@ -233,11 +242,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         route: [...route],
     });
 
-    yield frame(
-        `Done: the reversed walk is a shortest route of length ${route.length - 1}.`,
-        7,
-        { source, target, length: route.length - 1, route: [...route] },
-    );
+    yield frame(`Done: the reversed walk is a shortest route of length ${route.length - 1}.`, 7, {
+        source,
+        target,
+        length: route.length - 1,
+        route: [...route],
+    });
 }
 
 const module: AlgorithmModule = {

@@ -128,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let first = true;
     for (let mask = 0; mask < total; mask += 1) {
-        const spins = vertices.map((_v, i) => ((mask >> i) & 1) === 1 ? 1 : -1);
+        const spins = vertices.map((_v, i) => (((mask >> i) & 1) === 1 ? 1 : -1));
         let product = 0;
         for (const e of edges) product += spins[e.ia] * spins[e.ib];
         const magnetization = spins.reduce((acc, s) => acc + s, 0);
@@ -136,12 +136,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const weight = Math.exp(beta * product);
 
         if (first) {
-            yield snap(
-                `First assignment: edge product sum is ${product}.`,
-                1,
-                spins,
-                { product, energy, magnetization },
-            );
+            yield snap(`First assignment: edge product sum is ${product}.`, 1, spins, {
+                product,
+                energy,
+                magnetization,
+            });
             step += 1;
             yield snap(
                 `Boltzmann weight = exp(${beta} * ${product}) = ${weight.toFixed(4)}.`,
@@ -177,11 +176,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const groundWeight = Math.exp(-beta * groundEnergy);
     yield snap(
-        `Divide weights by Z: the ground state has probability ${(degeneracy * groundWeight / partition).toFixed(4)}.`,
+        `Divide weights by Z: the ground state has probability ${((degeneracy * groundWeight) / partition).toFixed(4)}.`,
         5,
         firstSpins,
         {
-            groundProbability: degeneracy * groundWeight / partition,
+            groundProbability: (degeneracy * groundWeight) / partition,
         },
     );
     step += 1;
@@ -206,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             partitionFunction: partition,
             groundStateEnergy: groundEnergy,
             degeneracy,
-            groundProbability: degeneracy * groundWeight / partition,
+            groundProbability: (degeneracy * groundWeight) / partition,
             beta,
             exact,
         },

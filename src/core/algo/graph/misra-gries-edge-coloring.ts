@@ -135,7 +135,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         for (const node of nodes) {
             const label = String(node.metadata.label);
-            node.state = label === center ? "comparing" : label === highlight ? "highlight" : "unvisited";
+            node.state =
+                label === center ? "comparing" : label === highlight ? "highlight" : "unvisited";
         }
         for (const visualEdge of visualEdges) {
             const key = edgeByKeyEntry(visualEdge);
@@ -143,7 +144,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const value = color.get(key);
             visualEdge.label = value === null || value === undefined ? "?" : String(value);
         }
-        const used = new Set([...color.values()].filter((value): value is number => value !== null));
+        const used = new Set(
+            [...color.values()].filter((value): value is number => value !== null),
+        );
         return {
             stepNumber: step,
             entities: nodes.map((node) => ({ ...node })),
@@ -276,7 +279,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         const oldColors: Array<number | null> = [];
-        for (let i = 0; i <= width; i += 1) oldColors.push(color.get(keyOf(center, fan[i] as string)) ?? null);
+        for (let i = 0; i <= width; i += 1)
+            oldColors.push(color.get(keyOf(center, fan[i] as string)) ?? null);
         for (let i = 0; i < width; i += 1) {
             color.set(keyOf(center, fan[i] as string), oldColors[i + 1] ?? null);
         }

@@ -64,7 +64,8 @@ describe("Hopcroft-Tarjan Planarity", () => {
         const labels = ["A", "B", "C", "D"];
         const possible: Array<[string, string]> = [];
         for (let i = 0; i < labels.length; i += 1) {
-            for (let j = i + 1; j < labels.length; j += 1) possible.push([labels[i] as string, labels[j] as string]);
+            for (let j = i + 1; j < labels.length; j += 1)
+                possible.push([labels[i] as string, labels[j] as string]);
         }
         for (let mask = 0; mask < 1 << possible.length; mask += 1) {
             const graph: Record<string, string[]> = { A: [], B: [], C: [], D: [] };
@@ -84,7 +85,8 @@ describe("Hopcroft-Tarjan Planarity", () => {
         const labels = ["A", "B", "C", "D", "E"];
         const possible: Array<[string, string]> = [];
         for (let i = 0; i < labels.length; i += 1) {
-            for (let j = i + 1; j < labels.length; j += 1) possible.push([labels[i] as string, labels[j] as string]);
+            for (let j = i + 1; j < labels.length; j += 1)
+                possible.push([labels[i] as string, labels[j] as string]);
         }
         for (let mask = 0; mask < 1 << possible.length; mask += 1) {
             const graph: Record<string, string[]> = { A: [], B: [], C: [], D: [], E: [] };

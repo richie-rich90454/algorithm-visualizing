@@ -39,13 +39,19 @@ describe("CountSearch", () => {
         const rnd = seeded(31415);
         for (let t = 0; t < 200; t += 1) {
             const n = Math.floor(rnd() * 25);
-            const array = Array.from({ length: n }, () => Math.floor(rnd() * 9) - 4).sort((a, b) => a - b);
+            const array = Array.from({ length: n }, () => Math.floor(rnd() * 9) - 4).sort(
+                (a, b) => a - b,
+            );
             const target = Math.floor(rnd() * 11) - 5;
             const frames = collect({ array, target });
             const last = frames.at(-1)!;
             const expected = array.filter((v) => v === target).length;
             expect(last.meta.count).toBe(expected);
-            expect(last.meta.lower).toBe(array.findIndex((v) => v >= target) === -1 ? n : array.findIndex((v) => v >= target));
+            expect(last.meta.lower).toBe(
+                array.findIndex((v) => v >= target) === -1
+                    ? n
+                    : array.findIndex((v) => v >= target),
+            );
             expect((last.meta.upper as number) - (last.meta.lower as number)).toBe(expected);
         }
     });

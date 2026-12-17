@@ -74,10 +74,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : { left: ["a", "b", "c"], right: ["x", "y", "z"], edges: defaultEdges },
     );
 
-    const nodes = makeGraphNodes([
-        ...left.map((v) => `L.${v}`),
-        ...right.map((v) => `R.${v}`),
-    ]);
+    const nodes = makeGraphNodes([...left.map((v) => `L.${v}`), ...right.map((v) => `R.${v}`)]);
     const edges: VisualEdge[] = [];
     for (const l of left) {
         for (const r of adjacency.get(l) ?? []) {
@@ -135,15 +132,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const describePair = (pair: { left: string[]; right: string[] }): string =>
         `L={${pair.left.join(",")}} R={${pair.right.join(",")}}`;
 
-    yield snap("Maximal bicliques are the formal concepts of the bipartite incidence relation.", 0, {
-        count: 0,
-        leftSize: left.length,
-        rightSize: right.length,
-    });
+    yield snap(
+        "Maximal bicliques are the formal concepts of the bipartite incidence relation.",
+        0,
+        {
+            count: 0,
+            leftSize: left.length,
+            rightSize: right.length,
+        },
+    );
     step += 1;
 
     if (left.length === 0 || right.length === 0) {
-        yield snap("A side is empty, so there is no nontrivial biclique.", 6, { count: 0, bicliques: [] });
+        yield snap("A side is empty, so there is no nontrivial biclique.", 6, {
+            count: 0,
+            bicliques: [],
+        });
         return;
     }
 
@@ -159,7 +163,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             `Left subset {${subset.join(",")}} has common neighbors {${commonRight.join(",")}}.`,
             2,
-            { subset, commonRight, count: bicliques.length, bicliques: bicliques.map(describePair) },
+            {
+                subset,
+                commonRight,
+                count: bicliques.length,
+                bicliques: bicliques.map(describePair),
+            },
         );
         step += 1;
 
@@ -185,12 +194,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!seen.has(key)) {
             seen.add(key);
             bicliques.push({ left: closureLeft, right: commonRight });
-            yield snap(`New maximal biclique: ${describePair({ left: closureLeft, right: commonRight })}.`, 5, {
-                closureLeft,
-                commonRight,
-                count: bicliques.length,
-                bicliques: bicliques.map(describePair),
-            });
+            yield snap(
+                `New maximal biclique: ${describePair({ left: closureLeft, right: commonRight })}.`,
+                5,
+                {
+                    closureLeft,
+                    commonRight,
+                    count: bicliques.length,
+                    bicliques: bicliques.map(describePair),
+                },
+            );
             step += 1;
         }
     }

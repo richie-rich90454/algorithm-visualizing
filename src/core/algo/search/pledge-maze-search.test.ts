@@ -24,7 +24,9 @@ function reachable(maze: string[]): boolean {
     const rows = maze.length;
     const cols = Math.max(...maze.map((line) => line.length));
     const at = (r: number, c: number): string =>
-        r >= 0 && r < rows && c >= 0 && c < (maze[r] as string).length ? ((maze[r] as string)[c] as string) : "#";
+        r >= 0 && r < rows && c >= 0 && c < (maze[r] as string).length
+            ? ((maze[r] as string)[c] as string)
+            : "#";
     const start = findChar(maze, "S");
     const goal = findChar(maze, "E");
     const seen = new Set<string>([`${start.row},${start.col}`]);
@@ -101,13 +103,17 @@ describe("PledgeMazeSearch", () => {
     it("is deterministic for the same input", () => {
         const first = collect(mod.defaultInput);
         const second = collect(mod.defaultInput);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
         expect(first.map((frame) => frame.meta.row)).toEqual(second.map((frame) => frame.meta.row));
         expect(first.map((frame) => frame.meta.col)).toEqual(second.map((frame) => frame.meta.col));
     });
 
     it("references every pseudocode line on the default input", () => {
         const used = new Set(collect(mod.defaultInput).map((frame) => frame.codeLineNumber));
-        expect([...used].sort((a, b) => (a as number) - (b as number))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+        expect([...used].sort((a, b) => (a as number) - (b as number))).toEqual([
+            0, 1, 2, 3, 4, 5, 6, 7,
+        ]);
     });
 });

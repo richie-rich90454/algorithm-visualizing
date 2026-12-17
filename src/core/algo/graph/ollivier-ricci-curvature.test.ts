@@ -114,7 +114,9 @@ describe("Ollivier-Ricci Curvature", () => {
             const got = edgeCurvatures(collect({ graph }));
             for (const [a, b] of normalize(graph).edges) {
                 const expected = 1 - treeW1(graph, a, b);
-                expect(Math.abs((got.get(`${a}-${b}`) ?? Number.NaN) - expected)).toBeLessThan(1e-5);
+                expect(Math.abs((got.get(`${a}-${b}`) ?? Number.NaN) - expected)).toBeLessThan(
+                    1e-5,
+                );
             }
         }
     });

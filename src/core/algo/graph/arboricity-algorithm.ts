@@ -35,7 +35,10 @@ interface UndirectedEdge {
 }
 
 /** Normalize an undirected adjacency list into a deduplicated edge list. */
-function buildGraph(adjacency: Record<string, string[]>): { vertices: string[]; edges: UndirectedEdge[] } {
+function buildGraph(adjacency: Record<string, string[]>): {
+    vertices: string[];
+    edges: UndirectedEdge[];
+} {
     const vertices = Object.keys(adjacency).sort();
     const seen = new Set<string>();
     const edges: UndirectedEdge[] = [];
@@ -63,7 +66,12 @@ function internalEdges(mask: number, vertices: string[], edges: UndirectedEdge[]
     for (const edge of edges) {
         const ia = index.get(edge.a);
         const ib = index.get(edge.b);
-        if (ia !== undefined && ib !== undefined && (mask & (1 << ia)) !== 0 && (mask & (1 << ib)) !== 0) {
+        if (
+            ia !== undefined &&
+            ib !== undefined &&
+            (mask & (1 << ia)) !== 0 &&
+            (mask & (1 << ib)) !== 0
+        ) {
             count += 1;
         }
     }

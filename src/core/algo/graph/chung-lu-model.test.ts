@@ -99,7 +99,8 @@ describe("Chung-Lu Random Graph", () => {
         );
         const differentSeedsVary = [1, 2, 3, 4, 5].some((seed, i, all) => {
             const first = collect({ weights, seed }).at(-1)?.meta.edgeCount;
-            const second = collect({ weights, seed: all[(i + 1) % all.length] }).at(-1)?.meta.edgeCount;
+            const second = collect({ weights, seed: all[(i + 1) % all.length] }).at(-1)?.meta
+                .edgeCount;
             return first !== second;
         });
         expect(differentSeedsVary).toBe(true);

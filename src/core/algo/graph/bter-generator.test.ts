@@ -40,7 +40,9 @@ describe("BTER Graph Generator", () => {
     });
 
     it("is deterministic for the same seed", () => {
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
     });
 
     it("produces a simple graph whose blocks are cliques (independent oracle)", () => {
@@ -71,7 +73,9 @@ describe("BTER Graph Generator", () => {
 
         const label = (index: number): string => String.fromCharCode(65 + index);
         for (const block of new Set(blocks)) {
-            const members = blocks.map((value, index) => (value === block ? index : -1)).filter((index) => index >= 0);
+            const members = blocks
+                .map((value, index) => (value === block ? index : -1))
+                .filter((index) => index >= 0);
             for (let i = 0; i < members.length; i += 1) {
                 for (let j = i + 1; j < members.length; j += 1) {
                     const a = label(members[i]!);

@@ -94,7 +94,9 @@ describe("Warnsdorff knight's tour", () => {
         for (const size of [5, 6, 7, 8]) {
             const meta = finalMeta({ size, start: [0, 0] });
             if (meta["complete"] !== true) continue;
-            const cells = String(meta["path"] ?? "").split("|").map((s) => s.split(",").map(Number));
+            const cells = String(meta["path"] ?? "")
+                .split("|")
+                .map((s) => s.split(",").map(Number));
             expect(cells.length).toBe(size * size);
             expect(new Set(cells.map((p) => p.join(","))).size).toBe(size * size);
             for (let i = 1; i < cells.length; i += 1) {

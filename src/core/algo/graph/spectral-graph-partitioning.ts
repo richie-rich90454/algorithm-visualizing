@@ -55,7 +55,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     let step = 0;
-    const makeEdges = (cut: Set<string>): Array<{
+    const makeEdges = (
+        cut: Set<string>,
+    ): Array<{
         id: string;
         sourceId: string;
         targetId: string;
@@ -131,6 +133,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { cutSize: 0, iterations: 0, alpha },
     );
     step += 1;
+    yield snap(
+        `Shifted the Laplacian by ${alpha} for numerical stability.`,
+        1,
+        new Map(),
+        null,
+        new Set(),
+        { cutSize: 0, iterations: 0, alpha },
+    );
+    step += 1;
 
     let f: number[] = vertices.map((_, i) => Math.sin(i + 1) + 0.3 * Math.cos(2 * i + 1));
     const removeMean = (vec: number[]): void => {
@@ -138,6 +149,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < vec.length; i += 1) vec[i] = (vec[i] as number) - mean;
     };
     removeMean(f);
+    yield snap(
+        "Initialized a vector orthogonal to the all-ones vector.",
+        2,
+        new Map(),
+        null,
+        new Set(),
+        { cutSize: 0, iterations: 0, alpha },
+    );
+    step += 1;
     let iterations = 0;
     for (let iter = 0; iter < maxIterations; iter += 1) {
         iterations = iter + 1;
@@ -152,16 +172,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (norm < 1e-14) break;
         const next = g.map((x) => x / norm);
         let delta = 0;
-        for (let i = 0; i < n; i += 1) delta = Math.max(delta, Math.abs((next[i] as number) - (f[i] as number)));
+        for (let i = 0; i < n; i += 1)
+            delta = Math.max(delta, Math.abs((next[i] as number) - (f[i] as number)));
         f = next;
         if (iter % 40 === 0 || delta < 1e-11) {
             const values = new Map(vertices.map((v, i) => [v, f[i] as number]));
             const states = new Map<string, EntityState>(
-                vertices.map((v) => [v, (f[index.get(v) as number] as number) >= 0 ? "sorted" : "active"]),
+                vertices.map((v) => [
+                    v,
+                    (f[index.get(v) as number] as number) >= 0 ? "sorted" : "active",
+                ]),
             );
             yield snap(
-                `Iteration ${iterations}: Fiedler estimate updated (max change ${delta.toExponential(1)}).`,
+                `Iteration ${iterations}: multiplied by the shifted Laplacian.`,
                 3,
+                states,
+                values,
+                new Set(),
+                { cutSize: 0, iterations, maxChange: delta },
+            );
+            step += 1;
+            yield snap(
+                `Iteration ${iterations}: removed the constant component and normalized.`,
+                4,
+                states,
+                values,
+                new Set(),
+                { cutSize: 0, iterations, maxChange: delta },
+            );
+            step += 1;
+            yield snap(
+                `Iteration ${iterations}: max change ${delta.toExponential(1)}; stopping when it is tiny.`,
+                5,
                 states,
                 values,
                 new Set(),
@@ -211,8 +253,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         values.set(vertices[i] as string, f[i] as number);
     }
     yield snap(
-        `Split into groups of ${side.filter(Boolean).length} and ${n - side.filter(Boolean).length} vertices with a cut of ${cutSize} edge(s).`,
+        `Split vertices by the sign of their component: ${side.filter(Boolean).length} and ${n - side.filter(Boolean).length}.`,
+        6,
+        states,
+        values,
+        new Set(),
+        { cutSize, iterations },
+    );
+    step += 1;
+    yield snap(
+        `Counted ${cutSize} edge(s) crossing between the two sides.`,
         7,
+        states,
+        values,
+        cut,
+        { cutSize, iterations },
+    );
+    step += 1;
+    yield snap(
+        `Done: groups of ${side.filter(Boolean).length} and ${n - side.filter(Boolean).length} vertices with a cut of ${cutSize} edge(s).`,
+        8,
         states,
         values,
         cut,

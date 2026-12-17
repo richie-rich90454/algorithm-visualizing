@@ -103,7 +103,11 @@ export function modularDecomposition(graph: Record<string, string[]>): Decomposi
                 else allAdjacent = false;
             }
         }
-        const type: DecompositionNode["type"] = allAdjacent ? "series" : noneAdjacent ? "coseries" : "prime";
+        const type: DecompositionNode["type"] = allAdjacent
+            ? "series"
+            : noneAdjacent
+              ? "coseries"
+              : "prime";
         const children = maximal.map((s, i) => build(s, `${id}.${i}`));
         return { id, type, members, children };
     };
@@ -137,14 +141,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edges: VisualEdge[] = [];
     for (const [u, vs] of Object.entries(adj)) {
         for (const v of vs) {
-            if (u < v) edges.push({ id: `edge-${u}-${v}`, sourceId: `node-${u}`, targetId: `node-${v}`, label: "", state: "idle", directed: false });
+            if (u < v)
+                edges.push({
+                    id: `edge-${u}-${v}`,
+                    sourceId: `node-${u}`,
+                    targetId: `node-${v}`,
+                    label: "",
+                    state: "idle",
+                    directed: false,
+                });
         }
     }
     const tree = modularDecomposition(graph);
     const all = flatten(tree).filter((x) => x.members.length > 1);
     const states = new Map<string, EntityState>();
     let step = 0;
-    const emit = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean | Array<number | string>> = {}): VisualFrame => {
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean | Array<number | string>> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = labels.map((label) => ({
             id: `node-${label}`,
             type: "node" as const,
@@ -171,20 +187,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield emit("Modular decomposition: group vertices that look the same to the outside.", 0);
+    yield emit(`Tested every vertex subset for uniform adjacency to the outside.`, 1);
+    yield emit(`Collected ${all.length} nontrivial module(s).`, 2);
+    yield emit("Took the root's maximal strong submodules as its children.", 4);
     for (const node of all) {
-        for (const m of node.members) states.set(m, node.type === "series" ? "sorted" : node.type === "coseries" ? "visited" : "pivot");
-        yield emit(
-            `${node.type} module {${node.members.join(", ")}} with ${node.children.length} child module(s).`,
-            3,
-            { module: node.members, type: node.type, children: node.children.length },
-        );
+        for (const m of node.members)
+            states.set(
+                m,
+                node.type === "series" ? "sorted" : node.type === "coseries" ? "visited" : "pivot",
+            );
+        yield emit(`Strong module {${node.members.join(", ")}} overlaps no other module.`, 3, {
+            module: node.members,
+            type: node.type,
+            children: node.children.length,
+        });
+        yield emit(`Labeled it ${node.type} with ${node.children.length} child module(s).`, 5, {
+            module: node.members,
+            type: node.type,
+            children: node.children.length,
+        });
     }
     for (const m of states.keys()) states.delete(m);
-    yield emit(`Decomposition tree has ${flatten(tree).length} node(s) and ${all.length} nontrivial modules.`, 5, {
-        tree: treeLines(tree),
-        moduleCount: all.length,
-        final: true,
-    });
+    yield emit("Recursed on every child to finish the decomposition tree.", 6);
+    yield emit(
+        `Done: decomposition tree has ${flatten(tree).length} node(s) and ${all.length} nontrivial modules.`,
+        7,
+        {
+            tree: treeLines(tree),
+            moduleCount: all.length,
+            final: true,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

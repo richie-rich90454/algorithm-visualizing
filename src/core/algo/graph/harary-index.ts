@@ -53,7 +53,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 .map((value) => String(value)),
         ]),
     ].sort();
-    const neighbors = new Map<string, Set<string>>(labels.map((label) => [label, new Set<string>()]));
+    const neighbors = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
     for (const [from, targets] of Object.entries(adjacency)) {
         for (const target of targets) {
             if (from === target || !neighbors.has(from) || !neighbors.has(target)) continue;
@@ -81,7 +83,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (label === source) state = "comparing";
             else if (distances.has(label)) state = "visited";
             if (scored && (label === scored[0] || label === scored[1])) state = "path";
-            return { ...node, label: distances.has(label) ? `${label}:${distances.get(label)}` : label, state };
+            return {
+                ...node,
+                label: distances.has(label) ? `${label}:${distances.get(label)}` : label,
+                state,
+            };
         });
         return {
             stepNumber: step++,
@@ -95,7 +101,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         targetId: `node-${b}`,
                         label: "",
                         state:
-                            scored && ((scored[0] === a && scored[1] === b) || (scored[0] === b && scored[1] === a))
+                            scored &&
+                            ((scored[0] === a && scored[1] === b) ||
+                                (scored[0] === b && scored[1] === a))
                                 ? "path"
                                 : "idle",
                         directed: false,
@@ -139,9 +147,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
-        yield* emit(`BFS from ${start}: ${labels.map((label) => `${label}=${distances.get(label) ?? "inf"}`).join(", ")}.`, 1, {
-            source: start,
-        });
+        yield* emit(
+            `BFS from ${start}: ${labels.map((label) => `${label}=${distances.get(label) ?? "inf"}`).join(", ")}.`,
+            1,
+            {
+                source: start,
+            },
+        );
 
         for (const target of labels) {
             if (target <= start) continue;

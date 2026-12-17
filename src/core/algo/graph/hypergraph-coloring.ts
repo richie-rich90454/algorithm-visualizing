@@ -28,9 +28,10 @@ import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/t
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { vertices?: string[]; hyperedges?: string[][] } | null) ?? {};
-    const vertices = Array.isArray(task.vertices) && task.vertices.length > 0
-        ? task.vertices.map(String)
-        : ["A", "B", "C", "D", "E"];
+    const vertices =
+        Array.isArray(task.vertices) && task.vertices.length > 0
+            ? task.vertices.map(String)
+            : ["A", "B", "C", "D", "E"];
     const hyperedges: string[][] = Array.isArray(task.hyperedges)
         ? task.hyperedges
               .filter((edge) => Array.isArray(edge))
@@ -80,27 +81,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     let attempts = 0;
+    let rejections = 0;
+    let backtracks = 0;
     let chromatic = 0;
     let result: Map<string, number> | null = null;
-    const shots: Array<{ k: number; assignment: Map<string, number> }> = [];
 
     const coloringOf = (assignment: Map<string, number>): string[] =>
         vertices.map((v) => `${v}:${assignment.get(v) ?? -1}`);
 
-    const snap = (message: string, line: number, current: string, assignment: Map<string, number>): VisualFrame => {
+    const snap = (
+        message: string,
+        line: number,
+        current: string,
+        assignment: Map<string, number>,
+    ): VisualFrame => {
         for (const node of nodes) {
             if (node.metadata["kind"] !== "vertex") {
                 continue;
             }
             const label = String(node.value);
-            node.state = label === current ? "active" : assignment.has(label) ? "path" : "unvisited";
+            node.state =
+                label === current ? "active" : assignment.has(label) ? "path" : "unvisited";
         }
         return {
             stepNumber: 0,
             entities: nodes.map((node) => ({ ...node })),
             edges: incidence.map((edge) => ({
                 ...edge,
-                state: assignment.has(String(edge.targetId).replace("node-", "")) ? "sorted" : "idle",
+                state: assignment.has(String(edge.targetId).replace("node-", ""))
+                    ? "sorted"
+                    : "idle",
             })),
             description: message,
             codeLineNumber: line,
@@ -134,6 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (edge.every((u) => assignment.has(u))) {
                     const first = assignment.get(edge[0] ?? "");
                     if (edge.every((u) => assignment.get(u) === first)) {
+                        rejections += 1;
                         ok = false;
                         break;
                     }
@@ -143,40 +154,83 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 return true;
             }
             assignment.delete(v);
+            backtracks += 1;
         }
         return false;
     };
 
     yield {
-        ...snap("Searching for the fewest colors that leave no hyperedge monochromatic.", 1, "", new Map()),
+        ...snap("Read the vertex list and hyperedge incidence structure.", 0, "", new Map()),
         stepNumber: 0,
     };
     let step = 1;
+    yield {
+        ...snap(
+            "Searching for the fewest colors that leave no hyperedge monochromatic, starting at two.",
+            1,
+            "",
+            new Map(),
+        ),
+        stepNumber: step,
+    };
+    step += 1;
 
     for (let k = 2; k <= vertices.length; k += 1) {
         const assignment = new Map<string, number>();
-        if (tryColor(k, 0, assignment)) {
-            chromatic = k;
-            result = assignment;
-            if (shots.length < 80) {
-                shots.push({ k, assignment: new Map(assignment) });
-            }
-            break;
-        }
-        if (shots.length < 80) {
-            shots.push({ k, assignment: new Map() });
-        }
-    }
-
-    for (const shot of shots) {
         yield {
             ...snap(
-                shot.assignment.size > 0
-                    ? `A proper ${shot.k}-coloring leaves every hyperedge mixed.`
-                    : `${shot.k} colors cannot avoid a monochromatic hyperedge.`,
+                `Assigning each vertex one of ${k} colors in turn.`,
+                2,
+                "",
+                new Map(assignment),
+            ),
+            stepNumber: step,
+        };
+        step += 1;
+        const rejectionsBefore = rejections;
+        const backtracksBefore = backtracks;
+        const ok = tryColor(k, 0, assignment);
+        yield {
+            ...snap(
+                `Rejected ${rejections - rejectionsBefore} fully colored monochromatic hyperedge(s).`,
                 3,
                 "",
-                shot.assignment,
+                new Map(assignment),
+            ),
+            stepNumber: step,
+        };
+        step += 1;
+        yield {
+            ...snap(
+                `Backtracked ${backtracks - backtracksBefore} time(s) while trying ${k} colors.`,
+                4,
+                "",
+                new Map(assignment),
+            ),
+            stepNumber: step,
+        };
+        step += 1;
+        if (ok) {
+            chromatic = k;
+            result = assignment;
+            yield {
+                ...snap(
+                    `A proper ${k}-coloring was found; recording it and stopping.`,
+                    5,
+                    "",
+                    new Map(assignment),
+                ),
+                stepNumber: step,
+            };
+            step += 1;
+            break;
+        }
+        yield {
+            ...snap(
+                `${k} colors cannot avoid a monochromatic hyperedge; increasing the color count.`,
+                5,
+                "",
+                new Map(),
             ),
             stepNumber: step,
         };
@@ -189,7 +243,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             chromatic > 0
                 ? `The minimum hypergraph coloring uses ${chromatic} colors.`
                 : "No proper coloring exists for these hyperedges.",
-            7,
+            6,
             "",
             final,
         ),
@@ -243,8 +297,7 @@ const module: AlgorithmModule = {
         "assign the next vertex each possible color in turn",
         "reject a fully colored monochromatic hyperedge",
         "backtrack when no color works for the current vertex",
-        "on a full assignment, record the coloring and stop",
-        "otherwise increase the color count and repeat",
+        "stop at the first count that works, else increase and repeat",
         "report the minimum count and the coloring",
     ],
 };

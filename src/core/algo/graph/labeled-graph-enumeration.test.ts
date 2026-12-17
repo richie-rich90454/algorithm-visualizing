@@ -32,15 +32,15 @@ describe("Labeled Graph Enumeration", () => {
             const total = Number(frames[0]?.meta["total"]);
             const pairs = (n * (n - 1)) / 2;
             expect(total).toBe(1 << pairs);
-            expect(frames.length).toBe(total + 2);
+            const maskFrames = frames.filter((frame) => frame.meta["phase"] === "mask");
+            expect(maskFrames.length).toBe(total);
             const bits: string[] = [];
-            for (let i = 1; i <= total; i += 1) {
-                const frame = frames[i];
-                const pattern = String(frame?.meta["bits"]);
+            for (const frame of maskFrames) {
+                const pattern = String(frame.meta["bits"]);
                 bits.push(pattern);
                 const ones = pattern.split("").filter((c) => c === "1").length;
-                expect(Number(frame?.meta["edgeCount"])).toBe(ones);
-                expect(frame?.entities.length).toBe(n);
+                expect(Number(frame.meta["edgeCount"])).toBe(ones);
+                expect(frame.entities.length).toBe(n);
             }
             expect(new Set(bits).size).toBe(total);
             for (let mask = 0; mask < total; mask += 1) {
@@ -53,7 +53,7 @@ describe("Labeled Graph Enumeration", () => {
         const frames = [...mod.run({ vertices: 8 })];
         checkFrames(frames);
         expect(frames[0]?.meta["vertices"]).toBe(5);
-        expect(frames.length).toBe((1 << 10) + 2);
+        expect(frames.filter((frame) => frame.meta["phase"] === "mask").length).toBe(1 << 10);
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;

@@ -47,7 +47,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["C", "E"],
         E: ["D", "A"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const vertices = labels.length > 0 ? labels : ["A"];
     const n = vertices.length;
     const nodes = makeGraphNodes(vertices);
@@ -121,7 +123,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         step += 1;
 
-        const moves: number[][] = vertices.map((_, v) => [v, ...neighbors[v]].sort((a, b) => a - b));
+        const moves: number[][] = vertices.map((_, v) =>
+            [v, ...neighbors[v]].sort((a, b) => a - b),
+        );
         const transitions = new Map<string, number[][]>();
         for (const c of configs) {
             const results: number[][] = [];
@@ -184,7 +188,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snap(
                 `k = ${k} guards win forever; witness placement ${witness.map((v) => vertices[v]).join(",")}.`,
                 6,
-                { guards: k, winning: winning.size, witness: witness.map((v) => vertices[v]).join(",") },
+                {
+                    guards: k,
+                    winning: winning.size,
+                    witness: witness.map((v) => vertices[v]).join(","),
+                },
             );
             step += 1;
         }

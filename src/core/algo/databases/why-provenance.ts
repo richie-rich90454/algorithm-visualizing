@@ -81,7 +81,8 @@ function cleanNames(value: unknown): string[] {
     if (!Array.isArray(value)) return [];
     const names: string[] = [];
     for (const entry of value) {
-        if (typeof entry === "string" && entry.length > 0 && !names.includes(entry)) names.push(entry);
+        if (typeof entry === "string" && entry.length > 0 && !names.includes(entry))
+            names.push(entry);
     }
     return names;
 }
@@ -96,12 +97,17 @@ function normalize(input: unknown): Task {
             raw.forEach((entry, index) => {
                 const record = entry as { id?: unknown; values?: unknown };
                 const values = Array.isArray(record?.values)
-                    ? record.values.map((value) => (typeof value === "number" ? value : String(value)))
+                    ? record.values.map((value) =>
+                          typeof value === "number" ? value : String(value),
+                      )
                     : Array.isArray(entry)
                       ? entry.map((value) => (typeof value === "number" ? value : String(value)))
                       : [];
                 if (values.length === 0) return;
-                const id = typeof record?.id === "string" && record.id.length > 0 ? record.id : `${name}${index}`;
+                const id =
+                    typeof record?.id === "string" && record.id.length > 0
+                        ? record.id
+                        : `${name}${index}`;
                 tuples.push({ id, values });
             });
             if (tuples.length > 0) relations[name] = tuples;
@@ -123,13 +129,24 @@ function normalize(input: unknown): Task {
 
     if (body.length === 0) {
         return {
-            relations: Object.fromEntries(Object.entries(DEFAULT_RELATIONS).map(([name, tuples]) => [name, tuples.map((tuple) => ({ ...tuple, values: [...tuple.values] }))])),
-            query: { head: [...DEFAULT_QUERY.head], body: DEFAULT_QUERY.body.map((atom) => ({ ...atom, vars: [...atom.vars] })) },
+            relations: Object.fromEntries(
+                Object.entries(DEFAULT_RELATIONS).map(([name, tuples]) => [
+                    name,
+                    tuples.map((tuple) => ({ ...tuple, values: [...tuple.values] })),
+                ]),
+            ),
+            query: {
+                head: [...DEFAULT_QUERY.head],
+                body: DEFAULT_QUERY.body.map((atom) => ({ ...atom, vars: [...atom.vars] })),
+            },
         };
     }
     return {
         relations,
-        query: { head: head.length > 0 ? head : [...new Set(body.flatMap((atom) => atom.vars))], body },
+        query: {
+            head: head.length > 0 ? head : [...new Set(body.flatMap((atom) => atom.vars))],
+            body,
+        },
     };
 }
 
@@ -145,7 +162,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let matches = 0;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         query.body.forEach((atom, row) => {
             const tuples = relations[atom.relation] ?? [];
@@ -170,7 +191,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         });
         const provenanceObject: Record<string, string[][]> = {};
-        for (const [key, witnesses] of provenance) provenanceObject[key] = [...witnesses].map((witness) => witness.split(","));
+        for (const [key, witnesses] of provenance)
+            provenanceObject[key] = [...witnesses].map((witness) => witness.split(","));
         return {
             stepNumber: step++,
             entities,
@@ -191,7 +213,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Read ${query.body.length} atom(s) over relations ${query.body.map((atom) => atom.relation).join(", ")}; head is (${query.head.join(", ")}).`, 0);
+    yield frame(
+        `Read ${query.body.length} atom(s) over relations ${query.body.map((atom) => atom.relation).join(", ")}; head is (${query.head.join(", ")}).`,
+        0,
+    );
 
     const record = (env: Record<string, Value>, ids: string[]): void => {
         const key = keyOf(query.head.map((variable) => env[variable] ?? ""));
@@ -200,15 +225,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         provenance.get(key)!.add(witness);
     };
 
-    function* extend(atomIndex: number, env: Record<string, Value>, ids: string[]): Generator<VisualFrame, void, unknown> {
+    function* extend(
+        atomIndex: number,
+        env: Record<string, Value>,
+        ids: string[],
+    ): Generator<VisualFrame, void, unknown> {
         if (atomIndex === query.body.length) {
             currentIds = ids;
             currentEnv = env;
             matches += 1;
             record(env, ids);
-            yield frame(`Complete match ${matches}: (${query.head.map((variable) => `${variable}=${env[variable] ?? ""}`).join(", ")}) from {${[...ids].sort().join(", ")}}.`, 3, {
-                headTuple: query.head.map((variable) => env[variable] ?? ""),
-            });
+            yield frame(
+                `Complete match ${matches}: (${query.head.map((variable) => `${variable}=${env[variable] ?? ""}`).join(", ")}) from {${[...ids].sort().join(", ")}}.`,
+                3,
+                {
+                    headTuple: query.head.map((variable) => env[variable] ?? ""),
+                },
+            );
             return;
         }
 
@@ -216,10 +249,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         currentAtom = atomIndex;
         currentIds = ids;
         currentEnv = env;
-        yield frame(`Join atom ${atomIndex + 1}: ${atom.relation}(${atom.vars.join(", ")}) against ${(relations[atom.relation] ?? []).length} tuple(s).`, 1, {
-            atom: atomIndex + 1,
-            relation: atom.relation,
-        });
+        yield frame(
+            `Join atom ${atomIndex + 1}: ${atom.relation}(${atom.vars.join(", ")}) against ${(relations[atom.relation] ?? []).length} tuple(s).`,
+            1,
+            {
+                atom: atomIndex + 1,
+                relation: atom.relation,
+            },
+        );
 
         for (const tuple of relations[atom.relation] ?? []) {
             const next: Record<string, Value> = { ...env };
@@ -237,9 +274,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!compatible) continue;
             currentIds = [...ids, tuple.id];
             currentEnv = next;
-            yield frame(`Extend with ${tuple.id}: {${currentIds.join(", ")}} binds ${Object.entries(next).map(([name, value]) => `${name}=${value}`).join(", ")}.`, 2, {
-                extended: tuple.id,
-            });
+            yield frame(
+                `Extend with ${tuple.id}: {${currentIds.join(", ")}} binds ${Object.entries(next)
+                    .map(([name, value]) => `${name}=${value}`)
+                    .join(", ")}.`,
+                2,
+                {
+                    extended: tuple.id,
+                },
+            );
             yield* extend(atomIndex + 1, next, currentIds);
         }
     }
@@ -249,14 +292,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     currentAtom = query.body.length;
     currentIds = [];
     currentEnv = {};
-    yield frame(`Group ${matches} match(es) by the head tuple; ${provenance.size} distinct answer(s).`, 4, {
-        answers: [...provenance.keys()],
-    });
+    yield frame(
+        `Group ${matches} match(es) by the head tuple; ${provenance.size} distinct answer(s).`,
+        4,
+        {
+            answers: [...provenance.keys()],
+        },
+    );
 
-    const witnessCount = [...provenance.values()].reduce((sum, witnesses) => sum + witnesses.size, 0);
-    yield frame(`Keep every witness: ${witnessCount} derivation(s) across ${provenance.size} answer(s).`, 5, {
-        witnessCount,
-    });
+    const witnessCount = [...provenance.values()].reduce(
+        (sum, witnesses) => sum + witnesses.size,
+        0,
+    );
+    yield frame(
+        `Keep every witness: ${witnessCount} derivation(s) across ${provenance.size} answer(s).`,
+        5,
+        {
+            witnessCount,
+        },
+    );
 
     yield frame(
         `Done: ${[...provenance.entries()].map(([key, witnesses]) => `(${key}) <- {${[...witnesses].join("} or {")}}`).join("; ")}.`,

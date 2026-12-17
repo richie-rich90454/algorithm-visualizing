@@ -56,7 +56,9 @@ function makeBars(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { edges?: Array<[number, number]>; colors?: number; vertices?: number } | null) ?? {};
+    const task =
+        (input as { edges?: Array<[number, number]>; colors?: number; vertices?: number } | null) ??
+        {};
     const edges: Array<[number, number]> = Array.isArray(task.edges)
         ? task.edges.map((edge) => [Number(edge[0]), Number(edge[1])] as [number, number])
         : [
@@ -66,7 +68,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               [3, 4],
               [4, 0],
           ];
-    const colors = Number.isInteger(task.colors) && (task.colors as number) > 0 ? (task.colors as number) : 3;
+    const colors =
+        Number.isInteger(task.colors) && (task.colors as number) > 0 ? (task.colors as number) : 3;
     const vertices =
         Number.isInteger(task.vertices) && (task.vertices as number) > 0
             ? (task.vertices as number)
@@ -89,7 +92,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let exhausted = false;
 
     const nogoodKey = (nogood: Map<number, number>): string =>
-        [...nogood.entries()].sort((a, b) => a[0] - b[0]).map(([v, c]) => `${v}=${c}`).join(";");
+        [...nogood.entries()]
+            .sort((a, b) => a[0] - b[0])
+            .map(([v, c]) => `${v}=${c}`)
+            .join(";");
 
     const frame = (
         marks: Map<number, EntityState>,
@@ -119,7 +125,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(new Map(), `Color ${vertices} vertices with ${colors} colors using dynamic backtracking.`, 0);
+    yield frame(
+        new Map(),
+        `Color ${vertices} vertices with ${colors} colors using dynamic backtracking.`,
+        0,
+    );
 
     for (;;) {
         iterations += 1;
@@ -135,7 +145,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
 
-        yield frame(new Map([[variable, "comparing"]]), `Select unassigned variable v${variable}.`, 1);
+        yield frame(
+            new Map([[variable, "comparing"]]),
+            `Select unassigned variable v${variable}.`,
+            1,
+        );
 
         const causes: Array<Set<number>> = [];
         const blockedFlags: boolean[] = [];
@@ -191,7 +205,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (chosen >= 0) {
             assignment[variable] = chosen;
             const marks = new Map<number, EntityState>();
-            for (let index = 0; index < vertices; index += 1) if ((assignment[index] ?? -1) >= 0) marks.set(index, "sorted");
+            for (let index = 0; index < vertices; index += 1)
+                if ((assignment[index] ?? -1) >= 0) marks.set(index, "sorted");
             marks.set(variable, "active");
             yield frame(marks, `Assign v${variable} ← color ${chosen}.`, 3);
             continue;
@@ -228,7 +243,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield frame(
             new Map([...union].map((u) => [u, "pivot"] as [number, EntityState])),
-            `Record nogood {${[...nogood.entries()].sort((a, b) => a[0] - b[0]).map(([v, c]) => `v${v}=${c}`).join(", ")}}.`,
+            `Record nogood {${[...nogood.entries()]
+                .sort((a, b) => a[0] - b[0])
+                .map(([v, c]) => `v${v}=${c}`)
+                .join(", ")}}.`,
             6,
             { addedNogood: [...nogood.entries()].map(([v, c]) => ({ v, c })) },
         );

@@ -125,7 +125,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { pairs: vertices.reduce((acc, v) => acc + (distance.get(v)?.size ?? 0), 0) },
     );
 
-    const dist = (a: string, b: string): number => distance.get(a)?.get(b) ?? Number.POSITIVE_INFINITY;
+    const dist = (a: string, b: string): number =>
+        distance.get(a)?.get(b) ?? Number.POSITIVE_INFINITY;
 
     const pairings: Array<[number, number, number, number]> = [
         [0, 1, 2, 3],

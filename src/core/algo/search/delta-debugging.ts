@@ -122,7 +122,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield frame(
             current,
-            new Map(current.map((token, position) => [token.index, (position % 2 === 0 ? "highlight" : "idle") as EntityState])),
+            new Map(
+                current.map((token, position) => [
+                    token.index,
+                    (position % 2 === 0 ? "highlight" : "idle") as EntityState,
+                ]),
+            ),
             `Granularity ${granularity}: split into ${chunks.length} chunk(s).`,
             1,
         );
@@ -172,7 +177,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 break;
             }
             granularity = Math.min(granularity * 2, current.length);
-            yield frame(current, new Map(), `No chunk can go; raise the granularity to ${granularity}.`, 4);
+            yield frame(
+                current,
+                new Map(),
+                `No chunk can go; raise the granularity to ${granularity}.`,
+                4,
+            );
         }
     }
 

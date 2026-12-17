@@ -32,7 +32,14 @@
  *     bounds implied by the two extremal partitions.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Task {
     vertices?: Array<string | number>;
@@ -41,7 +48,11 @@ interface Task {
 
 const DEFAULT_VERTICES = [0, 1, 2, 3, 4];
 const DEFAULT_EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 3], [3, 4], [4, 0],
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+    [4, 0],
 ];
 
 const PALETTE: EntityState[] = ["active", "comparing", "visited", "sorted", "highlight", "pivot"];
@@ -56,7 +67,9 @@ interface Event {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const vertices = [...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)))];
+    const vertices = [
+        ...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value))),
+    ];
     const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -82,7 +95,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let independent = true;
         for (let i = 0; i < members.length; i += 1) {
             for (let j = i + 1; j < members.length; j += 1) {
-                const adjacent = adjacency.get(members[i] as string)?.has(members[j] as string) ?? false;
+                const adjacent =
+                    adjacency.get(members[i] as string)?.has(members[j] as string) ?? false;
                 if (adjacent) {
                     independent = false;
                 } else {
@@ -97,7 +111,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const events: Event[] = [];
-    const record = (line: number, description: string, parts: string[][], k: number, extra: Record<string, MetaValue> = {}): void => {
+    const record = (
+        line: number,
+        description: string,
+        parts: string[][],
+        k: number,
+        extra: Record<string, MetaValue> = {},
+    ): void => {
         events.push({ line, description, parts: parts.map((part) => [...part]), k, extra });
     };
 
@@ -122,29 +142,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const kind = kindOf([...part, vertex]);
                 record(2, `Try placing ${vertex} into part ${p}.`, parts, k, { vertex, part: p });
                 if (kind === "neither") {
-                    record(4, `Part ${p} would stop being a clique or an independent set; skip it.`, parts, k, {
-                        vertex,
-                        part: p,
-                    });
+                    record(
+                        4,
+                        `Part ${p} would stop being a clique or an independent set; skip it.`,
+                        parts,
+                        k,
+                        {
+                            vertex,
+                            part: p,
+                        },
+                    );
                     continue;
                 }
                 part.push(vertex);
-                record(3, `${vertex} joins part ${p}, which stays a ${kind === "both" ? "clique and independent set" : kind}.`, parts, k, {
-                    vertex,
-                    part: p,
-                });
+                record(
+                    3,
+                    `${vertex} joins part ${p}, which stays a ${kind === "both" ? "clique and independent set" : kind}.`,
+                    parts,
+                    k,
+                    {
+                        vertex,
+                        part: p,
+                    },
+                );
                 if (search(index + 1)) {
                     return true;
                 }
                 part.pop();
-                record(4, `Undo: remove ${vertex} from part ${p} and backtrack.`, parts, k, { vertex, part: p });
+                record(4, `Undo: remove ${vertex} from part ${p} and backtrack.`, parts, k, {
+                    vertex,
+                    part: p,
+                });
             }
             if (parts.length < k) {
                 parts.push([vertex]);
-                record(3, `Open a new part ${parts.length - 1} containing only ${vertex}.`, parts, k, {
-                    vertex,
-                    part: parts.length - 1,
-                });
+                record(
+                    3,
+                    `Open a new part ${parts.length - 1} containing only ${vertex}.`,
+                    parts,
+                    k,
+                    {
+                        vertex,
+                        part: parts.length - 1,
+                    },
+                );
                 if (search(index + 1)) {
                     return true;
                 }
@@ -157,9 +198,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         succeeded = search(0);
         if (succeeded) {
             best = k;
-            record(5, `k = ${k} is feasible, so it is the smallest cochromatic number so far.`, parts, k, {
-                feasible: true,
-            });
+            record(
+                5,
+                `k = ${k} is feasible, so it is the smallest cochromatic number so far.`,
+                parts,
+                k,
+                {
+                    feasible: true,
+                },
+            );
             break;
         }
     }
@@ -176,7 +223,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         const entities: VisualEntity[] = vertices.map((vertex) => {
             const part = partOf.get(vertex);
-            const state: EntityState = part === undefined ? "unvisited" : (PALETTE[part % PALETTE.length] as EntityState);
+            const state: EntityState =
+                part === undefined ? "unvisited" : (PALETTE[part % PALETTE.length] as EntityState);
             return {
                 id: `node-${vertex}`,
                 type: "node" as const,

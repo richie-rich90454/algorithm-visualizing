@@ -88,6 +88,8 @@ describe("Artificial Bee Colony", () => {
 
     it("is deterministic for the same input", () => {
         expect(JSON.stringify(collect())).toBe(JSON.stringify(collect()));
-        expect(JSON.stringify(collect({ cycles: 3, limit: 2 }))).toBe(JSON.stringify(collect({ cycles: 3, limit: 2 })));
+        expect(JSON.stringify(collect({ cycles: 3, limit: 2 }))).toBe(
+            JSON.stringify(collect({ cycles: 3, limit: 2 })),
+        );
     });
 });

@@ -74,7 +74,9 @@ function isDistanceHereditary(graph: Record<string, string[]>): boolean {
 
 function graphFromEdges(n: number, pairs: Array<[number, number]>): Record<string, string[]> {
     const labels = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
-    const adjacency: Record<string, string[]> = Object.fromEntries(labels.map((label) => [label, []]));
+    const adjacency: Record<string, string[]> = Object.fromEntries(
+        labels.map((label) => [label, []]),
+    );
     for (const [u, v] of pairs) {
         adjacency[labels[u]].push(labels[v]);
         adjacency[labels[v]].push(labels[u]);
@@ -106,7 +108,9 @@ describe("DistanceHereditaryRecognition", () => {
             expect(frame.entities.length).toBeGreaterThan(0);
             expect(frame.description.length).toBeGreaterThanOrEqual(10);
             expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
-            expect(frame.codeLineNumber as number).toBeLessThan(distanceHereditary.pseudocode!.length);
+            expect(frame.codeLineNumber as number).toBeLessThan(
+                distanceHereditary.pseudocode!.length,
+            );
             expect(frame.layout).toBe("graph");
             const ids = new Set(frame.entities.map((entity) => entity.id));
             for (const entity of frame.entities) {

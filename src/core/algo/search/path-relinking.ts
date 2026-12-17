@@ -108,15 +108,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { start?: number[]; target?: number[] } | null) ?? {};
     const n = CITIES.length;
     const valid = (tour: number[] | undefined): tour is number[] =>
-        Array.isArray(tour) && tour.length === n && new Set(tour).size === n && tour.every((city) => city >= 0 && city < n);
-    let current = valid(task.start) ? [...task.start] : Array.from({ length: n }, (_, index) => index);
+        Array.isArray(tour) &&
+        tour.length === n &&
+        new Set(tour).size === n &&
+        tour.every((city) => city >= 0 && city < n);
+    let current = valid(task.start)
+        ? [...task.start]
+        : Array.from({ length: n }, (_, index) => index);
     const target = valid(task.target) ? [...task.target] : nearestNeighborTour();
 
     let best = [...current];
     let bestCost = tourCost(current);
     let step = 0;
 
-    const distanceToTarget = (): number => current.filter((city, index) => city !== target[index]).length;
+    const distanceToTarget = (): number =>
+        current.filter((city, index) => city !== target[index]).length;
 
     const emit = (
         order: number[],
@@ -178,7 +184,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const wanted = target[position] as number;
             const source = current.indexOf(wanted);
             const candidate = [...current];
-            [candidate[position], candidate[source]] = [candidate[source] as number, candidate[position] as number];
+            [candidate[position], candidate[source]] = [
+                candidate[source] as number,
+                candidate[position] as number,
+            ];
             const cost = tourCost(candidate);
             if (cost < bestMoveCost) {
                 bestMoveCost = cost;
@@ -197,7 +206,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
 
         const [position, source] = bestMove;
-        [current[position], current[source]] = [current[source] as number, current[position] as number];
+        [current[position], current[source]] = [
+            current[source] as number,
+            current[position] as number,
+        ];
         moves += 1;
         yield emit(
             [...current],
@@ -216,7 +228,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(
             [...current],
             improved ? new Map<number, EntityState>([[position, "sorted"]]) : new Map(),
-            improved ? `New best along the path: ${bestCost.toFixed(3)}.` : `Best along the path stays at ${bestCost.toFixed(3)}.`,
+            improved
+                ? `New best along the path: ${bestCost.toFixed(3)}.`
+                : `Best along the path stays at ${bestCost.toFixed(3)}.`,
             5,
             { improved },
         );

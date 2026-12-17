@@ -197,10 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (numbered.has(neighbor)) continue;
             vertexLabels.get(neighbor)?.unshift(rank);
         }
-        yield snapshot(
-            `Prepend ${rank} to each unnumbered neighbor of ${chosen}.`,
-            4,
-        );
+        yield snapshot(`Prepend ${rank} to each unnumbered neighbor of ${chosen}.`, 4);
         selected = null;
     }
 

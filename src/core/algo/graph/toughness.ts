@@ -41,9 +41,23 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Record<string, string[]>;
 
-const DEFAULT_GRAPH: Adjacency = { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D"] };
+const DEFAULT_GRAPH: Adjacency = {
+    A: ["B"],
+    B: ["A", "C"],
+    C: ["B", "D"],
+    D: ["C", "E"],
+    E: ["D"],
+};
 
-const COMPONENT_STATES: EntityState[] = ["visited", "active", "pivot", "sorted", "path", "comparing", "highlight"];
+const COMPONENT_STATES: EntityState[] = [
+    "visited",
+    "active",
+    "pivot",
+    "sorted",
+    "path",
+    "comparing",
+    "highlight",
+];
 
 function gcd(a: number, b: number): number {
     let x = Math.abs(a);
@@ -77,7 +91,9 @@ function undirectedPairs(adjacency: Adjacency, vertices: string[]): Array<[strin
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Adjacency } | null) ?? {};
     const adjacency: Adjacency = task.graph ?? DEFAULT_GRAPH;
-    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const labels = vertices.length > 0 ? vertices : ["A"];
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i]));
@@ -105,7 +121,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestDenominator = 0; // 0 encodes infinity.
     let bestRemoved: number[] = [];
 
-    const snap = (description: string, line: number, meta: Record<string, number | string | boolean>): VisualFrame => ({
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean>,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: nodes.map((node, i) => ({
             ...node,
@@ -158,12 +178,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         for (let v = 0; v < n; v += 1) {
             if (component[v] === -2) states[v] = "error";
-            else states[v] = COMPONENT_STATES[(component[v] ?? 0) % COMPONENT_STATES.length] ?? "visited";
+            else
+                states[v] =
+                    COMPONENT_STATES[(component[v] ?? 0) % COMPONENT_STATES.length] ?? "visited";
         }
         yield snap(
             `Removing ${removed.length} vertices leaves ${components} component(s), a ratio of ${removed.length}/${components}.`,
             2,
-            { subset: removedLabel, removed: removed.length, components, ratio: `${removed.length}/${components}` },
+            {
+                subset: removedLabel,
+                removed: removed.length,
+                components,
+                ratio: `${removed.length}/${components}`,
+            },
         );
 
         const better =
@@ -174,26 +201,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bestNumerator = removed.length;
             bestDenominator = components;
             bestRemoved = removed;
-            yield snap(
-                `This is the smallest ratio so far: ${removed.length}/${components}.`,
-                3,
-                { subset: removedLabel, removed: removed.length, components, ratio: `${removed.length}/${components}` },
-            );
+            yield snap(`This is the smallest ratio so far: ${removed.length}/${components}.`, 3, {
+                subset: removedLabel,
+                removed: removed.length,
+                components,
+                ratio: `${removed.length}/${components}`,
+            });
         } else {
             yield snap(
                 components < 2
                     ? "The remaining graph is still connected, so this cut does not qualify."
                     : `The ratio ${removed.length}/${components} does not beat the current best.`,
                 4,
-                { subset: removedLabel, removed: removed.length, components, ratio: `${removed.length}/${components}` },
+                {
+                    subset: removedLabel,
+                    removed: removed.length,
+                    components,
+                    ratio: `${removed.length}/${components}`,
+                },
             );
         }
     }
 
     if (bestDenominator === 0) {
-        yield snap("No vertex cut disconnects the graph: it is complete, so the toughness is infinite.", 5, {
-            toughness: "infinite",
-        });
+        yield snap(
+            "No vertex cut disconnects the graph: it is complete, so the toughness is infinite.",
+            5,
+            {
+                toughness: "infinite",
+            },
+        );
     } else {
         const divisor = gcd(bestNumerator, bestDenominator);
         const numerator = bestNumerator / divisor;
@@ -202,7 +239,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             `Smallest ratio is ${bestNumerator}/${bestDenominator} = ${numerator}/${denominator}; the toughness is ${numerator}/${denominator}.`,
             5,
-            { toughness: `${numerator}/${denominator}`, numerator, denominator, removed: bestRemoved.length },
+            {
+                toughness: `${numerator}/${denominator}`,
+                numerator,
+                denominator,
+                removed: bestRemoved.length,
+            },
         );
     }
 }

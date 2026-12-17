@@ -42,12 +42,13 @@ function arcsOf(adjacency: Record<string, string[]>): Arc[] {
 }
 
 /** Reference power iteration on the explicit arc-to-arc matrix. */
-function denseMessages(adjacency: Record<string, string[]>, rounds: number): Record<string, number> {
+function denseMessages(
+    adjacency: Record<string, string[]>,
+    rounds: number,
+): Record<string, number> {
     const arcs = arcsOf(adjacency);
     const matrix = arcs.map((target) =>
-        arcs.map((source) =>
-            source.to === target.from && source.from !== target.to ? 1 : 0,
-        ),
+        arcs.map((source) => (source.to === target.from && source.from !== target.to ? 1 : 0)),
     );
     let vector = arcs.map(() => 1);
     const normalize = (values: number[]): number[] => {
@@ -96,7 +97,10 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("Non-Backtracking Centrality", () => {
     it("matches the explicit arc-matrix power iteration", () => {
-        const input = mod.defaultInput as { adjacency: Record<string, string[]>; iterations: number };
+        const input = mod.defaultInput as {
+            adjacency: Record<string, string[]>;
+            iterations: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const messages = frames[frames.length - 1]?.meta["messages"] as Record<string, number>;

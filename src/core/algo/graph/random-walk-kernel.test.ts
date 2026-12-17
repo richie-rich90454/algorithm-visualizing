@@ -54,11 +54,17 @@ describe("Random Walk Graph Kernel", () => {
     });
 
     it("is deterministic for the same input", () => {
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
     });
 
     it("matches a truncated Neumann series (independent oracle)", () => {
-        const input = mod.defaultInput as { graphA: Record<string, string[]>; graphB: Record<string, string[]>; lambda: number };
+        const input = mod.defaultInput as {
+            graphA: Record<string, string[]>;
+            graphB: Record<string, string[]>;
+            lambda: number;
+        };
         const A = adjacency(input.graphA);
         const B = adjacency(input.graphB);
         const size = A.labels.length * B.labels.length;
@@ -91,9 +97,17 @@ describe("Random Walk Graph Kernel", () => {
     });
 
     it("is symmetric in its two graph arguments", () => {
-        const input = mod.defaultInput as { graphA: Record<string, string[]>; graphB: Record<string, string[]>; lambda: number };
+        const input = mod.defaultInput as {
+            graphA: Record<string, string[]>;
+            graphB: Record<string, string[]>;
+            lambda: number;
+        };
         const forward = collect(input);
-        const backward = collect({ graphA: input.graphB, graphB: input.graphA, lambda: input.lambda });
+        const backward = collect({
+            graphA: input.graphB,
+            graphB: input.graphA,
+            lambda: input.lambda,
+        });
         const k1 = forward[forward.length - 1]!.meta.kernel as number;
         const k2 = backward[backward.length - 1]!.meta.kernel as number;
         expect(Math.abs(k1 - k2)).toBeLessThan(1e-6);

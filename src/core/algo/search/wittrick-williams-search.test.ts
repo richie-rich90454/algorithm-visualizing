@@ -26,7 +26,10 @@ function oracle({ diagonal, offDiagonal, index }: Task): number {
     const n = diagonal.length;
     const a = diagonal[0] ?? 0;
     const b = offDiagonal[0] ?? 0;
-    const values = Array.from({ length: n }, (_, i) => a + 2 * b * Math.cos(((i + 1) * Math.PI) / (n + 1))).sort((x, y) => x - y);
+    const values = Array.from(
+        { length: n },
+        (_, i) => a + 2 * b * Math.cos(((i + 1) * Math.PI) / (n + 1)),
+    ).sort((x, y) => x - y);
     return values[Math.min(n, Math.max(1, index)) - 1] ?? 0;
 }
 
@@ -76,7 +79,9 @@ describe("Wittrick-Williams Eigenvalue Search", () => {
     });
 
     it("references every pseudocode line at least once on the default input", () => {
-        const used = new Set(collect(mod.defaultInput).map((frameData) => frameData.codeLineNumber));
+        const used = new Set(
+            collect(mod.defaultInput).map((frameData) => frameData.codeLineNumber),
+        );
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(used.has(line)).toBe(true);
         }

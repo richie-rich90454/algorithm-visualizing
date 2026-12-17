@@ -80,7 +80,10 @@ const cycle = (n: number): Adjacency => {
     const names = Array.from({ length: n }, (_, i) => String(i));
     const graph: Adjacency = {};
     for (let i = 0; i < n; i += 1) {
-        graph[names[i] as string] = [names[(i + 1) % n] as string, names[(i + n - 1) % n] as string];
+        graph[names[i] as string] = [
+            names[(i + 1) % n] as string,
+            names[(i + n - 1) % n] as string,
+        ];
     }
     return graph;
 };

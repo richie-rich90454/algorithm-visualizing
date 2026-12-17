@@ -73,8 +73,10 @@ function solve(
                 const l = 2 * i + 1;
                 const r = 2 * i + 2;
                 let smallest = i;
-                if (l < heap.length && (heap[l] as Item).cost < (heap[smallest] as Item).cost) smallest = l;
-                if (r < heap.length && (heap[r] as Item).cost < (heap[smallest] as Item).cost) smallest = r;
+                if (l < heap.length && (heap[l] as Item).cost < (heap[smallest] as Item).cost)
+                    smallest = l;
+                if (r < heap.length && (heap[r] as Item).cost < (heap[smallest] as Item).cost)
+                    smallest = r;
                 if (smallest === i) break;
                 const tmp = heap[smallest] as Item;
                 heap[smallest] = heap[i] as Item;
@@ -91,27 +93,41 @@ function solve(
         if (item.cost !== dist[key]) continue;
         let covered = true;
         for (let e = 0; e < edges.length; e += 1) {
-            if (Math.floor(item.mask / (4 ** e)) % 4 === 0) { covered = false; break; }
+            if (Math.floor(item.mask / 4 ** e) % 4 === 0) {
+                covered = false;
+                break;
+            }
         }
         if (item.node === start && covered) {
             return { cost: item.cost, mask: item.mask };
         }
         for (let e = 0; e < edges.length; e += 1) {
             const edge = edges[e] as { a: number; b: number; forward: number; backward: number };
-            const digit = Math.floor(item.mask / (4 ** e)) % 4;
+            const digit = Math.floor(item.mask / 4 ** e) % 4;
             let nextDigit = -1;
             let nextNode = -1;
             let extra = 0;
             if (digit === 0) {
-                if (item.node === edge.a) { nextDigit = 1; nextNode = edge.b; extra = edge.forward; }
-                else if (item.node === edge.b) { nextDigit = 2; nextNode = edge.a; extra = edge.backward; }
+                if (item.node === edge.a) {
+                    nextDigit = 1;
+                    nextNode = edge.b;
+                    extra = edge.forward;
+                } else if (item.node === edge.b) {
+                    nextDigit = 2;
+                    nextNode = edge.a;
+                    extra = edge.backward;
+                }
             } else if (digit === 1 && item.node === edge.b) {
-                nextDigit = 3; nextNode = edge.a; extra = edge.backward;
+                nextDigit = 3;
+                nextNode = edge.a;
+                extra = edge.backward;
             } else if (digit === 2 && item.node === edge.a) {
-                nextDigit = 3; nextNode = edge.b; extra = edge.forward;
+                nextDigit = 3;
+                nextNode = edge.b;
+                extra = edge.forward;
             }
             if (nextDigit < 0) continue;
-            const nextMask = item.mask + (nextDigit - digit) * (4 ** e);
+            const nextMask = item.mask + (nextDigit - digit) * 4 ** e;
             const nextCost = item.cost + extra;
             const nextKey = nextNode * targetMask + nextMask;
             if (nextCost < (dist[nextKey] as number)) {
@@ -125,14 +141,26 @@ function solve(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const rawEdges = Array.isArray(task.edges) && task.edges.length > 0
-        ? task.edges
-        : ([
-            ["A", "B", 3, 1], ["A", "C", 1, 4], ["B", "C", 2, 2], ["C", "D", 5, 1],
-        ] as Array<[string, string, number, number]>);
+    const rawEdges =
+        Array.isArray(task.edges) && task.edges.length > 0
+            ? task.edges
+            : ([
+                  ["A", "B", 3, 1],
+                  ["A", "C", 1, 4],
+                  ["B", "C", 2, 2],
+                  ["C", "D", 5, 1],
+              ] as Array<[string, string, number, number]>);
     const clean = rawEdges
         .filter((e) => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string")
-        .map(([a, b, f, g]) => [a, b, typeof f === "number" && f > 0 ? f : 1, typeof g === "number" && g > 0 ? g : 1] as [string, string, number, number])
+        .map(
+            ([a, b, f, g]) =>
+                [
+                    a,
+                    b,
+                    typeof f === "number" && f > 0 ? f : 1,
+                    typeof g === "number" && g > 0 ? g : 1,
+                ] as [string, string, number, number],
+        )
         .slice(0, 7);
     const vertices = [...new Set(clean.flatMap(([a, b]) => [a, b]))].sort();
     const n = vertices.length;
@@ -143,11 +171,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         forward,
         backward,
     }));
-    const startLabel = typeof task.start === "string" && index.has(task.start) ? task.start : vertices[0] ?? "A";
+    const startLabel =
+        typeof task.start === "string" && index.has(task.start) ? task.start : (vertices[0] ?? "A");
     const start = index.get(startLabel) as number;
     const targetMask = 4 ** edges.length;
 
-    const makeFrame = (description: string, codeLine: number, phase: string, code: number[]): VisualFrame => {
+    const makeFrame = (
+        description: string,
+        codeLine: number,
+        phase: string,
+        code: number[],
+    ): VisualFrame => {
         const entities: VisualEntity[] = vertices.map((label, i) => ({
             id: `node-${label}`,
             type: "node" as const,
@@ -191,7 +225,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    const initial = makeFrame(`Windy postman on ${edges.length} edges from ${startLabel}; costs are forward/backward.`, 0, "setup", new Array<number>(edges.length).fill(0));
+    const initial = makeFrame(
+        `Windy postman on ${edges.length} edges from ${startLabel}; costs are forward/backward.`,
+        0,
+        "setup",
+        new Array<number>(edges.length).fill(0),
+    );
     initial.stepNumber = 0;
     yield initial;
 
@@ -199,29 +238,78 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const digits: number[] = [];
     let mask = result.mask < 0 ? targetMask - 1 : result.mask;
     for (let e = 0; e < edges.length; e += 1) {
-        digits.push(Math.floor(mask / (4 ** e)) % 4);
+        digits.push(Math.floor(mask / 4 ** e) % 4);
     }
+    const started = makeFrame(
+        `Started Dijkstra at ${startLabel} with every usage digit zero.`,
+        1,
+        "search",
+        new Array<number>(edges.length).fill(0),
+    );
+    started.stepNumber = 1;
+    yield started;
+
+    const relaxed = makeFrame(
+        "Relaxed every edge from each state by its forward or backward cost.",
+        2,
+        "search",
+        digits,
+    );
+    relaxed.stepNumber = 2;
+    yield relaxed;
+
+    const bothOrders = makeFrame(
+        "Allowed forward then backward, or backward then forward, for each edge.",
+        3,
+        "search",
+        digits,
+    );
+    bothOrders.stepNumber = 3;
+    yield bothOrders;
+
     const middle = makeFrame(
         result.cost < 0
             ? "No closed traversal exists for this instance."
-            : `Expanded Dijkstra found a closed tour of cost ${result.cost}.`,
+            : `Expanded Dijkstra found a closed tour of cost ${result.cost}; skipped directions already used.`,
         4,
         result.cost < 0 ? "none" : "search",
         digits,
     );
-    middle.stepNumber = 1;
+    middle.stepNumber = 4;
     middle.meta["optimalCost"] = result.cost;
     yield middle;
 
+    const stopped = makeFrame(
+        `Stopped at ${startLabel} after exploring ${targetMask} digit combinations.`,
+        5,
+        "search",
+        digits,
+    );
+    stopped.stepNumber = 5;
+    stopped.meta["optimalCost"] = result.cost;
+    yield stopped;
+
+    const bestTour = makeFrame(
+        result.cost < 0
+            ? "Read off no feasible closed tour."
+            : `Read off the cheapest closed tour with cost ${result.cost}.`,
+        6,
+        result.cost < 0 ? "none" : "done",
+        digits,
+    );
+    bestTour.stepNumber = 6;
+    bestTour.meta["optimalCost"] = result.cost;
+    yield bestTour;
+
     const final = makeFrame(
         result.cost < 0
-            ? "Windy postman has no feasible closed tour."
-            : `Optimal windy postman tour costs ${result.cost}; every edge is covered.`,
+            ? "Done: windy postman has no feasible closed tour."
+            : `Done: optimal windy postman tour costs ${result.cost}; every edge is covered.`,
         7,
         "done",
         digits,
     );
-    final.stepNumber = 2;
+    final.stepNumber = 7;
     final.meta["optimalCost"] = result.cost;
     yield final;
 }
@@ -255,7 +343,15 @@ const module: AlgorithmModule = {
     name: "Windy Postman Problem",
     category: "graph",
     complexity: { time: "O(n * 4^m * m)", space: "O(n * 4^m)" },
-    defaultInput: { edges: [["A", "B", 3, 1], ["A", "C", 1, 4], ["B", "C", 2, 2], ["C", "D", 5, 1]], start: "A" },
+    defaultInput: {
+        edges: [
+            ["A", "B", 3, 1],
+            ["A", "C", 1, 4],
+            ["B", "C", 2, 2],
+            ["C", "D", 5, 1],
+        ],
+        start: "A",
+    },
     visualType: "graph",
     run,
     pseudocode: [

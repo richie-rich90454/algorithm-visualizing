@@ -10,7 +10,9 @@ import type { VisualFrame } from "@/types";
 type Adjacency = Record<string, string[]>;
 
 function oracleHullNumber(adjacency: Adjacency): number {
-    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const n = vertices.length;
     const index = new Map(vertices.map((v, i) => [v, i]));
     const neighbors: Array<Set<number>> = Array.from({ length: n }, () => new Set<number>());

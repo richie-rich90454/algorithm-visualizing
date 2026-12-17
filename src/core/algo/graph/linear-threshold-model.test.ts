@@ -30,7 +30,14 @@ function bruteForce(
     seeds: string[],
     thresholds: Record<string, number>,
 ): string[] {
-    const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat().map(([to]) => to)])];
+    const labels = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph)
+                .flat()
+                .map(([to]) => to),
+        ]),
+    ];
     const active = new Set(seeds.filter((label) => labels.includes(label)));
     let changed = true;
     while (changed) {
@@ -38,7 +45,8 @@ function bruteForce(
         const influence = new Map<string, number>();
         for (const [source, targets] of Object.entries(graph)) {
             if (!active.has(source)) continue;
-            for (const [target, weight] of targets) influence.set(target, (influence.get(target) ?? 0) + weight);
+            for (const [target, weight] of targets)
+                influence.set(target, (influence.get(target) ?? 0) + weight);
         }
         for (const label of labels) {
             if (active.has(label)) continue;
@@ -69,7 +77,9 @@ describe("Linear Threshold Model", () => {
         const frames = collect(input);
         checkFrames(frames);
         const last = frames[frames.length - 1] as VisualFrame;
-        expect(last.meta.activeNodes).toEqual(bruteForce(input.graph, input.active, input.threshold));
+        expect(last.meta.activeNodes).toEqual(
+            bruteForce(input.graph, input.active, input.threshold),
+        );
     });
 
     it("matches brute force on random networks", () => {

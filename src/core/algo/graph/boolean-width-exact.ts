@@ -32,7 +32,11 @@ interface Input {
 }
 
 const FALLBACK: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "A"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "E"],
+    ["E", "A"],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -41,7 +45,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const entry of rawEdges) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const [a, b] = entry;
         if (a === b) continue;
         const key = [a, b].sort().join("|");
@@ -160,23 +165,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 { ordering: o, prefix: k, distinct, dimension, orderingMax, best: bestWidth },
             );
         }
-        yield snap(
-            `Ordering max dimension ${orderingMax.toFixed(3)}.`,
-            3,
-            order,
-            bestWidth,
-            { ordering: o, orderingMax, best: bestWidth },
-        );
+        yield snap(`Ordering max dimension ${orderingMax.toFixed(3)}.`, 3, order, bestWidth, {
+            ordering: o,
+            orderingMax,
+            best: bestWidth,
+        });
         if (orderingMax < bestWidth) {
             bestWidth = orderingMax;
             bestOrder = order;
-            yield snap(
-                `New best boolean-width ${bestWidth.toFixed(3)}.`,
-                4,
-                order,
-                bestWidth,
-                { ordering: o, orderingMax, best: bestWidth },
-            );
+            yield snap(`New best boolean-width ${bestWidth.toFixed(3)}.`, 4, order, bestWidth, {
+                ordering: o,
+                orderingMax,
+                best: bestWidth,
+            });
         }
     }
 

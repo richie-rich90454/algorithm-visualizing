@@ -43,7 +43,9 @@ function zNormalize(window: number[]): number[] {
     const mean = window.reduce((sum, value) => sum + value, 0) / window.length;
     const variance = window.reduce((sum, value) => sum + (value - mean) ** 2, 0) / window.length;
     const deviation = Math.sqrt(variance);
-    return deviation === 0 ? window.map(() => 0) : window.map((value) => (value - mean) / deviation);
+    return deviation === 0
+        ? window.map(() => 0)
+        : window.map((value) => (value - mean) / deviation);
 }
 
 function zDistance(series: number[], window: number, i: number, j: number): number {
@@ -89,9 +91,10 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<ProfileTask> | null) ?? {};
-    const series: number[] = Array.isArray(task.series) && task.series.length > 0
-        ? task.series.map(Number)
-        : [2, 4, 3, 5, 4, 6, 5, 7, 6, 8, 7, 9];
+    const series: number[] =
+        Array.isArray(task.series) && task.series.length > 0
+            ? task.series.map(Number)
+            : [2, 4, 3, 5, 4, 6, 5, 7, 6, 8, 7, 9];
     const requested = typeof task.window === "number" ? Math.floor(task.window) : 4;
     const window = Math.max(1, Math.min(requested, series.length));
     const n = series.length;
@@ -145,50 +148,78 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let offset = 0; offset < window; offset += 1) pair.set(i + offset, "comparing");
             for (let offset = 0; offset < window; offset += 1) pair.set(j + offset, "active");
             if (Math.abs(i - j) < exclusion) {
-                yield frame(pair, new Map(), `Windows ${i} and ${j} overlap trivially; skipped.`, 2, {
-                    i,
-                    j,
-                });
+                yield frame(
+                    pair,
+                    new Map(),
+                    `Windows ${i} and ${j} overlap trivially; skipped.`,
+                    2,
+                    {
+                        i,
+                        j,
+                    },
+                );
                 continue;
             }
 
             comparisons += 1;
             const distance = zDistance(series, window, i, j);
             const probing = new Map<number, EntityState>([[j, "comparing"]]);
-            yield frame(pair, probing, `Compare windows ${i} and ${j}: z-distance ${distance.toFixed(3)}.`, 3, {
-                i,
-                j,
-                distance,
-            });
+            yield frame(
+                pair,
+                probing,
+                `Compare windows ${i} and ${j}: z-distance ${distance.toFixed(3)}.`,
+                3,
+                {
+                    i,
+                    j,
+                    distance,
+                },
+            );
 
             if (distance < (profile[j] ?? Number.POSITIVE_INFINITY)) {
                 profile[j] = distance;
                 partner[j] = i;
                 updates += 1;
                 const better = new Map<number, EntityState>([[j, "sorted"]]);
-                yield frame(pair, better, `Profile[${j}] improves to ${distance.toFixed(3)} from window ${i}.`, 4, {
-                    i,
-                    j,
-                    distance,
-                });
+                yield frame(
+                    pair,
+                    better,
+                    `Profile[${j}] improves to ${distance.toFixed(3)} from window ${i}.`,
+                    4,
+                    {
+                        i,
+                        j,
+                        distance,
+                    },
+                );
             }
             if (distance < (profile[i] ?? Number.POSITIVE_INFINITY)) {
                 profile[i] = distance;
                 partner[i] = j;
                 updates += 1;
                 const better = new Map<number, EntityState>([[i, "sorted"]]);
-                yield frame(pair, better, `Profile[${i}] improves to ${distance.toFixed(3)} from window ${j}.`, 5, {
-                    i,
-                    j,
-                    distance,
-                });
+                yield frame(
+                    pair,
+                    better,
+                    `Profile[${i}] improves to ${distance.toFixed(3)} from window ${j}.`,
+                    5,
+                    {
+                        i,
+                        j,
+                        distance,
+                    },
+                );
             }
         }
     }
 
     let best = 0;
     for (let index = 1; index < k; index += 1) {
-        if ((profile[index] ?? Number.POSITIVE_INFINITY) < (profile[best] ?? Number.POSITIVE_INFINITY)) best = index;
+        if (
+            (profile[index] ?? Number.POSITIVE_INFINITY) <
+            (profile[best] ?? Number.POSITIVE_INFINITY)
+        )
+            best = index;
     }
     const bestDistance = profile[best] ?? Number.POSITIVE_INFINITY;
     const hasMotif = k > 0 && Number.isFinite(bestDistance);

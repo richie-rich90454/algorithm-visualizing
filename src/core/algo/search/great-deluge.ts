@@ -110,7 +110,10 @@ function assignmentKey(assignment: boolean[]): string {
     return assignment.map((value) => (value ? "1" : "0")).join("");
 }
 
-function makeCells(assignment: boolean[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    assignment: boolean[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return assignment.map((value, index) => ({
         id: `cell-${index}`,
         type: "cell" as const,
@@ -159,7 +162,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(`Start all false with cost ${currentCost}; the water level is ${level.toFixed(2)}.`, 0, current);
+    yield frame(
+        `Start all false with cost ${currentCost}; the water level is ${level.toFixed(2)}.`,
+        0,
+        current,
+    );
     step += 1;
 
     for (let iteration = 0; iteration < ITERATIONS; iteration += 1) {
@@ -201,7 +208,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         level = Math.max(0, level - DECAY);
-        yield frame(`Lower the water level to ${level.toFixed(2)}; the best score is ${best}.`, 4, current);
+        yield frame(
+            `Lower the water level to ${level.toFixed(2)}; the best score is ${best}.`,
+            4,
+            current,
+        );
         step += 1;
     }
 
@@ -209,7 +220,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Done: best score ${best} on assignment ${assignmentKey(bestAssignment)}.`,
         5,
         bestAssignment,
-        new Map<number, EntityState>(bestAssignment.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            bestAssignment.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
     );
 }
 

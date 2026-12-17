@@ -95,12 +95,7 @@ function solve(
         for (const v of variables) out[v] = [...(domains[v] ?? [])];
         return out;
     };
-    const record = (
-        kind: Snapshot["kind"],
-        focus: string,
-        detail: string,
-        line: number,
-    ): void => {
+    const record = (kind: Snapshot["kind"], focus: string, detail: string, line: number): void => {
         // Keep the replay bounded; the final decision is always kept.
         if (events.length >= 400 && kind !== "solution" && kind !== "conflict") return;
         events.push({
@@ -200,11 +195,7 @@ function solve(
 }
 
 /** Render one snapshot as a row of domain/assignment cells. */
-function makeEntities(
-    variables: string[],
-    ev: Snapshot,
-    sat: boolean,
-): VisualEntity[] {
+function makeEntities(variables: string[], ev: Snapshot, sat: boolean): VisualEntity[] {
     const focus = ev.focus.split(",");
     return variables.map((v) => {
         let state: EntityState = "idle";
@@ -226,7 +217,10 @@ function makeEntities(
         return {
             id: `cell-${v}`,
             type: "cell" as const,
-            label: chosen !== undefined ? `${v}=${chosen}` : `${v}:{${(ev.domains[v] ?? []).join(",")}}`,
+            label:
+                chosen !== undefined
+                    ? `${v}=${chosen}`
+                    : `${v}:{${(ev.domains[v] ?? []).join(",")}}`,
             value: chosen ?? (ev.domains[v] ?? []).join(","),
             state,
             x: 0,
@@ -240,9 +234,10 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SearchInput | null) ?? {};
-    const variables = Array.isArray(task.variables) && task.variables.length > 0
-        ? [...task.variables]
-        : ["X", "Y", "Z"];
+    const variables =
+        Array.isArray(task.variables) && task.variables.length > 0
+            ? [...task.variables]
+            : ["X", "Y", "Z"];
 
     const domains: Record<string, number[]> = {};
     for (const v of variables) {
@@ -251,11 +246,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const fallback = [unequal("X", "Y"), unequal("Y", "Z")];
-    const constraints: Constraint[] = Array.isArray(task.constraints) && task.constraints.length > 0
-        ? task.constraints
-              .filter((c) => c && typeof c.a === "string" && typeof c.b === "string" && Array.isArray(c.allowed))
-              .map((c) => ({ a: c.a, b: c.b, allowed: c.allowed }))
-        : fallback;
+    const constraints: Constraint[] =
+        Array.isArray(task.constraints) && task.constraints.length > 0
+            ? task.constraints
+                  .filter(
+                      (c) =>
+                          c &&
+                          typeof c.a === "string" &&
+                          typeof c.b === "string" &&
+                          Array.isArray(c.allowed),
+                  )
+                  .map((c) => ({ a: c.a, b: c.b, allowed: c.allowed }))
+            : fallback;
 
     const result = solve(variables, domains, constraints);
     let step = 0;
@@ -319,12 +321,26 @@ const module: AlgorithmModule = {
             {
                 a: "X",
                 b: "Y",
-                allowed: [[1, 2], [1, 3], [2, 1], [2, 3], [3, 1], [3, 2]],
+                allowed: [
+                    [1, 2],
+                    [1, 3],
+                    [2, 1],
+                    [2, 3],
+                    [3, 1],
+                    [3, 2],
+                ],
             },
             {
                 a: "Y",
                 b: "Z",
-                allowed: [[1, 2], [1, 3], [2, 1], [2, 3], [3, 1], [3, 2]],
+                allowed: [
+                    [1, 2],
+                    [1, 3],
+                    [2, 1],
+                    [2, 3],
+                    [3, 1],
+                    [3, 2],
+                ],
             },
         ],
     },

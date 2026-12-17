@@ -14,7 +14,9 @@ function collect(input: unknown): VisualFrame[] {
 }
 
 function normalize(adjacency: Adj): Map<string, Set<string>> {
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const sets = new Map(labels.map((label) => [label, new Set<string>()]));
     for (const [u, neighbors] of Object.entries(adjacency)) {
         for (const v of neighbors) {
@@ -67,10 +69,22 @@ function actualEdges(frame: VisualFrame): Set<string> {
 describe("StrongProductGraph", () => {
     it("matches the adjacency-rule oracle on several factor pairs", () => {
         const pairs: Array<[Adj, Adj]> = [
-            [{ A: ["B"], B: ["A", "C"], C: ["B"] }, { "1": ["2"], "2": ["1", "3"], "3": ["2"] }],
-            [{ A: ["B"], B: ["A"] }, { X: ["Y"], Y: ["X"] }],
-            [{ A: ["B", "C"], B: ["A"], C: ["A"] }, { P: ["Q"], Q: ["P"] }],
-            [{ A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] }, { X: ["Y", "Z"], Y: ["X"], Z: ["X"] }],
+            [
+                { A: ["B"], B: ["A", "C"], C: ["B"] },
+                { "1": ["2"], "2": ["1", "3"], "3": ["2"] },
+            ],
+            [
+                { A: ["B"], B: ["A"] },
+                { X: ["Y"], Y: ["X"] },
+            ],
+            [
+                { A: ["B", "C"], B: ["A"], C: ["A"] },
+                { P: ["Q"], Q: ["P"] },
+            ],
+            [
+                { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] },
+                { X: ["Y", "Z"], Y: ["X"], Z: ["X"] },
+            ],
         ];
         for (const [left, right] of pairs) {
             const last = collect({ left, right }).at(-1) as VisualFrame;

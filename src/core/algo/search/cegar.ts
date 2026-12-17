@@ -53,9 +53,14 @@ interface Point {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { size?: number; badX?: number; badY?: number } | null) ?? {};
-    const size = typeof task.size === "number" && task.size >= 2 && task.size <= 6 ? Math.floor(task.size) : 4;
-    const badX = typeof task.badX === "number" ? Math.min(Math.max(Math.floor(task.badX), 0), size) : 2;
-    const badY = typeof task.badY === "number" ? Math.min(Math.max(Math.floor(task.badY), 0), size) : 0;
+    const size =
+        typeof task.size === "number" && task.size >= 2 && task.size <= 6
+            ? Math.floor(task.size)
+            : 4;
+    const badX =
+        typeof task.badX === "number" ? Math.min(Math.max(Math.floor(task.badX), 0), size) : 2;
+    const badY =
+        typeof task.badY === "number" ? Math.min(Math.max(Math.floor(task.badY), 0), size) : 0;
 
     const states: Point[] = [];
     for (let x = 0; x <= size; x += 1) {
@@ -69,7 +74,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const successors = (point: Point): Point[] => {
         const result: Point[] = [];
-        if (point.x + 1 <= size && point.y + 1 <= size) result.push({ x: point.x + 1, y: point.y + 1 });
+        if (point.x + 1 <= size && point.y + 1 <= size)
+            result.push({ x: point.x + 1, y: point.y + 1 });
         return result;
     };
 
@@ -269,22 +275,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (pathMasks.length === 0) {
             verdict = "SAFE";
-            yield frame([], [], "No abstract path remains; the abstraction proves the system safe.", 6);
+            yield frame(
+                [],
+                [],
+                "No abstract path remains; the abstraction proves the system safe.",
+                6,
+            );
             break;
         }
 
         const finalMask = pathMasks[pathMasks.length - 1] as number;
-        const badState = (classMap.get(finalMask) ?? []).find((point) => isBad(point)) ?? { x: badX, y: badY };
+        const badState = (classMap.get(finalMask) ?? []).find((point) => isBad(point)) ?? {
+            x: badX,
+            y: badY,
+        };
         let chosen: Predicate | null = null;
         for (const predicate of pool) {
             const exists = predicates.some((existing) => existing.text === predicate.text);
-            if (!exists && predicate.test(current.x, current.y) !== predicate.test(badState.x, badState.y)) {
+            if (
+                !exists &&
+                predicate.test(current.x, current.y) !== predicate.test(badState.x, badState.y)
+            ) {
                 chosen = predicate;
                 break;
             }
         }
         if (!chosen) {
-            chosen = pool.find((predicate) => !predicates.some((existing) => existing.text === predicate.text)) ?? null;
+            chosen =
+                pool.find(
+                    (predicate) => !predicates.some((existing) => existing.text === predicate.text),
+                ) ?? null;
         }
         if (!chosen) {
             verdict = "SAFE";

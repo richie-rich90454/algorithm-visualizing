@@ -53,7 +53,7 @@ function checkShape(frames: VisualFrame[]): void {
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         const k = frame.meta["k"] as number;
-        const size = 1 << ((mod.defaultInput as Instance).variables);
+        const size = 1 << (mod.defaultInput as Instance).variables;
         expect(frame.entities).toHaveLength((k + 1) * size);
         expect(frame.edges).toEqual([]);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
@@ -79,22 +79,52 @@ describe("IC3 / PDR", () => {
     it("agrees with breadth-first reachability on several systems", () => {
         const instances: Instance[] = [
             mod.defaultInput as Instance,
-            { variables: 3, init: [0], bad: [3], transitions: [[0, 1], [1, 3], [2, 3]] },
-            { variables: 3, init: [0], bad: [5], transitions: [[0, 1], [1, 0]] },
-            { variables: 2, init: [0, 3], bad: [2], transitions: [[0, 1], [1, 2], [3, 1]] },
+            {
+                variables: 3,
+                init: [0],
+                bad: [3],
+                transitions: [
+                    [0, 1],
+                    [1, 3],
+                    [2, 3],
+                ],
+            },
+            {
+                variables: 3,
+                init: [0],
+                bad: [5],
+                transitions: [
+                    [0, 1],
+                    [1, 0],
+                ],
+            },
+            {
+                variables: 2,
+                init: [0, 3],
+                bad: [2],
+                transitions: [
+                    [0, 1],
+                    [1, 2],
+                    [3, 1],
+                ],
+            },
             { variables: 2, init: [0], bad: [3], transitions: [[0, 0]] },
         ];
         for (const instance of instances) {
             const oracle = reachable(instance);
             const frames = collect(instance);
             const last = frames[frames.length - 1] as VisualFrame;
-            expect(last.meta["verdict"], JSON.stringify(instance)).toBe(oracle.reachable ? "UNSAFE" : "SAFE");
+            expect(last.meta["verdict"], JSON.stringify(instance)).toBe(
+                oracle.reachable ? "UNSAFE" : "SAFE",
+            );
             if (oracle.reachable) {
                 const path = last.meta["path"] as number[];
                 expect(instance.init).toContain(path[0]);
                 expect(instance.bad).toContain(path[path.length - 1]);
                 for (let i = 0; i + 1 < path.length; i += 1) {
-                    const edge = instance.transitions.some(([u, v]) => u === path[i] && v === path[i + 1]);
+                    const edge = instance.transitions.some(
+                        ([u, v]) => u === path[i] && v === path[i + 1],
+                    );
                     expect(edge, `${path[i]} -> ${path[i + 1]}`).toBe(true);
                 }
             }
@@ -103,8 +133,30 @@ describe("IC3 / PDR", () => {
 
     it("is deterministic for the same input", () => {
         expect(JSON.stringify(collect())).toBe(JSON.stringify(collect()));
-        expect(JSON.stringify(collect({ variables: 3, init: [0], bad: [3], transitions: [[0, 1], [1, 3]] }))).toBe(
-            JSON.stringify(collect({ variables: 3, init: [0], bad: [3], transitions: [[0, 1], [1, 3]] })),
+        expect(
+            JSON.stringify(
+                collect({
+                    variables: 3,
+                    init: [0],
+                    bad: [3],
+                    transitions: [
+                        [0, 1],
+                        [1, 3],
+                    ],
+                }),
+            ),
+        ).toBe(
+            JSON.stringify(
+                collect({
+                    variables: 3,
+                    init: [0],
+                    bad: [3],
+                    transitions: [
+                        [0, 1],
+                        [1, 3],
+                    ],
+                }),
+            ),
         );
     });
 });

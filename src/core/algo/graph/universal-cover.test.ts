@@ -46,7 +46,11 @@ function independentLevels(edges: Array<[string, string]>, root: string, depth: 
 
 describe("Universal Covering Tree", () => {
     it("enumerates exactly the non-backtracking walks of each length", () => {
-        const input = mod.defaultInput as { edges: Array<[string, string]>; root: string; depth: number };
+        const input = mod.defaultInput as {
+            edges: Array<[string, string]>;
+            root: string;
+            depth: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const meta = frames[frames.length - 1]!.meta as FrameMeta;
@@ -57,7 +61,11 @@ describe("Universal Covering Tree", () => {
     });
 
     it("only records reduced walks and gives each lift one parent", () => {
-        const input = mod.defaultInput as { edges: Array<[string, string]>; root: string; depth: number };
+        const input = mod.defaultInput as {
+            edges: Array<[string, string]>;
+            root: string;
+            depth: number;
+        };
         const frames = [...mod.run(input)];
         const final = frames[frames.length - 1]!;
         const rootSeen = new Set<string>();

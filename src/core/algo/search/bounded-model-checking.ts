@@ -143,7 +143,10 @@ function makeTimeline(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { bound?: number } | null) ?? {};
     const bound =
-        typeof task.bound === "number" && Number.isFinite(task.bound) && task.bound >= 0 && task.bound <= 5
+        typeof task.bound === "number" &&
+        Number.isFinite(task.bound) &&
+        task.bound >= 0 &&
+        task.bound <= 5
             ? Math.floor(task.bound)
             : DEFAULT_BOUND;
     const times = bound + 1;
@@ -208,7 +211,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     clause.push(bitOf(from, bit) === 0 ? bitVar(time, bit) : -bitVar(time, bit));
                 }
                 for (let bit = 0; bit < BITS; bit += 1) {
-                    clause.push(bitOf(to, bit) === 0 ? bitVar(time + 1, bit) : -bitVar(time + 1, bit));
+                    clause.push(
+                        bitOf(to, bit) === 0 ? bitVar(time + 1, bit) : -bitVar(time + 1, bit),
+                    );
                 }
                 base.push(clause);
             }
@@ -274,7 +279,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             `Scanning the model: the first bad state is ${BAD} at depth ${counterexampleDepth}.`,
             7,
-            new Map(states.map((state, index) => [index, state === BAD ? "error" : "sorted"] as [number, EntityState])),
+            new Map(
+                states.map(
+                    (state, index) =>
+                        [index, state === BAD ? "error" : "sorted"] as [number, EntityState],
+                ),
+            ),
             model,
             { depth: time },
         );
@@ -287,7 +297,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             `No bad state is reachable within ${bound} step(s); the system is safe up to this bound.`,
             8,
-            new Map(Array.from({ length: times }, (_, time) => [time, "visited"] as [number, EntityState])),
+            new Map(
+                Array.from(
+                    { length: times },
+                    (_, time) => [time, "visited"] as [number, EntityState],
+                ),
+            ),
             null,
         );
         return;
@@ -296,7 +311,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         `Done: counterexample ${trace} reaches the bad state at depth ${counterexampleDepth}.`,
         8,
-        new Map(Array.from({ length: times }, (_, time) => [time, "sorted"] as [number, EntityState])),
+        new Map(
+            Array.from({ length: times }, (_, time) => [time, "sorted"] as [number, EntityState]),
+        ),
         null,
     );
 }

@@ -108,9 +108,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 reset();
                 for (const node of nodes) if (depth.has(String(node.value))) node.state = "visited";
                 for (const e of visualEdges) {
-                    if (treeEdges.has(key(String(e.sourceId).replace("node-", ""), String(e.targetId).replace("node-", "")))) e.state = "path";
+                    if (
+                        treeEdges.has(
+                            key(
+                                String(e.sourceId).replace("node-", ""),
+                                String(e.targetId).replace("node-", ""),
+                            ),
+                        )
+                    )
+                        e.state = "path";
                 }
-                yield snap(`Tree edge ${v}-${u} added to the spanning forest.`, 2, { treeEdges: treeEdges.size });
+                yield snap(`Tree edge ${v}-${u} added to the spanning forest.`, 1, {
+                    treeEdges: treeEdges.size,
+                });
+                step += 1;
+                yield snap(`Recorded parent ${v} and depth ${depth.get(u)} for ${u}.`, 2, {
+                    treeEdges: treeEdges.size,
+                });
                 step += 1;
             }
         }
@@ -141,6 +155,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const cycles: string[][] = [];
+    yield snap(
+        `Scanning ${edges.filter(([a, b]) => !treeEdges.has(key(a, b))).length} non-tree edge(s).`,
+        3,
+        { treeEdges: treeEdges.size },
+    );
+    step += 1;
     for (const [a, b] of edges) {
         if (treeEdges.has(key(a, b))) continue;
         const path = treePath(a, b);
@@ -157,12 +177,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         yield snap(
-            `Non-tree edge ${a}-${b} closes fundamental cycle ${cycle.join("-")}.`,
+            `Walked parent pointers from ${a} and ${b} to find tree path ${path.join("-")}.`,
             4,
-            { cycleCount: cycles.length, cycles: cycles.map((c) => c.join("-")), current: cycle.join("-") },
+            { cycleCount: cycles.length, current: cycle.join("-") },
         );
         step += 1;
+        yield snap(`Non-tree edge ${a}-${b} closes fundamental cycle ${cycle.join("-")}.`, 5, {
+            cycleCount: cycles.length,
+            cycles: cycles.map((c) => c.join("-")),
+            current: cycle.join("-"),
+        });
+        step += 1;
     }
+    yield snap(`Collected ${cycles.length} fundamental cycle(s) as the basis.`, 6, {
+        cycleCount: cycles.length,
+        cycles: cycles.map((c) => c.join("-")),
+    });
+    step += 1;
 
     reset();
     for (const node of nodes) node.state = "sorted";
@@ -176,10 +207,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             seen.add(v);
             while (stack.length) {
                 const x = stack.pop() as string;
-                for (const u of neighbor.get(x)!) if (!seen.has(u)) {
-                    seen.add(u);
-                    stack.push(u);
-                }
+                for (const u of neighbor.get(x)!)
+                    if (!seen.has(u)) {
+                        seen.add(u);
+                        stack.push(u);
+                    }
             }
         }
         return count;
@@ -187,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const expected = edges.length - labels.length + components;
     yield snap(
         `Done: ${cycles.length} independent cycles form a basis of dimension ${expected}.`,
-        6,
+        7,
         { cycleCount: cycles.length, cycles: cycles.map((c) => c.join("-")), expected, components },
     );
 }
@@ -221,7 +253,9 @@ const module: AlgorithmModule = {
     name: "Paton Cycle Basis",
     category: "graph",
     complexity: { time: "O(V·(V+E))", space: "O(V+E)" },
-    defaultInput: { graph: { A: ["B", "C"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["B", "C"] } },
+    defaultInput: {
+        graph: { A: ["B", "C"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["B", "C"] },
+    },
     visualType: "graph",
     run,
     pseudocode: [

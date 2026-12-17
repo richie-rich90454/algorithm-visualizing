@@ -47,12 +47,16 @@ interface Task {
     high: number;
 }
 
-const DEFAULT_VALUES = [12, 18, 23, 27, 31, 34, 38, 41, 45, 49, 52, 56, 60, 63, 67, 71, 75, 79, 83, 87, 91];
+const DEFAULT_VALUES = [
+    12, 18, 23, 27, 31, 34, 38, 41, 45, 49, 52, 56, 60, 63, 67, 71, 75, 79, 83, 87, 91,
+];
 
 const DEFAULT_TASK: Task = { values: DEFAULT_VALUES, buckets: 4, low: 30, high: 70 };
 
 function normalize(input: unknown): Task {
-    const task = (input as { values?: unknown; buckets?: unknown; low?: unknown; high?: unknown } | null) ?? {};
+    const task =
+        (input as { values?: unknown; buckets?: unknown; low?: unknown; high?: unknown } | null) ??
+        {};
     const values = Array.isArray(task.values)
         ? task.values
               .map((value) => Math.trunc(Number(value)))
@@ -134,7 +138,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 min,
                 max,
                 width,
-                buckets: table.map((bucket) => `${bucket.start}-${bucket.end}:${bucket.count}/${bucket.size}`),
+                buckets: table.map(
+                    (bucket) => `${bucket.start}-${bucket.end}:${bucket.count}/${bucket.size}`,
+                ),
                 counts: table.map((bucket) => bucket.count),
                 sizes: table.map((bucket) => bucket.size),
                 total: values.length,
@@ -148,9 +154,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Read ${values.length} value(s), ${bucketCount} bucket(s), and the range [${low}, ${high}].`, 0);
+    yield frame(
+        `Read ${values.length} value(s), ${bucketCount} bucket(s), and the range [${low}, ${high}].`,
+        0,
+    );
     yield frame(`The values span [${min}, ${max}].`, 1);
-    yield frame(`Equi-width bucket width = (${max} - ${min} + 1) / ${bucketCount} = ${width.toFixed(4)}.`, 2);
+    yield frame(
+        `Equi-width bucket width = (${max} - ${min} + 1) / ${bucketCount} = ${width.toFixed(4)}.`,
+        2,
+    );
 
     for (const value of values) {
         current = value;
@@ -158,7 +170,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(`Inspect value ${value}; it falls in bucket ${activeBucket}.`, 3, { value });
         const bucket = table[activeBucket] as Bucket;
         bucket.count += 1;
-        yield frame(`Increment bucket ${activeBucket} to count ${bucket.count}.`, 4, { value, bucket: activeBucket });
+        yield frame(`Increment bucket ${activeBucket} to count ${bucket.count}.`, 4, {
+            value,
+            bucket: activeBucket,
+        });
     }
 
     current = null;
@@ -189,15 +204,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     activeBucket = -1;
     const rawEstimate = estimate;
     estimate = Math.max(0, Math.min(values.length, estimate));
-    yield frame(`Clamp the raw estimate ${rawEstimate.toFixed(4)} into [0, ${values.length}] → ${estimate.toFixed(4)}.`, 7);
+    yield frame(
+        `Clamp the raw estimate ${rawEstimate.toFixed(4)} into [0, ${values.length}] → ${estimate.toFixed(4)}.`,
+        7,
+    );
 
     const exact = values.filter((value) => value >= low && value <= high).length;
-    yield frame(`Exact count over [${low}, ${high}] is ${exact}; the histogram estimates ${estimate.toFixed(4)}.`, 8);
+    yield frame(
+        `Exact count over [${low}, ${high}] is ${exact}; the histogram estimates ${estimate.toFixed(4)}.`,
+        8,
+    );
 
-    yield frame(`Done: estimate ${estimate.toFixed(4)} versus exact ${exact} on ${values.length} value(s).`, 9, {
-        estimate: Number(estimate.toFixed(9)),
-        exact,
-    });
+    yield frame(
+        `Done: estimate ${estimate.toFixed(4)} versus exact ${exact} on ${values.length} value(s).`,
+        9,
+        {
+            estimate: Number(estimate.toFixed(9)),
+            exact,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -205,7 +230,12 @@ const module: AlgorithmModule = {
     name: "Histogram Cardinality Estimation",
     category: "databases",
     complexity: { time: "O(B·V)", space: "O(B)" },
-    defaultInput: { values: [...DEFAULT_VALUES], buckets: DEFAULT_TASK.buckets, low: DEFAULT_TASK.low, high: DEFAULT_TASK.high },
+    defaultInput: {
+        values: [...DEFAULT_VALUES],
+        buckets: DEFAULT_TASK.buckets,
+        low: DEFAULT_TASK.low,
+        high: DEFAULT_TASK.high,
+    },
     visualType: "array",
     run,
     pseudocode: [

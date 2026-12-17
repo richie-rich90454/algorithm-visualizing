@@ -75,7 +75,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         maxDegree + 1,
         Math.min(
             vertices.length + pairs.length,
-            typeof task.maxColors === "number" ? Math.floor(task.maxColors) : vertices.length + pairs.length,
+            typeof task.maxColors === "number"
+                ? Math.floor(task.maxColors)
+                : vertices.length + pairs.length,
         ),
     );
 
@@ -128,7 +130,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const node of nodes) {
             const v = String(node.value);
             const c = color.get(indexOf.get(`v:${v}`) ?? -1);
-            node.state = c === undefined ? "unvisited" : (COLOR_STATES[(c - 1) % COLOR_STATES.length] ?? "sorted");
+            node.state =
+                c === undefined
+                    ? "unvisited"
+                    : (COLOR_STATES[(c - 1) % COLOR_STATES.length] ?? "sorted");
             if (focus === `v:${v}`) node.state = rejected === `v:${v}` ? "error" : "comparing";
         }
         for (const edge of visualEdges) {
@@ -137,12 +142,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const key = a < b ? `e:${a}-${b}` : `e:${b}-${a}`;
             const c = color.get(indexOf.get(key) ?? -1);
             edge.label = c === undefined ? "" : `c${c}`;
-            edge.state = c === undefined ? "idle" : (COLOR_STATES[(c - 1) % COLOR_STATES.length] ?? "active");
+            edge.state =
+                c === undefined
+                    ? "idle"
+                    : (COLOR_STATES[(c - 1) % COLOR_STATES.length] ?? "active");
             if (focus === key) edge.state = rejected === key ? "error" : "comparing";
         }
     };
 
-    const snap = (description: string, line: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         paint();
         const frame: VisualFrame = {
             stepNumber: step,
@@ -165,7 +177,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield snap(`Collected ${vertices.length} vertices and ${pairs.length} edges as ${elements.length} elements.`, 0);
+    yield snap(
+        `Collected ${vertices.length} vertices and ${pairs.length} edges as ${elements.length} elements.`,
+        0,
+    );
 
     yield snap(`Conflict graph built with ${conflictCount} adjacency constraints.`, 1, {
         maxDegree,
@@ -191,7 +206,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (clash !== undefined) {
                 rejected = element.key;
                 const other = elements[clash] as Element;
-                yield snap(`${element.key} cannot take color ${c}: ${other.key} already has it.`, 4);
+                yield snap(
+                    `${element.key} cannot take color ${c}: ${other.key} already has it.`,
+                    4,
+                );
                 rejected = "";
                 continue;
             }

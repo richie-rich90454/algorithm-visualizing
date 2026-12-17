@@ -59,7 +59,12 @@ describe("ClosNetworkRouting", () => {
     it("produces a conflict-free Clos routing (independent oracle)", () => {
         const cases = [
             { groups: 3, inlets: 2, middles: 2, permutation: [5, 2, 0, 4, 1, 3] },
-            { groups: 4, inlets: 3, middles: 4, permutation: [11, 4, 7, 0, 9, 2, 5, 10, 1, 8, 3, 6] },
+            {
+                groups: 4,
+                inlets: 3,
+                middles: 4,
+                permutation: [11, 4, 7, 0, 9, 2, 5, 10, 1, 8, 3, 6],
+            },
         ];
         for (const input of cases) {
             const frames = collect(input);
@@ -109,7 +114,8 @@ describe("ClosNetworkRouting", () => {
     });
 
     it("is deterministic across repeated runs", () => {
-        expect(JSON.stringify(collect(closRouting.defaultInput)))
-            .toBe(JSON.stringify(collect(closRouting.defaultInput)));
+        expect(JSON.stringify(collect(closRouting.defaultInput))).toBe(
+            JSON.stringify(collect(closRouting.defaultInput)),
+        );
     });
 });

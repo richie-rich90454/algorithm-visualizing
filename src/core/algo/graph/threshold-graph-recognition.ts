@@ -136,9 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
 
-        const universal = [...remaining]
-            .filter((v) => degreeIn(v) === remaining.size - 1)
-            .sort();
+        const universal = [...remaining].filter((v) => degreeIn(v) === remaining.size - 1).sort();
         if (universal.length > 0) {
             const chosen = universal[0] as string;
             yield snap(

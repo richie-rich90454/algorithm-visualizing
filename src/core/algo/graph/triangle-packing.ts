@@ -161,9 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             });
         }
-        const activeVertices = new Set<string>(
-            active ? active.key.split("") : [],
-        );
+        const activeVertices = new Set<string>(active ? active.key.split("") : []);
         return {
             stepNumber: step++,
             entities: nodes.map((node) => ({

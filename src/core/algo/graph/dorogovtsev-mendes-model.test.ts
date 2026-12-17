@@ -30,7 +30,9 @@ describe("Dorogovtsev-Mendes Model", () => {
         expect(last.meta["edgeCount"]).toBe(3 + 2 * steps);
         expect(last.entities.length).toBe(3 + steps);
         expect(last.edges.length).toBe(3 + 2 * steps);
-        const pairs = last.edges.map((edge) => edge.id.replace("edge-", "").split("-").sort().join("-"));
+        const pairs = last.edges.map((edge) =>
+            edge.id.replace("edge-", "").split("-").sort().join("-"),
+        );
         expect(new Set(pairs).size).toBe(pairs.length);
     });
 

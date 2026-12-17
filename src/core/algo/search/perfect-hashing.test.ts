@@ -55,7 +55,9 @@ function verify(input: { keys: number[]; seed?: number }): void {
     final.buckets.forEach((size, index) => {
         expect(Number(final.secondSize[index])).toBe(size * size);
     });
-    expect(Number(final.totalSlots)).toBe(keys.length + final.secondSize.reduce((sum, size) => sum + size, 0));
+    expect(Number(final.totalSlots)).toBe(
+        keys.length + final.secondSize.reduce((sum, size) => sum + size, 0),
+    );
 }
 
 describe("PerfectHashing", () => {

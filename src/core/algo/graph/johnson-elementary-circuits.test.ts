@@ -34,7 +34,10 @@ function bruteCycles(adj: Adj): Set<string> {
     const labels = [...new Set([...Object.keys(adj), ...Object.values(adj).flat()])].sort();
     const idx = new Map(labels.map((l, i) => [l, i]));
     const graph = labels.map((l) =>
-        (adj[l] ?? []).filter((v) => idx.has(v)).map((v) => idx.get(v) as number).sort((a, b) => a - b),
+        (adj[l] ?? [])
+            .filter((v) => idx.has(v))
+            .map((v) => idx.get(v) as number)
+            .sort((a, b) => a - b),
     );
     const out = new Set<string>();
     for (let s = 0; s < labels.length; s += 1) {

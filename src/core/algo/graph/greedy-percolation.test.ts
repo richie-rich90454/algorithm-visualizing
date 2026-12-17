@@ -43,7 +43,10 @@ function bruteMax(nodes: string[], edges: Edge[]): number {
     const labels = new Map<string, number>();
     const visit = (i: number, groups: number): void => {
         if (i === nodes.length) {
-            best = Math.max(best, modularity(nodes, edges, (v) => labels.get(v) ?? 0));
+            best = Math.max(
+                best,
+                modularity(nodes, edges, (v) => labels.get(v) ?? 0),
+            );
             return;
         }
         for (let c = 0; c <= groups; c += 1) {
@@ -86,7 +89,9 @@ describe("Greedy percolation community detection", () => {
         expect(final).toBeGreaterThanOrEqual(initial - 1e-9);
         expect(final).toBeLessThanOrEqual(best + 1e-9);
         for (let i = 1; i < frames.length; i += 1) {
-            expect(Number(frames[i]!.meta["q"])).toBeGreaterThanOrEqual(Number(frames[i - 1]!.meta["q"]) - 1e-9);
+            expect(Number(frames[i]!.meta["q"])).toBeGreaterThanOrEqual(
+                Number(frames[i - 1]!.meta["q"]) - 1e-9,
+            );
         }
     });
 

@@ -55,7 +55,13 @@ describe("SemiNaiveDatalog", () => {
     });
 
     it("produces a relation closed under the edge relation that contains every edge", () => {
-        const edges: Edge[] = [[1, 2], [2, 5], [5, 3], [3, 1], [4, 2]];
+        const edges: Edge[] = [
+            [1, 2],
+            [2, 5],
+            [5, 3],
+            [3, 1],
+            [4, 2],
+        ];
         const frames = [...mod.run({ edges })];
         const reach = new Set(finalReach(frames));
         for (const [from, to] of edges) expect(reach.has(`${from}->${to}`)).toBe(true);

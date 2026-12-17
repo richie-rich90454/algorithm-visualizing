@@ -75,8 +75,7 @@ function exactQueueNumber(adjacency: Adjacency): number {
                 for (let j = i + 1; j < chosen.length; j += 1) {
                     const [a1, b1] = chosen[i]!;
                     const [a2, b2] = chosen[j]!;
-                    const nested =
-                        (a1! < a2! && b2! < b1!) || (a2! < a1! && b1! < b2!);
+                    const nested = (a1! < a2! && b2! < b1!) || (a2! < a1! && b1! < b2!);
                     if (!nested) {
                         pairwise = false;
                         break;

@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import sentinel from "./sentinel-linear-search";
 
-const VALID = new Set(["idle", "active", "comparing", "swapped", "sorted", "pivot", "visited", "path", "highlight", "error", "unvisited"]);
+const VALID = new Set([
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
+]);
 
 describe("SentinelLinearSearch", () => {
     it("yields well-formed array frames and terminates", () => {

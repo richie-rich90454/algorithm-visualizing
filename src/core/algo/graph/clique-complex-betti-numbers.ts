@@ -53,7 +53,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         F: ["A", "B", "C", "D"],
     };
 
-    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const index = new Map(vertices.map((v, i) => [v, i]));
     const n = vertices.length;
     const neighbors: Array<Set<number>> = Array.from({ length: n }, () => new Set<number>());

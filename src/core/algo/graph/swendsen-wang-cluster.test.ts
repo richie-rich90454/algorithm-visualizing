@@ -96,8 +96,12 @@ describe("Swendsen-Wang Cluster Update", () => {
     });
 
     it("is deterministic", () => {
-        const a = framesOf(mod.defaultInput).map((f) => f.meta.spins ?? f.meta.clusters ?? f.meta.flipped);
-        const b = framesOf(mod.defaultInput).map((f) => f.meta.spins ?? f.meta.clusters ?? f.meta.flipped);
+        const a = framesOf(mod.defaultInput).map(
+            (f) => f.meta.spins ?? f.meta.clusters ?? f.meta.flipped,
+        );
+        const b = framesOf(mod.defaultInput).map(
+            (f) => f.meta.spins ?? f.meta.clusters ?? f.meta.flipped,
+        );
         expect(a).toEqual(b);
     });
 
@@ -108,7 +112,13 @@ describe("Swendsen-Wang Cluster Update", () => {
             if (frame.meta.clusters === undefined) continue;
             const bonds = frame.edges
                 .filter((edge) => edge.state === "active")
-                .map((edge) => [edge.sourceId.replace("node-", ""), edge.targetId.replace("node-", "")] as [string, string]);
+                .map(
+                    (edge) =>
+                        [
+                            edge.sourceId.replace("node-", ""),
+                            edge.targetId.replace("node-", ""),
+                        ] as [string, string],
+                );
             expect(parseClusters(String(frame.meta.clusters))).toEqual(componentsOf(labels, bonds));
         }
     });
@@ -116,7 +126,11 @@ describe("Swendsen-Wang Cluster Update", () => {
     it("flips whole clusters and toggles exactly the flipped spins", () => {
         const frames = framesOf(mod.defaultInput);
         let spins = parseSpins(String(frames[0]?.meta.spins));
-        let pending: { clusters: string[]; flipped: Set<string>; before: Map<string, number> } | null = null;
+        let pending: {
+            clusters: string[];
+            flipped: Set<string>;
+            before: Map<string, number>;
+        } | null = null;
         for (const frame of frames) {
             if (frame.meta.flipped !== undefined) {
                 pending = {
@@ -162,7 +176,11 @@ describe("Swendsen-Wang Cluster Update", () => {
                 const v = edge.targetId.replace("node-", "");
                 if (spins.get(u) === spins.get(v)) expected.add([u, v].sort().join("-"));
             }
-            expect(new Set(parsePairs(String(frame.meta.bonds)).map(([u, v]) => [u, v].sort().join("-")))).toEqual(expected);
+            expect(
+                new Set(
+                    parsePairs(String(frame.meta.bonds)).map(([u, v]) => [u, v].sort().join("-")),
+                ),
+            ).toEqual(expected);
         }
     });
 });

@@ -168,7 +168,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
     }
-    const d = (a: string, b: string): number => distances.get(a)?.get(b) ?? Number.POSITIVE_INFINITY;
+    const d = (a: string, b: string): number =>
+        distances.get(a)?.get(b) ?? Number.POSITIVE_INFINITY;
 
     // ------------------------------------------------------------------
     // Bipartite check (partial cubes cannot contain an odd cycle).
@@ -259,8 +260,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const related = (first: UEdge, second: UEdge): boolean =>
-        d(first.u, second.u) + d(first.v, second.v) !==
-        d(first.u, second.v) + d(first.v, second.u);
+        d(first.u, second.u) + d(first.v, second.v) !== d(first.u, second.v) + d(first.v, second.u);
 
     for (let i = 0; i < edges.length; i += 1) {
         for (let j = i + 1; j < edges.length; j += 1) {
@@ -278,7 +278,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield snap(
                 `Compare ${first.key} with ${second.key}: ${
-                    isRelated ? "the distance sums differ, so they are related." : "the distance sums agree, so they are not related."
+                    isRelated
+                        ? "the distance sums differ, so they are related."
+                        : "the distance sums agree, so they are not related."
                 }`,
                 3,
                 { first: first.key, second: second.key, related: isRelated },
@@ -313,7 +315,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             `Theta class with ${members.length} edge(s): ${members
                 .map((index) => (edges[index] as UEdge).key)
-                .join(", ")}. ${transitive ? "All pairs are related." : "The relation is not transitive here."}`,
+                .join(
+                    ", ",
+                )}. ${transitive ? "All pairs are related." : "The relation is not transitive here."}`,
             4,
             { size: members.length, transitive },
         );

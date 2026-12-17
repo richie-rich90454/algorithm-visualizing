@@ -97,12 +97,15 @@ describe("Tidy Tree Embedding (Reingold-Tilford)", () => {
                 const p = queue.shift() as string;
                 const kids = children.get(p) ?? [];
                 for (const c of kids) {
-                    expect((pos.get(c) as { depth: number }).depth).toBe((pos.get(p) as { depth: number }).depth + 1);
+                    expect((pos.get(c) as { depth: number }).depth).toBe(
+                        (pos.get(p) as { depth: number }).depth + 1,
+                    );
                     queue.push(c);
                 }
                 if (kids.length > 0) {
                     const xs = kids.map((c) => (pos.get(c) as { x: number }).x);
-                    for (let i = 0; i + 1 < xs.length; i += 1) expect(xs[i] as number).toBeLessThan(xs[i + 1] as number);
+                    for (let i = 0; i + 1 < xs.length; i += 1)
+                        expect(xs[i] as number).toBeLessThan(xs[i + 1] as number);
                     const parentX = (pos.get(p) as { x: number }).x;
                     expect(parentX).toBeGreaterThanOrEqual(Math.min(...xs));
                     expect(parentX).toBeLessThanOrEqual(Math.max(...xs));
@@ -113,7 +116,9 @@ describe("Tidy Tree Embedding (Reingold-Tilford)", () => {
 
     it("is deterministic and terminates on an empty tree", () => {
         const input = mod.defaultInput;
-        expect([...mod.run(input)].at(-1)?.meta["positions"]).toBe([...mod.run(input)].at(-1)?.meta["positions"]);
+        expect([...mod.run(input)].at(-1)?.meta["positions"]).toBe(
+            [...mod.run(input)].at(-1)?.meta["positions"],
+        );
         const frames = [...mod.run({ edges: [], root: "A" })];
         checkFrames(frames);
         expect(frames[0]?.meta["nodes"]).toBe(1);

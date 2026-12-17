@@ -82,7 +82,17 @@ describe("Brooks' Theorem Coloring", () => {
         const cases: Array<[Record<string, string[]>, number]> = [
             [{ A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] }, 4], // K4
             [{ A: ["B", "E"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D", "A"] }, 3], // C5
-            [{ A: ["B", "F"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D", "F"], F: ["E", "A"] }, 2], // C6
+            [
+                {
+                    A: ["B", "F"],
+                    B: ["A", "C"],
+                    C: ["B", "D"],
+                    D: ["C", "E"],
+                    E: ["D", "F"],
+                    F: ["E", "A"],
+                },
+                2,
+            ], // C6
             [{ A: ["B", "C", "D", "E"], B: ["A"], C: ["A"], D: ["A"], E: ["A"] }, 2], // star
         ];
         for (const [graph, expected] of cases) {

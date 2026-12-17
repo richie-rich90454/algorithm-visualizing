@@ -52,7 +52,9 @@ function normalize(input: unknown): { values: number[]; target: number } {
               .filter((value) => Number.isFinite(value) && value >= 0 && value <= 255)
               .slice(0, 16)
         : [];
-    const target = Number.isFinite(task.target) ? Math.max(0, Math.min(255, Math.floor(Number(task.target)))) : DEFAULT_TARGET;
+    const target = Number.isFinite(task.target)
+        ? Math.max(0, Math.min(255, Math.floor(Number(task.target))))
+        : DEFAULT_TARGET;
     return {
         values: values.length > 0 ? values : [...DEFAULT_VALUES],
         target,
@@ -81,13 +83,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const { values, target } = normalize(input);
     const n = values.length;
     const bits = bitLength(Math.max(target, ...values));
-    const slices: boolean[][] = Array.from({ length: bits }, () => new Array<boolean>(n).fill(false));
+    const slices: boolean[][] = Array.from({ length: bits }, () =>
+        new Array<boolean>(n).fill(false),
+    );
     const equal = new Array<boolean>(n).fill(true);
     const greater = new Array<boolean>(n).fill(false);
     let activeRow = -1;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: VisualFrame["meta"] = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: VisualFrame["meta"] = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let row = 0; row < bits + 2; row += 1) {
             for (let col = 0; col < n; col += 1) {
@@ -148,7 +156,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Read ${n} tuple value(s) and the target ${target}.`, 0, { values: [...values], target });
+    yield frame(`Read ${n} tuple value(s) and the target ${target}.`, 0, {
+        values: [...values],
+        target,
+    });
 
     for (let bit = bits - 1; bit >= 0; bit -= 1) {
         activeRow = bits - 1 - bit;
@@ -156,10 +167,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let col = 0; col < n; col += 1) {
             (slices[bit] as boolean[])[col] = (((values[col] as number) >> bit) & 1) === 1;
         }
-        yield frame(`Slice ${bit} = ${toBitString(slices[bit] as boolean[])} (values with bit ${bit} set).`, 2, {
-            bit,
-            popcount: popcount(slices[bit] as boolean[]),
-        });
+        yield frame(
+            `Slice ${bit} = ${toBitString(slices[bit] as boolean[])} (values with bit ${bit} set).`,
+            2,
+            {
+                bit,
+                popcount: popcount(slices[bit] as boolean[]),
+            },
+        );
     }
     activeRow = -1;
     yield frame(`Stored ${bits} slice(s); every tuple now has one bit per slice.`, 3, {

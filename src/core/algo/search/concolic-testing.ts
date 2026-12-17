@@ -166,7 +166,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "grid",
             meta: {
                 input: `${x},${y}`,
-                path: constraints.map((constraint) => `${constraint.text}:${constraint.taken ? "T" : "F"}`),
+                path: constraints.map(
+                    (constraint) => `${constraint.text}:${constraint.taken ? "T" : "F"}`,
+                ),
                 queue: queue.length,
                 explored,
                 found: found ? `${found.x},${found.y}` : "none",
@@ -175,13 +177,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(seed, seed, [], false, `Start: the path queue holds the empty prefix; begin at (${seed}, ${seed}).`, 0);
+    yield frame(
+        seed,
+        seed,
+        [],
+        false,
+        `Start: the path queue holds the empty prefix; begin at (${seed}, ${seed}).`,
+        0,
+    );
 
     while (queue.length > 0) {
         const prefix = queue.pop() as Constraint[];
-        yield frame(seed, seed, prefix, false, `Pop a prefix with ${prefix.length} constraint(s).`, 1, {
-            prefix: prefix.map((constraint) => `${constraint.text}:${constraint.taken ? "T" : "F"}`),
-        });
+        yield frame(
+            seed,
+            seed,
+            prefix,
+            false,
+            `Pop a prefix with ${prefix.length} constraint(s).`,
+            1,
+            {
+                prefix: prefix.map(
+                    (constraint) => `${constraint.text}:${constraint.taken ? "T" : "F"}`,
+                ),
+            },
+        );
 
         const solved = solve(prefix);
         if (!solved) {
@@ -229,7 +248,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let index = runResult.constraints.length - 1; index >= 0; index -= 1) {
             const next = [
                 ...runResult.constraints.slice(0, index),
-                { ...(runResult.constraints[index] as Constraint), taken: !(runResult.constraints[index] as Constraint).taken },
+                {
+                    ...(runResult.constraints[index] as Constraint),
+                    taken: !(runResult.constraints[index] as Constraint).taken,
+                },
             ];
             const key = prefixKey(next);
             if (!seen.has(key)) {

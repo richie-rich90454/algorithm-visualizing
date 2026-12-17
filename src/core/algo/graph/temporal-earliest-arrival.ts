@@ -55,13 +55,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const target = task.target ?? "E";
     const startTime = task.startTime ?? 0;
 
-    const vertices = [
-        ...new Set([
-            ...rawEdges.flatMap(([u, v]) => [u, v]),
-            source,
-            target,
-        ]),
-    ].sort();
+    const vertices = [...new Set([...rawEdges.flatMap(([u, v]) => [u, v]), source, target])].sort();
     const nodes = makeGraphNodes(vertices.length > 0 ? vertices : ["A"]);
     const edges: VisualEdge[] = rawEdges.map(([u, v, t], index) => ({
         id: `edge-${index}-${u}-${v}-${t}`,
@@ -98,7 +92,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const paint = (current: number, improved: number): void => {
         for (const node of nodes) {
             const value = arrival.get(String(node.value)) ?? Number.POSITIVE_INFINITY;
-            node.state = Number.isFinite(value) ? (String(node.value) === source ? "sorted" : "visited") : "unvisited";
+            node.state = Number.isFinite(value)
+                ? String(node.value) === source
+                    ? "sorted"
+                    : "visited"
+                : "unvisited";
         }
         for (const edge of edges) edge.state = "idle";
         if (current >= 0) {
@@ -175,11 +173,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
-        yield snap(`End of pass ${passes}: ${changed ? "labels changed, run another pass" : "no changes, labels are final"}.`, 6, {
-            pass: passes,
-            changed,
-            labels: vertices.map((v) => `${v}:${arrivalLabel(v)}`),
-        });
+        yield snap(
+            `End of pass ${passes}: ${changed ? "labels changed, run another pass" : "no changes, labels are final"}.`,
+            6,
+            {
+                pass: passes,
+                changed,
+                labels: vertices.map((v) => `${v}:${arrivalLabel(v)}`),
+            },
+        );
         step += 1;
     }
 

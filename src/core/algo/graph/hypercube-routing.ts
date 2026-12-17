@@ -59,12 +59,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const sourceCandidate = task.source;
     const targetCandidate = task.target;
-    const source = typeof sourceCandidate === "string" && known.has(sourceCandidate)
-        ? sourceCandidate
-        : labels[0];
-    const target = typeof targetCandidate === "string" && known.has(targetCandidate)
-        ? targetCandidate
-        : labels[total - 1];
+    const source =
+        typeof sourceCandidate === "string" && known.has(sourceCandidate)
+            ? sourceCandidate
+            : labels[0];
+    const target =
+        typeof targetCandidate === "string" && known.has(targetCandidate)
+            ? targetCandidate
+            : labels[total - 1];
 
     const nodes: VisualEntity[] = labels.map((label) => ({
         id: `node-${label}`,
@@ -104,7 +106,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     let step = 0;
-    const frame = (description: string, line: number, meta: Record<string, MetaValue> = {}): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        meta: Record<string, MetaValue> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),

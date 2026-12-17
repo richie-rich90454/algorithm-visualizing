@@ -51,7 +51,13 @@ describe("MagicSets", () => {
     });
 
     it("keeps the answer equal to the unrestricted closure restricted to the constant", () => {
-        const edges: Edge[] = [[2, 7], [7, 2], [7, 9], [1, 2], [9, 4]];
+        const edges: Edge[] = [
+            [2, 7],
+            [7, 2],
+            [7, 9],
+            [1, 2],
+            [9, 4],
+        ];
         const start = 1;
         const frames = [...mod.run({ edges, start })];
         const answer = new Set(lastMeta(frames)["answer"] as string[]);
@@ -64,7 +70,9 @@ describe("MagicSets", () => {
     });
 
     it("is deterministic and terminates", () => {
-        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(JSON.stringify([...mod.run(mod.defaultInput)]));
+        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(
+            JSON.stringify([...mod.run(mod.defaultInput)]),
+        );
         const generator = mod.run(mod.defaultInput);
         for (const _frame of generator) {
             // drain

@@ -64,7 +64,11 @@ interface Level {
 
 type PlanEvent =
     | { kind: "start" }
-    | { kind: "phase"; level: number; phase: "actions" | "noops" | "action-mutex" | "prop-mutex" | "extend" }
+    | {
+          kind: "phase";
+          level: number;
+          phase: "actions" | "noops" | "action-mutex" | "prop-mutex" | "extend";
+      }
     | { kind: "goal"; level: number; reachable: boolean }
     | {
           kind: "extract";
@@ -103,7 +107,9 @@ function actionsMutex(a: PlanningAction, b: PlanningAction, prev: Level): boolea
 }
 
 function buildNextLevel(prev: Level, actions: PlanningAction[]): Level {
-    const applicable = actions.filter((action) => action.pre.every((literal) => prev.props.has(literal)));
+    const applicable = actions.filter((action) =>
+        action.pre.every((literal) => prev.props.has(literal)),
+    );
     const noops: PlanningAction[] = [...prev.props]
         .sort()
         .map((literal) => ({ name: `noop:${literal}`, pre: [literal], add: [literal], del: [] }));
@@ -166,7 +172,12 @@ const defaultProblem: PlanningProblem = {
     goal: ["at-work"],
     actions: [
         { name: "get-key", pre: ["at-home"], add: ["has-key"], del: [] },
-        { name: "unlock", pre: ["at-home", "locked", "has-key"], add: ["unlocked"], del: ["locked"] },
+        {
+            name: "unlock",
+            pre: ["at-home", "locked", "has-key"],
+            add: ["unlocked"],
+            del: ["locked"],
+        },
         { name: "open-door", pre: ["at-home", "unlocked"], add: ["door-open"], del: ["unlocked"] },
         { name: "go-work", pre: ["door-open"], add: ["at-work"], del: ["at-home"] },
     ],
@@ -226,7 +237,11 @@ export function solvePlanningProblem(problem: PlanningProblem): GraphplanSolutio
                     action: action.name,
                     status: "try",
                 });
-                if (chosen.some((picked) => level.actionMutex.has(pairKey(picked.name, action.name)))) {
+                if (
+                    chosen.some((picked) =>
+                        level.actionMutex.has(pairKey(picked.name, action.name)),
+                    )
+                ) {
                     events.push({
                         kind: "extract",
                         level: levelIndex,
@@ -266,7 +281,13 @@ export function solvePlanningProblem(problem: PlanningProblem): GraphplanSolutio
 
         const result = chooseGoal(0);
         if (result === null) failed.add(key);
-        else events.push({ kind: "extract", level: levelIndex, goals: uniqueGoals, status: "success" });
+        else
+            events.push({
+                kind: "extract",
+                level: levelIndex,
+                goals: uniqueGoals,
+                status: "success",
+            });
         return result;
     };
 
@@ -399,13 +420,27 @@ function renderLevel(
             const id = `pre:${literal}:${action.name}`;
             if (seen.has(id)) continue;
             seen.add(id);
-            edges.push({ id, sourceId: `p:${literal}`, targetId: `a:${action.name}`, label: "", state: "idle", directed: true });
+            edges.push({
+                id,
+                sourceId: `p:${literal}`,
+                targetId: `a:${action.name}`,
+                label: "",
+                state: "idle",
+                directed: true,
+            });
         }
         for (const literal of action.add) {
             const id = `add:${action.name}:${literal}`;
             if (seen.has(id)) continue;
             seen.add(id);
-            edges.push({ id, sourceId: `a:${action.name}`, targetId: `p:${literal}`, label: "", state: "idle", directed: true });
+            edges.push({
+                id,
+                sourceId: `a:${action.name}`,
+                targetId: `p:${literal}`,
+                label: "",
+                state: "idle",
+                directed: true,
+            });
         }
     }
 
@@ -444,14 +479,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (event.kind === "start") {
             const base = solution.levels[0] as Level;
             const rendered = renderLevel(base, "base");
-            yield emit(rendered.entities, rendered.edges, "Start: level 0 holds the initial propositions.", 0, {
-                level: 0,
-                props: base.props.size,
-            });
+            yield emit(
+                rendered.entities,
+                rendered.edges,
+                "Start: level 0 holds the initial propositions.",
+                0,
+                {
+                    level: 0,
+                    props: base.props.size,
+                },
+            );
         } else if (event.kind === "phase") {
             const level = solution.levels[event.level] as Level;
             const rendered = renderLevel(level, event.phase === "extend" ? "base" : event.phase);
-            const line = event.phase === "actions" ? 1 : event.phase === "noops" ? 2 : event.phase === "action-mutex" ? 3 : event.phase === "prop-mutex" ? 4 : 8;
+            const line =
+                event.phase === "actions"
+                    ? 1
+                    : event.phase === "noops"
+                      ? 2
+                      : event.phase === "action-mutex"
+                        ? 3
+                        : event.phase === "prop-mutex"
+                          ? 4
+                          : 8;
             const text =
                 event.phase === "actions"
                     ? `Level ${event.level}: add applicable actions (${level.actions.filter((a) => !a.name.startsWith("noop:")).length}).`
@@ -501,9 +551,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else if (event.kind === "level-off") {
             const level = solution.levels[event.level] as Level;
             const rendered = renderLevel(level, "base");
-            yield emit(rendered.entities, rendered.edges, `Level ${event.level} repeats the previous one: the graph has leveled off.`, 8, {
-                level: event.level,
-            });
+            yield emit(
+                rendered.entities,
+                rendered.edges,
+                `Level ${event.level} repeats the previous one: the graph has leveled off.`,
+                8,
+                {
+                    level: event.level,
+                },
+            );
         } else if (event.kind === "plan") {
             const nodes: VisualEntity[] = event.plan.map((name, index) => ({
                 id: `plan-${index}`,
@@ -552,9 +608,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             const last = solution.levels[solution.levels.length - 1] as Level;
             const rendered = renderLevel(last, "goal", undefined, problem.goal);
-            yield emit(rendered.entities, rendered.edges, "No plan exists: the graph leveled off without an extractable goal.", 9, {
-                found: false,
-            });
+            yield emit(
+                rendered.entities,
+                rendered.edges,
+                "No plan exists: the graph leveled off without an extractable goal.",
+                9,
+                {
+                    found: false,
+                },
+            );
         }
     }
 }

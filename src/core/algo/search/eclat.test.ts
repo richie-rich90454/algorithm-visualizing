@@ -25,8 +25,9 @@ function bruteForce({ transactions, minSupport }: EclatInput): string[] {
     const results: string[] = [];
     for (let mask = 1; mask < 1 << items.length; mask += 1) {
         const subset = items.filter((_, index) => (mask & (1 << index)) !== 0);
-        const support = transactions.filter((row) => subset.every((item) => row.includes(item)))
-            .length;
+        const support = transactions.filter((row) =>
+            subset.every((item) => row.includes(item)),
+        ).length;
         if (support >= minSupport) {
             results.push(subset.join(","));
         }

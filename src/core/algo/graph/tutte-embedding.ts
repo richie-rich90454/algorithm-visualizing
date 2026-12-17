@@ -79,7 +79,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const provided = Array.isArray(task.outerFace)
         ? task.outerFace.filter((v) => adjacency.has(v))
         : [];
-    const outerFace = provided.length >= 3 ? [...new Set(provided)] : DEFAULT_OUTER_FACE.filter((v) => adjacency.has(v));
+    const outerFace =
+        provided.length >= 3
+            ? [...new Set(provided)]
+            : DEFAULT_OUTER_FACE.filter((v) => adjacency.has(v));
     const outerSet = new Set(outerFace);
     const interior = vertices.filter((v) => !outerSet.has(v));
 

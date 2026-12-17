@@ -45,7 +45,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["C", "E", "A"],
         E: ["D", "A"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const vertices = labels.length > 0 ? labels : ["A"];
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);

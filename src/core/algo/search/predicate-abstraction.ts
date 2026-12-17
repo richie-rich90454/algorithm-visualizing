@@ -56,7 +56,9 @@ function alpha(x: number): string {
 }
 
 function labelOf(bits: string): string {
-    const parts = PREDICATES.filter((_, index) => bits[index] === "1").map((predicate) => predicate.label);
+    const parts = PREDICATES.filter((_, index) => bits[index] === "1").map(
+        (predicate) => predicate.label,
+    );
     return parts.length > 0 ? parts.join(" & ") : "none";
 }
 
@@ -95,9 +97,10 @@ function makeEdges(edges: Edge[], states: Map<string, EntityState> = new Map()):
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const config = (input as { initial?: number } | null) ?? {};
-    const initialConcrete = typeof config.initial === "number" && CONCRETE_STATES.includes(config.initial)
-        ? config.initial
-        : 0;
+    const initialConcrete =
+        typeof config.initial === "number" && CONCRETE_STATES.includes(config.initial)
+            ? config.initial
+            : 0;
     const initial = alpha(initialConcrete);
     const bad = alpha(BAD_STATE);
 
@@ -145,7 +148,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     visited.add(initial);
     worklist.push(initial);
-    yield frame(`Seed the worklist with the abstract initial state ${initial}.`, 1, new Map([[initial, "highlight"]]));
+    yield frame(
+        `Seed the worklist with the abstract initial state ${initial}.`,
+        1,
+        new Map([[initial, "highlight"]]),
+    );
     step += 1;
 
     while (worklist.length > 0) {
@@ -169,7 +176,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     `Concrete ${concrete} -> ${next}, which abstracts to ${target}.`,
                     4,
-                    new Map([[current, "comparing"], [target, "highlight"]]),
+                    new Map([
+                        [current, "comparing"],
+                        [target, "highlight"],
+                    ]),
                 );
                 step += 1;
 
@@ -181,7 +191,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     `Record abstract edge ${current} -> ${target}.`,
                     5,
-                    new Map([[current, "comparing"], [target, "highlight"]]),
+                    new Map([
+                        [current, "comparing"],
+                        [target, "highlight"],
+                    ]),
                     new Map([[key, "path"]]),
                 );
                 step += 1;

@@ -57,7 +57,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         C: ["A", "B"],
     };
 
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i]));
 
@@ -160,7 +162,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const connected = active.every((l) => seen.has(l));
     yield snap(
-        connected ? "All arcs lie in one weakly connected component." : "The arcs split into several components.",
+        connected
+            ? "All arcs lie in one weakly connected component."
+            : "The arcs split into several components.",
         2,
         { connected },
     );
@@ -198,8 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return value;
         }
         if (size === 2) {
-            const value =
-                (m[0]?.[0] ?? 0) * (m[1]?.[1] ?? 0) - (m[0]?.[1] ?? 0) * (m[1]?.[0] ?? 0);
+            const value = (m[0]?.[0] ?? 0) * (m[1]?.[1] ?? 0) - (m[0]?.[1] ?? 0) * (m[1]?.[0] ?? 0);
             yield snap(`2×2 minor has determinant ${value}.`, 5, { determinant: value });
             return value;
         }

@@ -40,7 +40,10 @@ function frames(graph: Record<string, string[]> = GRID): Frame[] {
 }
 
 /** Independent oracle: rebuild distances with BFS and check the reported coordinates. */
-function embeddingIsIsometric(graph: Record<string, string[]>, coordinates: Record<string, string>): boolean {
+function embeddingIsIsometric(
+    graph: Record<string, string[]>,
+    coordinates: Record<string, string>,
+): boolean {
     const vertices = Object.keys(graph);
     for (const start of vertices) {
         const dist = new Map<string, number>([[start, 0]]);

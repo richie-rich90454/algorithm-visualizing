@@ -77,15 +77,16 @@ function positionsOf(index: PositionIndex, term: string, doc: number): number[] 
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { documents?: string[]; phrase?: string } | null) ?? {};
-    const rawDocs = Array.isArray(task.documents) && task.documents.length > 0
-        ? (task.documents as string[]).map(String)
-        : [
-              "the quick brown fox jumps over the lazy dog",
-              "the quick brown fox",
-              "quick the brown fox",
-              "the brown quick fox",
-              "quick fox",
-          ];
+    const rawDocs =
+        Array.isArray(task.documents) && task.documents.length > 0
+            ? (task.documents as string[]).map(String)
+            : [
+                  "the quick brown fox jumps over the lazy dog",
+                  "the quick brown fox",
+                  "quick the brown fox",
+                  "the brown quick fox",
+                  "quick fox",
+              ];
     const phrase = typeof task.phrase === "string" ? task.phrase : "quick brown fox";
     const documents = rawDocs.map(tokenize);
     const terms = tokenize(phrase);
@@ -99,7 +100,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const index = buildIndex(documents);
     const candidateDocs = rawDocs
         .map((_, d) => d)
-        .filter((d) => terms.length > 0 && terms.every((term) => positionsOf(index, term, d).length > 0));
+        .filter(
+            (d) =>
+                terms.length > 0 && terms.every((term) => positionsOf(index, term, d).length > 0),
+        );
 
     const cells = (
         states: Map<string, EntityState>,
@@ -112,7 +116,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const term = isStatus ? "status" : (terms[c] ?? "");
                 const positions = isStatus ? [] : positionsOf(index, term, d);
                 const matched = matches.get(d) ?? [];
-                const status = statuses.get(d) ?? (matched.length > 0 ? `p=${matched.join(",")}` : "–");
+                const status =
+                    statuses.get(d) ?? (matched.length > 0 ? `p=${matched.join(",")}` : "–");
                 out.push({
                     id: `cell-${d}-${c}`,
                     type: "cell" as const,
@@ -183,7 +188,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         currentDoc = d;
         const qualifies = candidateDocs.includes(d);
         const docStates = new Map<string, EntityState>();
-        for (let c = 0; c < terms.length; c += 1) docStates.set(`${d}-${c}`, qualifies ? "comparing" : "idle");
+        for (let c = 0; c < terms.length; c += 1)
+            docStates.set(`${d}-${c}`, qualifies ? "comparing" : "idle");
         yield frame(
             docStates,
             qualifies
@@ -200,11 +206,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const scanStates = new Map<string, EntityState>();
             for (let c = 0; c < terms.length; c += 1) scanStates.set(`${d}-${c}`, "highlight");
             scanStates.set(`${d}-0`, "comparing");
-            yield frame(
-                scanStates,
-                `Document ${d}, start ${p}: candidate phrase begins here.`,
-                4,
-            );
+            yield frame(scanStates, `Document ${d}, start ${p}: candidate phrase begins here.`, 4);
 
             let ok = true;
             for (let o = 1; o < terms.length; o += 1) {
@@ -288,7 +290,7 @@ const module: AlgorithmModule = {
             "Zobel and Moffat, Inverted Files for Text Search Engines, ACM Computing Surveys, 2006",
         ],
         workedExample:
-            "With documents [\"the quick brown fox\", \"quick the brown fox\"] and phrase \"quick brown fox\", the index gives quick → doc0:[1], doc1:[0]; brown → doc0:[2], doc1:[2]; fox → doc0:[3], doc1:[3]. Doc 0 starts at 1 and finds brown at 2 and fox at 3, so it matches. Doc 1 starts at 0 but brown is not at 1, so it does not.",
+            'With documents ["the quick brown fox", "quick the brown fox"] and phrase "quick brown fox", the index gives quick → doc0:[1], doc1:[0]; brown → doc0:[2], doc1:[2]; fox → doc0:[3], doc1:[3]. Doc 0 starts at 1 and finds brown at 2 and fox at 3, so it matches. Doc 1 starts at 0 but brown is not at 1, so it does not.',
     },
     id: "positional-phrase-search",
     name: "Positional Phrase Search",

@@ -39,7 +39,12 @@ function tautology(literals: Set<number>): boolean {
     return false;
 }
 
-function blocked(clauses: number[][], active: Set<number>, index: number, literal: number): boolean {
+function blocked(
+    clauses: number[][],
+    active: Set<number>,
+    index: number,
+    literal: number,
+): boolean {
     const rest = (clauses[index] as number[]).filter((value) => value !== literal);
     for (const other of active) {
         if (other === index) continue;
@@ -124,7 +129,9 @@ describe("BlockedClauseElimination", () => {
         expect(frames.length).toBeLessThan(100);
         expect(Number(frames[frames.length - 1]?.meta.removed)).toBe(0);
         expect(JSON.stringify(collect(noBlocked))).toBe(JSON.stringify(frames));
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
     });
 
     it("preserves satisfiability on random small formulas", () => {

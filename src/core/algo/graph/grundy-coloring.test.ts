@@ -128,10 +128,13 @@ describe("Grundy Coloring", () => {
             const [v, c] = entry.split(":");
             color.set(v as string, Number(c));
         }
-        const graph: Record<string, string[]> = { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C"] };
-        const adjacency = new Map(
-            Object.entries(graph).map(([v, list]) => [v, new Set(list)]),
-        );
+        const graph: Record<string, string[]> = {
+            A: ["B"],
+            B: ["A", "C"],
+            C: ["B", "D"],
+            D: ["C"],
+        };
+        const adjacency = new Map(Object.entries(graph).map(([v, list]) => [v, new Set(list)]));
         // Every vertex of color c must have an earlier neighbor of each color < c.
         const earlier = new Set<string>();
         for (const v of order) {

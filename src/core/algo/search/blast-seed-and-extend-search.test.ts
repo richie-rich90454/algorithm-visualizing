@@ -27,7 +27,11 @@ function oracleBest(query: string, database: string, k: number): number {
     return best;
 }
 
-function directScore(query: string, database: string, hsp: { qStart: number; qEnd: number; dStart: number }): number {
+function directScore(
+    query: string,
+    database: string,
+    hsp: { qStart: number; qEnd: number; dStart: number },
+): number {
     let score = 0;
     for (let p = hsp.qStart; p <= hsp.qEnd; p += 1) {
         score += query[p] === database[hsp.dStart + (p - hsp.qStart)] ? MATCH : MISMATCH;
@@ -60,7 +64,13 @@ describe("BLAST Seed-and-Extend Search", () => {
         const query = "GATTACA";
         const database = "GATCGATTACAG";
         const { final } = runAll(query, database, 2, 0);
-        const hsps = final.meta["hsps"] as Array<{ qStart: number; qEnd: number; dStart: number; dEnd: number; score: number }>;
+        const hsps = final.meta["hsps"] as Array<{
+            qStart: number;
+            qEnd: number;
+            dStart: number;
+            dEnd: number;
+            score: number;
+        }>;
         expect(hsps.length).toBeGreaterThan(0);
         for (const hsp of hsps) {
             expect(hsp.dEnd - hsp.dStart).toBe(hsp.qEnd - hsp.qStart);

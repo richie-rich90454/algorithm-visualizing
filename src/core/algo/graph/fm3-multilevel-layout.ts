@@ -148,11 +148,17 @@ function refine(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]> } | null) ?? {};
     const adjacency = task.graph ?? DEFAULT_GRAPH;
-    const baseLabels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const baseLabels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const basePairs = undirectedEdges(adjacency);
 
     const levels: Level[] = [
-        { labels: baseLabels, edges: basePairs.map(([u, v]) => [u, v, 1] as [string, string, number]), mapping: null },
+        {
+            labels: baseLabels,
+            edges: basePairs.map(([u, v]) => [u, v, 1] as [string, string, number]),
+            mapping: null,
+        },
     ];
 
     let step = 0;
@@ -166,7 +172,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: Record<string, number | string | boolean | string[]>,
     ): VisualFrame => {
         const level = levels[levelIndex] as Level;
-        const pos = positions[levelIndex] ?? circlePositions(level.labels, Math.sqrt(AREA / Math.max(1, level.labels.length)));
+        const pos =
+            positions[levelIndex] ??
+            circlePositions(level.labels, Math.sqrt(AREA / Math.max(1, level.labels.length)));
         const nodes: VisualEntity[] = level.labels.map((label) => {
             const p = pos.get(label) ?? { x: 0, y: 0 };
             return {
@@ -202,26 +210,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     // Coarsening phase.
-    positions[0] = circlePositions(levels[0]!.labels, Math.sqrt(AREA / Math.max(1, levels[0]!.labels.length)));
-    yield buildFrame(0, `Finest level: ${levels[0]!.labels.length} vertices, ${levels[0]!.edges.length} edges.`, 0, new Map(), {
-        level: 0,
-        vertices: levels[0]!.labels.length,
-        edges: levels[0]!.edges.length,
-    });
+    positions[0] = circlePositions(
+        levels[0]!.labels,
+        Math.sqrt(AREA / Math.max(1, levels[0]!.labels.length)),
+    );
+    yield buildFrame(
+        0,
+        `Finest level: ${levels[0]!.labels.length} vertices, ${levels[0]!.edges.length} edges.`,
+        0,
+        new Map(),
+        {
+            level: 0,
+            vertices: levels[0]!.labels.length,
+            edges: levels[0]!.edges.length,
+        },
+    );
     step += 1;
 
     let guard = 0;
     while ((levels[levels.length - 1] as Level).labels.length > 3 && guard < 8) {
         guard += 1;
         const fine = levels[levels.length - 1] as Level;
-        const neighbors = new Map<string, Set<string>>(fine.labels.map((label) => [label, new Set<string>()]));
+        const neighbors = new Map<string, Set<string>>(
+            fine.labels.map((label) => [label, new Set<string>()]),
+        );
         for (const [u, v] of fine.edges) {
             neighbors.get(u)?.add(v);
             neighbors.get(v)?.add(u);
         }
         const solar = new Set<string>();
         for (const label of fine.labels) {
-            const adjacentToSolar = [...(neighbors.get(label) ?? [])].some((other) => solar.has(other));
+            const adjacentToSolar = [...(neighbors.get(label) ?? [])].some((other) =>
+                solar.has(other),
+            );
             if (!adjacentToSolar) solar.add(label);
         }
         const mapping = new Map<string, string>();
@@ -230,7 +251,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 mapping.set(label, label);
                 continue;
             }
-            const target = [...(neighbors.get(label) ?? [])].sort().find((other) => solar.has(other));
+            const target = [...(neighbors.get(label) ?? [])]
+                .sort()
+                .find((other) => solar.has(other));
             mapping.set(label, target ?? label);
         }
         const coarseLabels = [...new Set(mapping.values())].sort();
@@ -247,27 +270,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         fine.mapping = mapping;
         levels.push({
             labels: coarseLabels,
-            edges: [...coarseEdges.values()].sort((a, b) => `${a[0]}|${a[1]}`.localeCompare(`${b[0]}|${b[1]}`)),
+            edges: [...coarseEdges.values()].sort((a, b) =>
+                `${a[0]}|${a[1]}`.localeCompare(`${b[0]}|${b[1]}`),
+            ),
             mapping: null,
         });
         const index = levels.length - 1;
-        positions[index] = circlePositions(coarseLabels, Math.sqrt(AREA / Math.max(1, coarseLabels.length)));
+        positions[index] = circlePositions(
+            coarseLabels,
+            Math.sqrt(AREA / Math.max(1, coarseLabels.length)),
+        );
 
         const states = new Map<string, EntityState>();
         for (const label of fine.labels) states.set(label, solar.has(label) ? "pivot" : "visited");
-        yield buildFrame(index, `Coarsen level ${index - 1} to ${index}: ${coarseLabels.length} solar vertices absorb their neighbors.`, 2, states, {
-            level: index,
-            vertices: coarseLabels.length,
-            edges: levels[index]!.edges.length,
-            mapping: [...mapping.entries()].map(([fineLabel, coarseLabel]) => `${fineLabel}>${coarseLabel}`).join(";"),
-            solar: [...solar].join(","),
-        });
+        yield buildFrame(
+            index,
+            `Coarsen level ${index - 1} to ${index}: ${coarseLabels.length} solar vertices absorb their neighbors.`,
+            2,
+            states,
+            {
+                level: index,
+                vertices: coarseLabels.length,
+                edges: levels[index]!.edges.length,
+                mapping: [...mapping.entries()]
+                    .map(([fineLabel, coarseLabel]) => `${fineLabel}>${coarseLabel}`)
+                    .join(";"),
+                solar: [...solar].join(","),
+            },
+        );
         step += 1;
-        yield buildFrame(index, `Level ${index} has ${coarseLabels.length} vertices; continue while more than three remain.`, 1, new Map(), {
-            level: index,
-            vertices: coarseLabels.length,
-            edges: levels[index]!.edges.length,
-        });
+        yield buildFrame(
+            index,
+            `Level ${index} has ${coarseLabels.length} vertices; continue while more than three remain.`,
+            1,
+            new Map(),
+            {
+                level: index,
+                vertices: coarseLabels.length,
+                edges: levels[index]!.edges.length,
+            },
+        );
         step += 1;
     }
 
@@ -276,12 +318,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const coarseLabels = (levels[coarsest] as Level).labels;
     const coarseK = Math.sqrt(AREA / Math.max(1, coarseLabels.length));
     if (!positions[coarsest]) positions[coarsest] = circlePositions(coarseLabels, coarseK);
-    refine(positions[coarsest] as Map<string, Point>, coarseLabels, (levels[coarsest] as Level).edges, 30, coarseK);
-    yield buildFrame(coarsest, `Lay out the coarsest level (${coarseLabels.length} vertices) with 30 force iterations.`, 3, new Map(), {
-        level: coarsest,
-        vertices: coarseLabels.length,
-        edges: (levels[coarsest] as Level).edges.length,
-    });
+    refine(
+        positions[coarsest] as Map<string, Point>,
+        coarseLabels,
+        (levels[coarsest] as Level).edges,
+        30,
+        coarseK,
+    );
+    yield buildFrame(
+        coarsest,
+        `Lay out the coarsest level (${coarseLabels.length} vertices) with 30 force iterations.`,
+        3,
+        new Map(),
+        {
+            level: coarsest,
+            vertices: coarseLabels.length,
+            edges: (levels[coarsest] as Level).edges.length,
+        },
+    );
     step += 1;
 
     // Uncoarsening and refinement.
@@ -307,15 +361,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 const angle = (2 * Math.PI * childIndex) / children.length;
                 const radius = k * 0.05;
-                pos.set(child, { x: p.x + radius * Math.cos(angle), y: p.y + radius * Math.sin(angle) });
+                pos.set(child, {
+                    x: p.x + radius * Math.cos(angle),
+                    y: p.y + radius * Math.sin(angle),
+                });
             });
         }
         positions[index] = pos;
-        yield buildFrame(index, `Prolong level ${index + 1} into ${fine.labels.length} vertices at their parent positions.`, 4, new Map(), {
-            level: index,
-            vertices: fine.labels.length,
-            edges: fine.edges.length,
-        });
+        yield buildFrame(
+            index,
+            `Prolong level ${index + 1} into ${fine.labels.length} vertices at their parent positions.`,
+            4,
+            new Map(),
+            {
+                level: index,
+                vertices: fine.labels.length,
+                edges: fine.edges.length,
+            },
+        );
         step += 1;
 
         refine(pos, fine.labels, fine.edges, 10, k);
@@ -331,16 +394,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalStates = new Map<string, EntityState>(
         levels[0]!.labels.map((label) => [label, "sorted" as EntityState]),
     );
-    yield buildFrame(0, `Final drawing of ${levels[0]!.labels.length} vertices after ${levels.length - 1} coarsening levels.`, 6, finalStates, {
-        level: 0,
-        levels: levels.length,
-        vertices: levels[0]!.labels.length,
-        edges: levels[0]!.edges.length,
-        positions: levels[0]!.labels.map((label) => {
-            const p = finalPos.get(label) as Point;
-            return `${label}:${p.x.toFixed(2)},${p.y.toFixed(2)}`;
-        }),
-    });
+    yield buildFrame(
+        0,
+        `Final drawing of ${levels[0]!.labels.length} vertices after ${levels.length - 1} coarsening levels.`,
+        6,
+        finalStates,
+        {
+            level: 0,
+            levels: levels.length,
+            vertices: levels[0]!.labels.length,
+            edges: levels[0]!.edges.length,
+            positions: levels[0]!.labels.map((label) => {
+                const p = finalPos.get(label) as Point;
+                return `${label}:${p.x.toFixed(2)},${p.y.toFixed(2)}`;
+            }),
+        },
+    );
 }
 
 const module: AlgorithmModule = {

@@ -76,7 +76,12 @@ function makeGrid(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { examples?: Example[]; aRange?: [number, number]; bRange?: [number, number] } | null) ?? {};
+    const task =
+        (input as {
+            examples?: Example[];
+            aRange?: [number, number];
+            bRange?: [number, number];
+        } | null) ?? {};
     const spec: Example[] = Array.isArray(task.examples)
         ? task.examples.map((example) => ({ x: Number(example.x), y: Number(example.y) }))
         : [
@@ -118,7 +123,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(new Map(), `Synthesize y = a·x + b from ${spec.length} specification example(s); a ∈ [${aMin},${aMax}], b ∈ [${bMin},${bMax}].`, 0);
+    yield frame(
+        new Map(),
+        `Synthesize y = a·x + b from ${spec.length} specification example(s); a ∈ [${aMin},${aMax}], b ∈ [${bMin},${bMax}].`,
+        0,
+    );
 
     yield frame(
         new Map(),
@@ -135,7 +144,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         const states = new Map<string, EntityState>();
         for (const candidate of candidates) {
-            if (!consistent.includes(candidate)) states.set(`cell-${candidate.a}-${candidate.b}`, "error");
+            if (!consistent.includes(candidate))
+                states.set(`cell-${candidate.a}-${candidate.b}`, "error");
         }
         const current = consistent[0];
         if (current) states.set(`cell-${current.a}-${current.b}`, "comparing");
@@ -159,7 +169,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { consistent: consistent.length },
         );
 
-        const counterexample = spec.find((example) => evaluate(current, example.x) !== example.y) ?? null;
+        const counterexample =
+            spec.find((example) => evaluate(current, example.x) !== example.y) ?? null;
         const verifyStates = new Map<string, EntityState>();
         verifyStates.set(`cell-${current.a}-${current.b}`, counterexample ? "error" : "sorted");
         yield frame(
@@ -170,7 +181,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             4,
             {
                 candidate: { a: current.a, b: current.b },
-                counterexample: counterexample ? { x: counterexample.x, y: counterexample.y } : null,
+                counterexample: counterexample
+                    ? { x: counterexample.x, y: counterexample.y }
+                    : null,
             },
         );
 
@@ -195,9 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        solution
-            ? new Map([[`cell-${solution.a}-${solution.b}`, "sorted"]])
-            : new Map(),
+        solution ? new Map([[`cell-${solution.a}-${solution.b}`, "sorted"]]) : new Map(),
         solution
             ? `Done: solution a = ${solution.a}, b = ${solution.b}.`
             : failed
@@ -216,7 +227,10 @@ const module: AlgorithmModule = {
     id: "cegis-synthesis-search",
     name: "CEGIS Synthesis Search",
     category: "searching",
-    complexity: { time: "O(iterations · candidates · examples)", space: "O(candidates + examples)" },
+    complexity: {
+        time: "O(iterations · candidates · examples)",
+        space: "O(candidates + examples)",
+    },
     defaultInput: {
         examples: [
             { x: 0, y: 1 },

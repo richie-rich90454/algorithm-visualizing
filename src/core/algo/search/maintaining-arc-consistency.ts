@@ -44,9 +44,12 @@ import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { variables?: number } | null) ?? {};
-    const n = typeof task.variables === "number" && task.variables > 0 ? Math.min(task.variables, 8) : 4;
+    const n =
+        typeof task.variables === "number" && task.variables > 0 ? Math.min(task.variables, 8) : 4;
 
-    let domains: number[][] = Array.from({ length: n }, () => Array.from({ length: n }, (_, value) => value));
+    let domains: number[][] = Array.from({ length: n }, () =>
+        Array.from({ length: n }, (_, value) => value),
+    );
     const assignment: number[] = new Array<number>(n).fill(-1);
     let solution: number[] | null = null;
     let step = 0;
@@ -80,7 +83,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     value,
                     state:
                         states.get(key) ??
-                        (assigned ? ("sorted" as EntityState) : inDomain ? ("idle" as EntityState) : ("unvisited" as EntityState)),
+                        (assigned
+                            ? ("sorted" as EntityState)
+                            : inDomain
+                              ? ("idle" as EntityState)
+                              : ("unvisited" as EntityState)),
                     x: 0,
                     y: 0,
                     width: 0,
@@ -136,12 +143,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     states.set(`${xi}-${value}`, "comparing");
                 }
                 // Line 3: a revision that prunes values.
-                yield frame(3, `Revise X${xi} against X${xj}: drop {${removed.join(",")}}.`, states, {
-                    phase: "revise",
-                    xi,
-                    xj,
-                    removed: removed.join(","),
-                });
+                yield frame(
+                    3,
+                    `Revise X${xi} against X${xj}: drop {${removed.join(",")}}.`,
+                    states,
+                    {
+                        phase: "revise",
+                        xi,
+                        xj,
+                        removed: removed.join(","),
+                    },
+                );
                 if (keep.length === 0) {
                     return false;
                 }
@@ -187,10 +199,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return false;
         }
         const first = (domains[variable] as number[])[0];
-        yield frame(1, `Pick X${variable} with the smallest domain {${(domains[variable] ?? []).join(",")}}.`, new Map([[`${variable}-${first}`, "highlight"]]), {
-            phase: "pick",
-            variable,
-        });
+        yield frame(
+            1,
+            `Pick X${variable} with the smallest domain {${(domains[variable] ?? []).join(",")}}.`,
+            new Map([[`${variable}-${first}`, "highlight"]]),
+            {
+                phase: "pick",
+                variable,
+            },
+        );
 
         const savedDomains = domains.map((domain) => [...domain]);
         const values = [...(domains[variable] as number[])];
@@ -200,11 +217,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             domains[variable] = [value];
             assignments += 1;
             // Line 2: try one value.
-            yield frame(2, `Try X${variable} = ${value}.`, new Map([[`${variable}-${value}`, "sorted"]]), {
-                phase: "assign",
-                variable,
-                value,
-            });
+            yield frame(
+                2,
+                `Try X${variable} = ${value}.`,
+                new Map([[`${variable}-${value}`, "sorted"]]),
+                {
+                    phase: "assign",
+                    variable,
+                    value,
+                },
+            );
 
             const queue: Array<[number, number]> = [];
             for (let xk = 0; xk < n; xk += 1) {
@@ -224,18 +246,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             backtracks += 1;
             domains = savedDomains.map((domain) => [...domain]);
             assignment[variable] = -1;
-            yield frame(4, `Undo X${variable} = ${value} and restore the domains.`, new Map([[`${variable}-${value}`, "swapped"]]), {
-                phase: "backtrack",
-                variable,
-                value,
-            });
+            yield frame(
+                4,
+                `Undo X${variable} = ${value} and restore the domains.`,
+                new Map([[`${variable}-${value}`, "swapped"]]),
+                {
+                    phase: "backtrack",
+                    variable,
+                    value,
+                },
+            );
         }
 
         return false;
     }
 
     // Line 0: full domains and no assignment.
-    yield frame(0, `Start ${n}-Queens with ${n} variables, each domain {0..${n - 1}}.`, new Map(), { phase: "init" });
+    yield frame(0, `Start ${n}-Queens with ${n} variables, each domain {0..${n - 1}}.`, new Map(), {
+        phase: "init",
+    });
     yield* solve();
 
     // Line 6: final verdict.
@@ -244,9 +273,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalSolution = solution as number[] | null;
     yield frame(
         6,
-        finalSolution ? `Done: solution ${finalSolution.join(", ")} after ${backtracks} backtrack(s).` : `Done: no solution exists for ${n}-Queens.`,
-        finalSolution ? new Map(finalSolution.map((value, i) => [`${i}-${value}`, "sorted" as EntityState])) : new Map(),
-        { phase: "done", solved: finalSolution !== null, solution: finalSolution ? [...finalSolution] : null },
+        finalSolution
+            ? `Done: solution ${finalSolution.join(", ")} after ${backtracks} backtrack(s).`
+            : `Done: no solution exists for ${n}-Queens.`,
+        finalSolution
+            ? new Map(finalSolution.map((value, i) => [`${i}-${value}`, "sorted" as EntityState]))
+            : new Map(),
+        {
+            phase: "done",
+            solved: finalSolution !== null,
+            solution: finalSolution ? [...finalSolution] : null,
+        },
     );
 }
 

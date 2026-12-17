@@ -19,7 +19,10 @@ function theoryFeasible(assignment: Record<string, boolean>): boolean {
             const ok = Object.entries(assignment).every(([atom, value]) => {
                 if (!value) return true;
                 const constraint = CONSTRAINTS[atom];
-                return constraint === undefined || point[constraint.from]! - point[constraint.to]! <= constraint.bound;
+                return (
+                    constraint === undefined ||
+                    point[constraint.from]! - point[constraint.to]! <= constraint.bound
+                );
             });
             if (ok) return true;
         }
@@ -31,7 +34,9 @@ function theoryFeasible(assignment: Record<string, boolean>): boolean {
 function oracle(clauses: number[][]): boolean {
     const atoms = ["a", "b"];
     for (let mask = 0; mask < 2 ** atoms.length; mask += 1) {
-        const assignment = Object.fromEntries(atoms.map((atom, index) => [atom, ((mask >> index) & 1) === 1]));
+        const assignment = Object.fromEntries(
+            atoms.map((atom, index) => [atom, ((mask >> index) & 1) === 1]),
+        );
         const clausesHold = clauses.every((clause) =>
             clause.some((literal) => {
                 const atom = atoms[Math.abs(literal) - 1] as string;
@@ -56,9 +61,15 @@ describe("DPLL(T)", () => {
 
     it("agrees with the oracle on satisfiable and unsatisfiable formulas", () => {
         const cases = [
-            [[1, 2], [-1, 2]],
+            [
+                [1, 2],
+                [-1, 2],
+            ],
             [[1], [2]],
-            [[1, -2], [-1, 2]],
+            [
+                [1, -2],
+                [-1, 2],
+            ],
             [[1], [-1, 2]],
             [[-1, -2]],
         ];

@@ -90,7 +90,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }));
 
     let step = 0;
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean | number[]> = {}): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean | number[]> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
         edges: visualEdges.map((edge) => ({ ...edge })),
@@ -231,7 +235,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         for (const v of seen) {
             reachablePairs += 1;
-            if (!((xOf.get(u) ?? 0) >= (xOf.get(v) ?? 0) && (yOf.get(u) ?? 0) <= (yOf.get(v) ?? 0))) {
+            if (
+                !((xOf.get(u) ?? 0) >= (xOf.get(v) ?? 0) && (yOf.get(u) ?? 0) <= (yOf.get(v) ?? 0))
+            ) {
                 violations += 1;
             }
         }

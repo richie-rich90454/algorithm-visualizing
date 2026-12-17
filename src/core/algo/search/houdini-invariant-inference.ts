@@ -83,7 +83,10 @@ function makeNodes(count: number, states: Map<number, EntityState> = new Map()):
 }
 
 /** Build the directed edges of the transition graph. */
-function makeEdges(transitions: Array<[number, number]>, witness: [number, number] | null = null): VisualEdge[] {
+function makeEdges(
+    transitions: Array<[number, number]>,
+    witness: [number, number] | null = null,
+): VisualEdge[] {
     return transitions.map(([from, to]) => ({
         id: `edge-${from}-${to}`,
         sourceId: `node-s${from}`,
@@ -101,18 +104,34 @@ function makeEdges(transitions: Array<[number, number]>, witness: [number, numbe
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HoudiniTask | null) ?? DEFAULT_TASK;
-    const stateCount = typeof task.states === "number" && task.states >= 1 ? Math.floor(task.states) : 6;
-    const rawTransitions = Array.isArray(task.transitions) ? task.transitions : (DEFAULT_TASK.transitions as number[][]);
+    const stateCount =
+        typeof task.states === "number" && task.states >= 1 ? Math.floor(task.states) : 6;
+    const rawTransitions = Array.isArray(task.transitions)
+        ? task.transitions
+        : (DEFAULT_TASK.transitions as number[][]);
     const transitions: Array<[number, number]> = rawTransitions
-        .filter((edge) => Array.isArray(edge) && edge.length >= 2 && edge[0]! >= 0 && edge[0]! < stateCount && edge[1]! >= 0 && edge[1]! < stateCount)
+        .filter(
+            (edge) =>
+                Array.isArray(edge) &&
+                edge.length >= 2 &&
+                edge[0]! >= 0 &&
+                edge[0]! < stateCount &&
+                edge[1]! >= 0 &&
+                edge[1]! < stateCount,
+        )
         .map((edge) => [edge[0] as number, edge[1] as number]);
-    const init = typeof task.init === "number" && task.init >= 0 && task.init < stateCount ? Math.floor(task.init) : 0;
+    const init =
+        typeof task.init === "number" && task.init >= 0 && task.init < stateCount
+            ? Math.floor(task.init)
+            : 0;
     const property = new Set<number>(
         (Array.isArray(task.property) ? task.property : (DEFAULT_TASK.property as number[])).filter(
             (state) => state >= 0 && state < stateCount,
         ),
     );
-    const rawCandidates = Array.isArray(task.candidates) ? task.candidates : (DEFAULT_TASK.candidates as number[][]);
+    const rawCandidates = Array.isArray(task.candidates)
+        ? task.candidates
+        : (DEFAULT_TASK.candidates as number[][]);
 
     let step = 0;
 
@@ -176,9 +195,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(intersection(), makeEdges(transitions), `Houdini starts with ${remaining.length} candidate(s) that hold at s${init}.`, 0, {
-        candidates: remaining.map((candidate) => candidate.name),
-    });
+    yield frame(
+        intersection(),
+        makeEdges(transitions),
+        `Houdini starts with ${remaining.length} candidate(s) that hold at s${init}.`,
+        0,
+        {
+            candidates: remaining.map((candidate) => candidate.name),
+        },
+    );
     step += 1;
 
     let pass = 0;
@@ -188,9 +213,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         pass += 1;
         const current = intersection();
 
-        yield frame(current, makeEdges(transitions), `Pass ${pass}: the current invariant covers ${current.size} state(s).`, 1, {
-            pass,
-        });
+        yield frame(
+            current,
+            makeEdges(transitions),
+            `Pass ${pass}: the current invariant covers ${current.size} state(s).`,
+            1,
+            {
+                pass,
+            },
+        );
         step += 1;
 
         for (const candidate of [...remaining]) {
@@ -242,9 +273,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         if (changed) {
-            yield frame(intersection(), makeEdges(transitions), `Pass ${pass} removed a predicate; recomputing the invariant.`, 5, {
-                pass,
-            });
+            yield frame(
+                intersection(),
+                makeEdges(transitions),
+                `Pass ${pass} removed a predicate; recomputing the invariant.`,
+                5,
+                {
+                    pass,
+                },
+            );
             step += 1;
         }
     }

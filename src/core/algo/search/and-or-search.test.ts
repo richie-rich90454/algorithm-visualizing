@@ -1,9 +1,25 @@
 import { describe, expect, it } from "vitest";
 import mod from "./and-or-search";
 
-interface Node { id: string; op: "OR" | "AND" | "LEAF"; children?: string[]; solved?: boolean }
+interface Node {
+    id: string;
+    op: "OR" | "AND" | "LEAF";
+    children?: string[];
+    solved?: boolean;
+}
 
-function checkFrame(frame: { stepNumber: number; entities: unknown[]; edges: unknown[]; description: string; codeLineNumber?: number; layout: string; meta: object }, lines: number): void {
+function checkFrame(
+    frame: {
+        stepNumber: number;
+        entities: unknown[];
+        edges: unknown[];
+        description: string;
+        codeLineNumber?: number;
+        layout: string;
+        meta: object;
+    },
+    lines: number,
+): void {
     expect(Number.isInteger(frame.stepNumber)).toBe(true);
     expect(frame.entities.length).toBeGreaterThan(0);
     expect(Array.isArray(frame.edges)).toBe(true);
@@ -14,7 +30,11 @@ function checkFrame(frame: { stepNumber: number; entities: unknown[]; edges: unk
     expect(frame.meta).toBeTypeOf("object");
 }
 
-function brute(nodes: Map<string, Node>, id: string, memo = new Map<string, { ok: boolean; proof: string[] }>()): { ok: boolean; proof: string[] } {
+function brute(
+    nodes: Map<string, Node>,
+    id: string,
+    memo = new Map<string, { ok: boolean; proof: string[] }>(),
+): { ok: boolean; proof: string[] } {
     const cached = memo.get(id);
     if (cached) return cached;
     const node = nodes.get(id) as Node;
@@ -92,7 +112,9 @@ describe("AND/OR Search", () => {
             const last = frames[frames.length - 1];
             const expected = brute(new Map(tree.nodes.map((n) => [n.id, n])), tree.root);
             expect(last?.meta["solved"]).toBe(expected.ok);
-            expect([...(last?.meta["proof"] as string[] ?? [])].sort()).toEqual([...expected.proof].sort());
+            expect([...((last?.meta["proof"] as string[]) ?? [])].sort()).toEqual(
+                [...expected.proof].sort(),
+            );
         }
     });
 });

@@ -54,7 +54,9 @@ interface Finding {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]> } | null) ?? {};
     const adjacency = task.graph ?? DEFAULT_GRAPH;
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const n = labels.length;
     const nodes: VisualEntity[] = makeGraphNodes(n > 0 ? labels : ["A"]);
     let step = 0;
@@ -109,7 +111,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         const edges: VisualEdge[] = currentEdges().map(([u, v]) => {
             const touches = (u === current && v === partner) || (u === partner && v === current);
-            const incident = current >= 0 && (u === current || v === current || u === partner || v === partner);
+            const incident =
+                current >= 0 && (u === current || v === current || u === partner || v === partner);
             return {
                 id: `edge-${labels[u]}-${labels[v]}`,
                 sourceId: `node-${labels[u]}`,
@@ -191,10 +194,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
 
-        yield snap(`Apply the deletion rule for a ${rule}.`, 3, {
-            rule,
-            delete: labels[rule === "pendant" ? u : v],
-        }, u, v);
+        yield snap(
+            `Apply the deletion rule for a ${rule}.`,
+            3,
+            {
+                rule,
+                delete: labels[rule === "pendant" ? u : v],
+            },
+            u,
+            v,
+        );
         step += 1;
 
         const removed = rule === "pendant" ? u : v;

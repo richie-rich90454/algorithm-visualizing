@@ -34,7 +34,11 @@ interface Input {
 }
 
 const FALLBACK: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "A"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "E"],
+    ["E", "A"],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -43,7 +47,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const entry of rawEdges) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const [a, b] = entry;
         if (a === b) continue;
         const key = [a, b].sort().join("|");
@@ -99,10 +104,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield snap(`Read ${pairs.length} edge(s) over ${n} vertex(s); the fractional chromatic LP uses maximal independent sets.`, 0, new Array<number>(n).fill(0), {
-        vertices: n,
-        edges: pairs.length,
-    });
+    yield snap(
+        `Read ${pairs.length} edge(s) over ${n} vertex(s); the fractional chromatic LP uses maximal independent sets.`,
+        0,
+        new Array<number>(n).fill(0),
+        {
+            vertices: n,
+            edges: pairs.length,
+        },
+    );
 
     const maximalSets: number[] = [];
     for (let mask = 0; mask < 1 << n; mask += 1) {
@@ -164,7 +174,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     const width = n + m;
-    const tableau: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(width + 1).fill(0));
+    const tableau: number[][] = Array.from({ length: m + 1 }, () =>
+        new Array<number>(width + 1).fill(0),
+    );
     for (let row = 0; row < m; row += 1) {
         const mask = maximalSets[row] ?? 0;
         for (let v = 0; v < n; v += 1) if (mask & (1 << v)) (tableau[row] as number[])[v] = 1;
@@ -199,7 +211,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const coefficient = tableau[row]?.[entering] ?? 0;
             if (coefficient <= 1e-9) continue;
             const ratio = (tableau[row]?.[width] ?? 0) / coefficient;
-            if (ratio < bestRatio - 1e-12 || (Math.abs(ratio - bestRatio) <= 1e-12 && leaving >= 0 && (basis[row] ?? 0) < (basis[leaving] ?? 0))) {
+            if (
+                ratio < bestRatio - 1e-12 ||
+                (Math.abs(ratio - bestRatio) <= 1e-12 &&
+                    leaving >= 0 &&
+                    (basis[row] ?? 0) < (basis[leaving] ?? 0))
+            ) {
                 bestRatio = ratio;
                 leaving = row;
             }
@@ -223,7 +240,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const factor = tableau[row]?.[entering] ?? 0;
             if (Math.abs(factor) < 1e-12) continue;
             for (let col = 0; col <= width; col += 1) {
-                (tableau[row] as number[])[col] = (tableau[row]?.[col] ?? 0) - factor * (tableau[leaving]?.[col] ?? 0);
+                (tableau[row] as number[])[col] =
+                    (tableau[row]?.[col] ?? 0) - factor * (tableau[leaving]?.[col] ?? 0);
             }
         }
         basis[leaving] = entering;

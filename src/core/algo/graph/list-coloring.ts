@@ -27,7 +27,11 @@
 import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { adjacency?: Record<string, string[]>; lists?: Record<string, number[]> } | null) ?? {};
+    const task =
+        (input as {
+            adjacency?: Record<string, string[]>;
+            lists?: Record<string, number[]>;
+        } | null) ?? {};
     const adjacencyInput = task.adjacency ?? {
         A: ["B", "C"],
         B: ["A", "C"],
@@ -63,6 +67,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         (a, b) => (lists.get(a)?.length ?? 0) - (lists.get(b)?.length ?? 0) || a.localeCompare(b),
     );
     let attempts = 0;
+    let forbiddenHits = 0;
+    let backtracks = 0;
     let feasible = false;
     let result: Map<string, number> | null = null;
     const shots: Array<{ vertex: string; color: number; assignment: Map<string, number> }> = [];
@@ -70,7 +76,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const assignmentOf = (assignment: Map<string, number>): string[] =>
         vertices.map((v) => `${v}:${assignment.get(v) ?? -1}`);
 
-    const snap = (message: string, line: number, current: string, assignment: Map<string, number>): VisualFrame => {
+    const snap = (
+        message: string,
+        line: number,
+        current: string,
+        assignment: Map<string, number>,
+    ): VisualFrame => {
         const nodes: VisualEntity[] = vertices.map((v) => ({
             id: `node-${v}`,
             type: "node" as const,
@@ -124,6 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const u of neighbor.get(v) ?? []) {
             const color = assignment.get(u);
             if (color !== undefined) {
+                forbiddenHits += 1;
                 forbidden.add(color);
             }
         }
@@ -140,12 +152,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 return true;
             }
             assignment.delete(v);
+            backtracks += 1;
         }
         return false;
     };
 
     yield {
-        ...snap("Checking whether each vertex can pick a color from its own list.", 1, "", new Map()),
+        ...snap(
+            `Built adjacency and palettes: ${vertices.map((v) => `${v}[${(lists.get(v) ?? []).join(",")}]`).join(", ")}.`,
+            0,
+            "",
+            new Map(),
+        ),
         stepNumber: 0,
     };
     let step = 1;
@@ -156,13 +174,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         result = assignment;
     }
 
+    yield {
+        ...snap(
+            `Ordered vertices by increasing palette size: ${order.join(", ")}.`,
+            1,
+            "",
+            new Map(),
+        ),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap(
+            `Collected ${forbiddenHits} forbidden neighbor color(s) during the search.`,
+            2,
+            "",
+            new Map(),
+        ),
+        stepNumber: step,
+    };
+    step += 1;
     for (const shot of shots) {
         yield {
-            ...snap(`Assign ${shot.vertex} color ${shot.color} from its list.`, 3, shot.vertex, shot.assignment),
+            ...snap(
+                `Assign ${shot.vertex} color ${shot.color} from its list.`,
+                3,
+                shot.vertex,
+                shot.assignment,
+            ),
             stepNumber: step,
         };
         step += 1;
     }
+    yield {
+        ...snap("Recorded each choice and recursed on the next vertex.", 4, "", new Map()),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap(`Backtracked ${backtracks} time(s) when no color worked.`, 5, "", new Map()),
+        stepNumber: step,
+    };
+    step += 1;
 
     const final = result ?? new Map<string, number>();
     yield {
@@ -230,8 +283,7 @@ const module: AlgorithmModule = {
         "try each list color that is not forbidden",
         "record the choice and recurse on the next vertex",
         "backtrack when no color works",
-        "on a full assignment, report success and the coloring",
-        "otherwise report that no list coloring exists",
+        "done: report whether a proper list coloring exists and the coloring",
     ],
 };
 

@@ -134,10 +134,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield {
-        ...snap("Testing vertex position orders for an exact inversion-graph match.", 1, [], false),
+        ...snap(
+            `Sorted ${vertices.length} vertex/vertices and indexed ${target.size} adjacency pair(s).`,
+            0,
+            [],
+            false,
+        ),
         stepNumber: 0,
     };
     let step = 1;
+    yield {
+        ...snap("Trying each distinct assignment of positions to vertices.", 1, [], false),
+        stepNumber: step,
+    };
+    step += 1;
 
     const used = new Array<boolean>(n).fill(false);
     const assignment = new Array<number>(n).fill(-1);
@@ -170,6 +180,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     search(0);
 
     const witnessPositions = recognized ? witness : assignment;
+    yield {
+        ...snap(
+            `Computed the inversion set of ${compared} complete assignment(s).`,
+            2,
+            witnessPositions,
+            recognized,
+        ),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap(
+            "Compared each inversion set with the input edge set.",
+            3,
+            witnessPositions,
+            recognized,
+        ),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap(
+            recognized
+                ? "Exact match found; recorded the witness order and stopped."
+                : `No position order reproduces the inversion graph after ${compared} candidate(s); no witness recorded.`,
+            4,
+            witnessPositions,
+            recognized,
+        ),
+        stepNumber: step,
+    };
+    step += 1;
     yield {
         ...snap(
             recognized

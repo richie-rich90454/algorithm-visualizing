@@ -24,7 +24,14 @@
  *   - The root stays YELLOW (highlight) throughout.
  *   - Each node label is the vertex where its walk ends.
  */
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Input {
     edges?: Array<[string, string]>;
@@ -33,7 +40,10 @@ interface Input {
 }
 
 const FALLBACK: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "A"],
 ];
 
 interface Lift {
@@ -48,7 +58,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const entry of rawEdges) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const [a, b] = entry;
         if (a === b) continue;
         const key = [a, b].sort().join("|");
@@ -66,9 +77,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         adjacency[i]?.push(j);
         adjacency[j]?.push(i);
     }
-    const rootLabel = typeof task.root === "string" && index.has(task.root) ? task.root : (labels[0] as string);
+    const rootLabel =
+        typeof task.root === "string" && index.has(task.root) ? task.root : (labels[0] as string);
     const root = index.get(rootLabel) ?? 0;
-    const depth = typeof task.depth === "number" ? Math.max(1, Math.min(5, Math.floor(task.depth))) : 3;
+    const depth =
+        typeof task.depth === "number" ? Math.max(1, Math.min(5, Math.floor(task.depth))) : 3;
     const cap = 80;
 
     const lifts: Lift[] = [{ walk: [root], parent: -1, level: 0 }];
@@ -163,11 +176,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         levels[level] = created;
         if (created === 0) {
-            yield snap(`Level ${level}: every branch has collapsed; the cover is complete within the cap.`, 4, level, {
-                nodes: lifts.length,
-                edges: lifts.length - 1,
+            yield snap(
+                `Level ${level}: every branch has collapsed; the cover is complete within the cap.`,
+                4,
                 level,
-            });
+                {
+                    nodes: lifts.length,
+                    edges: lifts.length - 1,
+                    level,
+                },
+            );
             break;
         }
         yield snap(
@@ -201,7 +219,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             levels,
             root: rootLabel,
             depth,
-            tree: lifts.length - 1 === lifts.reduce((count, lift) => count + (lift.parent >= 0 ? 1 : 0), 0),
+            tree:
+                lifts.length - 1 ===
+                lifts.reduce((count, lift) => count + (lift.parent >= 0 ? 1 : 0), 0),
         },
         true,
     );

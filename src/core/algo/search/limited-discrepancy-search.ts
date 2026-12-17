@@ -58,7 +58,10 @@ function buildTree(depth: number): TreeData {
             y: 0,
             width: 0,
             height: 0,
-            metadata: { depth: d, parentId: id === 0 ? "root" : `node-${Math.floor((id - 1) / 2)}` },
+            metadata: {
+                depth: d,
+                parentId: id === 0 ? "root" : `node-${Math.floor((id - 1) / 2)}`,
+            },
         });
         if (d === depth) values.set(id, values.size + 1);
         if (id !== 0) {
@@ -118,7 +121,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let leavesExamined = 0;
     let found = false;
 
-    function* dfs(id: number, remaining: number, used: number): Generator<VisualFrame, boolean, unknown> {
+    function* dfs(
+        id: number,
+        remaining: number,
+        used: number,
+    ): Generator<VisualFrame, boolean, unknown> {
         const d = Math.floor(Math.log2(id + 1));
         if (remaining > depth - d) return false;
 
@@ -151,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const left = 2 * id + 1;
         const right = 2 * id + 2;
-        if ((yield* dfs(left, remaining, used))) {
+        if (yield* dfs(left, remaining, used)) {
             return true;
         }
         if (remaining > 0 && (yield* dfs(right, remaining - 1, used + 1))) {

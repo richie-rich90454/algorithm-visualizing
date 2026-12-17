@@ -77,7 +77,7 @@ describe("Color Refinement", () => {
             const refined = refine(undirected(graph), colors);
             for (let i = 0; i < colors.length; i += 1) {
                 for (let j = 0; j < colors.length; j += 1) {
-                    expect((colors[i] === colors[j])).toBe(refined[i] === refined[j]);
+                    expect(colors[i] === colors[j]).toBe(refined[i] === refined[j]);
                 }
             }
         }
@@ -91,14 +91,27 @@ describe("Color Refinement", () => {
 
     it("distinguishes a path from a clique but not two regular lookalikes", () => {
         const path = { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C"] };
-        const clique = { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] };
+        const clique = {
+            A: ["B", "C", "D"],
+            B: ["A", "C", "D"],
+            C: ["A", "B", "D"],
+            D: ["A", "B", "C"],
+        };
         const cycle6: Record<string, string[]> = {
-            A: ["B", "F"], B: ["A", "C"], C: ["B", "D"],
-            D: ["C", "E"], E: ["D", "F"], F: ["E", "A"],
+            A: ["B", "F"],
+            B: ["A", "C"],
+            C: ["B", "D"],
+            D: ["C", "E"],
+            E: ["D", "F"],
+            F: ["E", "A"],
         };
         const triangles: Record<string, string[]> = {
-            A: ["B", "C"], B: ["A", "C"], C: ["A", "B"],
-            D: ["E", "F"], E: ["D", "F"], F: ["D", "E"],
+            A: ["B", "C"],
+            B: ["A", "C"],
+            C: ["A", "B"],
+            D: ["E", "F"],
+            E: ["D", "F"],
+            F: ["D", "E"],
         };
         expect(histogram(finalColors(path))).not.toEqual(histogram(finalColors(clique)));
         expect(histogram(finalColors(cycle6))).toEqual(histogram(finalColors(triangles)));

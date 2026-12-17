@@ -57,19 +57,29 @@ function popcount(mask: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { relations?: unknown } | null) ?? {};
     const parsed = parseRelations(task.relations);
-    const relations: Relation[] = parsed.length >= 2
-        ? parsed.slice(0, 4)
-        : [{ name: "A", rows: 10 }, { name: "B", rows: 100 }, { name: "C", rows: 5 }, { name: "D", rows: 40 }];
+    const relations: Relation[] =
+        parsed.length >= 2
+            ? parsed.slice(0, 4)
+            : [
+                  { name: "A", rows: 10 },
+                  { name: "B", rows: 100 },
+                  { name: "C", rows: 5 },
+                  { name: "D", rows: 40 },
+              ];
     const n = relations.length;
     const full = (1 << n) - 1;
 
     const card = (mask: number): number => {
         let product = 1;
-        for (let index = 0; index < n; index += 1) if (mask & (1 << index)) product *= relations[index]?.rows ?? 1;
+        for (let index = 0; index < n; index += 1)
+            if (mask & (1 << index)) product *= relations[index]?.rows ?? 1;
         return product;
     };
     const groupName = (mask: number): string =>
-        relations.filter((_relation, index) => (mask & (1 << index)) !== 0).map((relation) => relation.name).join("") || "{}";
+        relations
+            .filter((_relation, index) => (mask & (1 << index)) !== 0)
+            .map((relation) => relation.name)
+            .join("") || "{}";
 
     const seen = new Set<number>();
     const best = new Map<number, number>();
@@ -81,7 +91,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const entities: VisualEntity[] = groups.map((mask, index) => ({
             id: `group-${mask}`,
             type: "cell" as const,
-            label: best.has(mask) ? `${groupName(mask)}: ${best.get(mask)}` : `${groupName(mask)}: ?`,
+            label: best.has(mask)
+                ? `${groupName(mask)}: ${best.get(mask)}`
+                : `${groupName(mask)}: ?`,
             value: best.get(mask) ?? 0,
             state: (best.has(mask) ? "sorted" : "active") as EntityState,
             x: 0,
@@ -92,29 +104,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }));
         return {
             stepNumber: step,
-            entities: entities.length > 0
-                ? entities
-                : [{ id: "empty", type: "cell" as const, label: "(empty)", value: 0, state: "idle" as EntityState, x: 0, y: 0, width: 0, height: 0, metadata: { row: 0, col: 0 } }],
+            entities:
+                entities.length > 0
+                    ? entities
+                    : [
+                          {
+                              id: "empty",
+                              type: "cell" as const,
+                              label: "(empty)",
+                              value: 0,
+                              state: "idle" as EntityState,
+                              x: 0,
+                              y: 0,
+                              width: 0,
+                              height: 0,
+                              metadata: { row: 0, col: 0 },
+                          },
+                      ],
             edges: [],
             description,
             codeLineNumber: line,
             layout: "grid",
             meta: {
-                groups: groups.map((mask) => ({ mask, name: groupName(mask), best: best.get(mask) ?? null })),
+                groups: groups.map((mask) => ({
+                    mask,
+                    name: groupName(mask),
+                    best: best.get(mask) ?? null,
+                })),
                 bestCost: best.get(full) ?? null,
-                bestPlan: bestSplit.has(full) ? `${groupName(bestSplit.get(full)?.[0] ?? 0)} | ${groupName(bestSplit.get(full)?.[1] ?? 0)}` : "",
+                bestPlan: bestSplit.has(full)
+                    ? `${groupName(bestSplit.get(full)?.[0] ?? 0)} | ${groupName(bestSplit.get(full)?.[1] ?? 0)}`
+                    : "",
             },
         };
     };
 
-    yield snap(`Insert the root join over ${relations.map((relation) => relation.name).join(", ")} into the memo.`, 0);
+    yield snap(
+        `Insert the root join over ${relations.map((relation) => relation.name).join(", ")} into the memo.`,
+        0,
+    );
     step += 1;
 
     const queue: number[] = [full];
     while (queue.length > 0) {
         const mask = queue.shift() as number;
         if (seen.has(mask)) {
-            yield snap(`Group ${groupName(mask)} already exists; deduplicate instead of exploring it again.`, 2);
+            yield snap(
+                `Group ${groupName(mask)} already exists; deduplicate instead of exploring it again.`,
+                2,
+            );
             step += 1;
             continue;
         }
@@ -129,8 +167,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const order = Array.from({ length: full }, (_unused, index) => index + 1)
-        .sort((a, b) => popcount(a) - popcount(b) || a - b);
+    const order = Array.from({ length: full }, (_unused, index) => index + 1).sort(
+        (a, b) => popcount(a) - popcount(b) || a - b,
+    );
     for (const mask of order) {
         if (!seen.has(mask)) continue;
         if (popcount(mask) === 1) {
@@ -153,7 +192,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (candidate < cheapest) {
                 cheapest = candidate;
                 chosen = [left, right];
-                yield snap(`Keep ${groupName(left)} join ${groupName(right)} as the cheapest plan for ${groupName(mask)}.`, 5);
+                yield snap(
+                    `Keep ${groupName(left)} join ${groupName(right)} as the cheapest plan for ${groupName(mask)}.`,
+                    5,
+                );
                 step += 1;
             }
         }

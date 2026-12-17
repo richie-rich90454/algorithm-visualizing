@@ -74,7 +74,8 @@ function makeBars(states: Map<number, EntityState> = new Map()): VisualEntity[] 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { population?: number; iterations?: number; seed?: number } | null) ?? {};
+    const task =
+        (input as { population?: number; iterations?: number; seed?: number } | null) ?? {};
     const populationSize = Math.max(3, Math.min(16, Math.floor(task.population ?? 8)));
     const iterations = Math.max(1, Math.min(40, Math.floor(task.iterations ?? 20)));
     const rand = makeRng(task.seed ?? 7331);
@@ -131,7 +132,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
 
         const neighbors = positions.map((point) =>
-            positions.map((other, index) => ({ other, index })).filter(({ other }) => Math.abs(other - point) <= RADIUS),
+            positions
+                .map((other, index) => ({ other, index }))
+                .filter(({ other }) => Math.abs(other - point) <= RADIUS),
         );
         yield emit(`Each dragonfly found its neighbors within radius ${RADIUS}.`, 1, {
             iteration: iteration + 1,
@@ -193,11 +196,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         positions = nextPositions;
         steps = nextSteps;
 
-        yield emit(`Swarm evaluated; best is ${best} with objective ${objective(best).toFixed(3)}.`, 6, {
-            iteration: iteration + 1,
-            food: best,
-            enemy,
-        });
+        yield emit(
+            `Swarm evaluated; best is ${best} with objective ${objective(best).toFixed(3)}.`,
+            6,
+            {
+                iteration: iteration + 1,
+                food: best,
+                enemy,
+            },
+        );
     }
 
     yield emit(`Done: best position ${best} with objective ${objective(best).toFixed(6)}.`, 7, {

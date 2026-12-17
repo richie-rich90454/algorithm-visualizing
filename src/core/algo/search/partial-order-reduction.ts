@@ -93,7 +93,11 @@ interface Edge {
     explored: boolean;
 }
 
-function makeNodes(known: Set<string>, labels: Map<string, string>, states: Map<string, EntityState>): VisualEntity[] {
+function makeNodes(
+    known: Set<string>,
+    labels: Map<string, string>,
+    states: Map<string, EntityState>,
+): VisualEntity[] {
     return [...known].map((key) => ({
         id: `state-${key}`,
         type: "node" as const,
@@ -146,12 +150,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         for (const state of worklist) states.set(stateKey(state), "highlight");
         for (const [key, state] of overrides) states.set(key, state);
-        const terminalShared = [...new Set(
-            [...visited]
-                .map((key) => byKey.get(key)!)
-                .filter((state) => state.pcA === 2 && state.pcB === 2)
-                .map((state) => state.s),
-        )].sort((a, b) => a - b);
+        const terminalShared = [
+            ...new Set(
+                [...visited]
+                    .map((key) => byKey.get(key)!)
+                    .filter((state) => state.pcA === 2 && state.pcB === 2)
+                    .map((state) => state.s),
+            ),
+        ].sort((a, b) => a - b);
         return {
             stepNumber: step,
             entities: makeNodes(known, labels, states),
@@ -172,7 +178,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame("Two processes A and B: pcA and pcB are local, s is shared.", 0);
     step += 1;
 
-    yield frame("Seed the worklist with the initial state A0 B0 s0.", 1, new Map([[stateKey(start), "highlight"]]));
+    yield frame(
+        "Seed the worklist with the initial state A0 B0 s0.",
+        1,
+        new Map([[stateKey(start), "highlight"]]),
+    );
     step += 1;
 
     while (worklist.length > 0) {
@@ -228,14 +238,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     ? `Explore ${action.id}: ${stateLabel(state)} -> ${stateLabel(next)}.`
                     : `Defer ${action.id}: ${stateLabel(state)} -> ${stateLabel(next)} (pruned).`,
                 6,
-                new Map([[key, "comparing"], [nextKey, explored ? "highlight" : visited.has(nextKey) ? "visited" : "unvisited"]]),
+                new Map([
+                    [key, "comparing"],
+                    [
+                        nextKey,
+                        explored ? "highlight" : visited.has(nextKey) ? "visited" : "unvisited",
+                    ],
+                ]),
             );
             step += 1;
 
             if (explored && !visited.has(nextKey)) {
                 visited.add(nextKey);
                 worklist.push(next);
-                yield frame(`Add ${stateLabel(next)} to the worklist.`, 7, new Map([[nextKey, "highlight"]]));
+                yield frame(
+                    `Add ${stateLabel(next)} to the worklist.`,
+                    7,
+                    new Map([[nextKey, "highlight"]]),
+                );
                 step += 1;
             }
         }

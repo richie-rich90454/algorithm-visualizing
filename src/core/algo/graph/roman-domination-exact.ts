@@ -210,13 +210,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { function: romanFunction },
     );
 
-    yield snapshot(
-        7,
-        `Roman domination number is ${best}.`,
-        bestMask,
-        [],
-        { function: romanFunction },
-    );
+    yield snapshot(7, `Roman domination number is ${best}.`, bestMask, [], {
+        function: romanFunction,
+    });
 }
 
 const module: AlgorithmModule = {

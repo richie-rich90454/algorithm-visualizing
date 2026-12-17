@@ -140,11 +140,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let caught = false;
     let shots = 0;
 
-    const snap = (description: string, line: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         for (const node of nodes) {
             const index = position.get(String(node.value)) ?? -1;
             const bit = 1 << index;
-            node.state = caught ? "sorted" : index === shot ? "comparing" : possible & bit ? "visited" : "idle";
+            node.state = caught
+                ? "sorted"
+                : index === shot
+                  ? "comparing"
+                  : possible & bit
+                    ? "visited"
+                    : "idle";
         }
         const frame: VisualFrame = {
             stepNumber: step,
@@ -167,7 +177,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(`Start with the possible set S = {${vertices.join(", ")}}.`, 0);
 
-    yield snap(`Retrograde analysis finished after ${sweeps} sweep(s): ${winningCount} winning subsets.`, 5);
+    yield snap(
+        `Retrograde analysis finished after ${sweeps} sweep(s): ${winningCount} winning subsets.`,
+        5,
+    );
 
     yield snap(
         hunterWins
@@ -198,10 +211,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (remaining === 0) {
                 possible = 0;
                 caught = true;
-                yield snap(`The rabbit had to be at ${vertices[shot]} - caught.`, 2, { caught: true });
+                yield snap(`The rabbit had to be at ${vertices[shot]} - caught.`, 2, {
+                    caught: true,
+                });
                 break;
             }
-            yield snap(`Not caught at ${vertices[shot]}; the rabbit survives this shot.`, 2, { caught: false });
+            yield snap(`Not caught at ${vertices[shot]}; the rabbit survives this shot.`, 2, {
+                caught: false,
+            });
 
             possible = moveUnion(remaining);
             const names = vertices.filter((_, index) => possible & (1 << index));

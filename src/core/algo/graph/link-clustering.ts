@@ -32,7 +32,14 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Record<string, string[]>;
 
-const CLUSTER_STATES: EntityState[] = ["active", "visited", "path", "comparing", "pivot", "highlight"];
+const CLUSTER_STATES: EntityState[] = [
+    "active",
+    "visited",
+    "path",
+    "comparing",
+    "pivot",
+    "highlight",
+];
 
 class UnionFind {
     private parent: number[];
@@ -200,7 +207,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const [u, v] = edgePairs[edgeIndex] as [string, string];
                 const edge = edges.find((e) => e.id === `edge-${u}-${v}`);
                 if (edge) {
-                    edge.state = CLUSTER_STATES[clusterIndex % CLUSTER_STATES.length] as EntityState;
+                    edge.state = CLUSTER_STATES[
+                        clusterIndex % CLUSTER_STATES.length
+                    ] as EntityState;
                     edge.label = `e${edgeIndex}/c${clusterIndex}`;
                 }
                 for (const label of [u, v]) {
@@ -232,10 +241,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestClusters = initialClusters.map((cluster) => [...cluster]);
 
     paint(initialClusters);
-    yield snap(`Start with ${m} singleton edge clusters; partition density is ${bestDensity.toFixed(4)}.`, 0, {
-        edgeCount: m,
-        bestDensity,
-    });
+    yield snap(
+        `Start with ${m} singleton edge clusters; partition density is ${bestDensity.toFixed(4)}.`,
+        0,
+        {
+            edgeCount: m,
+            bestDensity,
+        },
+    );
     step += 1;
 
     const pairs: Array<{ i: number; j: number; similarity: number }> = [];
@@ -254,9 +267,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
 
-    pairs.sort(
-        (a, b) => b.similarity - a.similarity || a.i - b.i || a.j - b.j,
-    );
+    pairs.sort((a, b) => b.similarity - a.similarity || a.i - b.i || a.j - b.j);
     yield snap(
         `Sorted pairs; the closest pair is (${edgeLabel(pairs[0]?.i ?? 0)}, ${edgeLabel(pairs[0]?.j ?? 0)}) at ${(pairs[0]?.similarity ?? 0).toFixed(4)}.`,
         2,
@@ -271,12 +282,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const uf = new UnionFind(m);
     for (const { i, j, similarity } of pairs) {
-        yield snap(`Consider merging ${edgeLabel(i)} and ${edgeLabel(j)} at similarity ${similarity.toFixed(4)}.`, 4, {
-            edgeA: edgeLabel(i),
-            edgeB: edgeLabel(j),
-            similarity,
-            bestDensity,
-        });
+        yield snap(
+            `Consider merging ${edgeLabel(i)} and ${edgeLabel(j)} at similarity ${similarity.toFixed(4)}.`,
+            4,
+            {
+                edgeA: edgeLabel(i),
+                edgeB: edgeLabel(j),
+                similarity,
+                bestDensity,
+            },
+        );
         step += 1;
 
         if (!uf.union(i, j)) continue;

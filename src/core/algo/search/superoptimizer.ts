@@ -126,12 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "cell" as const,
             label: `x${x}: ${value}/${target[x]}`,
             value,
-            state:
-                value === target[x]
-                    ? "sorted"
-                    : x === firstMismatch
-                      ? "comparing"
-                      : "error",
+            state: value === target[x] ? "sorted" : x === firstMismatch ? "comparing" : "error",
             x: 0,
             y: 0,
             width: 0,
@@ -166,7 +161,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let length = 1; length <= maxLength; length += 1) {
         yield frame([], [], `Try every program of length ${length}.`, 1, { length });
-        yield frame([], [], `Enumerate the ${OPERATIONS.length ** length} sequences of length ${length}.`, 2, { length });
+        yield frame(
+            [],
+            [],
+            `Enumerate the ${OPERATIONS.length ** length} sequences of length ${length}.`,
+            2,
+            { length },
+        );
 
         for (const program of sequences(length)) {
             candidates += 1;

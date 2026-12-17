@@ -79,7 +79,9 @@ describe("Duplication-Divergence Model", () => {
                     return a === u ? b : a;
                 })
                 .sort();
-            expect(String(frame.meta["copiedNeighbors"]).split(",").filter(Boolean).sort()).toEqual(expected);
+            expect(String(frame.meta["copiedNeighbors"]).split(",").filter(Boolean).sort()).toEqual(
+                expected,
+            );
         }
     });
 

@@ -41,12 +41,17 @@ function checkFrameShape(frames: ReturnType<typeof framesFor>) {
 function bruteSat(variables: number, clauses: number[][]): boolean {
     for (let mask = 0; mask < 1 << variables; mask += 1) {
         const value = (v: number): boolean => (mask & (1 << (v - 1))) !== 0;
-        if (clauses.every((clause) => clause.some((lit) => (lit > 0 ? value(lit) : !value(-lit))))) return true;
+        if (clauses.every((clause) => clause.some((lit) => (lit > 0 ? value(lit) : !value(-lit)))))
+            return true;
     }
     return false;
 }
 
-function modelValid(variables: number, clauses: number[][], model: Record<number, boolean>): boolean {
+function modelValid(
+    variables: number,
+    clauses: number[][],
+    model: Record<number, boolean>,
+): boolean {
     for (let v = 1; v <= variables; v += 1) expect(model[v]).toBeTypeOf("boolean");
     return clauses.every((clause) =>
         clause.some((lit) => {

@@ -71,8 +71,16 @@ describe("Kernighan-Lin Bisection", () => {
             const frames = [...mod.run({ adjacency })];
             checkFrames(frames);
             const meta = frames[frames.length - 1]?.meta;
-            const a = new Set(String(meta?.["partitionA"] ?? "").split(",").filter(Boolean));
-            const b = new Set(String(meta?.["partitionB"] ?? "").split(",").filter(Boolean));
+            const a = new Set(
+                String(meta?.["partitionA"] ?? "")
+                    .split(",")
+                    .filter(Boolean),
+            );
+            const b = new Set(
+                String(meta?.["partitionB"] ?? "")
+                    .split(",")
+                    .filter(Boolean),
+            );
             const vertices = Object.keys(adjacency);
             expect(a.size + b.size).toBe(vertices.length);
             expect(Math.abs(a.size - b.size)).toBeLessThanOrEqual(1);
@@ -92,12 +100,22 @@ describe("Kernighan-Lin Bisection", () => {
         const adjacency = (mod.defaultInput as { adjacency: Adj }).adjacency;
         const frames = [...mod.run({ adjacency })];
         const meta = frames[frames.length - 1]?.meta;
-        const a = new Set(String(meta?.["partitionA"] ?? "").split(",").filter(Boolean));
-        const b = new Set(String(meta?.["partitionB"] ?? "").split(",").filter(Boolean));
+        const a = new Set(
+            String(meta?.["partitionA"] ?? "")
+                .split(",")
+                .filter(Boolean),
+        );
+        const b = new Set(
+            String(meta?.["partitionB"] ?? "")
+                .split(",")
+                .filter(Boolean),
+        );
         const current = cutOf(adjacency, (v) => (a.has(v) ? 0 : 1));
         for (const x of a) {
             for (const y of b) {
-                const swapped = cutOf(adjacency, (v) => (v === x ? 1 : v === y ? 0 : a.has(v) ? 0 : 1));
+                const swapped = cutOf(adjacency, (v) =>
+                    v === x ? 1 : v === y ? 0 : a.has(v) ? 0 : 1,
+                );
                 expect(swapped).toBeGreaterThanOrEqual(current);
             }
         }

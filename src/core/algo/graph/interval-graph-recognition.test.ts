@@ -18,7 +18,8 @@ function referenceIsInterval(labels: string[], edges: Array<[string, string]>): 
         if (arr.length <= 1) return [arr];
         const out: string[][] = [];
         for (let i = 0; i < arr.length; i += 1) {
-            for (const rest of permutations(arr.filter((_, j) => j !== i))) out.push([arr[i] as string, ...rest]);
+            for (const rest of permutations(arr.filter((_, j) => j !== i)))
+                out.push([arr[i] as string, ...rest]);
         }
         return out;
     };
@@ -85,7 +86,10 @@ describe("interval-graph-recognition", () => {
         for (let mask = 0; mask < 1 << pairs.length; mask += 1) {
             const present = new Set(pairs.filter((_, i) => (mask >> i) & 1));
             const graph = graphFrom(labels, present);
-            const expected = referenceIsInterval(labels, [...present].map((k) => k.split("|") as [string, string]));
+            const expected = referenceIsInterval(
+                labels,
+                [...present].map((k) => k.split("|") as [string, string]),
+            );
             expect(verdict(graph), JSON.stringify(graph)).toBe(expected);
         }
     });

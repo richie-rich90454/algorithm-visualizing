@@ -38,18 +38,21 @@ import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
 import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        graph?: Record<string, string[]>;
-        start?: string;
-        steps?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            graph?: Record<string, string[]>;
+            start?: string;
+            steps?: number;
+        } | null) ?? {};
     const adjacency: Record<string, string[]> = task.graph ?? {
         A: ["B", "C"],
         B: ["A", "C"],
         C: ["A", "B", "D"],
         D: ["C"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const vertices = labels.length > 0 ? labels : ["A"];
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
@@ -74,11 +77,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     visits.set(start, 1);
 
     let step = 0;
-    const snap = (
-        description: string,
-        codeLineNumber: number,
-        position: string,
-    ): VisualFrame => ({
+    const snap = (description: string, codeLineNumber: number, position: string): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
@@ -129,7 +128,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         setN(position, "visited");
         setN(next, "comparing");
         position = next;
-        yield snap(`Advanced the rotor and moved the chip to ${next}; visit count updated.`, 4, position);
+        yield snap(
+            `Advanced the rotor and moved the chip to ${next}; visit count updated.`,
+            4,
+            position,
+        );
         step += 1;
     }
 

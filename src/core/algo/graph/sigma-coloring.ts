@@ -123,8 +123,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((node) => {
                 let state: EntityState;
                 if (final) state = "sorted";
-                else if (node.label === active) state = conflictEdge !== null ? "error" : "comparing";
-                else if (color.has(node.label)) state = PALETTE[(color.get(node.label) ?? 0) % PALETTE.length]!;
+                else if (node.label === active)
+                    state = conflictEdge !== null ? "error" : "comparing";
+                else if (color.has(node.label))
+                    state = PALETTE[(color.get(node.label) ?? 0) % PALETTE.length]!;
                 else state = "unvisited";
                 return { ...node, state };
             }),
@@ -183,7 +185,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 continue;
             }
             conflictEdge = null;
-            yield snap(`Color ${value} on ${vertex}; current sums ${safeLabels.map((label) => `${label}:${sumOf(label) ?? "-"}`).join(" ")}.`, 2, { color: value });
+            yield snap(
+                `Color ${value} on ${vertex}; current sums ${safeLabels.map((label) => `${label}:${sumOf(label) ?? "-"}`).join(" ")}.`,
+                2,
+                { color: value },
+            );
             if (yield* assign(position + 1, k)) return true;
             color.delete(vertex);
             active = vertex;

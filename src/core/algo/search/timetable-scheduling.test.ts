@@ -77,8 +77,12 @@ describe("TimetableScheduling", () => {
 
         const frames = collect(mod.defaultInput);
         const last = frames[frames.length - 1];
-        const finalEst = String(last?.meta.est ?? "").split(",").map(Number);
-        const finalLst = String(last?.meta.lst ?? "").split(",").map(Number);
+        const finalEst = String(last?.meta.est ?? "")
+            .split(",")
+            .map(Number);
+        const finalLst = String(last?.meta.lst ?? "")
+            .split(",")
+            .map(Number);
 
         original.forEach((task, k) => {
             expect(finalEst[k]).toBeGreaterThanOrEqual(task.est);
@@ -109,7 +113,8 @@ describe("TimetableScheduling", () => {
 
             const counted = new Map<number, number>();
             for (const entity of frame.entities) {
-                if (entity.metadata.kind !== "task" || entity.metadata.compulsory !== true) continue;
+                if (entity.metadata.kind !== "task" || entity.metadata.compulsory !== true)
+                    continue;
                 const col = Number(entity.metadata.col);
                 counted.set(col, (counted.get(col) ?? 0) + 1);
             }
@@ -156,7 +161,12 @@ describe("TimetableScheduling", () => {
             const capacity = 1 + Math.floor(random() * 3);
             const count = 2 + Math.floor(random() * 3);
             const tasks: Task[] = [];
-            const payload: Array<{ name: string; release: number; latestStart: number; processing: number }> = [];
+            const payload: Array<{
+                name: string;
+                release: number;
+                latestStart: number;
+                processing: number;
+            }> = [];
             for (let k = 0; k < count; k += 1) {
                 const est = Math.floor(random() * 4);
                 const p = 1 + Math.floor(random() * 2);
@@ -168,8 +178,12 @@ describe("TimetableScheduling", () => {
             const { any, possible } = bruteForce(capacity, tasks);
             const result = collect({ capacity, tasks: payload });
             const last = result[result.length - 1];
-            const finalEst = String(last?.meta.est ?? "").split(",").map(Number);
-            const finalLst = String(last?.meta.lst ?? "").split(",").map(Number);
+            const finalEst = String(last?.meta.est ?? "")
+                .split(",")
+                .map(Number);
+            const finalLst = String(last?.meta.lst ?? "")
+                .split(",")
+                .map(Number);
 
             if (last?.meta.feasible === false) {
                 expect(any).toBe(false);

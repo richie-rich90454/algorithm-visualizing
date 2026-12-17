@@ -18,11 +18,20 @@ function runAll(values: number[], queries: number[]) {
 describe("Parallel Binary Search", () => {
     it("matches the prefix-sum oracle on deterministic cases", () => {
         const cases: Array<[number[], number[]]> = [
-            [[3, 1, 4, 1, 5, 9, 2, 6], [5, 10, 20]],
-            [[1, 1, 1, 1], [0, 1, 2, 3, 4, 5]],
+            [
+                [3, 1, 4, 1, 5, 9, 2, 6],
+                [5, 10, 20],
+            ],
+            [
+                [1, 1, 1, 1],
+                [0, 1, 2, 3, 4, 5],
+            ],
             [[10], [0, 5, 10, 11]],
             [[], [0, 1]],
-            [[2, 2, 2], [1, 2, 3, 4, 5, 6, 7]],
+            [
+                [2, 2, 2],
+                [1, 2, 3, 4, 5, 6, 7],
+            ],
         ];
         for (const [values, queries] of cases) {
             const answers = runAll(values, queries).final.meta["answers"] as number[];

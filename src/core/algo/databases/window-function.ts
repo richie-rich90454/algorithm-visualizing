@@ -45,7 +45,8 @@ function parseRows(value: unknown): Row[] {
         const part = String((entry as Row).part ?? "");
         const order = Math.floor(Number((entry as Row).order));
         const amount = Math.floor(Number((entry as Row).value));
-        if (part.length > 0 && Number.isFinite(order) && Number.isFinite(amount)) rows.push({ part, order, value: amount });
+        if (part.length > 0 && Number.isFinite(order) && Number.isFinite(amount))
+            rows.push({ part, order, value: amount });
     }
     return rows;
 }
@@ -53,15 +54,16 @@ function parseRows(value: unknown): Row[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rows?: unknown } | null) ?? {};
     const parsed = parseRows(task.rows);
-    const rows: Row[] = parsed.length > 0
-        ? parsed
-        : [
-              { part: "x", order: 1, value: 5 },
-              { part: "y", order: 1, value: 2 },
-              { part: "x", order: 2, value: 3 },
-              { part: "x", order: 3, value: 4 },
-              { part: "y", order: 2, value: 6 },
-          ];
+    const rows: Row[] =
+        parsed.length > 0
+            ? parsed
+            : [
+                  { part: "x", order: 1, value: 5 },
+                  { part: "y", order: 1, value: 2 },
+                  { part: "x", order: 2, value: 3 },
+                  { part: "x", order: 3, value: 4 },
+                  { part: "y", order: 2, value: 6 },
+              ];
 
     const results: Result[] = [];
     const partitions = new Map<string, Row[]>();
@@ -80,12 +82,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         partNames.forEach((part, partIndex) => {
             const bucket = sorted.get(part) ?? partitions.get(part) ?? [];
             bucket.forEach((row, position) => {
-                const done = results.find((result) => result.part === row.part && result.order === row.order && result.value === row.value);
+                const done = results.find(
+                    (result) =>
+                        result.part === row.part &&
+                        result.order === row.order &&
+                        result.value === row.value,
+                );
                 const isCurrent = currentRow === row;
                 entities.push({
                     id: `row-${part}-${row.order}-${row.value}`,
                     type: "cell" as const,
-                    label: done ? `${part}/${row.order}:${row.value} -> ${done.window}` : `${part}/${row.order}:${row.value}`,
+                    label: done
+                        ? `${part}/${row.order}:${row.value} -> ${done.window}`
+                        : `${part}/${row.order}:${row.value}`,
                     value: done?.window ?? row.value,
                     state: (isCurrent ? "comparing" : done ? "sorted" : "idle") as EntityState,
                     x: 0,
@@ -104,7 +113,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: line,
             layout: "grid",
             meta: {
-                partitions: partNames.map((part) => `${part}:${(partitions.get(part) ?? []).length}`),
+                partitions: partNames.map(
+                    (part) => `${part}:${(partitions.get(part) ?? []).length}`,
+                ),
                 results: results.map((result) => `${result.part}:${result.order}=${result.window}`),
                 current: currentRow ? `${currentRow.part}:${currentRow.order}` : null,
             },
@@ -114,13 +125,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap("Read rows and the partition, order, and frame specification.", 0);
     step += 1;
 
-    yield snap(`Partitioned ${rows.length} row(s) into ${partNames.length} group(s): ${partNames.join(", ")}.`, 1);
+    yield snap(
+        `Partitioned ${rows.length} row(s) into ${partNames.length} group(s): ${partNames.join(", ")}.`,
+        1,
+    );
     step += 1;
 
     for (const part of partNames) {
-        const bucket = [...(partitions.get(part) ?? [])].sort((a, b) => a.order - b.order || a.value - b.value);
+        const bucket = [...(partitions.get(part) ?? [])].sort(
+            (a, b) => a.order - b.order || a.value - b.value,
+        );
         sorted.set(part, bucket);
-        yield snap(`Sort partition "${part}" by the order key: ${bucket.map((row) => row.order).join(", ")}.`, 2);
+        yield snap(
+            `Sort partition "${part}" by the order key: ${bucket.map((row) => row.order).join(", ")}.`,
+            2,
+        );
         step += 1;
 
         yield snap(`Process partition "${part}" independently.`, 3);
@@ -134,7 +153,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
 
             frame.push(row.value);
-            yield snap(`Frame for position ${position}: rows 0..${position} (unbounded preceding to current).`, 5);
+            yield snap(
+                `Frame for position ${position}: rows 0..${position} (unbounded preceding to current).`,
+                5,
+            );
             step += 1;
 
             const window = frame.reduce((sum, value) => sum + value, 0);

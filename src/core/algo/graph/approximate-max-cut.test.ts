@@ -66,7 +66,11 @@ describe("Approximate Max-Cut (Local Search)", () => {
                 const frames = [...mod.run({ adjacency, seed })];
                 checkFrames(frames);
                 const meta = frames[frames.length - 1]?.meta;
-                const a = new Set(String(meta?.["partitionA"] ?? "").split(",").filter(Boolean));
+                const a = new Set(
+                    String(meta?.["partitionA"] ?? "")
+                        .split(",")
+                        .filter(Boolean),
+                );
                 const realCut = edgesOf(adjacency).filter(([x, y]) => a.has(x) !== a.has(y)).length;
                 expect(realCut).toBe(Number(meta?.["cutSize"]));
                 expect(realCut).toBeGreaterThanOrEqual(Number(meta?.["initialCut"]));
@@ -79,7 +83,9 @@ describe("Approximate Max-Cut (Local Search)", () => {
 
     it("is deterministic for a fixed seed", () => {
         const input = mod.defaultInput;
-        expect([...mod.run(input)].at(-1)?.meta["cutSize"]).toBe([...mod.run(input)].at(-1)?.meta["cutSize"]);
+        expect([...mod.run(input)].at(-1)?.meta["cutSize"]).toBe(
+            [...mod.run(input)].at(-1)?.meta["cutSize"],
+        );
     });
 
     it("terminates on an empty graph", () => {

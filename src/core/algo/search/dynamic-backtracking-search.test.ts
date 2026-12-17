@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import mod from "./dynamic-backtracking-search";
 
-function bruteForce(vertices: number, edges: Array<[number, number]>, colors: number): number[] | null {
+function bruteForce(
+    vertices: number,
+    edges: Array<[number, number]>,
+    colors: number,
+): number[] | null {
     const total = colors ** vertices;
     for (let code = 0; code < total; code += 1) {
         const assignment: number[] = [];
@@ -27,7 +31,11 @@ function isValid(assignment: number[], edges: Array<[number, number]>, colors: n
 
 describe("Dynamic Backtracking (CSP)", () => {
     it("solves the default graph with a valid coloring", () => {
-        const input = mod.defaultInput as { edges: Array<[number, number]>; colors: number; vertices: number };
+        const input = mod.defaultInput as {
+            edges: Array<[number, number]>;
+            colors: number;
+            vertices: number;
+        };
         const { final } = runAll(input);
         expect(final.meta["solved"]).toBe(true);
         const assignment = final.meta["finalAssignment"] as number[];
@@ -68,7 +76,9 @@ describe("Dynamic Backtracking (CSP)", () => {
             const oracle = bruteForce(vertices, edges, colors);
             expect(final.meta["solved"]).toBe(oracle !== null);
             if (oracle !== null) {
-                expect(isValid(final.meta["finalAssignment"] as number[], edges, colors)).toBe(true);
+                expect(isValid(final.meta["finalAssignment"] as number[], edges, colors)).toBe(
+                    true,
+                );
             } else {
                 expect(final.meta["exhausted"]).toBe(true);
             }

@@ -123,7 +123,13 @@ describe("Perfect Graph Recognition", () => {
             { A: ["B", "D"], B: ["A", "C"], C: ["B", "D"], D: ["A", "C"] },
             { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] },
             { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C"] },
-            { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C", "E"], E: ["D"] },
+            {
+                A: ["B", "C", "D"],
+                B: ["A", "C", "D"],
+                C: ["A", "B", "D"],
+                D: ["A", "B", "C", "E"],
+                E: ["D"],
+            },
             { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] },
             { A: [], B: [], C: [] },
             { A: [] },
@@ -136,9 +142,13 @@ describe("Perfect Graph Recognition", () => {
     });
 
     it("rejects an odd cycle and accepts an even cycle", () => {
-        const odd = collect({ graph: { A: ["B", "E"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D", "A"] } });
+        const odd = collect({
+            graph: { A: ["B", "E"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D", "A"] },
+        });
         expect(odd.at(-1)?.meta["perfect"]).toBe(false);
-        const even = collect({ graph: { A: ["B", "D"], B: ["A", "C"], C: ["B", "D"], D: ["A", "C"] } });
+        const even = collect({
+            graph: { A: ["B", "D"], B: ["A", "C"], C: ["B", "D"], D: ["A", "C"] },
+        });
         expect(even.at(-1)?.meta["perfect"]).toBe(true);
     });
 

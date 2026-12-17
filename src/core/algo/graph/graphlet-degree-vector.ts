@@ -26,7 +26,14 @@
  *   - The final frame colors every vertex by its triangle participation and
  *     reports the full orbit table in `meta.gdv`.
  */
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 type Edge = [string, string];
@@ -37,7 +44,11 @@ interface In {
 }
 
 /** Build an undirected edge set and adjacency map from the input. */
-function build(input: In): { labels: string[]; adjacency: Map<string, Set<string>>; edges: Edge[] } {
+function build(input: In): {
+    labels: string[];
+    adjacency: Map<string, Set<string>>;
+    edges: Edge[];
+} {
     const supplied = input.nodes ?? [];
     const edges = (input.edges ?? []).map((e): Edge => [String(e[0]), String(e[1])]);
     const seen = new Set<string>(supplied.map(String));
@@ -55,48 +66,6 @@ function build(input: In): { labels: string[]; adjacency: Map<string, Set<string
     return { labels, adjacency, edges: edges.filter(([a, b]) => a !== b) };
 }
 
-/** Count [triangle, wedge-center, wedge-end] orbit participation per vertex. */
-function computeOrbits(labels: string[], adjacency: Map<string, Set<string>>): Map<string, [number, number, number]> {
-    const result = new Map(labels.map((v) => [v, [0, 0, 0] as [number, number, number]]));
-    for (let i = 0; i < labels.length; i += 1) {
-        const a = labels[i];
-        if (!a) continue;
-        const na = adjacency.get(a) as Set<string>;
-        for (let j = i + 1; j < labels.length; j += 1) {
-            const b = labels[j];
-            if (!b) continue;
-            const nb = adjacency.get(b) as Set<string>;
-            for (let k = j + 1; k < labels.length; k += 1) {
-                const c = labels[k];
-                if (!c) continue;
-                const nc = adjacency.get(c) as Set<string>;
-                const ab = na.has(b);
-                const ac = na.has(c);
-                const bc = nb.has(c);
-                const degree = (ab ? 1 : 0) + (ac ? 1 : 0) + (bc ? 1 : 0);
-                if (degree === 3) {
-                    for (const v of [a, b, c]) {
-                        const orbit = result.get(v) as [number, number, number];
-                        orbit[0] += 1;
-                    }
-                } else if (degree === 2) {
-                    let center = "";
-                    if (ab && ac) center = a;
-                    else if (ab && bc) center = b;
-                    else center = c;
-                    const centerOrbit = result.get(center) as [number, number, number];
-                    centerOrbit[1] += 1;
-                    for (const v of [a, b, c].filter((x) => x !== center)) {
-                        const orbit = result.get(v) as [number, number, number];
-                        orbit[2] += 1;
-                    }
-                }
-            }
-        }
-    }
-    return result;
-}
-
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as In | null) ?? {};
     const { labels, adjacency, edges } = build(task);
@@ -112,7 +81,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const byId = new Map(nodes.map((node) => [node.id, node]));
     const palette: EntityState[] = ["sorted", "visited", "highlight", "comparing", "active"];
 
-    const frame = (stepNumber: number, description: string, codeLineNumber: number, meta: Record<string, MetaValue>): VisualFrame => ({
+    const frame = (
+        stepNumber: number,
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, MetaValue>,
+    ): VisualFrame => ({
         stepNumber,
         entities: nodes.map((node) => ({ ...node })),
         edges: graphEdges.map((edge) => ({ ...edge })),
@@ -124,7 +98,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     if (labels.length === 0) {
-        yield frame(step, "Empty graph - no vertices have a graphlet degree vector.", 0, { gdv: {}, nodes: 0 });
+        yield frame(step, "Empty graph - no vertices have a graphlet degree vector.", 0, {
+            gdv: {},
+            nodes: 0,
+        });
         return;
     }
 
@@ -134,22 +111,101 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
 
-    const orbits = computeOrbits(labels, adjacency);
-
+    const orbits = new Map(labels.map((v) => [v, [0, 0, 0] as [number, number, number]]));
     for (const node of nodes) {
         node.state = "unvisited";
     }
+    yield frame(step, "Initialized every vertex orbit vector to zero.", 1, {
+        vertices: labels.length,
+    });
+    step += 1;
+
     const totals = { triangles: 0, wedgeCenters: 0, wedgeEnds: 0 };
+    for (let i = 0; i < labels.length; i += 1) {
+        const a = labels[i];
+        if (!a) continue;
+        const na = adjacency.get(a) as Set<string>;
+        const nodeA = byId.get(`node-${a}`);
+        if (nodeA) nodeA.state = "active";
+        yield frame(step, `Scanning triples anchored at ${a}.`, 2, { anchor: a });
+        step += 1;
+        for (let j = i + 1; j < labels.length; j += 1) {
+            const b = labels[j];
+            if (!b) continue;
+            const nb = adjacency.get(b) as Set<string>;
+            for (let k = j + 1; k < labels.length; k += 1) {
+                const c = labels[k];
+                if (!c) continue;
+                const nc = adjacency.get(c) as Set<string>;
+                const ab = na.has(b);
+                const ac = na.has(c);
+                const bc = nb.has(c);
+                const degree = (ab ? 1 : 0) + (ac ? 1 : 0) + (bc ? 1 : 0);
+                for (const label of [a, b, c]) {
+                    const node = byId.get(`node-${label}`);
+                    if (node) node.state = "comparing";
+                }
+                yield frame(step, `Triple ${a},${b},${c} induces ${degree} edge(s).`, 3, {
+                    triple: [a, b, c],
+                    induced: degree,
+                });
+                step += 1;
+                if (degree === 3) {
+                    for (const v of [a, b, c]) {
+                        const orbit = orbits.get(v) as [number, number, number];
+                        orbit[0] += 1;
+                    }
+                    totals.triangles += 1;
+                    for (const label of [a, b, c]) {
+                        const node = byId.get(`node-${label}`);
+                        if (node) node.state = "sorted";
+                    }
+                    yield frame(
+                        step,
+                        `Triangle ${a},${b},${c}: each vertex gains one triangle orbit.`,
+                        4,
+                        { triangle: [a, b, c] },
+                    );
+                    step += 1;
+                } else if (degree === 2) {
+                    let center = "";
+                    if (ab && ac) center = a;
+                    else if (ab && bc) center = b;
+                    else center = c;
+                    const centerOrbit = orbits.get(center) as [number, number, number];
+                    centerOrbit[1] += 1;
+                    totals.wedgeCenters += 1;
+                    for (const v of [a, b, c].filter((x) => x !== center)) {
+                        const orbit = orbits.get(v) as [number, number, number];
+                        orbit[2] += 1;
+                        totals.wedgeEnds += 1;
+                    }
+                    const centerNode = byId.get(`node-${center}`);
+                    if (centerNode) centerNode.state = "highlight";
+                    yield frame(
+                        step,
+                        `Wedge centered at ${center}: one center count and two end counts.`,
+                        5,
+                        { center, ends: [a, b, c].filter((x) => x !== center) },
+                    );
+                    step += 1;
+                }
+                for (const label of [a, b, c]) {
+                    const node = byId.get(`node-${label}`);
+                    if (node) node.state = "unvisited";
+                }
+            }
+        }
+        if (nodeA) nodeA.state = "unvisited";
+    }
+
     for (const [label, vector] of orbits) {
         const node = byId.get(`node-${label}`);
         if (node) node.state = "comparing";
-        totals.triangles += vector[0];
-        totals.wedgeCenters += vector[1];
-        totals.wedgeEnds += vector[2];
         yield frame(
             step,
             `${label} participates in ${vector[0]} triangle(s), ${vector[1]} wedge center(s), and ${vector[2]} wedge end(s).`,
-            2,
+            6,
             { vertex: label, triangles: vector[0], wedgeCenters: vector[1], wedgeEnds: vector[2] },
         );
         step += 1;
@@ -167,8 +223,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         step,
         `Done: ${totals.triangles} triangle participation(s), ${totals.wedgeCenters} wedge center(s), ${totals.wedgeEnds} wedge end(s).`,
-        5,
-        { gdv, triangles: totals.triangles, wedgeCenters: totals.wedgeCenters, wedgeEnds: totals.wedgeEnds },
+        7,
+        {
+            gdv,
+            triangles: totals.triangles,
+            wedgeCenters: totals.wedgeCenters,
+            wedgeEnds: totals.wedgeEnds,
+        },
     );
 }
 

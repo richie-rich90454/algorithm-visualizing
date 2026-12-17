@@ -50,7 +50,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const defect = Math.max(0, Math.min(3, Math.floor(Number(task.defect ?? 1)) || 0));
 
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const indexOf = new Map(labels.map((label, i) => [label, i]));
     const neighbors = new Map<string, Set<string>>();
     for (const label of labels) {
@@ -71,7 +73,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let classDegree: number[][] = [];
 
     let step = 0;
-    const snap = (message: string, line: number, extra: Record<string, number | string | boolean> = {}): VisualFrame => ({
+    const snap = (
+        message: string,
+        line: number,
+        extra: Record<string, number | string | boolean> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
@@ -90,13 +96,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const paint = (current: string | null, candidate: number | null): void => {
         for (const node of nodes) {
             const c = colorOf.get(node.label);
-            node.state = c === undefined ? "unvisited" : COLOR_STATES[c % COLOR_STATES.length] as EntityState;
+            node.state =
+                c === undefined
+                    ? "unvisited"
+                    : (COLOR_STATES[c % COLOR_STATES.length] as EntityState);
         }
         for (const edge of edges) edge.state = "idle";
         for (const edge of edges) {
             const u = edge.sourceId.slice(5);
             const v = edge.targetId.slice(5);
-            if (colorOf.get(u) !== undefined && colorOf.get(u) === colorOf.get(v)) edge.state = "path";
+            if (colorOf.get(u) !== undefined && colorOf.get(u) === colorOf.get(v))
+                edge.state = "path";
         }
         if (current) {
             const node = byId.get(`node-${current}`);
@@ -117,12 +127,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     paint(null, null);
-    yield snap(`Defective coloring with defect bound d = ${defect}: no color class may exceed degree ${defect}.`, 0);
+    yield snap(
+        `Defective coloring with defect bound d = ${defect}: no color class may exceed degree ${defect}.`,
+        0,
+    );
     step += 1;
 
     for (const v of labels) {
         paint(v, null);
-        yield snap(`Coloring ${v}; ${neighbors.get(v)?.size ?? 0} neighbor(s) constrain the choice.`, 1);
+        yield snap(
+            `Coloring ${v}; ${neighbors.get(v)?.size ?? 0} neighbor(s) constrain the choice.`,
+            1,
+        );
         step += 1;
 
         let chosen = -1;
@@ -130,7 +146,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const same = [...(neighbors.get(v) ?? [])].filter((u) => colorOf.get(u) === c);
             paint(v, c);
             const vDegree = same.length;
-            const saturated = same.some((u) => (classDegree[c]?.[indexOf.get(u) ?? 0] ?? 0) >= defect);
+            const saturated = same.some(
+                (u) => (classDegree[c]?.[indexOf.get(u) ?? 0] ?? 0) >= defect,
+            );
             yield snap(
                 `Color ${c}: ${v} would have ${vDegree} same-colored neighbor(s)${saturated ? ", and one is already saturated" : ""}.`,
                 2,

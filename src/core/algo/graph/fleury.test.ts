@@ -35,7 +35,12 @@ function verifyTrail(edges: Array<[string, string]>, path: string[]): void {
 
 describe("Fleury Eulerian Trail", () => {
     it("finds a valid open Eulerian trail starting at an odd vertex", () => {
-        const edges: Array<[string, string]> = [["A", "B"], ["A", "C"], ["B", "C"], ["C", "D"]];
+        const edges: Array<[string, string]> = [
+            ["A", "B"],
+            ["A", "C"],
+            ["B", "C"],
+            ["C", "D"],
+        ];
         const frames = [...mod.run({ edges })];
         checkFrames(frames);
         const meta = frames[frames.length - 1]?.meta;
@@ -49,7 +54,12 @@ describe("Fleury Eulerian Trail", () => {
 
     it("finds a closed circuit when all degrees are even", () => {
         const edges: Array<[string, string]> = [
-            ["A", "B"], ["B", "C"], ["C", "A"], ["C", "D"], ["D", "E"], ["E", "C"],
+            ["A", "B"],
+            ["B", "C"],
+            ["C", "A"],
+            ["C", "D"],
+            ["D", "E"],
+            ["E", "C"],
         ];
         const frames = [...mod.run({ edges })];
         const meta = frames[frames.length - 1]?.meta;

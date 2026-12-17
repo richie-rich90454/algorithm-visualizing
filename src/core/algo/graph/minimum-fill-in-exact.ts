@@ -138,16 +138,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let improvementFrames = 0;
     const order: string[] = [];
 
-    function* search(rest: string[], cost: number, trace: boolean): Generator<VisualFrame, void, unknown> {
+    function* search(
+        rest: string[],
+        cost: number,
+        trace: boolean,
+    ): Generator<VisualFrame, void, unknown> {
         if (cost >= best) {
             if (!pruneShown) {
                 pruneShown = true;
                 remaining = [...rest];
-                yield snap(
-                    `Cost ${cost} cannot beat the best ${best}; prune this branch.`,
-                    2,
-                    { fill: cost, best },
-                );
+                yield snap(`Cost ${cost} cannot beat the best ${best}; prune this branch.`, 2, {
+                    fill: cost,
+                    best,
+                });
             }
             return;
         }

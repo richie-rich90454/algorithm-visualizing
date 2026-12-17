@@ -64,7 +64,9 @@ function makeRows(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { query?: string; database?: string; k?: number; threshold?: number } | null) ?? {};
+    const task =
+        (input as { query?: string; database?: string; k?: number; threshold?: number } | null) ??
+        {};
     const query = typeof task.query === "string" ? task.query : "GATTACA";
     const database = typeof task.database === "string" ? task.database : "GATCGATTACAG";
     const k = Number.isInteger(task.k) && (task.k as number) > 0 ? (task.k as number) : 2;
@@ -87,7 +89,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { queryLength: query.length, databaseLength: database.length, ...extra },
     });
 
-    yield frame(new Map(), new Map(), `BLAST-style search of a ${query.length}-character query in a ${database.length}-character database (k = ${k}).`, 0);
+    yield frame(
+        new Map(),
+        new Map(),
+        `BLAST-style search of a ${query.length}-character query in a ${database.length}-character database (k = ${k}).`,
+        0,
+    );
 
     const index = new Map<string, number[]>();
     for (let d = 0; d + k <= database.length; d += 1) {
@@ -96,7 +103,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         positions.push(d);
         index.set(word, positions);
     }
-    yield frame(new Map(), new Map(), `Indexed ${index.size} distinct ${k}-mer(s) of the database.`, 1);
+    yield frame(
+        new Map(),
+        new Map(),
+        `Indexed ${index.size} distinct ${k}-mer(s) of the database.`,
+        1,
+    );
 
     const hsps: Hsp[] = [];
     const seen = new Set<string>();
@@ -105,12 +117,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const hits = index.get(seed) ?? [];
         const qSeed = new Map<number, EntityState>();
         for (let p = qi; p < qi + k; p += 1) qSeed.set(p, "highlight");
-        yield frame(qSeed, new Map(), `Query seed "${seed}" at ${qi}: ${hits.length} database hit(s).`, 2);
+        yield frame(
+            qSeed,
+            new Map(),
+            `Query seed "${seed}" at ${qi}: ${hits.length} database hit(s).`,
+            2,
+        );
 
         for (const dj of hits) {
             const dSeed = new Map<number, EntityState>();
             for (let p = dj; p < dj + k; p += 1) dSeed.set(p, "comparing");
-            yield frame(new Map(qSeed), dSeed, `Seed hit at query ${qi}, database ${dj}: extend along the diagonal.`, 3);
+            yield frame(
+                new Map(qSeed),
+                dSeed,
+                `Seed hit at query ${qi}, database ${dj}: extend along the diagonal.`,
+                3,
+            );
 
             let leftGain = 0;
             let leftSum = 0;
@@ -186,7 +208,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         new Map(),
         new Map(),
-        kept.length === 0 ? "No HSP meets the threshold." : `Ranked ${kept.length} HSP(s) by score.`,
+        kept.length === 0
+            ? "No HSP meets the threshold."
+            : `Ranked ${kept.length} HSP(s) by score.`,
         7,
         { ranked: kept.map((hsp) => hsp.score) },
     );

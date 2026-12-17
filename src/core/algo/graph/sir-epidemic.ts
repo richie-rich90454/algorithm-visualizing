@@ -42,11 +42,12 @@ import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 type Health = "S" | "I" | "R";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        graph?: Record<string, string[]>;
-        start?: string;
-        infectiousPeriod?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            graph?: Record<string, string[]>;
+            start?: string;
+            infectiousPeriod?: number;
+        } | null) ?? {};
     const adjacency: Record<string, string[]> = task.graph ?? {
         A: ["B", "C"],
         B: ["A", "D"],
@@ -54,7 +55,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["B", "C", "E"],
         E: ["D"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const vertices = labels.length > 0 ? labels : ["A"];
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
@@ -173,7 +176,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const u of recovered) health.set(u, "R");
         paint();
         yield snap(
-            recovered.length > 0 ? `Recovered: ${recovered.join(", ")}.` : "No recoveries this tick.",
+            recovered.length > 0
+                ? `Recovered: ${recovered.join(", ")}.`
+                : "No recoveries this tick.",
             6,
         );
         step += 1;
@@ -181,10 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const c = counts();
-    yield snap(
-        `Outbreak over – ${c.s} susceptible, ${c.i} infectious, ${c.r} recovered.`,
-        7,
-    );
+    yield snap(`Outbreak over – ${c.s} susceptible, ${c.i} infectious, ${c.r} recovered.`, 7);
 }
 
 const module: AlgorithmModule = {

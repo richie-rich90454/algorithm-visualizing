@@ -154,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     function* search(index: number): Generator<VisualFrame, void, unknown> {
         if (chosen.length + (n - index) <= best.length) {
             pruned = true;
-            active = index < n ? safeLabels[index] ?? null : null;
+            active = index < n ? (safeLabels[index] ?? null) : null;
             yield snap(
                 `Bound ${chosen.length} + ${n - index} cannot beat ${best.length}: prune.`,
                 3,
@@ -168,7 +168,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (dominatedCount() === n) {
                 minimal = isMinimal();
                 yield snap(
-                    minimal ? "The set dominates and every member has a private neighbor." : "The set dominates but is not minimal.",
+                    minimal
+                        ? "The set dominates and every member has a private neighbor."
+                        : "The set dominates but is not minimal.",
                     4,
                     { index, minimal },
                 );

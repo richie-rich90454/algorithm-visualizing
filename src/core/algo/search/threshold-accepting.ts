@@ -150,7 +150,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (objective(xAt(current)) < objective(xAt(best))) {
             best = current;
-            yield frame(new Map([[best, "sorted"]]), `New best: x = ${xAt(best)}.`, 4, { iteration });
+            yield frame(new Map([[best, "sorted"]]), `New best: x = ${xAt(best)}.`, 4, {
+                iteration,
+            });
             step += 1;
         }
 

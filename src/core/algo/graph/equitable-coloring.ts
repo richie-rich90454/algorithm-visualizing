@@ -47,7 +47,14 @@ const DEFAULT_GRAPH: Adjacency = {
 
 const MAX_VERTICES = 12;
 const MAX_FRAMES = 900;
-const CLASS_STATES: EntityState[] = ["sorted", "visited", "pivot", "highlight", "active", "unvisited"];
+const CLASS_STATES: EntityState[] = [
+    "sorted",
+    "visited",
+    "pivot",
+    "highlight",
+    "active",
+    "unvisited",
+];
 
 function normalize(input: unknown): Adjacency {
     const task = (input as { graph?: Adjacency } | null) ?? {};
@@ -126,7 +133,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (n === 0) {
         paint(-1, -1);
-        yield snap("Empty graph – equitable chromatic number 0.", 7, { equitableChromaticNumber: 0 });
+        yield snap("Empty graph – equitable chromatic number 0.", 7, {
+            equitableChromaticNumber: 0,
+        });
         return;
     }
     if (n > MAX_VERTICES) {
@@ -139,9 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         function* dfs(i: number, used: number): Generator<VisualFrame, boolean, unknown> {
             if (i === n) {
                 const current = sizes.slice(0, used);
-                const balanced =
-                    used === k &&
-                    Math.max(...current) - Math.min(...current) <= 1;
+                const balanced = used === k && Math.max(...current) - Math.min(...current) <= 1;
                 if (canEmit()) {
                     paint(-1, -1);
                     yield emit(
@@ -179,10 +186,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     if (canEmit()) {
                         paint(i, i);
                         yield emit(
-                            snap(`Reject class ${c} for ${labels[i]}: a neighbor already has it.`, 2, {
-                                vertex: labels[i],
-                                class: c,
-                            }),
+                            snap(
+                                `Reject class ${c} for ${labels[i]}: a neighbor already has it.`,
+                                2,
+                                {
+                                    vertex: labels[i],
+                                    class: c,
+                                },
+                            ),
                         );
                     }
                     continue;
@@ -204,7 +215,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 sizes[c] -= 1;
                 if (canEmit()) {
                     paint(-1, i);
-                    yield emit(snap(`Backtrack from ${labels[i]}; try another class.`, 6, { vertex: labels[i] }));
+                    yield emit(
+                        snap(`Backtrack from ${labels[i]}; try another class.`, 6, {
+                            vertex: labels[i],
+                        }),
+                    );
                 }
             }
             return false;

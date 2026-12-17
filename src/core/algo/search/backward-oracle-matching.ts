@@ -154,9 +154,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     if (m === 0 || m > text.length) {
-        yield emit(new Map(), `Pattern length ${m} cannot fit in a text of length ${text.length}; no matches.`, 7, {
-            matches: [],
-        });
+        yield emit(
+            new Map(),
+            `Pattern length ${m} cannot fit in a text of length ${text.length}; no matches.`,
+            7,
+            {
+                matches: [],
+            },
+        );
         return;
     }
 
@@ -170,11 +175,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let offset = 0; offset < m; offset += 1) {
             windowStates.set(windowStart + offset, "comparing");
         }
-        yield emit(windowStates, `Window [${windowStart}, ${windowStart + m - 1}] aligned; scan it backward.`, 1, {
-            windowStart,
-            matches: [...matches],
-            comparisons,
-        });
+        yield emit(
+            windowStates,
+            `Window [${windowStart}, ${windowStart + m - 1}] aligned; scan it backward.`,
+            1,
+            {
+                windowStart,
+                matches: [...matches],
+                comparisons,
+            },
+        );
 
         let state = 0;
         let matched = 0;
@@ -201,12 +211,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
         }
 
-        yield emit(
-            windowStates,
-            `Longest recognized suffix has length k = ${matched}.`,
-            4,
-            { windowStart, matched, matches: [...matches], comparisons },
-        );
+        yield emit(windowStates, `Longest recognized suffix has length k = ${matched}.`, 4, {
+            windowStart,
+            matched,
+            matches: [...matches],
+            comparisons,
+        });
 
         if (matched === m) {
             const verified = text.slice(windowStart, windowStart + m) === pattern;
@@ -291,7 +301,7 @@ const module: AlgorithmModule = {
             "Navarro and Raffinot, Flexible Pattern Matching in Strings, Cambridge University Press, 2002",
         ],
         workedExample:
-            "With text \"ababcabcab\" and pattern \"abcab\", the first window is \"ababc\". Reading backward, c and b are factors of the pattern and a extends the match to \"abc\"; the next b would require \"babc\", which is not a factor, so the oracle stops with k = 3. The window shifts by 5 − 3 = 2 to start at index 2, where the backward scan reads the whole pattern and reports a match. The pattern \"abcab\" has border \"ab\", so the next shift is its period 3, landing at index 5 for the second match.",
+            'With text "ababcabcab" and pattern "abcab", the first window is "ababc". Reading backward, c and b are factors of the pattern and a extends the match to "abc"; the next b would require "babc", which is not a factor, so the oracle stops with k = 3. The window shifts by 5 − 3 = 2 to start at index 2, where the backward scan reads the whole pattern and reports a match. The pattern "abcab" has border "ab", so the next shift is its period 3, landing at index 5 for the second match.',
     },
 };
 

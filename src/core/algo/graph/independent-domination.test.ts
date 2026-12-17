@@ -13,7 +13,10 @@ function collect(input: unknown = mod.defaultInput): VisualFrame[] {
     return [...mod.run(input)];
 }
 
-function normalize(adjacency: Adjacency): { labels: string[]; neighbors: Map<string, Set<string>> } {
+function normalize(adjacency: Adjacency): {
+    labels: string[];
+    neighbors: Map<string, Set<string>>;
+} {
     const labels = [
         ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat().map(String)]),
     ].sort();
@@ -54,7 +57,9 @@ function isValidWitness(adjacency: Adjacency, set: string[]): boolean {
             if (chosen.has(u)) return false;
         }
     }
-    return labels.every((v) => chosen.has(v) || [...(neighbors.get(v) ?? [])].some((u) => chosen.has(u)));
+    return labels.every(
+        (v) => chosen.has(v) || [...(neighbors.get(v) ?? [])].some((u) => chosen.has(u)),
+    );
 }
 
 describe("Independent Domination Number", () => {

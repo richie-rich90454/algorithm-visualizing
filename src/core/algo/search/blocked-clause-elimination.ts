@@ -53,7 +53,12 @@ function normalizeClause(clause: number[]): number[] {
     const seen = new Set<number>();
     const out: number[] = [];
     for (const literal of clause) {
-        if (typeof literal === "number" && Number.isInteger(literal) && literal !== 0 && !seen.has(literal)) {
+        if (
+            typeof literal === "number" &&
+            Number.isInteger(literal) &&
+            literal !== 0 &&
+            !seen.has(literal)
+        ) {
             seen.add(literal);
             out.push(literal);
         }
@@ -159,7 +164,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         for (const index of [...active].sort((a, b) => a - b)) {
             const clause = clauses[index] as number[];
-            yield frame(2, `Inspect clause ${index} = (${clause.join(" ∨ ")}).`, new Map([[index, "comparing"]]));
+            yield frame(
+                2,
+                `Inspect clause ${index} = (${clause.join(" ∨ ")}).`,
+                new Map([[index, "comparing"]]),
+            );
 
             for (const literal of clause) {
                 if (!isBlocked(clauses, active, index, literal)) continue;

@@ -33,7 +33,11 @@ function reference(nodes: string[], edges: Edge[]): Record<string, [number, numb
                     u[0] += 1;
                     w[0] += 1;
                 } else if (count === 2) {
-                    const deg = new Map([[a, 0], [b, 0], [c, 0]]);
+                    const deg = new Map([
+                        [a, 0],
+                        [b, 0],
+                        [c, 0],
+                    ]);
                     if (present[0]) {
                         deg.set(a, (deg.get(a) ?? 0) + 1);
                         deg.set(b, (deg.get(b) ?? 0) + 1);

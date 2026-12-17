@@ -68,7 +68,9 @@ function polynomialToString(counts: number[]): string {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]> } | null) ?? {};
     const adjacency = task.graph ?? DEFAULT_GRAPH;
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const n = labels.length;
     const nodes = makeGraphNodes(n > 0 ? labels : ["A"]);
     const edges = makeGraphEdges(adjacency);
@@ -123,11 +125,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if ((mask & (1 << i)) !== 0) nodes[i].state = "comparing";
             else if ((dominated & (1 << i)) !== 0) nodes[i].state = "visited";
         }
-        yield snap(`Subset {${labels.filter((_, i) => (mask & (1 << i)) !== 0).join(", ")}} dominates ${popcount(dominated)} vertices.`, 2, {
-            mask,
-            dominated,
-            size: popcount(mask),
-        });
+        yield snap(
+            `Subset {${labels.filter((_, i) => (mask & (1 << i)) !== 0).join(", ")}} dominates ${popcount(dominated)} vertices.`,
+            2,
+            {
+                mask,
+                dominated,
+                size: popcount(mask),
+            },
+        );
         step += 1;
 
         if (dominated === full) {

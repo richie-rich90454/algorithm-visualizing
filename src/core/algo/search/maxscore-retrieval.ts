@@ -91,7 +91,11 @@ const DEFAULT_TASK: RetrievalTask = {
  * @param scores Best score known so far for each document.
  * @param states Optional document -> state overrides.
  */
-function makeBars(documents: number, scores: number[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    documents: number,
+    scores: number[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return Array.from({ length: documents }, (_, doc) => ({
         id: `bar-${doc}`,
         type: "bar" as const,
@@ -113,10 +117,14 @@ function makeBars(documents: number, scores: number[], states: Map<number, Entit
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RetrievalTask | null) ?? DEFAULT_TASK;
-    const postings = Array.isArray(task.postings) && task.postings.length > 0 ? task.postings : (DEFAULT_TASK.postings as number[][][]);
-    const terms = Array.isArray(task.terms) && task.terms.length === postings.length
-        ? task.terms
-        : postings.map((_, index) => String.fromCharCode(97 + index));
+    const postings =
+        Array.isArray(task.postings) && task.postings.length > 0
+            ? task.postings
+            : (DEFAULT_TASK.postings as number[][][]);
+    const terms =
+        Array.isArray(task.terms) && task.terms.length === postings.length
+            ? task.terms
+            : postings.map((_, index) => String.fromCharCode(97 + index));
     const k = typeof task.k === "number" && task.k >= 1 ? Math.floor(task.k) : 2;
     const documents =
         typeof task.documents === "number" && task.documents >= 1
@@ -132,7 +140,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             .sort((a, b) => a.doc - b.doc || b.score - a.score),
     );
     const termCount = lists.length;
-    const upperBound = lists.map((list) => list.reduce((best, posting) => Math.max(best, posting.score), 0));
+    const upperBound = lists.map((list) =>
+        list.reduce((best, posting) => Math.max(best, posting.score), 0),
+    );
     const order = Array.from({ length: termCount }, (_, index) => index).sort(
         (a, b) => upperBound[b] - upperBound[a] || a - b,
     );
@@ -185,7 +195,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
 
-    yield frame(new Map(), `Upper bounds: ${order.map((t) => `${terms[t]}=${upperBound[t]}`).join(", ")}.`, 1);
+    yield frame(
+        new Map(),
+        `Upper bounds: ${order.map((t) => `${terms[t]}=${upperBound[t]}`).join(", ")}.`,
+        1,
+    );
     step += 1;
 
     // Each round consumes exactly one candidate document.
@@ -212,9 +226,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nonEssentialBound += upperBound[active[index] as number];
         }
 
-        yield frame(topStates(), `Threshold ${threshold}: ${essentialTerms.length} essential list(s), non-essential bound ${nonEssentialBound}.`, 2, {
-            essential: essentialTerms.map((t) => terms[t]).join(","),
-        });
+        yield frame(
+            topStates(),
+            `Threshold ${threshold}: ${essentialTerms.length} essential list(s), non-essential bound ${nonEssentialBound}.`,
+            2,
+            {
+                essential: essentialTerms.map((t) => terms[t]).join(","),
+            },
+        );
         step += 1;
 
         // The candidate is the smallest current document id among all active
@@ -231,7 +250,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         operations += essentialTerms.length;
-        yield frame(topStates(new Map([[pivot, "comparing"]])), `Candidate document d${pivot}.`, 3, { pivot });
+        yield frame(
+            topStates(new Map([[pivot, "comparing"]])),
+            `Candidate document d${pivot}.`,
+            3,
+            { pivot },
+        );
         step += 1;
 
         // Partial score from essential lists only.
@@ -243,10 +267,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
-        yield frame(topStates(new Map([[pivot, "comparing"]])), `Partial score of d${pivot} is ${partial}.`, 4, {
-            pivot,
-            partial,
-        });
+        yield frame(
+            topStates(new Map([[pivot, "comparing"]])),
+            `Partial score of d${pivot} is ${partial}.`,
+            4,
+            {
+                pivot,
+                partial,
+            },
+        );
         step += 1;
 
         const canImprove = partial + nonEssentialBound > threshold || top.length < k;
@@ -254,15 +283,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!canImprove) {
             // Upper bound cannot beat the threshold: skip this document.
             for (const t of active) {
-                while (pointer[t] < lists[t].length && (lists[t]?.[pointer[t] as number]?.doc ?? Infinity) === pivot) {
+                while (
+                    pointer[t] < lists[t].length &&
+                    (lists[t]?.[pointer[t] as number]?.doc ?? Infinity) === pivot
+                ) {
                     pointer[t] += 1;
                 }
             }
             pruned += 1;
-            yield frame(topStates(new Map([[pivot, "highlight"]])), `d${pivot} cannot beat ${threshold} - pruned without reading the tail lists.`, 5, {
-                pivot,
-                partial,
-            });
+            yield frame(
+                topStates(new Map([[pivot, "highlight"]])),
+                `d${pivot} cannot beat ${threshold} - pruned without reading the tail lists.`,
+                5,
+                {
+                    pivot,
+                    partial,
+                },
+            );
             step += 1;
             continue;
         }
@@ -270,7 +307,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // Fully score the candidate by advancing the non-essential lists.
         for (let index = essentialTerms.length; index < active.length; index += 1) {
             const t = active[index] as number;
-            while (pointer[t] < lists[t].length && (lists[t]?.[pointer[t] as number]?.doc ?? Infinity) < pivot) {
+            while (
+                pointer[t] < lists[t].length &&
+                (lists[t]?.[pointer[t] as number]?.doc ?? Infinity) < pivot
+            ) {
                 pointer[t] += 1;
                 operations += 1;
             }
@@ -281,10 +321,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
-        yield frame(topStates(new Map([[pivot, "comparing"]])), `Full score of d${pivot} is ${partial}.`, 6, {
-            pivot,
-            partial,
-        });
+        yield frame(
+            topStates(new Map([[pivot, "comparing"]])),
+            `Full score of d${pivot} is ${partial}.`,
+            6,
+            {
+                pivot,
+                partial,
+            },
+        );
         step += 1;
 
         bestScore[pivot] = Math.max(bestScore[pivot] ?? 0, partial);
@@ -297,13 +342,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 top.shift();
             }
             threshold = top.length >= k ? (top[0] as Posting).score : 0;
-            yield frame(topStates(), `Inserted d${pivot}; the threshold is now ${threshold}.`, 7, { pivot, partial });
+            yield frame(topStates(), `Inserted d${pivot}; the threshold is now ${threshold}.`, 7, {
+                pivot,
+                partial,
+            });
             step += 1;
         }
 
         // Every list sitting on this document moves on.
         for (const t of order) {
-            while (pointer[t] < lists[t].length && (lists[t]?.[pointer[t] as number]?.doc ?? Infinity) === pivot) {
+            while (
+                pointer[t] < lists[t].length &&
+                (lists[t]?.[pointer[t] as number]?.doc ?? Infinity) === pivot
+            ) {
                 pointer[t] += 1;
             }
         }
@@ -316,9 +367,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         .sort((a, b) => b.score - a.score || a.doc - b.doc)
         .map((entry) => `${entry.doc}:${entry.score}`);
 
-    yield frame(topStates(), `Finished: top-${k} is ${finalTop.join(", ")} after ${operations} list operations.`, 9, {
-        topK: finalTop,
-    });
+    yield frame(
+        topStates(),
+        `Finished: top-${k} is ${finalTop.join(", ")} after ${operations} list operations.`,
+        9,
+        {
+            topK: finalTop,
+        },
+    );
 }
 
 /** The MaxScore module, registered with the engine. */

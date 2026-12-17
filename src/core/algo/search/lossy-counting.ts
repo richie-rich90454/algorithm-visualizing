@@ -55,7 +55,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { stream?: string[]; epsilon?: number } | null) ?? {};
     const stream: string[] = Array.isArray(task.stream)
         ? [...(task.stream as string[])]
-        : ["a", "b", "a", "c", "a", "b", "a", "d", "a", "b", "a", "e", "a", "b", "a", "c", "a", "b", "a", "d"];
+        : [
+              "a",
+              "b",
+              "a",
+              "c",
+              "a",
+              "b",
+              "a",
+              "d",
+              "a",
+              "b",
+              "a",
+              "e",
+              "a",
+              "b",
+              "a",
+              "c",
+              "a",
+              "b",
+              "a",
+              "d",
+          ];
     const epsilon = typeof task.epsilon === "number" && task.epsilon > 0 ? task.epsilon : 0.1;
     const width = Math.max(1, Math.ceil(1 / epsilon));
     const table = new Map<string, Entry>();
@@ -75,7 +96,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "cell" as const,
             label: `${key}=${v.count}/${v.error}`,
             value: key,
-            state: final ? "sorted" as EntityState : pruned.includes(key) ? "error" as EntityState : "idle" as EntityState,
+            state: final
+                ? ("sorted" as EntityState)
+                : pruned.includes(key)
+                  ? ("error" as EntityState)
+                  : ("idle" as EntityState),
             x: 0,
             y: 0,
             width: 0,
@@ -120,7 +145,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "grid",
-            meta: { epsilon, width, bucket, N: stream.length, index, entries: table.size, ...extra },
+            meta: {
+                epsilon,
+                width,
+                bucket,
+                N: stream.length,
+                index,
+                entries: table.size,
+                ...extra,
+            },
         };
     };
 
@@ -144,7 +177,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             bucket += 1;
-            yield emit(i, `Bucket boundary: pruned ${pruned.length} entry(ies); now bucket ${bucket}.`, 3, false, pruned);
+            yield emit(
+                i,
+                `Bucket boundary: pruned ${pruned.length} entry(ies); now bucket ${bucket}.`,
+                3,
+                false,
+                pruned,
+            );
         }
     }
     const threshold = epsilon * stream.length;
@@ -189,7 +228,28 @@ const module: AlgorithmModule = {
     category: "searching",
     complexity: { time: "O(N) amortized", space: "O((1/epsilon) log(epsilon N))" },
     defaultInput: {
-        stream: ["a", "b", "a", "c", "a", "b", "a", "d", "a", "b", "a", "e", "a", "b", "a", "c", "a", "b", "a", "d"],
+        stream: [
+            "a",
+            "b",
+            "a",
+            "c",
+            "a",
+            "b",
+            "a",
+            "d",
+            "a",
+            "b",
+            "a",
+            "e",
+            "a",
+            "b",
+            "a",
+            "c",
+            "a",
+            "b",
+            "a",
+            "d",
+        ],
         epsilon: 0.1,
     },
     visualType: "grid",

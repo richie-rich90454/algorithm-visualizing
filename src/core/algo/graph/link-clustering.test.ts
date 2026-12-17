@@ -105,7 +105,8 @@ function referenceBestDensity(graph: Record<string, string[]>): number {
     }
     pairs.sort((a, b) => b.sim - a.sim || a.i - b.i || a.j - b.j);
     const parent = Array.from({ length: m }, (_, index) => index);
-    const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x] as number)));
+    const find = (x: number): number =>
+        parent[x] === x ? x : (parent[x] = find(parent[x] as number));
     const groups = (): number[][] => {
         const map = new Map<number, number[]>();
         for (let i = 0; i < m; i += 1) {

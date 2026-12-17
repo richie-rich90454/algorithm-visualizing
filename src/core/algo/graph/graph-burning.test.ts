@@ -120,7 +120,9 @@ describe("Graph Burning", () => {
     });
 
     it("is deterministic", () => {
-        expect(finalMeta(mod.defaultInput, "burningNumber")).toBe(finalMeta(mod.defaultInput, "burningNumber"));
+        expect(finalMeta(mod.defaultInput, "burningNumber")).toBe(
+            finalMeta(mod.defaultInput, "burningNumber"),
+        );
         expect(finalMeta(mod.defaultInput, "sources")).toBe(finalMeta(mod.defaultInput, "sources"));
     });
 });

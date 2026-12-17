@@ -92,7 +92,9 @@ describe("IterativeWidth", () => {
                 expect(plan[plan.length - 1]).toEqual(GOAL);
                 expect(Number(final.meta.planLength)).toBe(plan.length - 1);
                 for (let index = 1; index < plan.length; index += 1) {
-                    const options = moves(plan[index - 1] as number[]).map((board) => board.join(","));
+                    const options = moves(plan[index - 1] as number[]).map((board) =>
+                        board.join(","),
+                    );
                     expect(options).toContain((plan[index] as number[]).join(","));
                 }
             } else {

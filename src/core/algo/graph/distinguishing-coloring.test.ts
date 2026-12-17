@@ -51,7 +51,9 @@ function isSymmetry(p: string[]): boolean {
 const SYMMETRIES = permutations(VERTICES).filter(isSymmetry);
 
 function isDistinguishing(colors: Map<string, number>): boolean {
-    return SYMMETRIES.every((p) => VERTICES.some((v, i) => colors.get(v) !== colors.get(p[i] as string)));
+    return SYMMETRIES.every((p) =>
+        VERTICES.some((v, i) => colors.get(v) !== colors.get(p[i] as string)),
+    );
 }
 
 function oracleMinimum(): number {
@@ -82,10 +84,12 @@ describe("DistinguishingColoring", () => {
         const all = frames();
         const last = all[all.length - 1] as Frame;
         const entries = last.meta.coloring as string[];
-        const colors = new Map(entries.map((entry) => {
-            const [id, color] = entry.split(":") as [string, string];
-            return [id, Number(color)] as [string, number];
-        }));
+        const colors = new Map(
+            entries.map((entry) => {
+                const [id, color] = entry.split(":") as [string, string];
+                return [id, Number(color)] as [string, number];
+            }),
+        );
         expect(colors.size).toBe(VERTICES.length);
         expect(isDistinguishing(colors)).toBe(true);
         expect(Math.max(...colors.values())).toBeLessThan(last.meta.distinguishingNumber as number);

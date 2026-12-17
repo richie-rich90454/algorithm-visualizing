@@ -2,12 +2,24 @@ import { describe, expect, it } from "vitest";
 import currentFlow from "./current-flow-betweenness";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 const TREE_VERTICES = [0, 1, 2];
-const TREE_EDGES: Array<[number, number]> = [[0, 1], [1, 2]];
+const TREE_EDGES: Array<[number, number]> = [
+    [0, 1],
+    [1, 2],
+];
 
 /** Independent oracle on a tree: each pair pushes a unit along the unique path. */
 function treeOracle(): Record<string, number> {

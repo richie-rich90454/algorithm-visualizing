@@ -33,7 +33,9 @@ function bruteForce(input: QbfInput): boolean {
         }
         const whenTrue = rec(depth + 1, mask | (1 << depth));
         const whenFalse = rec(depth + 1, mask & ~(1 << depth));
-        return (prefix[depth] as Quantifier).kind === "exists" ? whenTrue || whenFalse : whenTrue && whenFalse;
+        return (prefix[depth] as Quantifier).kind === "exists"
+            ? whenTrue || whenFalse
+            : whenTrue && whenFalse;
     };
     return rec(0, 0);
 }

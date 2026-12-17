@@ -49,7 +49,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rawN = Number(task.n ?? 8);
     const n = Number.isFinite(rawN) ? Math.max(3, Math.min(12, Math.floor(rawN))) : 8;
     const rawGens = Array.isArray(task.generators)
-        ? task.generators.filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+        ? task.generators.filter(
+              (value): value is number => typeof value === "number" && Number.isFinite(value),
+          )
         : [1, 2];
     const normalized = new Set<number>();
     for (const value of rawGens.length > 0 ? rawGens : [1, 2]) {
@@ -76,21 +78,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
 
     const buildEdges = (active: Set<string> = new Set()): VisualFrame["edges"] =>
-        [...edgeSet].sort((a, b) => {
-            const [a0, a1] = a.split("-").map(Number) as [number, number];
-            const [b0, b1] = b.split("-").map(Number) as [number, number];
-            return a0 - b0 || a1 - b1;
-        }).map((pair) => {
-            const [a, b] = pair.split("-") as [string, string];
-            return {
-                id: `edge-${pair}`,
-                sourceId: `node-${a}`,
-                targetId: `node-${b}`,
-                label: "",
-                state: (active.has(pair) ? "active" : "idle") as EntityState,
-                directed: false,
-            };
-        });
+        [...edgeSet]
+            .sort((a, b) => {
+                const [a0, a1] = a.split("-").map(Number) as [number, number];
+                const [b0, b1] = b.split("-").map(Number) as [number, number];
+                return a0 - b0 || a1 - b1;
+            })
+            .map((pair) => {
+                const [a, b] = pair.split("-") as [string, string];
+                return {
+                    id: `edge-${pair}`,
+                    sourceId: `node-${a}`,
+                    targetId: `node-${b}`,
+                    label: "",
+                    state: (active.has(pair) ? "active" : "idle") as EntityState,
+                    directed: false,
+                };
+            });
 
     const dist = new Map<number, number>();
     const meta = (extra: Record<string, number | string | boolean> = {}) => ({
@@ -209,9 +213,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         5,
         {},
     );
-    yield snap(`Done: the ${generators.length}-regular Cayley graph of Z${n} on ${edgeSet.size} edges.`, 6, {}, bfsEdges, {
-        diameter,
-    });
+    yield snap(
+        `Done: the ${generators.length}-regular Cayley graph of Z${n} on ${edgeSet.size} edges.`,
+        6,
+        {},
+        bfsEdges,
+        {
+            diameter,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

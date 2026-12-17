@@ -60,7 +60,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["C", "E"],
         E: ["D", "A"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const vertices = labels.length > 0 ? labels : ["A"];
     const n = vertices.length;
     const nodes = makeGraphNodes(vertices);
@@ -81,7 +83,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const v of vertices) {
             const c = color.get(v);
             const node = byId.get(`node-${v}`);
-            if (node) node.state = c === undefined ? "unvisited" : COLOR_STATES[c % COLOR_STATES.length];
+            if (node)
+                node.state = c === undefined ? "unvisited" : COLOR_STATES[c % COLOR_STATES.length];
         }
         const used = color.size > 0 ? Math.max(...color.values()) + 1 : 0;
         for (const e of edges) {
@@ -120,9 +123,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (used > k) return false;
             if (index === n) {
                 if (used !== k) return false;
-                yield snap(`Complete ${k}-coloring: ${vertices.map((v) => color.get(v)).join(",")}.`, 3, {
-                    target: k,
-                });
+                yield snap(
+                    `Complete ${k}-coloring: ${vertices.map((v) => color.get(v)).join(",")}.`,
+                    3,
+                    {
+                        target: k,
+                    },
+                );
                 step += 1;
                 const bVertices: string[] = [];
                 for (let c = 0; c < k; c += 1) {
@@ -192,7 +199,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     vertices.forEach((v, i) => color.set(v, witness[i] ?? 0));
     for (const v of vertices) {
         const node = byId.get(`node-${v}`);
-        if (node) node.state = best > 0 ? COLOR_STATES[(color.get(v) ?? 0) % COLOR_STATES.length] : "unvisited";
+        if (node)
+            node.state =
+                best > 0 ? COLOR_STATES[(color.get(v) ?? 0) % COLOR_STATES.length] : "unvisited";
     }
     yield snap(
         best > 0

@@ -25,7 +25,12 @@ function parseCracks(frame: VisualFrame): Array<{ key: number; pos: number }> {
     return (frame.meta["cracks"] as string[]).map((entry) => {
         const at = entry.lastIndexOf("@");
         const text = entry.slice(0, at);
-        const key = text === "-inf" ? Number.NEGATIVE_INFINITY : text === "inf" ? Number.POSITIVE_INFINITY : Number(text);
+        const key =
+            text === "-inf"
+                ? Number.NEGATIVE_INFINITY
+                : text === "inf"
+                  ? Number.POSITIVE_INFINITY
+                  : Number(text);
         return { key, pos: Number(entry.slice(at + 1)) };
     });
 }
@@ -68,7 +73,9 @@ describe("Database cracking", () => {
     it("reuses existing cracks for a repeated query", () => {
         const frames = collect(input);
         const answers = frames.filter((f) => f.codeLineNumber === 8);
-        expect(Number(answers[1]!.meta["comparisons"])).toBe(Number(answers[2]!.meta["comparisons"]));
+        expect(Number(answers[1]!.meta["comparisons"])).toBe(
+            Number(answers[2]!.meta["comparisons"]),
+        );
     });
 
     it("emits well-formed frames and references every pseudocode line", () => {

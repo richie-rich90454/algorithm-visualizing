@@ -4,7 +4,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { VisualFrame } from "@/types";
-import mod, { solveLagrangian, type KnapsackItem, type LagrangianProblem } from "./lagrangian-relaxation";
+import mod, {
+    solveLagrangian,
+    type KnapsackItem,
+    type LagrangianProblem,
+} from "./lagrangian-relaxation";
 
 function mulberry32(seed: number): () => number {
     let a = seed >>> 0;
@@ -76,11 +80,23 @@ describe("Lagrangian Relaxation", () => {
             const problem: LagrangianProblem = { items, capacity, iterations: 80 };
             const best = optimum(items, capacity);
             const solution = solveLagrangian(problem);
-            expect(solution.upperBound, `trial ${trial} upper bound`).toBeGreaterThanOrEqual(best - 1e-6);
-            expect(solution.bestFeasible, `trial ${trial} incumbent`).toBeLessThanOrEqual(best + 1e-6);
-            const weight = solution.bestItems.reduce((sum, index) => sum + (items[index] as KnapsackItem).weight, 0);
-            expect(weight, `trial ${trial} incumbent must be feasible`).toBeLessThanOrEqual(capacity);
-            const value = solution.bestItems.reduce((sum, index) => sum + (items[index] as KnapsackItem).value, 0);
+            expect(solution.upperBound, `trial ${trial} upper bound`).toBeGreaterThanOrEqual(
+                best - 1e-6,
+            );
+            expect(solution.bestFeasible, `trial ${trial} incumbent`).toBeLessThanOrEqual(
+                best + 1e-6,
+            );
+            const weight = solution.bestItems.reduce(
+                (sum, index) => sum + (items[index] as KnapsackItem).weight,
+                0,
+            );
+            expect(weight, `trial ${trial} incumbent must be feasible`).toBeLessThanOrEqual(
+                capacity,
+            );
+            const value = solution.bestItems.reduce(
+                (sum, index) => sum + (items[index] as KnapsackItem).value,
+                0,
+            );
             expect(value).toBe(solution.bestFeasible);
         }
     });

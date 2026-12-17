@@ -52,7 +52,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 .map((value) => String(value)),
         ]),
     ].sort();
-    const neighbors = new Map<string, Set<string>>(labels.map((label) => [label, new Set<string>()]));
+    const neighbors = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
     for (const [from, targets] of Object.entries(adjacency)) {
         for (const target of targets) {
             if (from === target || !neighbors.has(from) || !neighbors.has(target)) continue;
@@ -79,7 +81,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const sum = sums[label] ?? 0;
             let state: EntityState = signs[label] === 1 ? "active" : "visited";
             if (sums[label] !== undefined && sum < 1) state = "error";
-            return { ...node, label: `${label}(${signs[label] >= 0 ? "+" : ""}${signs[label]})`, state };
+            return {
+                ...node,
+                label: `${label}(${signs[label] >= 0 ? "+" : ""}${signs[label]})`,
+                state,
+            };
         });
         return {
             stepNumber: step++,
@@ -154,17 +160,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         if (!valid) continue;
 
-        yield snap(`Compare the valid weight ${weight} with the best ${bestWeight}.`, 4, signs, sums, {
-            valid,
-            weight,
-        });
+        yield snap(
+            `Compare the valid weight ${weight} with the best ${bestWeight}.`,
+            4,
+            signs,
+            sums,
+            {
+                valid,
+                weight,
+            },
+        );
         if (weight < bestWeight) {
             bestWeight = weight;
             bestSigns = { ...signs };
-            yield snap(`Keep this assignment: the best weight is now ${bestWeight}.`, 5, signs, sums, {
-                valid,
-                weight,
-            });
+            yield snap(
+                `Keep this assignment: the best weight is now ${bestWeight}.`,
+                5,
+                signs,
+                sums,
+                {
+                    valid,
+                    weight,
+                },
+            );
         }
     }
 

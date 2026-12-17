@@ -41,7 +41,8 @@ const DEFAULT_OPINIONS = [0, 2, 4, 6, 8, 10];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ConfidenceInput | null) ?? {};
-    const raw = Array.isArray(task.opinions) && task.opinions.length > 0 ? task.opinions : DEFAULT_OPINIONS;
+    const raw =
+        Array.isArray(task.opinions) && task.opinions.length > 0 ? task.opinions : DEFAULT_OPINIONS;
     const opinions = raw
         .filter((value) => Number.isFinite(Number(value)))
         .map((value) => Number(value));
@@ -62,7 +63,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return pairs;
     };
     const clustersOf = (values: number[]): number[][] => {
-        const order = values.map((value, index) => ({ value, index })).sort((a, b) => a.value - b.value);
+        const order = values
+            .map((value, index) => ({ value, index }))
+            .sort((a, b) => a.value - b.value);
         const clusters: number[][] = [];
         let current: number[] = [];
         let previous: number | null = null;
@@ -96,7 +99,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             members.set(b, (members.get(b) ?? 0) + 1);
         });
         const entities = nodes.map((node, i) => {
-            const changed = next !== null && Math.abs((next[i] as number) - (values[i] as number)) > 1e-12;
+            const changed =
+                next !== null && Math.abs((next[i] as number) - (values[i] as number)) > 1e-12;
             let state: EntityState = "unvisited";
             if (line === 5) state = "sorted";
             else if (changed) state = "comparing";
@@ -106,7 +110,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ...node,
                 label: `${labels[i]} = ${(values[i] as number).toFixed(3)}`,
                 state,
-                metadata: { ...node.metadata, opinion: values[i] as number, degree: members.get(i) ?? 0 },
+                metadata: {
+                    ...node.metadata,
+                    opinion: values[i] as number,
+                    degree: members.get(i) ?? 0,
+                },
             };
         });
         const visualEdges = pairs.map(([a, b]) => ({
@@ -131,7 +139,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     labels.map((label, i) => [label, values[i] as number]),
                 ) as MetaValue,
                 next: next
-                    ? (Object.fromEntries(labels.map((label, i) => [label, next[i] as number])) as MetaValue)
+                    ? (Object.fromEntries(
+                          labels.map((label, i) => [label, next[i] as number]),
+                      ) as MetaValue)
                     : null,
                 clusters: clustersOf(values) as MetaValue,
                 clusterCount: clustersOf(values).length,
@@ -154,7 +164,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let maxChange = Infinity;
     while (round < maxSteps) {
         round += 1;
-        yield frame(`Round ${round}: rebuild the interaction graph.`, 1, current, round, maxChange, null);
+        yield frame(
+            `Round ${round}: rebuild the interaction graph.`,
+            1,
+            current,
+            round,
+            maxChange,
+            null,
+        );
         step += 1;
 
         const pairs = edgesFor(current);

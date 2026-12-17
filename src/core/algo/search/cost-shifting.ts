@@ -99,18 +99,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : DEFAULT_INPUT.variables;
     const unary: number[][] = Array.from({ length: variables }, (_, index) => {
         const row = Array.isArray(task.unary) ? task.unary[index] : undefined;
-        return Array.isArray(row) && row.length === 2 && row.every((v) => typeof v === "number" && Number.isFinite(v))
+        return Array.isArray(row) &&
+            row.length === 2 &&
+            row.every((v) => typeof v === "number" && Number.isFinite(v))
             ? [row[0] as number, row[1] as number]
             : [0, 0];
     });
     const rawBinary = Array.isArray(task.binary) ? task.binary : DEFAULT_INPUT.binary;
     const binary: BinaryCost[] = [];
     for (const raw of rawBinary) {
-        if (!raw || typeof raw.i !== "number" || typeof raw.j !== "number" || !Array.isArray(raw.table)) continue;
+        if (
+            !raw ||
+            typeof raw.i !== "number" ||
+            typeof raw.j !== "number" ||
+            !Array.isArray(raw.table)
+        )
+            continue;
         const i = Math.floor(raw.i);
         const j = Math.floor(raw.j);
         if (i === j || i < 0 || j < 0 || i >= variables || j >= variables) continue;
-        if (raw.table.length !== 4 || !raw.table.every((v) => typeof v === "number" && Number.isFinite(v))) continue;
+        if (
+            raw.table.length !== 4 ||
+            !raw.table.every((v) => typeof v === "number" && Number.isFinite(v))
+        )
+            continue;
         binary.push({ i, j, table: [...raw.table] });
     }
     const passes =
@@ -176,7 +188,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 );
                 yield {
                     stepNumber: step,
-                    entities: variableBars(new Map<number, EntityState>([[cost.i, "highlight"]]), variables),
+                    entities: variableBars(
+                        new Map<number, EntityState>([[cost.i, "highlight"]]),
+                        variables,
+                    ),
                     edges: [],
                     description: `For x${cost.i} = ${value} the cheapest partner cost is ${amount}.`,
                     codeLineNumber: 3,
@@ -187,10 +202,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (amount !== 0) {
                     cost.table[value * 2] = (cost.table[value * 2] as number) - amount;
                     cost.table[value * 2 + 1] = (cost.table[value * 2 + 1] as number) - amount;
-                    (unary[cost.i] as number[])[value] = ((unary[cost.i] as number[])[value] as number) + amount;
+                    (unary[cost.i] as number[])[value] =
+                        ((unary[cost.i] as number[])[value] as number) + amount;
                     yield {
                         stepNumber: step,
-                        entities: variableBars(new Map<number, EntityState>([[cost.i, "sorted"]]), variables),
+                        entities: variableBars(
+                            new Map<number, EntityState>([[cost.i, "sorted"]]),
+                            variables,
+                        ),
                         edges: [],
                         description: `Moved ${amount} into unary x${cost.i} = ${value}.`,
                         codeLineNumber: 4,
@@ -210,11 +229,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (amount !== 0) {
                     cost.table[value] = (cost.table[value] as number) - amount;
                     cost.table[2 + value] = (cost.table[2 + value] as number) - amount;
-                    (unary[cost.j] as number[])[value] = ((unary[cost.j] as number[])[value] as number) + amount;
+                    (unary[cost.j] as number[])[value] =
+                        ((unary[cost.j] as number[])[value] as number) + amount;
                 }
                 yield {
                     stepNumber: step,
-                    entities: variableBars(new Map<number, EntityState>([[cost.j, "visited"]]), variables),
+                    entities: variableBars(
+                        new Map<number, EntityState>([[cost.j, "visited"]]),
+                        variables,
+                    ),
                     edges: [],
                     description: `From x${cost.j} = ${value}: measured ${amount} and shifted it.`,
                     codeLineNumber: 5,
@@ -230,7 +253,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: step,
         entities: variableBars(
-            new Map<number, EntityState>(Array.from({ length: variables }, (_, index) => [index, "sorted"])),
+            new Map<number, EntityState>(
+                Array.from({ length: variables }, (_, index) => [index, "sorted"]),
+            ),
             variables,
         ),
         edges: [],
@@ -248,7 +273,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: step,
         entities: variableBars(
-            new Map<number, EntityState>(Array.from({ length: variables }, (_, index) => [index, "sorted"])),
+            new Map<number, EntityState>(
+                Array.from({ length: variables }, (_, index) => [index, "sorted"]),
+            ),
             variables,
         ),
         edges: [],

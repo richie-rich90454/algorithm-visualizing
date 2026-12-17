@@ -32,10 +32,17 @@ interface Input {
 }
 
 const FALLBACK: Array<[string, string]> = [
-    ["A", "B"], ["A", "C"], ["A", "E"], ["A", "F"],
-    ["B", "C"], ["B", "D"], ["B", "F"],
-    ["C", "D"], ["C", "E"],
-    ["D", "E"], ["D", "F"],
+    ["A", "B"],
+    ["A", "C"],
+    ["A", "E"],
+    ["A", "F"],
+    ["B", "C"],
+    ["B", "D"],
+    ["B", "F"],
+    ["C", "D"],
+    ["C", "E"],
+    ["D", "E"],
+    ["D", "F"],
     ["E", "F"],
 ];
 
@@ -45,7 +52,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const entry of rawEdges) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const [a, b] = entry;
         if (a === b) continue;
         const key = [a, b].sort().join("|");
@@ -125,10 +133,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const empty = new Array<number>(n).fill(-1);
-    yield snap(`Read ${pairs.length} edge(s) over ${n} vertex(s) and build the adjacency.`, 0, empty, {
-        vertices: n,
-        edges: pairs.length,
-    });
+    yield snap(
+        `Read ${pairs.length} edge(s) over ${n} vertex(s) and build the adjacency.`,
+        0,
+        empty,
+        {
+            vertices: n,
+            edges: pairs.length,
+        },
+    );
 
     const isForest = (members: number[]): boolean => {
         if (members.length === 0) return true;
@@ -202,17 +215,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
     const upper = Math.max(1, greedyUsed);
-    yield snap(`Greedy partition uses ${upper} forest color(s), giving an upper bound.`, 2, greedy, {
-        upper,
-        used: upper,
-    });
+    yield snap(
+        `Greedy partition uses ${upper} forest color(s), giving an upper bound.`,
+        2,
+        greedy,
+        {
+            upper,
+            used: upper,
+        },
+    );
 
     let tries = 0;
     const exactColors = new Array<number>(n).fill(-1);
     let solution: number[] | null = null;
     let provenK = upper;
 
-    function* search(vertex: number, colors: number[], used: number, k: number): Generator<VisualFrame, number[] | null, unknown> {
+    function* search(
+        vertex: number,
+        colors: number[],
+        used: number,
+        k: number,
+    ): Generator<VisualFrame, number[] | null, unknown> {
         if (vertex === n) return colors.slice();
         const limit = Math.min(k, used + 1);
         for (let color = 0; color < limit; color += 1) {
@@ -251,7 +274,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             provenK = k;
             break;
         }
-        yield snap(`No valid partition with ${k} color(s); raise k.`, 4, exactColors, { k, tries, failed: true });
+        yield snap(`No valid partition with ${k} color(s); raise k.`, 4, exactColors, {
+            k,
+            tries,
+            failed: true,
+        });
     }
 
     const finalColors = solution ?? greedy;
@@ -295,10 +322,17 @@ const module: AlgorithmModule = {
     complexity: { time: "O(k^V (V + E))", space: "O(V + E)" },
     defaultInput: {
         edges: [
-            ["A", "B"], ["A", "C"], ["A", "E"], ["A", "F"],
-            ["B", "C"], ["B", "D"], ["B", "F"],
-            ["C", "D"], ["C", "E"],
-            ["D", "E"], ["D", "F"],
+            ["A", "B"],
+            ["A", "C"],
+            ["A", "E"],
+            ["A", "F"],
+            ["B", "C"],
+            ["B", "D"],
+            ["B", "F"],
+            ["C", "D"],
+            ["C", "E"],
+            ["D", "E"],
+            ["D", "F"],
             ["E", "F"],
         ],
     },

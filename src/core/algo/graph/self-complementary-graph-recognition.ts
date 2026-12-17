@@ -62,7 +62,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const hasEdge = (a: number, b: number): boolean => (edge[a] as boolean[])[b] ?? false;
-    const degree = labels.map((_, i) => labels.reduce((count, __, j) => count + (hasEdge(i, j) ? 1 : 0), 0));
+    const degree = labels.map((_, i) =>
+        labels.reduce((count, __, j) => count + (hasEdge(i, j) ? 1 : 0), 0),
+    );
     const complement = labels.map((_, i) => labels.map((__, j) => i !== j && !hasEdge(i, j)));
 
     const nodes = makeGraphNodes(labels);
@@ -139,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { feasible },
     );
     if (!feasible) {
-        yield { ...snap(`Done: no self-complementary permutation exists for n = ${n}.`, 6), };
+        yield { ...snap(`Done: no self-complementary permutation exists for n = ${n}.`, 6) };
         return;
     }
 
@@ -213,7 +215,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         entities: nodes.map((node, i) => ({
             ...node,
-            label: finalMap[i] !== undefined && finalMap[i] >= 0 ? `${node.label}->${labels[finalMap[i] as number]}` : node.label,
+            label:
+                finalMap[i] !== undefined && finalMap[i] >= 0
+                    ? `${node.label}->${labels[finalMap[i] as number]}`
+                    : node.label,
             state: result ? ("sorted" as EntityState) : ("error" as EntityState),
         })),
     };

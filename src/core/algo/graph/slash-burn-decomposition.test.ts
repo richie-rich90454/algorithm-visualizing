@@ -17,7 +17,9 @@ function neighborsOf(adjacency: Adjacency): Map<string, Set<string>> {
     const labels = [
         ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat().map(String)]),
     ];
-    const neighbors = new Map<string, Set<string>>(labels.map((label) => [label, new Set<string>()]));
+    const neighbors = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
     for (const [from, targets] of Object.entries(adjacency)) {
         for (const target of targets) {
             neighbors.get(from)?.add(target);

@@ -86,16 +86,17 @@ function reference(graphs: Edge[][], minSupport: number, maxNodes: number): Set<
         }
         for (const key of perGraph) support.set(key, (support.get(key) ?? 0) + 1);
     }
-    return new Set([...support.entries()].filter(([, count]) => count >= minSupport).map(([key]) => key));
+    return new Set(
+        [...support.entries()].filter(([, count]) => count >= minSupport).map(([key]) => key),
+    );
 }
 
 function moduleKeys(frames: VisualFrame[]): Set<string> {
     const patterns = frames[frames.length - 1]?.meta["patterns"] as Array<{ key: string }>;
     const result = new Set<string>();
     for (const pattern of patterns) {
-        const edges: Edge[] = pattern.key === ""
-            ? []
-            : pattern.key.split(";").map((pair) => pair.split("-") as Edge);
+        const edges: Edge[] =
+            pattern.key === "" ? [] : pattern.key.split(";").map((pair) => pair.split("-") as Edge);
         result.add(matrixKey(verticesOf(edges), edges));
     }
     return result;
@@ -129,10 +130,16 @@ function seedFrom(seed: number): () => number {
 
 describe("Frequent Subgraph Mining", () => {
     it("matches the brute-force support set on the default database", () => {
-        const input = mod.defaultInput as { graphs: Edge[][]; minSupport: number; maxNodes: number };
+        const input = mod.defaultInput as {
+            graphs: Edge[][];
+            minSupport: number;
+            maxNodes: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        expect(moduleKeys(frames)).toEqual(reference(input.graphs, input.minSupport, input.maxNodes));
+        expect(moduleKeys(frames)).toEqual(
+            reference(input.graphs, input.minSupport, input.maxNodes),
+        );
     });
 
     it("matches the brute-force reference across random graph databases", () => {

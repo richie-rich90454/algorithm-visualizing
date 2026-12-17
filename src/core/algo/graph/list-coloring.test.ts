@@ -69,8 +69,14 @@ describe("List Coloring", () => {
             },
             { adjacency: { A: ["B"], B: ["A"] }, lists: { A: [1, 2], B: [1] } },
             { adjacency: { A: ["B"], B: ["A"] }, lists: { A: [1], B: [1] } },
-            { adjacency: { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] }, lists: { A: [1], B: [2], C: [3] } },
-            { adjacency: { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] }, lists: { A: [1], B: [2], C: [1, 2] } },
+            {
+                adjacency: { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] },
+                lists: { A: [1], B: [2], C: [3] },
+            },
+            {
+                adjacency: { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] },
+                lists: { A: [1], B: [2], C: [1, 2] },
+            },
         ];
         for (const testCase of cases) {
             const frames = [...mod.run(testCase)];

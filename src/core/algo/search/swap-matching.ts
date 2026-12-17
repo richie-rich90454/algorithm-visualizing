@@ -93,7 +93,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    const windowStates = (start: number, j: number, extra: Map<number, EntityState> = new Map()): Map<number, EntityState> => {
+    const windowStates = (
+        start: number,
+        j: number,
+        extra: Map<number, EntityState> = new Map(),
+    ): Map<number, EntityState> => {
         const states = new Map<number, EntityState>();
         for (let k = start; k < Math.min(start + m, n); k += 1) states.set(k, "highlight");
         for (let k = start; k < Math.min(start + j, n); k += 1) states.set(k, "visited");
@@ -111,22 +115,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (m === 0) {
         for (let start = 0; start <= n; start += 1) matches.push(start);
-        yield emit(
-            new Map(),
-            "The empty pattern matches at every alignment.",
-            7,
-            { comparisons, matches: [...matches] },
-        );
+        yield emit(new Map(), "The empty pattern matches at every alignment.", 7, {
+            comparisons,
+            matches: [...matches],
+        });
         return;
     }
 
     if (m > n) {
-        yield emit(
-            new Map(),
-            "The pattern is longer than the text, so no alignment can fit.",
-            7,
-            { comparisons, matches: [...matches] },
-        );
+        yield emit(new Map(), "The pattern is longer than the text, so no alignment can fit.", 7, {
+            comparisons,
+            matches: [...matches],
+        });
         return;
     }
 
@@ -194,22 +194,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const accepted = dp0[m] === true;
         if (accepted) matches.push(start);
         yield emit(
-            windowStates(start, m, accepted ? new Map(Array.from({ length: m }, (_, k) => [start + k, "sorted" as EntityState] as [number, EntityState])) : new Map()),
-            accepted ? `Alignment ${start} is accepted, so the pattern occurs there.` : `Alignment ${start} is rejected: no valid swap sequence covers the whole pattern.`,
+            windowStates(
+                start,
+                m,
+                accepted
+                    ? new Map(
+                          Array.from(
+                              { length: m },
+                              (_, k) =>
+                                  [start + k, "sorted" as EntityState] as [number, EntityState],
+                          ),
+                      )
+                    : new Map(),
+            ),
+            accepted
+                ? `Alignment ${start} is accepted, so the pattern occurs there.`
+                : `Alignment ${start} is rejected: no valid swap sequence covers the whole pattern.`,
             5,
             { accept: accepted, start, matches: [...matches] },
         );
     }
 
-    yield emit(
-        new Map(),
-        `Next alignment after the last window: the scan is complete.`,
-        6,
-        { matches: [...matches] },
-    );
+    yield emit(new Map(), `Next alignment after the last window: the scan is complete.`, 6, {
+        matches: [...matches],
+    });
 
     yield emit(
-        new Map(Array.from({ length: n }, (_, k) => [k, "idle" as EntityState] as [number, EntityState])),
+        new Map(
+            Array.from(
+                { length: n },
+                (_, k) => [k, "idle" as EntityState] as [number, EntityState],
+            ),
+        ),
         matches.length > 0
             ? `Finished: the pattern occurs at ${matches.join(", ")} in ${comparisons} comparisons.`
             : `Finished: the pattern does not occur under swap matching after ${comparisons} comparisons.`,

@@ -72,23 +72,21 @@ function makeArms(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as
-            | { arms?: number[]; epsilon?: number; delta?: number; maxRounds?: number }
-            | null) ?? {};
+        (input as {
+            arms?: number[];
+            epsilon?: number;
+            delta?: number;
+            maxRounds?: number;
+        } | null) ?? {};
     const arms =
         Array.isArray(task.arms) && task.arms.length > 0
             ? (task.arms as number[]).map((value) => Number(value) || 0)
             : [0.9, 0.7, 0.55, 0.35];
-    const epsilon =
-        typeof task.epsilon === "number" && task.epsilon > 0 ? task.epsilon : 0.6;
+    const epsilon = typeof task.epsilon === "number" && task.epsilon > 0 ? task.epsilon : 0.6;
     const delta =
-        typeof task.delta === "number" && task.delta > 0 && task.delta < 1
-            ? task.delta
-            : 0.5;
+        typeof task.delta === "number" && task.delta > 0 && task.delta < 1 ? task.delta : 0.5;
     const maxRounds =
-        typeof task.maxRounds === "number" && task.maxRounds > 0
-            ? Math.floor(task.maxRounds)
-            : 40;
+        typeof task.maxRounds === "number" && task.maxRounds > 0 ? Math.floor(task.maxRounds) : 40;
 
     const k = arms.length;
     const pulls = new Array<number>(k).fill(1);
@@ -102,8 +100,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Hoeffding-style radius for rewards in [0, 1].
     const radius = (count: number): number =>
         Math.sqrt(Math.log(2 / delta) / (2 * Math.max(1, count)));
-    const upper = (index: number): number => (arms[index] as number) + radius(pulls[index] as number);
-    const lower = (index: number): number => (arms[index] as number) - radius(pulls[index] as number);
+    const upper = (index: number): number =>
+        (arms[index] as number) + radius(pulls[index] as number);
+    const lower = (index: number): number =>
+        (arms[index] as number) - radius(pulls[index] as number);
 
     let step = 0;
     const frame = (
@@ -137,9 +137,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (k === 1) {
         bound = 0;
-        yield frame(new Map<number, EntityState>([[0, "sorted"]]), "A single arm is trivially the best.", 4);
+        yield frame(
+            new Map<number, EntityState>([[0, "sorted"]]),
+            "A single arm is trivially the best.",
+            4,
+        );
         step += 1;
-        yield frame(new Map<number, EntityState>([[0, "sorted"]]), "Done: arm 0 is the best arm.", 7);
+        yield frame(
+            new Map<number, EntityState>([[0, "sorted"]]),
+            "Done: arm 0 is the best arm.",
+            7,
+        );
         return;
     }
 

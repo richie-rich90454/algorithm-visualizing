@@ -42,7 +42,10 @@ interface ProductInput {
 }
 
 const DEFAULT_LEFT = ["1", "2", "3"];
-const DEFAULT_LEFT_EDGES: Array<[string, string]> = [["1", "2"], ["2", "3"]];
+const DEFAULT_LEFT_EDGES: Array<[string, string]> = [
+    ["1", "2"],
+    ["2", "3"],
+];
 const DEFAULT_RIGHT = ["a", "b"];
 const DEFAULT_RIGHT_EDGES: Array<[string, string]> = [["a", "b"]];
 
@@ -52,9 +55,10 @@ function normalize(
     fallbackVertices: string[],
     fallbackEdges: Array<[string, string]>,
 ): { vertices: string[]; edges: Array<[string, string]> } {
-    const chosenVertices = Array.isArray(vertices) && vertices.length > 0
-        ? [...new Set(vertices.map(String))]
-        : fallbackVertices;
+    const chosenVertices =
+        Array.isArray(vertices) && vertices.length > 0
+            ? [...new Set(vertices.map(String))]
+            : fallbackVertices;
     const allowed = new Set(chosenVertices);
     const source = Array.isArray(edges) ? edges : fallbackEdges;
     const chosenEdges = source
@@ -187,13 +191,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const g2 = String(second.metadata.left);
         const h2 = String(second.metadata.right);
 
-        yield frame(
-            productNodes,
-            productEdges,
-            `Compare (${g1},${h1}) with (${g2},${h2}).`,
-            2,
-            { pair: [`${g1},${h1}`, `${g2},${h2}`] },
-        );
+        yield frame(productNodes, productEdges, `Compare (${g1},${h1}) with (${g2},${h2}).`, 2, {
+            pair: [`${g1},${h1}`, `${g2},${h2}`],
+        });
 
         const differentLeft = g1 !== g2;
         const accepted = differentLeft ? hasLeftEdge(g1, g2) : hasRightEdge(h1, h2);

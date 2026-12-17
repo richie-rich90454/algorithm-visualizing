@@ -55,17 +55,19 @@ function makeBars(values: number[], states: Map<number, EntityState>): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<MwuTask> | null) ?? {};
-    const losses: number[][] = Array.isArray(task.losses) && task.losses.length > 0
-        ? task.losses.map((row) => (Array.isArray(row) ? row.map(Number) : []))
-        : [
-              [0, 1, 0, 1],
-              [1, 0, 0, 1],
-              [0, 0, 1, 0],
-              [1, 1, 0, 0],
-              [0, 0, 0, 1],
-          ];
+    const losses: number[][] =
+        Array.isArray(task.losses) && task.losses.length > 0
+            ? task.losses.map((row) => (Array.isArray(row) ? row.map(Number) : []))
+            : [
+                  [0, 1, 0, 1],
+                  [1, 0, 0, 1],
+                  [0, 0, 1, 0],
+                  [1, 1, 0, 0],
+                  [0, 0, 0, 1],
+              ];
     const experts = Math.max(1, ...losses.map((row) => row.length));
-    const eta = typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.8;
+    const eta =
+        typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.8;
 
     const weights = new Array<number>(experts).fill(1 / experts);
     const cumulative = new Array<number>(experts).fill(0);
@@ -110,13 +112,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let round = 0; round < losses.length; round += 1) {
         const row = Array.from({ length: experts }, (_, index) => losses[round]?.[index] ?? 0);
         const p = normalized();
-        yield frame(p, new Map(), `Round ${round + 1}: mixture probabilities are the normalized weights.`, 1, {
-            round: round + 1,
-            probabilities: p,
-            losses: row,
-        });
+        yield frame(
+            p,
+            new Map(),
+            `Round ${round + 1}: mixture probabilities are the normalized weights.`,
+            1,
+            {
+                round: round + 1,
+                probabilities: p,
+                losses: row,
+            },
+        );
 
-        const mixture = p.reduce((sum, probability, index) => sum + probability * (row[index] ?? 0), 0);
+        const mixture = p.reduce(
+            (sum, probability, index) => sum + probability * (row[index] ?? 0),
+            0,
+        );
         mixtureLoss += mixture;
         row.forEach((loss, index) => {
             cumulative[index] = (cumulative[index] ?? 0) + loss;

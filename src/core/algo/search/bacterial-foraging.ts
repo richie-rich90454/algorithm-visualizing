@@ -81,7 +81,12 @@ function makeBars(states: Map<number, EntityState> = new Map()): VisualEntity[] 
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { rounds?: number; reproductions?: number; chemotaxis?: number; dispersal?: number } | null) ?? {};
+        (input as {
+            rounds?: number;
+            reproductions?: number;
+            chemotaxis?: number;
+            dispersal?: number;
+        } | null) ?? {};
     const rounds = Math.max(1, Math.min(3, Math.floor(task.rounds ?? 1)));
     const reproductions = Math.max(1, Math.min(4, Math.floor(task.reproductions ?? 2)));
     const chemotaxis = Math.max(1, Math.min(8, Math.floor(task.chemotaxis ?? 4)));
@@ -131,7 +136,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return states;
     };
 
-    yield emit(occupancy(), `Scatter ${BACTERIA} bacteria; best cost is ${bestValue.toFixed(3)}.`, 0);
+    yield emit(
+        occupancy(),
+        `Scatter ${BACTERIA} bacteria; best cost is ${bestValue.toFixed(3)}.`,
+        0,
+    );
 
     for (let round = 0; round < rounds; round += 1) {
         yield emit(occupancy(), `Elimination-dispersal round ${round + 1}.`, 1);
@@ -152,7 +161,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     let cost = objective(position);
                     for (let swim = 0; swim < SWIM; swim += 1) {
                         const direction = rand() < 0.5 ? -1 : 1;
-                        const candidate = Math.max(0, Math.min(SIZE - 1, position + direction * STEP));
+                        const candidate = Math.max(
+                            0,
+                            Math.min(SIZE - 1, position + direction * STEP),
+                        );
                         const candidateCost = objective(candidate);
                         if (candidateCost < cost) {
                             position = candidate;
@@ -169,7 +181,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         bestPosition = position;
                     }
                     yield emit(
-                        occupancy(new Map<number, EntityState>([[Math.round(position), "comparing"]])),
+                        occupancy(
+                            new Map<number, EntityState>([[Math.round(position), "comparing"]]),
+                        ),
                         `Bacterium ${index} settles at ${position.toFixed(2)} with cost ${cost.toFixed(3)}.`,
                         4,
                         { bacterium: index, cost },
@@ -214,9 +228,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    yield emit(occupancy(), `Done: best cost ${bestValue.toFixed(3)} at position ${bestPosition.toFixed(2)}.`, 7, {
-        final: true,
-    });
+    yield emit(
+        occupancy(),
+        `Done: best cost ${bestValue.toFixed(3)} at position ${bestPosition.toFixed(2)}.`,
+        7,
+        {
+            final: true,
+        },
+    );
 }
 
 /** The Bacterial Foraging module, registered with the engine. */
@@ -224,7 +243,10 @@ const module: AlgorithmModule = {
     id: "bacterial-foraging",
     name: "Bacterial Foraging Optimization",
     category: "searching",
-    complexity: { time: "O(rounds · reproductions · chemotaxis · bacteria · swim)", space: "O(bacteria)" },
+    complexity: {
+        time: "O(rounds · reproductions · chemotaxis · bacteria · swim)",
+        space: "O(bacteria)",
+    },
     defaultInput: { rounds: 1, reproductions: 2, chemotaxis: 4, dispersal: 0.2 },
     visualType: "array",
     run,

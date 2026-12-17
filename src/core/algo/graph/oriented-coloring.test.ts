@@ -42,8 +42,10 @@ function isOrientedColoring(arcs: Arc[], coloring: Record<string, number>): bool
             const colorsAB = [coloring[a], coloring[b]].sort().join("|");
             const colorsCD = [coloring[c], coloring[d]].sort().join("|");
             if (colorsAB !== colorsCD) continue;
-            const dirAB = coloring[a] === Math.min(coloring[a] as number, coloring[b] as number) ? 0 : 1;
-            const dirCD = coloring[c] === Math.min(coloring[c] as number, coloring[d] as number) ? 0 : 1;
+            const dirAB =
+                coloring[a] === Math.min(coloring[a] as number, coloring[b] as number) ? 0 : 1;
+            const dirCD =
+                coloring[c] === Math.min(coloring[c] as number, coloring[d] as number) ? 0 : 1;
             if (dirAB !== dirCD) return false;
         }
     }
@@ -71,16 +73,32 @@ describe("Oriented Coloring", () => {
     it("matches brute force on several oriented graphs", () => {
         const graphs: Arc[][] = [
             (mod.defaultInput as { arcs: Arc[] }).arcs,
-            [["A", "B"], ["A", "C"], ["B", "C"]],
-            [["A", "B"], ["B", "C"], ["C", "A"]],
-            [["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"], ["A", "C"]],
+            [
+                ["A", "B"],
+                ["A", "C"],
+                ["B", "C"],
+            ],
+            [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "A"],
+            ],
+            [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "D"],
+                ["D", "A"],
+                ["A", "C"],
+            ],
             [["A", "B"]],
         ];
         for (const arcs of graphs) {
             const frames = collect({ arcs });
             const last = frames.at(-1)!;
             expect(last.meta["bestK"]).toBe(bruteForce(arcs));
-            expect(isOrientedColoring(arcs, last.meta["assignment"] as Record<string, number>)).toBe(true);
+            expect(
+                isOrientedColoring(arcs, last.meta["assignment"] as Record<string, number>),
+            ).toBe(true);
         }
     });
 

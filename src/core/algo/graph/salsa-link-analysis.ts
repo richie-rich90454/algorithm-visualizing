@@ -34,7 +34,14 @@
  *   - At a fixed point one more walk step reproduces the same vector.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Task {
     vertices?: Array<string | number>;
@@ -43,14 +50,23 @@ interface Task {
 
 const DEFAULT_VERTICES = [0, 1, 2, 3, 4];
 const DEFAULT_EDGES: Array<[number, number]> = [
-    [0, 1], [0, 2], [1, 2], [2, 0], [2, 3], [3, 2], [3, 4], [4, 3],
+    [0, 1],
+    [0, 2],
+    [1, 2],
+    [2, 0],
+    [2, 3],
+    [3, 2],
+    [3, 4],
+    [4, 3],
 ];
 const MAX_ITERATIONS = 40;
 const TOLERANCE = 1e-9;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const vertices = [...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)))];
+    const vertices = [
+        ...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value))),
+    ];
     const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -134,10 +150,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot(`Read a directed graph with ${vertices.length} pages and ${edges.length} links.`, 0, {
-        vertices: vertices.length,
-        edges: edges.length,
-    });
+    yield snapshot(
+        `Read a directed graph with ${vertices.length} pages and ${edges.length} links.`,
+        0,
+        {
+            vertices: vertices.length,
+            edges: edges.length,
+        },
+    );
 
     yield snapshot(
         `Split the pages: ${hubs.length} hub(s) for outgoing links and ${authorities.length} authority node(s) for incoming links.`,

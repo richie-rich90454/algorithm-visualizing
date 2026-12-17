@@ -56,7 +56,10 @@ function assertProper(graph: Record<string, string[]>, frame: VisualFrame): void
         const list = [...incident];
         expect(new Set(list).size).toBe(list.length);
     }
-    const delta = Math.max(0, ...labels.map((v) => edges.filter(([a, b]) => a === v || b === v).length));
+    const delta = Math.max(
+        0,
+        ...labels.map((v) => edges.filter(([a, b]) => a === v || b === v).length),
+    );
     expect(Math.max(...[...colors.values()])).toBeLessThanOrEqual(delta);
     expect(Number(frame.meta.coloredEdges)).toBe(edges.length);
     expect(Number(frame.meta.delta)).toBe(delta);

@@ -64,13 +64,20 @@ type ClauseStatus = "sat" | "unsat" | "unit" | "open";
 function normalize(input: QbfInput): { prefix: Quantifier[]; clauses: number[][] } {
     const prefix =
         Array.isArray(input.prefix) && input.prefix.length > 0
-            ? input.prefix.map((q) => ({ variable: q.variable, kind: q.kind === "forall" ? ("forall" as const) : ("exists" as const) }))
+            ? input.prefix.map((q) => ({
+                  variable: q.variable,
+                  kind: q.kind === "forall" ? ("forall" as const) : ("exists" as const),
+              }))
             : DEFAULT_PREFIX.map((q) => ({ ...q }));
     const limit = prefix.length;
     const clauses =
         Array.isArray(input.clauses) && input.clauses.length > 0
             ? input.clauses
-                  .map((clause) => clause.filter((lit) => Number.isInteger(lit) && lit !== 0 && Math.abs(lit) <= limit))
+                  .map((clause) =>
+                      clause.filter(
+                          (lit) => Number.isInteger(lit) && lit !== 0 && Math.abs(lit) <= limit,
+                      ),
+                  )
                   .filter((clause) => clause.length > 0)
             : DEFAULT_CLAUSES.map((clause) => [...clause]);
     return { prefix, clauses };
@@ -133,7 +140,11 @@ function makeEntities(
     const cells: VisualEntity[] = prefix.map((q, index) => {
         const value = assign[q.variable];
         const isCurrent = q.variable === current;
-        const state: EntityState = isCurrent ? "comparing" : value !== undefined ? "highlight" : "idle";
+        const state: EntityState = isCurrent
+            ? "comparing"
+            : value !== undefined
+              ? "highlight"
+              : "idle";
         return {
             id: `var-${q.variable}`,
             type: "cell" as const,
@@ -154,7 +165,14 @@ function makeEntities(
             type: "cell" as const,
             label: `C${index + 1}: ${clause.map((lit) => literalLabel(lit, prefix)).join("∨")} → ${status}`,
             value: status,
-            state: status === "unsat" ? "error" : status === "sat" ? "sorted" : status === "unit" ? "comparing" : "idle",
+            state:
+                status === "unsat"
+                    ? "error"
+                    : status === "sat"
+                      ? "sorted"
+                      : status === "unit"
+                        ? "comparing"
+                        : "idle",
             x: 0,
             y: 0,
             width: 0,
@@ -199,30 +217,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): Generator<VisualFrame, boolean, unknown> {
         const statuses = clauses.map((clause) => clauseStatus(clause, assign, prefix));
         if (statuses.includes("unsat")) {
-            yield emit(assign, current, currentValue, "A clause is falsified – prune this branch.", 1, {
-                result: false,
-            });
+            yield emit(
+                assign,
+                current,
+                currentValue,
+                "A clause is falsified – prune this branch.",
+                1,
+                {
+                    result: false,
+                },
+            );
             return false;
         }
         if (statuses.every((status) => status === "sat")) {
-            yield emit(assign, current, currentValue, "All clauses are satisfied – this branch is true.", 2, {
-                result: true,
-            });
+            yield emit(
+                assign,
+                current,
+                currentValue,
+                "All clauses are satisfied – this branch is true.",
+                2,
+                {
+                    result: true,
+                },
+            );
             return true;
         }
         if (depth >= prefix.length) {
-            yield emit(assign, current, currentValue, "No variables remain and a clause is still open – false.", 1, {
-                result: false,
-            });
+            yield emit(
+                assign,
+                current,
+                currentValue,
+                "No variables remain and a clause is still open – false.",
+                1,
+                {
+                    result: false,
+                },
+            );
             return false;
         }
 
         const q = prefix[depth] as Quantifier;
         assign[q.variable] = true;
-        yield emit(assign, q.variable, true, `Try ${q.variable} = true (${q.kind === "forall" ? "∀" : "∃"}).`, 3, {
-            variable: q.variable,
-            value: true,
-        });
+        yield emit(
+            assign,
+            q.variable,
+            true,
+            `Try ${q.variable} = true (${q.kind === "forall" ? "∀" : "∃"}).`,
+            3,
+            {
+                variable: q.variable,
+                value: true,
+            },
+        );
         const whenTrue = yield* evaluate(depth + 1, q.variable, true);
         yield emit(assign, q.variable, true, `${q.variable} = true returned ${whenTrue}.`, 4, {
             variable: q.variable,

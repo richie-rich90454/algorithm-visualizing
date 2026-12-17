@@ -104,12 +104,16 @@ describe("Chromatic Polynomial", () => {
 
     it("reports the correct chromatic number", () => {
         expect(finalMeta(mod.defaultInput, "chromaticNumber")).toBe(3); // C5
-        expect(finalMeta({ graph: { A: ["B"], B: ["A", "C"], C: ["B"] } }, "chromaticNumber")).toBe(2);
+        expect(finalMeta({ graph: { A: ["B"], B: ["A", "C"], C: ["B"] } }, "chromaticNumber")).toBe(
+            2,
+        );
         expect(finalMeta({ graph: { A: [], B: [] } }, "chromaticNumber")).toBe(1);
     });
 
     it("is deterministic", () => {
         expect(coefficients(mod.defaultInput)).toEqual(coefficients(mod.defaultInput));
-        expect(finalMeta(mod.defaultInput, "polynomial")).toBe(finalMeta(mod.defaultInput, "polynomial"));
+        expect(finalMeta(mod.defaultInput, "polynomial")).toBe(
+            finalMeta(mod.defaultInput, "polynomial"),
+        );
     });
 });

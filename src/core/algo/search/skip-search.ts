@@ -32,7 +32,10 @@ interface SkipTask {
     pattern?: string;
 }
 
-function makeCharacters(text: string, states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeCharacters(
+    text: string,
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return [...text].map((character, index) => ({
         id: `char-${index}`,
         type: "character" as const,
@@ -76,14 +79,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { pattern, comparisons, candidates, n, m, ...extra },
     });
 
-    yield emit(new Map(), `Skip search for "${pattern}" in a text of ${n} character(s).`, 0, { matches: [] });
+    yield emit(new Map(), `Skip search for "${pattern}" in a text of ${n} character(s).`, 0, {
+        matches: [],
+    });
     step += 1;
     frames += 1;
 
     if (m === 0 || n < m) {
-        yield emit(new Map(), m === 0 ? "An empty pattern matches nothing." : "The pattern is longer than the text.", 6, {
-            matches: [],
-        });
+        yield emit(
+            new Map(),
+            m === 0 ? "An empty pattern matches nothing." : "The pattern is longer than the text.",
+            6,
+            {
+                matches: [],
+            },
+        );
         return;
     }
 
@@ -109,10 +119,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const offsets = positions.get(character) ?? [];
         if (offsets.length === 0) {
             if (frames < 40) {
-                yield emit(new Map(), `Text[${i}]='${character}' has no recorded offsets – skipped.`, 2, {
-                    matches: [...matches],
-                    k,
-                });
+                yield emit(
+                    new Map(),
+                    `Text[${i}]='${character}' has no recorded offsets – skipped.`,
+                    2,
+                    {
+                        matches: [...matches],
+                        k,
+                    },
+                );
                 step += 1;
                 frames += 1;
             }
@@ -161,10 +176,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const found = new Map<number, EntityState>();
                 for (let t = start; t < start + m; t += 1) found.set(t, "sorted");
                 if (frames < 40) {
-                    yield emit(found, `Verified a full match of "${pattern}" at index ${start}.`, 5, {
-                        matches: [...matches].sort((a, b) => a - b),
-                        k,
-                    });
+                    yield emit(
+                        found,
+                        `Verified a full match of "${pattern}" at index ${start}.`,
+                        5,
+                        {
+                            matches: [...matches].sort((a, b) => a - b),
+                            k,
+                        },
+                    );
                     step += 1;
                     frames += 1;
                 }

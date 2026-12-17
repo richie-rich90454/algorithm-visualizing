@@ -14,7 +14,9 @@ function collect(input: unknown): VisualFrame[] {
 }
 
 function normalize(adjacency: Adj): Map<string, Set<string>> {
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const closed = new Map(labels.map((label) => [label, new Set<string>([label])]));
     for (const [u, neighbors] of Object.entries(adjacency)) {
         for (const v of neighbors) {
@@ -50,7 +52,9 @@ function bruteForce(adjacency: Adj): number {
         let valid = true;
         for (const members of classes.values()) {
             const block = new Set(members);
-            const dominates = labels.every((v) => [...(closed.get(v) ?? [])].some((w) => block.has(w)));
+            const dominates = labels.every((v) =>
+                [...(closed.get(v) ?? [])].some((w) => block.has(w)),
+            );
             if (!dominates) {
                 valid = false;
                 break;
@@ -65,7 +69,14 @@ function bruteForce(adjacency: Adj): number {
 describe("DomaticNumber", () => {
     it("matches the exhaustive oracle on several graphs", () => {
         const graphs: Adj[] = [
-            { A: ["B", "F"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D", "F"], F: ["E", "A"] },
+            {
+                A: ["B", "F"],
+                B: ["A", "C"],
+                C: ["B", "D"],
+                D: ["C", "E"],
+                E: ["D", "F"],
+                F: ["E", "A"],
+            },
             { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] },
             { S: ["L1", "L2", "L3"], L1: ["S"], L2: ["S"], L3: ["S"] },
             { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C"] },
@@ -77,10 +88,22 @@ describe("DomaticNumber", () => {
     });
 
     it("reports the textbook values for a complete graph, a cycle, and a star", () => {
-        const k4: Adj = { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] };
+        const k4: Adj = {
+            A: ["B", "C", "D"],
+            B: ["A", "C", "D"],
+            C: ["A", "B", "D"],
+            D: ["A", "B", "C"],
+        };
         expect(collect({ graph: k4 }).at(-1)?.meta["best"]).toBe(4);
 
-        const c6: Adj = { A: ["B", "F"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D", "F"], F: ["E", "A"] };
+        const c6: Adj = {
+            A: ["B", "F"],
+            B: ["A", "C"],
+            C: ["B", "D"],
+            D: ["C", "E"],
+            E: ["D", "F"],
+            F: ["E", "A"],
+        };
         expect(collect({ graph: c6 }).at(-1)?.meta["best"]).toBe(3);
 
         const star: Adj = { S: ["L1", "L2", "L3"], L1: ["S"], L2: ["S"], L3: ["S"] };

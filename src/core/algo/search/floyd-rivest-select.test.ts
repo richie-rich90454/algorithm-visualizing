@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import floydRivest from "./floyd-rivest-select";
 
-const VALID = new Set(["idle", "active", "comparing", "swapped", "sorted", "pivot", "visited", "path", "highlight", "error", "unvisited"]);
+const VALID = new Set([
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
+]);
 
 describe("FloydRivestSelect", () => {
     it("yields well-formed array frames and terminates", () => {

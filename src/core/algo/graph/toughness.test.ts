@@ -10,7 +10,9 @@ import type { VisualFrame } from "@/types";
 type Adjacency = Record<string, string[]>;
 
 function oracleToughness(adjacency: Adjacency): string {
-    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const n = vertices.length;
     const index = new Map(vertices.map((v, i) => [v, i]));
     const neighbors: Array<Set<number>> = Array.from({ length: n }, () => new Set<number>());
@@ -95,7 +97,9 @@ describe("Vertex Toughness", () => {
     });
 
     it("reports known values", () => {
-        const path = collect({ graph: { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D"] } });
+        const path = collect({
+            graph: { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D"] },
+        });
         expect(String(path.at(-1)?.meta["toughness"])).toBe("1/2");
         const complete = collect({ graph: { A: ["B"], B: ["A"] } });
         expect(String(complete.at(-1)?.meta["toughness"])).toBe("infinite");

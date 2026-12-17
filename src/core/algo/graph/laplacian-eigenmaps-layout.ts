@@ -55,7 +55,11 @@ const DEFAULT_GRAPH: Record<string, string[]> = {
     F: ["A", "B", "E"],
 };
 
-function jacobi(input: number[][]): { values: number[]; vectors: number[][]; rotations: Rotation[] } {
+function jacobi(input: number[][]): {
+    values: number[];
+    vectors: number[][];
+    rotations: Rotation[];
+} {
     const n = input.length;
     const m = input.map((row) => row.slice());
     const v = Array.from({ length: n }, (_, i) =>
@@ -110,7 +114,9 @@ function jacobi(input: number[][]): { values: number[]; vectors: number[][]; rot
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]> } | null) ?? {};
     const adjacency = task.graph ?? DEFAULT_GRAPH;
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const index = new Map(labels.map((label, i) => [label, i]));
     const n = labels.length;
 
@@ -185,23 +191,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield snapshot(`Sketch ${n} vertices on a circle before the spectral embedding.`, 0, new Map(), {
+    yield snapshot(
+        `Sketch ${n} vertices on a circle before the spectral embedding.`,
+        0,
+        new Map(),
+        {
+            nodes: n,
+            edges: edges.length,
+        },
+    );
+    step += 1;
+
+    yield snapshot(`Normalized Laplacian built from degrees ${degree.join(",")}.`, 1, new Map(), {
         nodes: n,
-        edges: edges.length,
+        degrees: degree.join(","),
     });
     step += 1;
 
     yield snapshot(
-        `Normalized Laplacian built from degrees ${degree.join(",")}.`,
-        1,
+        "Run Jacobi rotations until the largest off-diagonal entry is tiny.",
+        2,
         new Map(),
-        { nodes: n, degrees: degree.join(",") },
+        {
+            maxOffDiagonal: Math.max(
+                ...matrix.flatMap((row, i) => row.map((value, j) => (i < j ? Math.abs(value) : 0))),
+            ),
+        },
     );
-    step += 1;
-
-    yield snapshot("Run Jacobi rotations until the largest off-diagonal entry is tiny.", 2, new Map(), {
-        maxOffDiagonal: Math.max(...matrix.flatMap((row, i) => row.map((value, j) => (i < j ? Math.abs(value) : 0)))),
-    });
     step += 1;
 
     const { values, vectors, rotations } = jacobi(matrix);
@@ -220,7 +236,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const order = values.map((value, i) => ({ value, i })).sort((a, b) => a.value - b.value || a.i - b.i);
+    const order = values
+        .map((value, i) => ({ value, i }))
+        .sort((a, b) => a.value - b.value || a.i - b.i);
     const sortedValues = order.map((entry) => entry.value);
     const sortedVectors = Array.from({ length: n }, (_, i) =>
         order.map((entry) => vectors[i]?.[entry.i] ?? 0),
@@ -276,17 +294,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const finalStates = new Map<string, EntityState>(labels.map((label) => [label, "sorted"]));
-    yield snapshot(
-        `Final spectral drawing of ${n} vertices.`,
-        6,
-        finalStates,
-        {
-            eigenvalues: sortedValues,
-            eigenvectors: sortedVectors as MetaValue[][],
-            coordinates: coordinates.map((point) => `${point.x.toFixed(4)},${point.y.toFixed(4)}`),
-            nodes: n,
-        },
-    );
+    yield snapshot(`Final spectral drawing of ${n} vertices.`, 6, finalStates, {
+        eigenvalues: sortedValues,
+        eigenvectors: sortedVectors as MetaValue[][],
+        coordinates: coordinates.map((point) => `${point.x.toFixed(4)},${point.y.toFixed(4)}`),
+        nodes: n,
+    });
 }
 
 const module: AlgorithmModule = {

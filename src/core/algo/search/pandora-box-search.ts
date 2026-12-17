@@ -48,7 +48,10 @@ interface PreparedBox extends Box {
     reservation: number;
 }
 
-function makeBoxes(boxes: PreparedBox[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBoxes(
+    boxes: PreparedBox[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return boxes.map((box, order) => ({
         id: `box-${box.index}`,
         type: "cell" as const,
@@ -140,9 +143,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let cursor = 0;
     while (true) {
         if (cursor >= order.length) {
-            yield emit("No boxes remain; the best value is final.", 5, new Map(
-                bestBox === null ? [] : [[bestBox, "sorted"]],
-            ), { stopped: true });
+            yield emit(
+                "No boxes remain; the best value is final.",
+                5,
+                new Map(bestBox === null ? [] : [[bestBox, "sorted"]]),
+                { stopped: true },
+            );
             break;
         }
         const next = order[cursor] as PreparedBox;
@@ -155,9 +161,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             break;
         }
-        yield emit(`Next box is #${next.index} with the largest remaining z=${next.reservation}.`, 2, new Map([
-            [next.index, "active"],
-        ]));
+        yield emit(
+            `Next box is #${next.index} with the largest remaining z=${next.reservation}.`,
+            2,
+            new Map([[next.index, "active"]]),
+        );
 
         costPaid += next.cost;
         inspected += 1;

@@ -52,7 +52,14 @@ describe("Counting Independent Sets", () => {
     });
 
     it("gives five on the path A-B-C", () => {
-        const frames = [...mod.run({ edges: [["A", "B"], ["B", "C"]] })];
+        const frames = [
+            ...mod.run({
+                edges: [
+                    ["A", "B"],
+                    ["B", "C"],
+                ],
+            }),
+        ];
         const meta = frames[frames.length - 1]!.meta as FrameMeta;
         expect(meta.count).toBe(5);
     });

@@ -114,7 +114,11 @@ function findAsteroidalTriple(labels: string[], adj: Neighbors): string[] | null
                 const avoidC = new Set([c, ...adj.get(c)!]);
                 const avoidB = new Set([b, ...adj.get(b)!]);
                 const avoidA = new Set([a, ...adj.get(a)!]);
-                if (pathExists(adj, a, b, avoidC) && pathExists(adj, a, c, avoidB) && pathExists(adj, b, c, avoidA)) {
+                if (
+                    pathExists(adj, a, b, avoidC) &&
+                    pathExists(adj, a, c, avoidB) &&
+                    pathExists(adj, b, c, avoidA)
+                ) {
                     return [a, b, c];
                 }
             }
@@ -128,7 +132,10 @@ function candidateIntervals(order: string[], adj: Neighbors): string[] {
     const seenCliques = new Set<string>();
     const cliques: string[][] = [];
     for (const v of order) {
-        const clique = [v, ...[...adj.get(v)!].filter((u) => (rank.get(u) as number) > rank.get(v)!)];
+        const clique = [
+            v,
+            ...[...adj.get(v)!].filter((u) => (rank.get(u) as number) > rank.get(v)!),
+        ];
         const key = [...clique].sort().join("|");
         if (seenCliques.has(key)) continue;
         seenCliques.add(key);
@@ -185,19 +192,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta,
         };
     };
-    const all = (state: EntityState): Map<string, EntityState> => new Map(labels.map((v) => [v, state]));
+    const all = (state: EntityState): Map<string, EntityState> =>
+        new Map(labels.map((v) => [v, state]));
 
-    yield snap("Graph loaded; test chordality and the asteroidal-triple condition.", 0, all("unvisited"), { vertices: labels.length, edges: edges.length });
+    yield snap(
+        "Graph loaded; test chordality and the asteroidal-triple condition.",
+        0,
+        all("unvisited"),
+        { vertices: labels.length, edges: edges.length },
+    );
     step += 1;
 
     if (labels.length === 0) {
-        yield snap("Empty graph - it is trivially an interval graph.", 7, all("sorted"), { interval: true, chordal: true, atFree: true });
+        yield snap("Empty graph - it is trivially an interval graph.", 6, all("sorted"), {
+            interval: true,
+            chordal: true,
+            atFree: true,
+        });
         return;
     }
 
     // MCS selects vertices in one order; reversed, it is a perfect elimination
     // order exactly when the graph is chordal.
     const order = [...maximumCardinalityOrder(labels, adj)].reverse();
+    yield snap(
+        `Maximum cardinality search order: [${[...order].reverse().join(", ")}].`,
+        1,
+        all("unvisited"),
+        { order: [...order].reverse() },
+    );
+    step += 1;
     const chordal = isPerfectOrder(order, adj);
     const orderedStates = new Map<string, EntityState>();
     for (const v of order) orderedStates.set(v, "sorted");
@@ -209,13 +233,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
+    yield snap(
+        chordal
+            ? "Graph is chordal; searching independent triples for an asteroidal triple."
+            : "Graph is not chordal; skipping the asteroidal-triple search.",
+        3,
+        all("unvisited"),
+        { chordal },
+    );
+    step += 1;
+
     let atTriple: string[] | null = null;
     if (chordal) {
         atTriple = findAsteroidalTriple(labels, adj);
         const probe = new Map<string, EntityState>(all("visited"));
         if (atTriple) for (const v of atTriple) probe.set(v, "error");
         for (const e of edges) {
-            if (atTriple && atTriple.includes(String(e.sourceId).replace("node-", "")) && atTriple.includes(String(e.targetId).replace("node-", ""))) {
+            if (
+                atTriple &&
+                atTriple.includes(String(e.sourceId).replace("node-", "")) &&
+                atTriple.includes(String(e.targetId).replace("node-", ""))
+            ) {
                 e.state = "active";
             }
         }
@@ -223,21 +261,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             atTriple
                 ? `Asteroidal triple {${atTriple.join(", ")}} found: the graph is not an interval graph.`
                 : "No asteroidal triple found among independent vertex triples.",
-            5,
+            4,
             probe,
             { chordal, atFree: atTriple === null, atTriple: atTriple ?? [] },
         );
         step += 1;
         for (const e of edges) e.state = "idle";
+    } else {
+        yield snap(
+            "No asteroidal-triple verdict is needed after the chordality rejection.",
+            4,
+            all("error"),
+            { chordal, atFree: false, atTriple: [] },
+        );
+        step += 1;
     }
 
     const interval = chordal && atTriple === null;
     const intervals = interval ? candidateIntervals(order, adj) : [];
     yield snap(
         interval
-            ? `Accepted: the graph is an interval graph. Candidate intervals ${intervals.join(" ")}.`
+            ? `Candidate intervals: ${intervals.join(" ")}.`
+            : "No interval representation is built for a rejected graph.",
+        5,
+        all(interval ? "sorted" : "error"),
+        { interval, intervals },
+    );
+    step += 1;
+    yield snap(
+        interval
+            ? "Accepted: the graph is an interval graph."
             : "Rejected: the graph is not an interval graph.",
-        7,
+        6,
         all(interval ? "sorted" : "error"),
         { interval, chordal, atFree: atTriple === null, peo: order, intervals },
     );
@@ -280,10 +335,9 @@ const module: AlgorithmModule = {
         "build the undirected version of the graph",
         "compute a maximum cardinality search elimination order",
         "check whether every later-neighbor set is a clique",
-        "if not, report a chordless cycle and reject",
-        "for each independent triple test three separating paths",
-        "if all three paths exist, report an asteroidal triple and reject",
-        "otherwise accept and build intervals from maximal cliques",
+        "if chordal, search independent triples for an asteroidal triple",
+        "report the asteroidal-triple verdict",
+        "build candidate intervals when the graph is accepted",
         "done: report interval graph verdict",
     ],
 };

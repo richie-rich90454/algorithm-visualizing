@@ -73,7 +73,10 @@ describe("MiniBucketElimination", () => {
                     const at = Math.floor(rnd() * pool.length);
                     scope.push(pool.splice(at, 1)[0] as number);
                 }
-                const table = Array.from({ length: 1 << scope.length }, () => Math.floor(rnd() * 15) - 5);
+                const table = Array.from(
+                    { length: 1 << scope.length },
+                    () => Math.floor(rnd() * 15) - 5,
+                );
                 factors.push({ scope, table });
             }
             const iBound = Math.floor(rnd() * (variables + 1));

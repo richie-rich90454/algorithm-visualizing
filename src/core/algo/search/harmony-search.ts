@@ -180,10 +180,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const best = memory[bestIndex()] as number;
     yield frame(
-        new Map(memory.map((_, index) => [index, index === bestIndex() ? "sorted" : "idle"] as [number, EntityState])),
+        new Map(
+            memory.map(
+                (_, index) =>
+                    [index, index === bestIndex() ? "sorted" : "idle"] as [number, EntityState],
+            ),
+        ),
         `Done: best x = ${best.toFixed(3)} with f = ${objective(best).toFixed(3)}.`,
         4,
-        { root: Math.round(best * 1000) / 1000, objective: Math.round(objective(best) * 1000) / 1000 },
+        {
+            root: Math.round(best * 1000) / 1000,
+            objective: Math.round(objective(best) * 1000) / 1000,
+        },
     );
 }
 

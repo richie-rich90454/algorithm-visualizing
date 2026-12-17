@@ -32,7 +32,14 @@
  *   - Backtracking always follows the edge that led to the current vertex.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Task {
     vertices?: Array<string | number>;
@@ -42,12 +49,20 @@ interface Task {
 
 const DEFAULT_VERTICES = [0, 1, 2, 3, 4, 5];
 const DEFAULT_EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3],
+    [0, 1],
+    [1, 2],
+    [2, 0],
+    [2, 3],
+    [3, 4],
+    [4, 5],
+    [5, 3],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const vertices = [...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)))];
+    const vertices = [
+        ...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value))),
+    ];
     const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -88,7 +103,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: number,
         meta: Record<string, MetaValue>,
     ): VisualFrame => {
-        const current = stack.length > 0 ? (stack[stack.length - 1] as { vertex: string }).vertex : start;
+        const current =
+            stack.length > 0 ? (stack[stack.length - 1] as { vertex: string }).vertex : start;
         const entities: VisualEntity[] = vertices.map((vertex) => {
             let state: EntityState = "unvisited";
             if (vertex === current) {
@@ -142,7 +158,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const u = top.vertex;
         const neighbors = adjacency.get(u) ?? [];
         if (top.next === 0) {
-            yield snapshot(`At junction ${u}, scan its passages for an unmarked one.`, 1, { vertex: u });
+            yield snapshot(`At junction ${u}, scan its passages for an unmarked one.`, 1, {
+                vertex: u,
+            });
         }
         if (top.next >= neighbors.length) {
             stack.pop();
@@ -150,10 +168,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (p !== null) {
                 const key = u < p ? `${u}|${p}` : `${p}|${u}`;
                 marks.set(key, 2);
-                yield snapshot(`No way forward from ${u}; return to ${p} and mark ${u}-${p} twice.`, 4, {
-                    from: u,
-                    to: p,
-                });
+                yield snapshot(
+                    `No way forward from ${u}; return to ${p} and mark ${u}-${p} twice.`,
+                    4,
+                    {
+                        from: u,
+                        to: p,
+                    },
+                );
             }
             continue;
         }
@@ -164,22 +186,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const mark = marks.get(key) ?? 0;
 
         if (mark === 2) {
-            yield snapshot(`Passage ${u}-${v} is marked twice; never take it again.`, 5, { from: u, to: v });
+            yield snapshot(`Passage ${u}-${v} is marked twice; never take it again.`, 5, {
+                from: u,
+                to: v,
+            });
             continue;
         }
         if (!visited.has(v)) {
             marks.set(key, 1);
-            yield snapshot(`Take the unmarked passage ${u}-${v} and mark it once.`, 2, { from: u, to: v });
+            yield snapshot(`Take the unmarked passage ${u}-${v} and mark it once.`, 2, {
+                from: u,
+                to: v,
+            });
             visited.add(v);
             parent.set(v, u);
             stack.push({ vertex: v, next: 0 });
             yield snapshot(`Arrive at ${v}, a new junction; mark it visited.`, 3, { vertex: v });
         } else if (v !== (parent.get(u) ?? null)) {
             marks.set(key, 2);
-            yield snapshot(`${u}-${v} leads back to a visited junction; mark it twice and skip it.`, 5, {
-                from: u,
-                to: v,
-            });
+            yield snapshot(
+                `${u}-${v} leads back to a visited junction; mark it twice and skip it.`,
+                5,
+                {
+                    from: u,
+                    to: v,
+                },
+            );
         }
     }
 

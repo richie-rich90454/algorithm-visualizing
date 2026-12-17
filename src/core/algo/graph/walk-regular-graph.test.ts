@@ -71,9 +71,24 @@ describe("Walk-Regular Graph Recognition", () => {
             { A: ["B", "E"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D", "A"] },
             { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] },
             { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] },
-            { A: ["D", "E", "F"], B: ["D", "E", "F"], C: ["D", "E", "F"], D: ["A", "B", "C"], E: ["A", "B", "C"], F: ["A", "B", "C"] },
+            {
+                A: ["D", "E", "F"],
+                B: ["D", "E", "F"],
+                C: ["D", "E", "F"],
+                D: ["A", "B", "C"],
+                E: ["A", "B", "C"],
+                F: ["A", "B", "C"],
+            },
             // 4-cycle A-F-B-G plus triangle C-D-E: regular of degree 2 but not walk-regular.
-            { A: ["F", "G"], F: ["A", "B"], B: ["F", "G"], G: ["A", "B"], C: ["D", "E"], D: ["C", "E"], E: ["C", "D"] },
+            {
+                A: ["F", "G"],
+                F: ["A", "B"],
+                B: ["F", "G"],
+                G: ["A", "B"],
+                C: ["D", "E"],
+                D: ["C", "E"],
+                E: ["C", "D"],
+            },
             { A: ["A"] },
             {},
         ];
@@ -86,11 +101,18 @@ describe("Walk-Regular Graph Recognition", () => {
 
     it("separates the triangle vertices from the cycle vertices at length 3", () => {
         const graph: Adjacency = {
-            A: ["F", "G"], F: ["A", "B"], B: ["F", "G"], G: ["A", "B"],
-            C: ["D", "E"], D: ["C", "E"], E: ["C", "D"],
+            A: ["F", "G"],
+            F: ["A", "B"],
+            B: ["F", "G"],
+            G: ["A", "B"],
+            C: ["D", "E"],
+            D: ["C", "E"],
+            E: ["C", "D"],
         };
         const frames = collect({ graph });
-        const atThree = frames.find((frame) => frame.meta["power"] === 3 && frame.meta["equal"] === false);
+        const atThree = frames.find(
+            (frame) => frame.meta["power"] === 3 && frame.meta["equal"] === false,
+        );
         expect(atThree).toBeDefined();
         expect(frames.at(-1)?.meta["walkRegular"]).toBe(false);
     });

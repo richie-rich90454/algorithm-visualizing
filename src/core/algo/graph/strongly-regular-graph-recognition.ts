@@ -35,7 +35,11 @@ import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
 import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
 const DEFAULT_EDGES: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "A"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "E"],
+    ["E", "A"],
 ];
 
 function readEdges(raw: unknown): Array<[string, string]> {
@@ -43,7 +47,12 @@ function readEdges(raw: unknown): Array<[string, string]> {
     if (!Array.isArray(task.edges)) return DEFAULT_EDGES;
     const edges: Array<[string, string]> = [];
     for (const item of task.edges) {
-        if (Array.isArray(item) && typeof item[0] === "string" && typeof item[1] === "string" && item[0] !== item[1]) {
+        if (
+            Array.isArray(item) &&
+            typeof item[0] === "string" &&
+            typeof item[1] === "string" &&
+            item[0] !== item[1]
+        ) {
             edges.push([item[0], item[1]]);
         }
     }
@@ -103,13 +112,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    const setup = snapshot(new Map(), new Map(), "Strongly regular graphs have uniform degree and uniform common-neighbor counts.", 0);
+    const setup = snapshot(
+        new Map(),
+        new Map(),
+        "Strongly regular graphs have uniform degree and uniform common-neighbor counts.",
+        0,
+    );
     yield setup;
     step += 1;
 
     for (let i = 0; i < n; i += 1) {
         const states = new Map<string, EntityState>([[labels[i] ?? "", "comparing"]]);
-        const frame = snapshot(states, new Map(), `Vertex ${labels[i]} has degree ${degree[i]}.`, 0);
+        const frame = snapshot(
+            states,
+            new Map(),
+            `Vertex ${labels[i]} has degree ${degree[i]}.`,
+            0,
+        );
         yield frame;
         step += 1;
     }
@@ -147,7 +166,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let muConsistent = true;
 
     if (adjacentPairs.length === 0) {
-        const frame = snapshot(new Map(), new Map(), "No adjacent pairs, so λ is unconstrained.", 2, { lambda });
+        const frame = snapshot(
+            new Map(),
+            new Map(),
+            "No adjacent pairs, so λ is unconstrained.",
+            2,
+            { lambda },
+        );
         yield frame;
         step += 1;
     }
@@ -161,7 +186,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             [labels[j] ?? "", "comparing"],
         ]);
         for (const w of common) states.set(labels[w] ?? "", "active");
-        const edgeStates = new Map<string, EntityState>([[`edge-${labels[i]}-${labels[j]}`, "path"]]);
+        const edgeStates = new Map<string, EntityState>([
+            [`edge-${labels[i]}-${labels[j]}`, "path"],
+        ]);
         const frame = snapshot(
             states,
             edgeStates,
@@ -174,7 +201,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     if (nonAdjacentPairs.length === 0) {
-        const frame = snapshot(new Map(), new Map(), "No non-adjacent pairs, so μ is unconstrained.", 3, { mu });
+        const frame = snapshot(
+            new Map(),
+            new Map(),
+            "No non-adjacent pairs, so μ is unconstrained.",
+            3,
+            { mu },
+        );
         yield frame;
         step += 1;
     }
@@ -203,8 +236,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const safeMu = Math.max(1, mu);
     const discriminant = (safeLambda - safeMu) ** 2 + 4 * (k - safeMu);
     const root = Math.sqrt(Math.max(0, discriminant));
-    const r = ((safeLambda - safeMu) + root) / 2;
-    const s = ((safeLambda - safeMu) - root) / 2;
+    const r = (safeLambda - safeMu + root) / 2;
+    const s = (safeLambda - safeMu - root) / 2;
     const eigenFrame = snapshot(
         new Map(),
         new Map(),

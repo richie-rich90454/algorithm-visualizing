@@ -127,7 +127,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const all = [...seen.values()];
     const maximal = all.filter(
-        (candidate) => !all.some((other) => other.mask !== candidate.mask && (other.mask & candidate.mask) === candidate.mask),
+        (candidate) =>
+            !all.some(
+                (other) =>
+                    other.mask !== candidate.mask &&
+                    (other.mask & candidate.mask) === candidate.mask,
+            ),
     );
     maximal.sort((a, b) => {
         const sizeA = popcount(a.mask);
@@ -196,7 +201,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         directed: false,
     }));
 
-    const coverText = (cover: Biclique[]): string => cover.map((biclique) => biclique.key).join(";");
+    const coverText = (cover: Biclique[]): string =>
+        cover.map((biclique) => biclique.key).join(";");
 
     const snapshot = (
         description: string,
@@ -301,7 +307,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         while (edge < pairs.length && (covered & (1 << edge)) !== 0) edge += 1;
         branchEdge = edge;
         const [u, v] = pairs[edge] as [string, string];
-        yield snapshot(`Lowest uncovered edge is ${u}-${v}; branch on a biclique covering it.`, 3, covered);
+        yield snapshot(
+            `Lowest uncovered edge is ${u}-${v}; branch on a biclique covering it.`,
+            3,
+            covered,
+        );
         for (const candidate of maximal) {
             if (!containsEdge(candidate, edge)) continue;
             if ((candidate.mask & ~covered) === 0) continue;

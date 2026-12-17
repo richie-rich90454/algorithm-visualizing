@@ -136,11 +136,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let guard = 0;
     while (current !== GOAL && guard < NODES.length) {
         guard += 1;
-        yield frame(1, `At ${current} (h=${H[current] ?? 0}): not the goal, so look for a move.`, new Map([[current, "highlight"]]));
+        yield frame(
+            1,
+            `At ${current} (h=${H[current] ?? 0}): not the goal, so look for a move.`,
+            new Map([[current, "highlight"]]),
+        );
 
         const improving = neighbors(current)
             .filter((next) => (H[next] ?? 0) < (H[current] ?? 0))
-            .sort((a, b) => ((H[a] ?? 0) - (H[b] ?? 0)) || a.localeCompare(b));
+            .sort((a, b) => (H[a] ?? 0) - (H[b] ?? 0) || a.localeCompare(b));
 
         if (improving.length > 0) {
             const next = improving[0] as string;

@@ -38,12 +38,7 @@
  *   - On any connected graph the process reaches consensus with probability 1.
  */
 
-import type {
-    AlgorithmModule,
-    MetaValue,
-    VisualEdge,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, MetaValue, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 interface VoterInput {
@@ -116,7 +111,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
-    const edgeList = [...pairs.values()].sort((a, b) => `${a[0]}${a[1]}`.localeCompare(`${b[0]}${b[1]}`));
+    const edgeList = [...pairs.values()].sort((a, b) =>
+        `${a[0]}${a[1]}`.localeCompare(`${b[0]}${b[1]}`),
+    );
 
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
     const edges: VisualEdge[] = edgeList.map(([u, v]) => ({
@@ -165,8 +162,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const chosen =
                     active.from !== undefined &&
                     active.to !== undefined &&
-                    ((key === `${active.from}|${active.to}`) ||
-                        (key === `${active.to}|${active.from}`));
+                    (key === `${active.from}|${active.to}` ||
+                        key === `${active.to}|${active.from}`);
                 return { ...edge, state: chosen ? ("path" as const) : ("idle" as const) };
             }),
             description,
@@ -194,26 +191,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const flip = random() < 0.5;
         const from = flip ? v : u;
         const to = flip ? u : v;
-        yield snap(`Pick edge ${u}-${v} and copy ${from} into ${to}.`, 3, { from, to }, {
-            edge: `${u}-${v}`,
-            from,
-            to,
-            step: executed,
-        });
+        yield snap(
+            `Pick edge ${u}-${v} and copy ${from} into ${to}.`,
+            3,
+            { from, to },
+            {
+                edge: `${u}-${v}`,
+                from,
+                to,
+                step: executed,
+            },
+        );
 
         opinions.set(to, opinions.get(from) ?? 0);
-        yield snap(`${to} adopts opinion ${opinions.get(to)} from ${from}.`, 4, { from, to }, {
-            from,
-            to,
-            opinion: opinions.get(to) ?? 0,
-            step: executed,
-        });
+        yield snap(
+            `${to} adopts opinion ${opinions.get(to)} from ${from}.`,
+            4,
+            { from, to },
+            {
+                from,
+                to,
+                opinion: opinions.get(to) ?? 0,
+                step: executed,
+            },
+        );
 
         executed += 1;
-        yield snap(`Recount: ${counts().join(" / ")}.`, 5, { from, to }, {
-            counts: counts(),
-            step: executed,
-        });
+        yield snap(
+            `Recount: ${counts().join(" / ")}.`,
+            5,
+            { from, to },
+            {
+                counts: counts(),
+                step: executed,
+            },
+        );
     }
 
     yield snap(

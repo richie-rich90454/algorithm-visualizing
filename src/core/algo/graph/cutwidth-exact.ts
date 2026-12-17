@@ -49,9 +49,7 @@ interface Normalized {
 /** Read an undirected graph, dropping self-loops and duplicate edges. */
 function normalize(raw: unknown): Normalized {
     const source =
-        raw && typeof raw === "object"
-            ? (raw as Record<string, string[]>)
-            : DEFAULT_ADJACENCY;
+        raw && typeof raw === "object" ? (raw as Record<string, string[]>) : DEFAULT_ADJACENCY;
     const neighbors = new Map<string, Set<string>>();
     for (const [a, list] of Object.entries(source)) {
         if (!neighbors.has(a)) neighbors.set(a, new Set());
@@ -123,10 +121,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot(new Map(), `Exact cutwidth on ${n} vertices via subset dynamic programming.`, 0, {
-        vertexCount: n,
-        edgeCount: pairs.length,
-    });
+    yield snapshot(
+        new Map(),
+        `Exact cutwidth on ${n} vertices via subset dynamic programming.`,
+        0,
+        {
+            vertexCount: n,
+            edgeCount: pairs.length,
+        },
+    );
     step += 1;
 
     if (n === 0) {

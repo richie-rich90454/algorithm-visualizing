@@ -32,10 +32,16 @@ describe("move-to-front-search", () => {
             const queries = Array.from({ length: 6 }, () => rand() % 7);
             const expected = reference(items, queries);
             const frames = framesFor(items, queries);
-            const verdictFrames = frames.filter((f) => f.codeLineNumber === 5 && typeof f.meta.queryIndex === "number" && (f.meta.queryIndex as number) < queries.length);
+            const verdictFrames = frames.filter(
+                (f) =>
+                    f.codeLineNumber === 5 &&
+                    typeof f.meta.queryIndex === "number" &&
+                    (f.meta.queryIndex as number) < queries.length,
+            );
             // Last verdict frame per query is the authoritative one.
             const byQuery = new Map<number, boolean>();
-            for (const f of verdictFrames) byQuery.set(f.meta.queryIndex as number, f.meta.found as boolean);
+            for (const f of verdictFrames)
+                byQuery.set(f.meta.queryIndex as number, f.meta.found as boolean);
             for (let q = 0; q < queries.length; q += 1) {
                 expect(byQuery.get(q)).toBe(expected.verdicts[q]);
             }

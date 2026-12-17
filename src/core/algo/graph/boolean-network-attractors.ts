@@ -141,7 +141,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    const paint = (current: number | null, path: Set<number>, attractorStates: Set<number>): void => {
+    const paint = (
+        current: number | null,
+        path: Set<number>,
+        attractorStates: Set<number>,
+    ): void => {
         for (let state = 0; state < stateCount; state += 1) {
             if (attractorStates.has(state)) {
                 nodeState[state] = "path";
@@ -155,11 +159,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
 
-    yield snapshot(
-        `Read the network: ${n} nodes, so there are ${stateCount} configurations.`,
-        0,
-        { nodes: n, states: stateCount },
-    );
+    yield snapshot(`Read the network: ${n} nodes, so there are ${stateCount} configurations.`, 0, {
+        nodes: n,
+        states: stateCount,
+    });
 
     yield snapshot(
         `Enumerate configurations 0 to ${stateCount - 1} as bit strings in node order.`,
@@ -170,11 +173,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let state = 0; state < stateCount; state += 1) {
         next[state] = evaluate(state);
         paint(state, new Set(), new Set());
-        yield snapshot(
-            `${bitsOf(state)} updates to ${bitsOf(next[state] as number)}.`,
-            2,
-            { state: bitsOf(state), next: bitsOf(next[state] as number), index: state },
-        );
+        yield snapshot(`${bitsOf(state)} updates to ${bitsOf(next[state] as number)}.`, 2, {
+            state: bitsOf(state),
+            next: bitsOf(next[state] as number),
+            index: state,
+        });
 
         const id = `edge-${state}-${next[state]}`;
         edges.push({ id, from: state, to: next[state] as number });
@@ -256,7 +259,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         nodeState[state] = inAttractor.has(state) ? "sorted" : "visited";
     }
     for (const edge of edges) {
-        edgeState.set(edge.id, inAttractor.has(edge.from) && inAttractor.has(edge.to) ? "path" : "idle");
+        edgeState.set(
+            edge.id,
+            inAttractor.has(edge.from) && inAttractor.has(edge.to) ? "path" : "idle",
+        );
     }
     yield snapshot(
         `${stateCount - inAttractor.size} transient states feed ${attractors.length} attractor(s).`,

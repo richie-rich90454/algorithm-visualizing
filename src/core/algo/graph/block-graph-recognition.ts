@@ -124,7 +124,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!disc.has(v)) {
                 stack.push([u, v]);
                 markEdge(u, v, "active");
-                yield snap(`Tree edge ${u}–${v}: push it on the edge stack.`, 1, { edge: `${u}-${v}` });
+                yield snap(`Tree edge ${u}–${v}: push it on the edge stack.`, 1, {
+                    edge: `${u}-${v}`,
+                });
                 step += 1;
                 yield* dfs(v, u);
                 low.set(u, Math.min(low.get(u) as number, low.get(v) as number));

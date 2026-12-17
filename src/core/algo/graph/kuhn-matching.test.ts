@@ -9,7 +9,12 @@ import type { VisualFrame } from "@/types";
 /** Exhaustive reference: try every subset of edges with disjoint endpoints. */
 function bruteForceMaximum(edges: Array<[string, string]>): number {
     let best = 0;
-    const walk = (index: number, usedLeft: Set<string>, usedRight: Set<string>, count: number): void => {
+    const walk = (
+        index: number,
+        usedLeft: Set<string>,
+        usedRight: Set<string>,
+        count: number,
+    ): void => {
         if (count + (edges.length - index) <= best) {
             return;
         }
@@ -53,17 +58,35 @@ describe("Kuhn Bipartite Matching", () => {
             {
                 left: ["A", "B", "C", "D"],
                 right: ["1", "2", "3", "4"],
-                edges: [["A", "1"], ["A", "2"], ["B", "1"], ["B", "3"], ["C", "2"], ["C", "4"], ["D", "3"], ["D", "4"]],
+                edges: [
+                    ["A", "1"],
+                    ["A", "2"],
+                    ["B", "1"],
+                    ["B", "3"],
+                    ["C", "2"],
+                    ["C", "4"],
+                    ["D", "3"],
+                    ["D", "4"],
+                ],
             },
             {
                 left: ["A", "B", "C"],
                 right: ["1", "2"],
-                edges: [["A", "1"], ["A", "2"], ["B", "1"], ["C", "1"]],
+                edges: [
+                    ["A", "1"],
+                    ["A", "2"],
+                    ["B", "1"],
+                    ["C", "1"],
+                ],
             },
             {
                 left: ["A", "B", "C"],
                 right: ["1", "2", "3"],
-                edges: [["A", "1"], ["B", "1"], ["C", "1"]],
+                edges: [
+                    ["A", "1"],
+                    ["B", "1"],
+                    ["C", "1"],
+                ],
             },
             {
                 left: ["A", "B"],

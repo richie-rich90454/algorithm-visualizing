@@ -40,7 +40,8 @@ function distances(): Map<string, Map<string, number>> {
 function oracleSpan(): number {
     const dist = distances();
     let diameter = 0;
-    for (const row of dist.values()) for (const value of row.values()) diameter = Math.max(diameter, value);
+    for (const row of dist.values())
+        for (const value of row.values()) diameter = Math.max(diameter, value);
     const need = (u: string, v: string) => diameter + 1 - (dist.get(u)?.get(v) ?? diameter + 1);
     const labels = new Map<string, number>();
     const used = new Set<number>();
@@ -110,7 +111,8 @@ describe("Radio Labeling", () => {
 
         const dist = distances();
         let diameter = 0;
-        for (const row of dist.values()) for (const value of row.values()) diameter = Math.max(diameter, value);
+        for (const row of dist.values())
+            for (const value of row.values()) diameter = Math.max(diameter, value);
         for (const u of VERTICES) {
             for (const v of VERTICES) {
                 if (u >= v) continue;

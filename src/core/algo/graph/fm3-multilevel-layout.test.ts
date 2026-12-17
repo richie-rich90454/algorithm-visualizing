@@ -64,7 +64,9 @@ describe("FM3 Multilevel Layout", () => {
             b.map((f) => f.entities.map((e) => [e.x, e.y])),
         );
         const final = a[a.length - 1];
-        const unique = new Set((final?.entities ?? []).map((e) => `${e.x.toFixed(6)},${e.y.toFixed(6)}`));
+        const unique = new Set(
+            (final?.entities ?? []).map((e) => `${e.x.toFixed(6)},${e.y.toFixed(6)}`),
+        );
         expect(unique.size).toBe(final?.entities.length);
     });
 

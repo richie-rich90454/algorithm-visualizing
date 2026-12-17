@@ -49,11 +49,15 @@ describe("SortAggregation", () => {
         const frames = [...mod.run({ rows })];
         const order = frames[1]?.meta["order"] as string[];
         expect(order.slice().sort()).toEqual(rows.map((row) => `${row.group}:${row.value}`).sort());
-        expect((frames[frames.length - 1]?.meta["results"] as string[]).slice().sort()).toEqual(oracle(rows));
+        expect((frames[frames.length - 1]?.meta["results"] as string[]).slice().sort()).toEqual(
+            oracle(rows),
+        );
     });
 
     it("is deterministic and terminates", () => {
-        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(JSON.stringify([...mod.run(mod.defaultInput)]));
+        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(
+            JSON.stringify([...mod.run(mod.defaultInput)]),
+        );
         const generator = mod.run(mod.defaultInput);
         for (const _frame of generator) {
             // drain

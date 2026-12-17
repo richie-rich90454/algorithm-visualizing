@@ -58,10 +58,31 @@ export interface HtnProblem {
 
 type HtnEvent =
     | { kind: "start"; tasks: string[]; state: string[] }
-    | { kind: "focus"; task: string; tasks: string[]; state: string[]; primitive: boolean; depth: number }
+    | {
+          kind: "focus";
+          task: string;
+          tasks: string[];
+          state: string[];
+          primitive: boolean;
+          depth: number;
+      }
     | { kind: "apply"; action: string; tasks: string[]; state: string[]; depth: number }
-    | { kind: "decompose"; task: string; method: string; tasks: string[]; state: string[]; depth: number }
-    | { kind: "backtrack"; task: string; reason: string; tasks: string[]; state: string[]; depth: number }
+    | {
+          kind: "decompose";
+          task: string;
+          method: string;
+          tasks: string[];
+          state: string[];
+          depth: number;
+      }
+    | {
+          kind: "backtrack";
+          task: string;
+          reason: string;
+          tasks: string[];
+          state: string[];
+          depth: number;
+      }
     | { kind: "success"; plan: string[] }
     | { kind: "failure" };
 
@@ -87,7 +108,9 @@ const defaultProblem: HtnProblem = {
             { name: "deliver-direct", pre: [], subtasks: ["ship"] },
             { name: "deliver-prepare", pre: ["at-home"], subtasks: ["prepare", "ship"] },
         ],
-        prepare: [{ name: "prepare-parcel", pre: [], subtasks: ["get-key", "unlock", "open", "pack"] }],
+        prepare: [
+            { name: "prepare-parcel", pre: [], subtasks: ["get-key", "unlock", "open", "pack"] },
+        ],
         ship: [{ name: "ship-parcel", pre: [], subtasks: ["drive", "drop"] }],
     },
 };
@@ -100,7 +123,9 @@ const defaultProblem: HtnProblem = {
  *          trace of decomposition, application, and backtracking events.
  */
 export function solveHtn(problem: HtnProblem): HtnSolution {
-    const events: HtnEvent[] = [{ kind: "start", tasks: [...problem.tasks], state: [...problem.init].sort() }];
+    const events: HtnEvent[] = [
+        { kind: "start", tasks: [...problem.tasks], state: [...problem.init].sort() },
+    ];
     const goal = new Set(problem.goal);
     const deadEnds = new Set<string>();
     const maxDepth = 40;

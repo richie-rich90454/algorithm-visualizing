@@ -23,7 +23,9 @@ function bruteForce(graph: Graph): string[] {
                 subset.push(vertices[i] as string);
             }
         }
-        const clique = subset.every((a) => subset.every((b) => a === b || adjacency.get(a)?.has(b)));
+        const clique = subset.every((a) =>
+            subset.every((b) => a === b || adjacency.get(a)?.has(b)),
+        );
         if (clique && subset.length > best.length) {
             best = subset;
         }
@@ -90,6 +92,8 @@ describe("MaxCliqueDyn", () => {
         expect(generator.next().done).toBe(true);
         expect(frames.length).toBeGreaterThan(0);
         const again = [...mod.run(mod.defaultInput)];
-        expect(frames[frames.length - 1]?.meta["bestClique"]).toEqual(again[again.length - 1]?.meta["bestClique"]);
+        expect(frames[frames.length - 1]?.meta["bestClique"]).toEqual(
+            again[again.length - 1]?.meta["bestClique"],
+        );
     });
 });

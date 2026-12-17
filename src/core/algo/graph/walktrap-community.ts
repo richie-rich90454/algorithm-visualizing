@@ -37,7 +37,8 @@ function profile(community: number[], transition: number[][]): number[] {
     const n = transition.length;
     const result = new Array<number>(n).fill(0);
     for (const u of community) {
-        for (let v = 0; v < n; v += 1) result[v] = (result[v] ?? 0) + (transition[u]?.[v] ?? 0) / community.length;
+        for (let v = 0; v < n; v += 1)
+            result[v] = (result[v] ?? 0) + (transition[u]?.[v] ?? 0) / community.length;
     }
     return result;
 }
@@ -54,12 +55,21 @@ function profileDistance(a: number[], b: number[]): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const rawEdges = Array.isArray(task.edges) && task.edges.length > 0
-        ? task.edges
-        : ([
-            ["A", "B", 1], ["A", "C", 1], ["B", "C", 1], ["C", "D", 1],
-            ["D", "E", 1], ["E", "F", 1], ["F", "D", 1], ["G", "H", 1], ["G", "I", 1], ["H", "I", 1],
-        ] as Array<[string, string, number?]>);
+    const rawEdges =
+        Array.isArray(task.edges) && task.edges.length > 0
+            ? task.edges
+            : ([
+                  ["A", "B", 1],
+                  ["A", "C", 1],
+                  ["B", "C", 1],
+                  ["C", "D", 1],
+                  ["D", "E", 1],
+                  ["E", "F", 1],
+                  ["F", "D", 1],
+                  ["G", "H", 1],
+                  ["G", "I", 1],
+                  ["H", "I", 1],
+              ] as Array<[string, string, number?]>);
     const cleanEdges: Array<[string, string, number]> = rawEdges
         .filter((e) => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string")
         .map(([a, b, w]) => [a, b, typeof w === "number" && w > 0 ? w : 1]);
@@ -128,13 +138,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const first = frame(`Start with ${n} singleton communities; target ${target}.`, 0, "setup");
+    const first = frame(
+        `Built the weighted adjacency and one-step transition matrix for ${n} vertices.`,
+        0,
+        "setup",
+    );
     first.stepNumber = step;
     step += 1;
     yield first;
+    const singles = frame(
+        `Placed every vertex in its own community; target ${target}.`,
+        1,
+        "setup",
+    );
+    singles.stepNumber = step;
+    step += 1;
+    yield singles;
 
     while (communities.length > target) {
         const profiles = communities.map((c) => profile(c, transition));
+        const scoring = frame(
+            `Computed the average transition profile of each of ${communities.length} communities.`,
+            2,
+            "profiles",
+        );
+        scoring.stepNumber = step;
+        step += 1;
+        yield scoring;
         let bestI = -1;
         let bestJ = -1;
         let bestDistance = Infinity;
@@ -154,14 +184,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         lastDistance = bestDistance;
         const before = frame(
             `Closest profiles: C${bestI} and C${bestJ}, distance ${bestDistance.toFixed(5)}.`,
-            2,
+            3,
             "select",
         );
         before.stepNumber = step;
         step += 1;
         yield before;
 
-        const merged = [...(communities[bestI] ?? []), ...(communities[bestJ] ?? [])].sort((a, b) => a - b);
+        const merged = [...(communities[bestI] ?? []), ...(communities[bestJ] ?? [])].sort(
+            (a, b) => a - b,
+        );
         communities = communities.filter((_, k) => k !== bestI && k !== bestJ);
         communities.push(merged);
         const newIndex = communities.length - 1;
@@ -177,15 +209,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         mergeCount += 1;
         selected = [-1, -1];
 
-        const after = frame(`Merged C${bestI} and C${bestJ} into one community (${merged.length} vertices).`, 4, "merge");
+        const after = frame(
+            `Merged C${bestI} and C${bestJ} into one community (${merged.length} vertices).`,
+            4,
+            "merge",
+        );
         after.stepNumber = step;
         step += 1;
         yield after;
+        const updated = frame(
+            `Updated membership; ${communities.length} communities remain${communities.length > target ? ", repeating" : ", target reached"}.`,
+            5,
+            "merge",
+        );
+        updated.stepNumber = step;
+        step += 1;
+        yield updated;
     }
 
-    const final = frame(
-        `Walktrap finished with ${communities.length} communities after ${mergeCount} merge(s).`,
+    const recorded = frame(
+        `Recorded the final partition into ${communities.length} communities.`,
         6,
+        "done",
+    );
+    recorded.stepNumber = step;
+    step += 1;
+    yield recorded;
+    const final = frame(
+        `Done: Walktrap finished with ${communities.length} communities after ${mergeCount} merge(s).`,
+        7,
         "done",
     );
     final.stepNumber = step;
@@ -223,8 +275,16 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n^3)", space: "O(n^2)" },
     defaultInput: {
         edges: [
-            ["A", "B", 1], ["A", "C", 1], ["B", "C", 1], ["C", "D", 1],
-            ["D", "E", 1], ["E", "F", 1], ["F", "D", 1], ["G", "H", 1], ["G", "I", 1], ["H", "I", 1],
+            ["A", "B", 1],
+            ["A", "C", 1],
+            ["B", "C", 1],
+            ["C", "D", 1],
+            ["D", "E", 1],
+            ["E", "F", 1],
+            ["F", "D", 1],
+            ["G", "H", 1],
+            ["G", "I", 1],
+            ["H", "I", 1],
         ],
         targetCommunities: 2,
     },

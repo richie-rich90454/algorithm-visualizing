@@ -104,7 +104,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ...node,
             label: `${labels[i]} = ${(values[i] as number).toFixed(3)}`,
             state: (line === 5 ? "sorted" : "active") as EntityState,
-            metadata: { ...node.metadata, phase: values[i] as number, frequency: frequencies[i] as number },
+            metadata: {
+                ...node.metadata,
+                phase: values[i] as number,
+                frequency: frequencies[i] as number,
+            },
         }));
         const edges = pairEdges.map(([i, j]) => {
             const delta = (values[j] as number) - (values[i] as number);
@@ -126,8 +130,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: line,
             layout: "graph",
             meta: {
-                phases: Object.fromEntries(labels.map((label, i) => [label, values[i] as number])) as MetaValue,
-                frequencies: Object.fromEntries(labels.map((label, i) => [label, frequencies[i] as number])) as MetaValue,
+                phases: Object.fromEntries(
+                    labels.map((label, i) => [label, values[i] as number]),
+                ) as MetaValue,
+                frequencies: Object.fromEntries(
+                    labels.map((label, i) => [label, frequencies[i] as number]),
+                ) as MetaValue,
                 orderParameter: r,
                 meanPhase: psi,
                 synchronized: r > 0.99,
@@ -148,18 +156,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let t = 0; t < steps; t += 1) {
         const sums = phases.map((_, i) =>
-            phases.reduce((sum, other, j) => (i === j ? sum : sum + Math.sin(other - (phases[i] as number))), 0),
+            phases.reduce(
+                (sum, other, j) => (i === j ? sum : sum + Math.sin(other - (phases[i] as number))),
+                0,
+            ),
         );
-        yield frame(
-            `Step ${t + 1}: sum the sine pulls on each oscillator.`,
-            2,
-            phases,
-            { couplingSums: sums },
-        );
+        yield frame(`Step ${t + 1}: sum the sine pulls on each oscillator.`, 2, phases, {
+            couplingSums: sums,
+        });
         step += 1;
 
         phases = phases.map((value, i) =>
-            normalize(value + dt * ((frequencies[i] as number) + (coupling / n) * (sums[i] as number))),
+            normalize(
+                value + dt * ((frequencies[i] as number) + (coupling / n) * (sums[i] as number)),
+            ),
         );
         yield frame("Advance every phase simultaneously by dt times its total rate.", 3, phases);
         step += 1;

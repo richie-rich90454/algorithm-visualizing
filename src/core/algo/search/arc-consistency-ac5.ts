@@ -66,18 +66,32 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { domains?: Record<string, number[]>; constraints?: Constraint[] } | null
-    ) ?? {};
-    const domainInput: Record<string, number[]> =
-        task.domains ?? {
-            A: [1, 2, 3],
-            B: [1, 2, 3],
-            C: [1, 2, 3],
-        };
+    const task =
+        (input as { domains?: Record<string, number[]>; constraints?: Constraint[] } | null) ?? {};
+    const domainInput: Record<string, number[]> = task.domains ?? {
+        A: [1, 2, 3],
+        B: [1, 2, 3],
+        C: [1, 2, 3],
+    };
     const constraints: Constraint[] = task.constraints ?? [
-        { a: "A", b: "B", pairs: [[1, 2], [2, 1], [3, 3]] },
-        { a: "B", b: "C", pairs: [[1, 3], [2, 2], [3, 1]] },
+        {
+            a: "A",
+            b: "B",
+            pairs: [
+                [1, 2],
+                [2, 1],
+                [3, 3],
+            ],
+        },
+        {
+            a: "B",
+            b: "C",
+            pairs: [
+                [1, 3],
+                [2, 2],
+                [3, 1],
+            ],
+        },
     ];
     const variables = Object.keys(domainInput);
     let step = 0;
@@ -86,7 +100,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const variable of variables) {
         domains.set(variable, new Set(domainInput[variable] ?? []));
     }
-    const allValues = [...new Set(variables.flatMap((v) => domainInput[v] ?? []))].sort((a, b) => a - b);
+    const allValues = [...new Set(variables.flatMap((v) => domainInput[v] ?? []))].sort(
+        (a, b) => a - b,
+    );
     if (allValues.length === 0) {
         allValues.push(0);
     }
@@ -129,7 +145,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const enqueue = (variable: string, value: number, queue: Array<[string, number]>, pending: Set<string>): void => {
+    const enqueue = (
+        variable: string,
+        value: number,
+        queue: Array<[string, number]>,
+        pending: Set<string>,
+    ): void => {
         const key = `${variable},${value}`;
         if (pending.has(key)) return;
         pending.add(key);
@@ -154,7 +175,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initialized domains over ${variables.length} variables.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: variables.length, cols: allValues.length, variables: variables.length, removed: 0, queue: queue.length },
+        meta: {
+            rows: variables.length,
+            cols: allValues.length,
+            variables: variables.length,
+            removed: 0,
+            queue: queue.length,
+        },
     };
     step += 1;
     yield {
@@ -164,7 +191,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Support sets built for every arc pair; ${queue.length} value(s) start without support.`,
         codeLineNumber: 1,
         layout: "grid",
-        meta: { rows: variables.length, cols: allValues.length, variables: variables.length, removed: 0, queue: queue.length },
+        meta: {
+            rows: variables.length,
+            cols: allValues.length,
+            variables: variables.length,
+            removed: 0,
+            queue: queue.length,
+        },
     };
     step += 1;
 
@@ -175,7 +208,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         removed += 1;
         const queuedBefore = pending.size;
         for (const variable of neighbors.get(deletedVariable) as Set<string>) {
-            const table = support.get(`${variable}->${deletedVariable}`) as Map<number, Set<number>> | undefined;
+            const table = support.get(`${variable}->${deletedVariable}`) as
+                | Map<number, Set<number>>
+                | undefined;
             if (!table) continue;
             for (const [value, set] of table) {
                 if (!set.has(deletedValue)) continue;
@@ -193,7 +228,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Queued ${pending.size - queuedBefore} pair(s) whose support set just became empty.`,
                 codeLineNumber: 3,
                 layout: "grid",
-                meta: { rows: variables.length, cols: allValues.length, variables: variables.length, removed, queue: queue.length },
+                meta: {
+                    rows: variables.length,
+                    cols: allValues.length,
+                    variables: variables.length,
+                    removed,
+                    queue: queue.length,
+                },
             };
             step += 1;
         }
@@ -204,7 +245,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Removed ${deletedVariable}=${deletedValue}; ${queue.length} value(s) now await support checks.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { rows: variables.length, cols: allValues.length, variables: variables.length, removed, queue: queue.length },
+            meta: {
+                rows: variables.length,
+                cols: allValues.length,
+                variables: variables.length,
+                removed,
+                queue: queue.length,
+            },
         };
         step += 1;
     }
@@ -216,17 +263,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Queue empty – no pair is left to propagate.",
         codeLineNumber: 2,
         layout: "grid",
-        meta: { rows: variables.length, cols: allValues.length, variables: variables.length, removed, queue: 0 },
+        meta: {
+            rows: variables.length,
+            cols: allValues.length,
+            variables: variables.length,
+            removed,
+            queue: 0,
+        },
     };
     step += 1;
     yield {
         stepNumber: step,
         entities: makeCells(variables, allValues, domains),
         edges: [],
-        description: "Every surviving pair has support on every arc: the domains are arc-consistent.",
+        description:
+            "Every surviving pair has support on every arc: the domains are arc-consistent.",
         codeLineNumber: 3,
         layout: "grid",
-        meta: { rows: variables.length, cols: allValues.length, variables: variables.length, removed, queue: 0 },
+        meta: {
+            rows: variables.length,
+            cols: allValues.length,
+            variables: variables.length,
+            removed,
+            queue: 0,
+        },
     };
     step += 1;
     yield {
@@ -236,7 +296,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: arc consistency removed ${removed} value(s) from the domains.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: variables.length, cols: allValues.length, variables: variables.length, removed, queue: 0 },
+        meta: {
+            rows: variables.length,
+            cols: allValues.length,
+            variables: variables.length,
+            removed,
+            queue: 0,
+        },
     };
 }
 
@@ -272,8 +338,24 @@ const module: AlgorithmModule = {
     defaultInput: {
         domains: { A: [1, 2, 3], B: [1, 2, 3], C: [1, 2, 3] },
         constraints: [
-            { a: "A", b: "B", pairs: [[1, 2], [2, 1], [3, 3]] },
-            { a: "B", b: "C", pairs: [[1, 3], [2, 2], [3, 1]] },
+            {
+                a: "A",
+                b: "B",
+                pairs: [
+                    [1, 2],
+                    [2, 1],
+                    [3, 3],
+                ],
+            },
+            {
+                a: "B",
+                b: "C",
+                pairs: [
+                    [1, 3],
+                    [2, 2],
+                    [3, 1],
+                ],
+            },
         ],
     },
     visualType: "grid",

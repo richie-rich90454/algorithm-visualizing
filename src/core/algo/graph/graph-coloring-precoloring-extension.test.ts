@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import coloring from "./graph-coloring-precoloring-extension";
 
-const VALID = new Set(["idle", "active", "comparing", "swapped", "sorted", "pivot", "visited", "path", "highlight", "error", "unvisited"]);
+const VALID = new Set([
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
+]);
 
 describe("PrecoloringExtension", () => {
     it("yields well-formed graph frames and terminates", () => {

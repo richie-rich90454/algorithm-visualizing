@@ -45,9 +45,7 @@ function cellId(r: number, c: number): string {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { size?: number; start?: Coord } | null) ?? {};
     const size =
-        typeof task.size === "number"
-            ? Math.max(1, Math.min(8, Math.floor(task.size)))
-            : 5;
+        typeof task.size === "number" ? Math.max(1, Math.min(8, Math.floor(task.size))) : 5;
     const board: Coord[] = [];
     for (let r = 0; r < size; r += 1) {
         for (let c = 0; c < size; c += 1) board.push([r, c]);
@@ -69,7 +67,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edges: VisualEdge[] = [];
 
     let step = 0;
-    const snap = (description: string, line: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => ({
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
@@ -96,11 +98,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const startNode = byId.get(cellId(start[0], start[1]));
     if (startNode) startNode.state = "comparing";
 
-    yield snap(`Place the knight on square (${start[0]},${start[1]}) of a ${size}x${size} board.`, 0, {
-        n: size,
-        steps: 1,
-        complete: false,
-    });
+    yield snap(
+        `Place the knight on square (${start[0]},${start[1]}) of a ${size}x${size} board.`,
+        0,
+        {
+            n: size,
+            steps: 1,
+            complete: false,
+        },
+    );
     step += 1;
 
     const onward = (r: number, c: number): Coord[] => {
@@ -116,9 +122,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let complete = true;
+    yield snap(`Entering the loop while the tour has fewer than ${size * size} squares.`, 1, {
+        n: size,
+        steps: path.length,
+        complete: false,
+    });
+    step += 1;
     while (path.length < size * size) {
         const [cr, cc] = path[path.length - 1] as Coord;
         const candidates = onward(cr, cc);
+        yield snap(
+            `Listed ${candidates.length} unvisited square(s) reachable from (${cr},${cc}).`,
+            2,
+            {
+                n: size,
+                steps: path.length,
+                complete: false,
+                candidates: candidates.length,
+            },
+        );
+        step += 1;
         if (candidates.length === 0) {
             complete = false;
             break;
@@ -128,7 +151,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const db = onward(b[0], b[1]).length;
             return da - db || a[0] - b[0] || a[1] - b[1];
         });
+        yield snap("Counted the onward unvisited moves of each candidate and sorted them.", 3, {
+            n: size,
+            steps: path.length,
+            complete: false,
+        });
+        step += 1;
         const [nr, nc] = candidates[0] as Coord;
+        yield snap(
+            `Chose (${nr},${nc}), the candidate with the fewest onward moves (${onward(nr, nc).length}).`,
+            4,
+            {
+                n: size,
+                steps: path.length,
+                complete: false,
+                chosen: `${nr},${nc}`,
+            },
+        );
+        step += 1;
         const picked = byId.get(cellId(nr, nc));
         if (picked) picked.state = "comparing";
 
@@ -159,8 +199,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pathText = path.map(([r, c]) => `${r},${c}`).join("|");
     yield snap(
         complete
-            ? `Complete tour: all ${size * size} squares visited exactly once.`
-            : `Incomplete tour: stranded after ${path.length} of ${size * size} squares.`,
+            ? "No dead end: every square was visited."
+            : "No candidate exists: the tour is stranded.",
+        6,
+        { n: size, steps: path.length, complete },
+    );
+    step += 1;
+    yield snap(
+        complete
+            ? `Done: complete tour, all ${size * size} squares visited exactly once.`
+            : `Done: incomplete tour, stranded after ${path.length} of ${size * size} squares.`,
         7,
         { n: size, steps: path.length, complete, path: pathText },
     );

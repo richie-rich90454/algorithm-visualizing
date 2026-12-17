@@ -38,7 +38,12 @@ function referenceClosure(domain: number[]) {
     for (const v of vars) rel.set(k(v, v), new Set(domain.map((x) => enc(x, x))));
     const all: Relation = new Set();
     for (const a of domain) for (const b of domain) all.add(enc(a, b));
-    const xz: Relation = new Set([[1, 2], [2, 1]].map(([a, b]) => enc(a, b)));
+    const xz: Relation = new Set(
+        [
+            [1, 2],
+            [2, 1],
+        ].map(([a, b]) => enc(a, b)),
+    );
     rel.set("XY", new Set(all));
     rel.set("YX", new Set(all));
     rel.set("XZ", new Set(xz));
@@ -50,24 +55,33 @@ function referenceClosure(domain: number[]) {
     while (changed && guard < 100000) {
         changed = false;
         guard += 1;
-        for (const i of vars) for (const j of vars) for (const mid of vars) {
-            if (i === j || j === mid || i === mid) continue;
-            const rij = rel.get(k(i, j)) as Relation;
-            const rik: Relation = rel.get(k(i, mid)) as Relation;
-            const rkj: Relation = rel.get(k(mid, j)) as Relation;
-            const kept = new Set([...rij].filter((p) => {
-                const [a, b] = p.split(",").map(Number) as [number, number];
-                return domain.some((c) => rik.has(enc(a, c)) && rkj.has(enc(c, b)));
-            }));
-            if (kept.size !== rij.size) {
-                rel.set(k(i, j), kept);
-                rel.set(k(j, i), new Set([...kept].map((p) => {
-                    const [a, b] = p.split(",") as [string, string];
-                    return enc(Number(b), Number(a));
-                })));
-                changed = true;
-            }
-        }
+        for (const i of vars)
+            for (const j of vars)
+                for (const mid of vars) {
+                    if (i === j || j === mid || i === mid) continue;
+                    const rij = rel.get(k(i, j)) as Relation;
+                    const rik: Relation = rel.get(k(i, mid)) as Relation;
+                    const rkj: Relation = rel.get(k(mid, j)) as Relation;
+                    const kept = new Set(
+                        [...rij].filter((p) => {
+                            const [a, b] = p.split(",").map(Number) as [number, number];
+                            return domain.some((c) => rik.has(enc(a, c)) && rkj.has(enc(c, b)));
+                        }),
+                    );
+                    if (kept.size !== rij.size) {
+                        rel.set(k(i, j), kept);
+                        rel.set(
+                            k(j, i),
+                            new Set(
+                                [...kept].map((p) => {
+                                    const [a, b] = p.split(",") as [string, string];
+                                    return enc(Number(b), Number(a));
+                                }),
+                            ),
+                        );
+                        changed = true;
+                    }
+                }
     }
     return rel;
 }
@@ -99,14 +113,20 @@ describe("PC2PathConsistency", () => {
         const final = parseRelations(frames[frames.length - 1]?.meta.relations);
         const expected = referenceClosure(domain);
         for (const pair of ["XY", "XZ", "YZ"]) {
-            expect([...(final.get(pair) ?? [])].sort()).toEqual([...(expected.get(pair) ?? [])].sort());
+            expect([...(final.get(pair) ?? [])].sort()).toEqual(
+                [...(expected.get(pair) ?? [])].sort(),
+            );
         }
 
         const initial = frames[0]?.entities.map((e) => e.label) ?? [];
         const initialMap = new Map<string, number>();
         for (const label of initial) {
             const [pair, body] = label.split(":");
-            if (pair && body) initialMap.set(pair.replace(/-/g, ""), body.replace(/[{}]/g, "").trim().split(/\s+/).filter(Boolean).length);
+            if (pair && body)
+                initialMap.set(
+                    pair.replace(/-/g, ""),
+                    body.replace(/[{}]/g, "").trim().split(/\s+/).filter(Boolean).length,
+                );
         }
         for (const label of frames[frames.length - 1]?.entities.map((e) => e.label) ?? []) {
             const [pair, body] = label.split(":");

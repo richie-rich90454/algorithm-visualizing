@@ -2,13 +2,26 @@ import { describe, expect, it } from "vitest";
 import randic from "./randic-index";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 const VERTICES = [0, 1, 2, 3, 4];
 const EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 0], [2, 3], [3, 4],
+    [0, 1],
+    [1, 2],
+    [2, 0],
+    [2, 3],
+    [3, 4],
 ];
 
 /** Independent oracle: recompute degrees from the edge list and sum the terms. */

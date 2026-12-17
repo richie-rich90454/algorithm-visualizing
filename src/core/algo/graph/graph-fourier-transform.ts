@@ -34,7 +34,10 @@ interface Input {
 }
 
 const FALLBACK: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "E"],
 ];
 
 const DEFAULT_SIGNAL = [2, 1, 0, -1, -2];
@@ -89,7 +92,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const entry of rawEdges) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const [a, b] = entry;
         if (a === b) continue;
         const key = [a, b].sort().join("|");
@@ -112,9 +116,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         simpleAdjacency[a]?.push(b);
         simpleAdjacency[b]?.push(a);
     }
-    const signal = Array.isArray(task.signal) && task.signal.length === n
-        ? task.signal.map((value) => Number(value) || 0)
-        : labels.map((_, i) => DEFAULT_SIGNAL[i % DEFAULT_SIGNAL.length] ?? 0);
+    const signal =
+        Array.isArray(task.signal) && task.signal.length === n
+            ? task.signal.map((value) => Number(value) || 0)
+            : labels.map((_, i) => DEFAULT_SIGNAL[i % DEFAULT_SIGNAL.length] ?? 0);
     const tau = typeof task.tau === "number" && task.tau > 0 ? task.tau : 1;
 
     const nodes = makeGraphNodes(labels);
@@ -162,7 +167,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     const laplacian: number[][] = Array.from({ length: n }, (_, i) =>
-        Array.from({ length: n }, (_, j) => (i === j ? (adjacency[i]?.length ?? 0) : adjacency[i]?.includes(j) ? -1 : 0)),
+        Array.from({ length: n }, (_, j) =>
+            i === j ? (adjacency[i]?.length ?? 0) : adjacency[i]?.includes(j) ? -1 : 0,
+        ),
     );
     yield snap("Build the Laplacian L = D - A from degrees and adjacency.", 1, signal, {
         vertices: n,
@@ -170,7 +177,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     const { values, vectors } = jacobiEigen(laplacian);
-    const order = values.map((value, i) => [value, i] as [number, number]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const order = values
+        .map((value, i) => [value, i] as [number, number])
+        .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const eigenvalues = order.map(([value]) => value);
     const lambda = eigenvalues.map((value) => Math.max(0, value));
     const eigenbasis: number[][] = Array.from({ length: n }, (_, v) =>
@@ -213,13 +222,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const result = new Array<number>(n).fill(0);
     for (let v = 0; v < n; v += 1) {
         let total = 0;
-        for (let mode = 0; mode < n; mode += 1) total += (eigenbasis[v]?.[mode] ?? 0) * (filtered[mode] ?? 0);
+        for (let mode = 0; mode < n; mode += 1)
+            total += (eigenbasis[v]?.[mode] ?? 0) * (filtered[mode] ?? 0);
         result[v] = total;
     }
     const quadratic = (vector: number[]): number => {
         let total = 0;
         for (let i = 0; i < n; i += 1) {
-            for (let j = 0; j < n; j += 1) total += (vector[i] ?? 0) * (laplacian[i]?.[j] ?? 0) * (vector[j] ?? 0);
+            for (let j = 0; j < n; j += 1)
+                total += (vector[i] ?? 0) * (laplacian[i]?.[j] ?? 0) * (vector[j] ?? 0);
         }
         return total;
     };

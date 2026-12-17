@@ -42,7 +42,9 @@ function maximalCliques(graph: Map<string, Set<string>>, vertices: string[]): st
             return;
         }
         for (const vertex of [...candidates]) {
-            const next = new Set([...candidates].filter((n) => graph.get(vertex)?.has(n) || n === vertex));
+            const next = new Set(
+                [...candidates].filter((n) => graph.get(vertex)?.has(n) || n === vertex),
+            );
             next.delete(vertex);
             expand([...current, vertex], next);
         }
@@ -93,7 +95,9 @@ describe("GYO Algorithm", () => {
                 finalGraph.get(b ?? "")?.add(a ?? "");
             }
             for (const vertex of order) {
-                const later = [...(finalGraph.get(vertex) ?? [])].filter((n) => (rank.get(n) ?? -1) > (rank.get(vertex) ?? 0));
+                const later = [...(finalGraph.get(vertex) ?? [])].filter(
+                    (n) => (rank.get(n) ?? -1) > (rank.get(vertex) ?? 0),
+                );
                 for (let i = 0; i < later.length; i += 1) {
                     for (let j = i + 1; j < later.length; j += 1) {
                         expect(edges.has(key(later[i] ?? "", later[j] ?? ""))).toBe(true);
@@ -104,7 +108,12 @@ describe("GYO Algorithm", () => {
     });
 
     it("adds no fill edges to an already chordal graph", () => {
-        const chordal = { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] };
+        const chordal = {
+            A: ["B", "C", "D"],
+            B: ["A", "C", "D"],
+            C: ["A", "B", "D"],
+            D: ["A", "B", "C"],
+        };
         const frames = [...module.run({ graph: chordal })];
         expect(frames[frames.length - 1]?.meta.fillEdges).toBe(0);
         const cliques = maximalCliques(undirected(chordal), Object.keys(chordal));

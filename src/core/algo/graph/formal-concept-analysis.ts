@@ -66,11 +66,13 @@ function readStrings(raw: unknown, fallback: string[]): string[] {
     return values.length > 0 ? [...new Set(values)] : fallback;
 }
 
-function readRelation(raw: unknown, objects: string[], attributes: string[]): Array<[string, string]> {
+function readRelation(
+    raw: unknown,
+    objects: string[],
+    attributes: string[],
+): Array<[string, string]> {
     if (!Array.isArray(raw)) {
-        return DEFAULT_RELATION.filter(
-            ([o, a]) => objects.includes(o) && attributes.includes(a),
-        );
+        return DEFAULT_RELATION.filter(([o, a]) => objects.includes(o) && attributes.includes(a));
     }
     const pairs: Array<[string, string]> = [];
     for (const item of raw) {

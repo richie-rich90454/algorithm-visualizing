@@ -91,9 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 metadata: { ...node.metadata, degree: degree.get(i) ?? 0 },
             };
         });
-        const highlighted = new Set(
-            highlightEdge ? [key(highlightEdge[0], highlightEdge[1])] : [],
-        );
+        const highlighted = new Set(highlightEdge ? [key(highlightEdge[0], highlightEdge[1])] : []);
         const addedKeys = new Set(added.map(([a, b]) => key(a, b)));
         const visualEdges = edges.map(([a, b]) => {
             const kk = key(a, b);
@@ -120,21 +118,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: {
                 vertices: vertices.length,
                 edgeCount: edges.length,
-                averageDegree:
-                    vertices.length === 0 ? 0 : (2 * edges.length) / vertices.length,
+                averageDegree: vertices.length === 0 ? 0 : (2 * edges.length) / vertices.length,
                 newVertex: newVertex === null ? -1 : newVertex,
                 newEdges: added.map(([a, b]) => `${name(a)}-${name(b)}`) as MetaValue[],
             },
         };
     };
 
-    yield frame(
-        "Start from a triangle of three vertices and three edges.",
-        0,
-        null,
-        null,
-        [],
-    );
+    yield frame("Start from a triangle of three vertices and three edges.", 0, null, null, []);
     step += 1;
 
     for (let s = 0; s < steps; s += 1) {
