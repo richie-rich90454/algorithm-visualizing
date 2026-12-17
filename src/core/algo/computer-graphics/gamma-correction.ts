@@ -79,7 +79,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber,
         layout: "array",
         meta: {
-            encoded: encoded.map((value) => (Number.isFinite(value) ? Number(value.toFixed(6)) : -1)),
+            encoded: encoded.map((value) =>
+                Number.isFinite(value) ? Number(value.toFixed(6)) : -1,
+            ),
             ...meta,
         },
     });
@@ -96,36 +98,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const value = Math.min(1, Math.max(0, raw));
         yield emit(`Clamp ${raw} into [0, 1] → ${value}.`, 2, current, { index, clamped: value });
 
-        yield emit(
-            `Is ${value} ≤ 0.0031308? ${value <= 0.0031308 ? "yes" : "no"}.`,
-            3,
-            current,
-            { index, lowBranch: value <= 0.0031308 },
-        );
+        yield emit(`Is ${value} ≤ 0.0031308? ${value <= 0.0031308 ? "yes" : "no"}.`, 3, current, {
+            index,
+            lowBranch: value <= 0.0031308,
+        });
 
         let result: number;
         if (value <= 0.0031308) {
             result = 12.92 * value;
-            yield emit(`Linear segment: 12.92 · ${value} = ${result.toFixed(6)}.`, 4, current, {
+            yield emit(`Linear segment: 12.92 · ${value} = ${result.toFixed(6)}.`, 3, current, {
                 index,
                 encoded: Number(result.toFixed(6)),
             });
         } else {
             result = 1.055 * Math.pow(value, 1 / 2.4) - 0.055;
-            yield emit(`Power curve: 1.055 · ${value}^(1/2.4) − 0.055 = ${result.toFixed(6)}.`, 5, current, {
-                index,
-                encoded: Number(result.toFixed(6)),
-            });
+            yield emit(
+                `Power curve: 1.055 · ${value}^(1/2.4) − 0.055 = ${result.toFixed(6)}.`,
+                3,
+                current,
+                {
+                    index,
+                    encoded: Number(result.toFixed(6)),
+                },
+            );
         }
 
         encoded[index] = result;
-        yield emit(`Store ${result.toFixed(6)} as the display value of ${index}.`, 6, new Map([[index, "sorted"]]), {
-            index,
-            encoded: Number(result.toFixed(6)),
-        });
+        yield emit(
+            `Store ${result.toFixed(6)} as the display value of ${index}.`,
+            4,
+            new Map([[index, "sorted"]]),
+            {
+                index,
+                encoded: Number(result.toFixed(6)),
+            },
+        );
     }
 
-    yield emit("Return the display-ready values.", 7, new Map(), {
+    yield emit("Return the display-ready values.", 5, new Map(), {
         values: encoded.map((value) => Number(value.toFixed(6))),
     });
 }
@@ -142,9 +152,7 @@ const module: AlgorithmModule = {
         "take the linear-light intensity values",
         "for each value v",
         "clamp v into [0, 1]",
-        "if v is at most 0.0031308",
-        "use the linear segment 12.92·v",
-        "otherwise use the power curve 1.055·v^(1/2.4) − 0.055",
+        "if v is at most 0.0031308 use the linear segment 12.92 times v, otherwise use 1.055 times v^(1/2.4) minus 0.055",
         "store the encoded value",
         "return the display-ready values",
     ],

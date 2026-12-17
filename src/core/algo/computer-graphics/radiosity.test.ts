@@ -25,7 +25,9 @@ function oracle(input: Input): number[] {
     const { formFactors: F, emittance: E, reflectance: rho } = input;
     let B = E.slice();
     for (let iteration = 0; iteration < 10000; iteration += 1) {
-        const next = E.map((e, j) => e + rho[j]! * B.reduce((sum, Bi, i) => sum + Bi * (F[i]?.[j] ?? 0), 0));
+        const next = E.map(
+            (e, j) => e + rho[j]! * B.reduce((sum, Bi, i) => sum + Bi * (F[i]?.[j] ?? 0), 0),
+        );
         const diff = Math.max(...next.map((value, j) => Math.abs(value - B[j]!)));
         B = next;
         if (diff < 1e-13) break;
@@ -46,14 +48,17 @@ describe("Progressive Radiosity", () => {
         const actual = collect(input).at(-1)!.meta["radiosity"] as number[];
         const { formFactors: F, emittance: E, reflectance: rho } = input;
         actual.forEach((value, j) => {
-            const rhs = E[j]! + rho[j]! * actual.reduce((sum, Bi, i) => sum + Bi * (F[i]?.[j] ?? 0), 0);
+            const rhs =
+                E[j]! + rho[j]! * actual.reduce((sum, Bi, i) => sum + Bi * (F[i]?.[j] ?? 0), 0);
             expect(Math.abs(value - rhs)).toBeLessThan(1e-2);
         });
     });
 
     it("never dims a patch below its emittance", () => {
         const actual = collect(input).at(-1)!.meta["radiosity"] as number[];
-        actual.forEach((value, index) => expect(value).toBeGreaterThanOrEqual(input.emittance[index]! - 1e-9));
+        actual.forEach((value, index) =>
+            expect(value).toBeGreaterThanOrEqual(input.emittance[index]! - 1e-9),
+        );
     });
 
     it("emits well-formed frames covering every pseudocode line", () => {

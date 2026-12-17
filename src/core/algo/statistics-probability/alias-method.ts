@@ -69,7 +69,12 @@ function sample(table: AliasTable, state: { s: number }): number {
     return nextUniform(state) < table.prob[j]! ? j : table.alias[j]!;
 }
 
-function makeCells(table: AliasTable, target: number[], activePair: number, done: boolean): VisualEntity[] {
+function makeCells(
+    table: AliasTable,
+    target: number[],
+    activePair: number,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < target.length; i += 1) {
         const pair = table.steps[activePair];
@@ -86,7 +91,13 @@ function makeCells(table: AliasTable, target: number[], activePair: number, done
                 type: "cell" as const,
                 label: column.label,
                 value: column.value,
-                state: done ? "sorted" : active ? "highlight" : activePair >= 0 && activePair < table.steps.length ? "visited" : "idle",
+                state: done
+                    ? "sorted"
+                    : active
+                      ? "highlight"
+                      : activePair >= 0 && activePair < table.steps.length
+                        ? "visited"
+                        : "idle",
                 x: col,
                 y: i,
                 width: 0,
@@ -103,7 +114,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const raw = Array.isArray(task.probabilities) ? task.probabilities : [0.1, 0.2, 0.3, 0.4];
     const cleaned = raw.map((p) => Math.max(0, Number(p) || 0)).slice(0, 16);
     const sum = cleaned.reduce((a, b) => a + b, 0);
-    const target = sum > 0 ? cleaned.map((p) => p / sum) : cleaned.map(() => 1 / Math.max(1, cleaned.length));
+    const target =
+        sum > 0 ? cleaned.map((p) => p / sum) : cleaned.map(() => 1 / Math.max(1, cleaned.length));
     const draws = Math.min(20000, Math.max(100, Math.floor(Number(task.draws ?? 4000)) || 4000));
     const seed = Math.max(1, Math.floor(Number(task.seed ?? 777)) || 777);
     const table = buildAlias(target);
@@ -133,13 +145,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 0,
         entities: makeCells(table, target, -1, false),
         edges: [],
-        description: `Vose alias setup for ${target.length} outcomes; scale each probability by n and split into small and large lists.`,
+        description: `Vose alias setup for ${target.length} outcomes; normalize the probabilities and scale each by n.`,
         codeLineNumber: 0,
         layout: "grid",
         meta: meta(-1, false),
     };
 
+    const initialScaled = target.map((p) => p * target.length);
+    const smallCount = initialScaled.filter((value) => value < 1).length;
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(table, target, -1, false),
+        edges: [],
+        description: `Classify the scaled values: ${smallCount} outcome(s) below one join the small list, ${target.length - smallCount} join large.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: meta(-1, false),
+    };
+    step += 1;
     for (let i = 0; i < table.steps.length; i += 1) {
         const pair = table.steps[i]!;
         yield {
@@ -156,10 +180,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeCells(table, target, -1, false),
+        edges: [],
+        description: `Fill the ${target.length - table.steps.length} remaining column(s) with probability one and a self alias.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: meta(-1, false),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeCells(table, target, -1, true),
         edges: [],
         description: `After ${draws} deterministic draws the observed frequencies track the target probabilities; sampling is now O(1) per draw.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: meta(table.steps.length, true),
     };
@@ -198,14 +233,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "normalize the target probabilities and scale by n",
-        "push scaled values below one to the small list and the rest to large",
-        "while both lists are nonempty pop one index from each",
-        "store the small scaled value as that column's probability and the large index as its alias",
-        "add the small leftover to the large scaled value and reclassify it",
-        "fill any remaining columns with probability one and self alias",
-        "draw a column uniformly and flip a coin to choose the outcome",
-        "done: report the alias tables and sampled frequencies",
+        "normalize the target probabilities and scale each by n",
+        "classify outcomes: scaled below one into small, the rest into large",
+        "while both lists are nonempty pop j and k, set prob[j] and alias[j] = k, move the leftover into k, and reclassify",
+        "fill remaining columns with probability one and a self alias",
+        "draw uniformly from the columns and report the sampled frequencies",
     ],
 };
 

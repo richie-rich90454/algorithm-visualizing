@@ -71,9 +71,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? task.pValues.map((p) => Number(p)).filter((p) => Number.isFinite(p) && p >= 0 && p <= 1)
         : [];
     const pValues = raw.length > 0 ? raw : [0.01, 0.04, 0.03, 0.2, 0.005];
-    const alpha = typeof task.alpha === "number" && Number.isFinite(task.alpha)
-        ? Math.min(1, Math.max(0, task.alpha))
-        : 0.05;
+    const alpha =
+        typeof task.alpha === "number" && Number.isFinite(task.alpha)
+            ? Math.min(1, Math.max(0, task.alpha))
+            : 0.05;
     const m = pValues.length;
 
     const order = pValues
@@ -115,6 +116,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(pValues, order, -1, rejected, false),
+        edges: [],
+        description: `Adjusted p values via running maximum: [${adjusted.map((v) => v.toFixed(4)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { m, alpha, phase: "adjust", adjustedPValues: adjusted },
+    };
+    step += 1;
+
     for (let rank = 0; rank < m; rank += 1) {
         const idx = order[rank] as number;
         const p = pValues[idx] as number;
@@ -151,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(pValues, order, -1, rejected, true),
         edges: [],
         description: `Rejected ${rejected.size} of ${m} hypotheses while controlling the family wise error rate at ${alpha}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             m,
@@ -162,6 +174,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rejectedCount: rejected.size,
             adjustedPValues: adjusted,
             stopRank,
+        },
+    };
+
+    yield {
+        stepNumber: step + 1,
+        entities: makeBars(pValues, order, -1, rejected, true),
+        edges: [],
+        description: `Adjusted p values [${adjusted.map((v) => v.toFixed(4)).join(", ")}]; step-down stopped at rank ${stopRank}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            m,
+            alpha,
+            phase: "done",
+            order,
+            rejected: [...rejected].sort((a, b) => a - b),
+            adjustedPValues: adjusted,
+            stopRank,
+            rejectedCount: rejected.size,
         },
     };
 }

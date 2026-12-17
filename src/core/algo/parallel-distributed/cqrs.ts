@@ -96,7 +96,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? task.accounts.map(String)
         : ["checking", "savings"];
     const commands: Command[] = Array.isArray(task.commands)
-        ? task.commands.map((c) => ({ type: c.type, account: String(c.account), amount: Number(c.amount) }))
+        ? task.commands.map((c) => ({
+              type: c.type,
+              account: String(c.account),
+              amount: Number(c.amount),
+          }))
         : [
               { type: "deposit", account: "checking", amount: 100 },
               { type: "deposit", account: "savings", amount: 50 },
@@ -122,7 +126,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `CQRS initialized with ${accounts.length} account(s) and ${commands.length} command(s); write state and read model both start at zero.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 3, cols: Math.max(accounts.length, commands.length), writeState: JSON.stringify(Object.fromEntries(writeState)), readModel: JSON.stringify(Object.fromEntries(readModel)), events: [], processed: 0 },
+        meta: {
+            rows: 3,
+            cols: Math.max(accounts.length, commands.length),
+            writeState: JSON.stringify(Object.fromEntries(writeState)),
+            readModel: JSON.stringify(Object.fromEntries(readModel)),
+            events: [],
+            processed: 0,
+        },
     };
     step += 1;
 
@@ -152,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: ok
                 ? `Command ${i} "${cmd.type} ${cmd.account} ${cmd.amount}" accepted: event appended and projected into the read model.`
                 : `Command ${i} "${cmd.type} ${cmd.account} ${cmd.amount}" rejected: insufficient funds or unknown account.`,
-            codeLineNumber: ok ? 3 : 2,
+            codeLineNumber: ok ? Math.min(i + 1, 3) : 4,
             layout: "grid",
             meta: {
                 rows: 3,
@@ -173,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(accounts, commands, readModel, accepted, commands.length, null),
         edges: [],
         description: `CQRS complete: ${events.length}/${commands.length} commands produced events; queries read balances only from the read model.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 3,
@@ -207,10 +218,7 @@ const module: AlgorithmModule = {
             "Applications needing an audit trail of every state change",
             "Architectures that rebuild read models from events for new query needs",
         ],
-        references: [
-            "Young, CQRS Documents, 2010",
-            "Fowler, CQRS, 2011",
-        ],
+        references: ["Young, CQRS Documents, 2010", "Fowler, CQRS, 2011"],
         workedExample:
             "Starting from zero, deposit 100 into checking and deposit 50 into savings append two events. A withdraw of 30 from checking is accepted and projected to a balance of 70, but a withdraw of 80 from savings is rejected because only 50 is present, so no event is appended and the savings balance stays 50.",
     },
@@ -232,13 +240,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the write state and the read model",
-        "for each incoming command",
-        "validate the command against the current write state",
+        "for each incoming command validate it against the write state",
         "on success append an event describing the change",
         "project the event into the read model",
-        "on failure reject the command and emit no event",
-        "serve queries only from the read model",
-        "done: report the final event log and balances",
+        "on failure reject it; serve queries only from the read model",
     ],
 };
 

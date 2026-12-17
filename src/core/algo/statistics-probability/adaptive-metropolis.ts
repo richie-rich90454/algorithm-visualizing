@@ -67,7 +67,10 @@ function makeEntities(
         label: `${index}`,
         value: [x, y],
         state: "visited" as EntityState,
-        x, y, width: 0, height: 0,
+        x,
+        y,
+        width: 0,
+        height: 0,
         metadata: { index },
     }));
     entities.push({
@@ -76,7 +79,10 @@ function makeEntities(
         label: "x",
         value: current,
         state: "active",
-        x: current[0], y: current[1], width: 0, height: 0,
+        x: current[0],
+        y: current[1],
+        width: 0,
+        height: 0,
         metadata: { current: true },
     });
     if (proposal) {
@@ -86,7 +92,10 @@ function makeEntities(
             label: "x'",
             value: proposal,
             state: proposalState,
-            x: proposal[0], y: proposal[1], width: 0, height: 0,
+            x: proposal[0],
+            y: proposal[1],
+            width: 0,
+            height: 0,
             metadata: { proposal: true },
         });
     }
@@ -95,22 +104,26 @@ function makeEntities(
 
 /** The adaptive Metropolis generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             targetMean?: [number, number];
             targetCov?: [[number, number], [number, number]];
             steps?: number;
             seed?: number;
             adaptStart?: number;
             adaptEvery?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const mean = task.targetMean ?? [0, 0];
-    const cov = task.targetCov ?? [[1, 0.3], [0.3, 1]];
+    const cov = task.targetCov ?? [
+        [1, 0.3],
+        [0.3, 1],
+    ];
     const steps = typeof task.steps === "number" && task.steps >= 10 ? Math.floor(task.steps) : 240;
     const rng = makeRng(typeof task.seed === "number" ? Math.floor(task.seed) : 7);
-    const adaptStart = typeof task.adaptStart === "number" ? Math.max(2, Math.floor(task.adaptStart)) : 20;
-    const adaptEvery = typeof task.adaptEvery === "number" ? Math.max(1, Math.floor(task.adaptEvery)) : 10;
+    const adaptStart =
+        typeof task.adaptStart === "number" ? Math.max(2, Math.floor(task.adaptStart)) : 20;
+    const adaptEvery =
+        typeof task.adaptEvery === "number" ? Math.max(1, Math.floor(task.adaptEvery)) : 10;
 
     const det = cov[0][0] * cov[1][1] - cov[0][1] * cov[1][0];
     const inv: [[number, number], [number, number]] = [
@@ -120,7 +133,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const logTarget = (x: number, y: number): number => {
         const dx = x - mean[0];
         const dy = y - mean[1];
-        return -0.5 * (dx * (inv[0][0] * dx + inv[0][1] * dy) + dy * (inv[1][0] * dx + inv[1][1] * dy));
+        return (
+            -0.5 * (dx * (inv[0][0] * dx + inv[0][1] * dy) + dy * (inv[1][0] * dx + inv[1][1] * dy))
+        );
     };
 
     let current: [number, number] = [0, 0];
@@ -165,7 +180,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: "Begin the random-walk loop.",
                 codeLineNumber: 2,
                 layout: "point",
-                meta: { step: 0, current, acceptanceRate: 0, runningMean, covariance: [c00, c01, c11] },
+                meta: {
+                    step: 0,
+                    current,
+                    acceptanceRate: 0,
+                    runningMean,
+                    covariance: [c00, c01, c11],
+                },
             };
             step += 1;
         }
@@ -178,7 +199,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Draw a standard normal vector z = (${z[0].toFixed(3)}, ${z[1].toFixed(3)}).`,
             codeLineNumber: 3,
             layout: "point",
-            meta: { step: t, z, current, acceptanceRate: accepted / (t - 1 || 1), runningMean, covariance: [c00, c01, c11] },
+            meta: {
+                step: t,
+                z,
+                current,
+                acceptanceRate: accepted / (t - 1 || 1),
+                runningMean,
+                covariance: [c00, c01, c11],
+            },
         };
         step += 1;
 
@@ -194,7 +222,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Propose x' = (${proposal[0].toFixed(3)}, ${proposal[1].toFixed(3)}) using the Cholesky factor of the covariance.`,
             codeLineNumber: 4,
             layout: "point",
-            meta: { step: t, proposal, current, acceptanceRate: accepted / (t - 1 || 1), runningMean, covariance: [c00, c01, c11] },
+            meta: {
+                step: t,
+                proposal,
+                current,
+                acceptanceRate: accepted / (t - 1 || 1),
+                runningMean,
+                covariance: [c00, c01, c11],
+            },
         };
         step += 1;
 
@@ -223,7 +258,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 : `Reject: density ratio ${ratio.toFixed(4)} is below the uniform draw ${u.toFixed(4)}.`,
             codeLineNumber: 5,
             layout: "point",
-            meta: { step: t, proposal, accepted: accept, acceptanceRate: accepted / t, runningMean, current, covariance: [c00, c01, c11] },
+            meta: {
+                step: t,
+                proposal,
+                accepted: accept,
+                acceptanceRate: accepted / t,
+                runningMean,
+                current,
+                covariance: [c00, c01, c11],
+            },
         };
         step += 1;
 
@@ -256,7 +299,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Adapt: proposal covariance now [[${c00.toFixed(3)}, ${c01.toFixed(3)}], [${c01.toFixed(3)}, ${c11.toFixed(3)}]] from ${chain.length} samples.`,
                 codeLineNumber: 6,
                 layout: "point",
-                meta: { step: t, acceptanceRate: accepted / t, runningMean, current, covariance: [c00, c01, c11] },
+                meta: {
+                    step: t,
+                    acceptanceRate: accepted / t,
+                    runningMean,
+                    current,
+                    covariance: [c00, c01, c11],
+                },
             };
             step += 1;
         }
@@ -266,9 +315,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(window, current, null, "idle"),
             edges: [],
             description: `Record sample ${t} at (${current[0].toFixed(3)}, ${current[1].toFixed(3)}); running mean (${runningMean[0].toFixed(3)}, ${runningMean[1].toFixed(3)}).`,
-            codeLineNumber: 7,
+            codeLineNumber: 5,
             layout: "point",
-            meta: { step: t, acceptanceRate: accepted / t, runningMean, current, covariance: [c00, c01, c11] },
+            meta: {
+                step: t,
+                acceptanceRate: accepted / t,
+                runningMean,
+                current,
+                covariance: [c00, c01, c11],
+            },
         };
         step += 1;
     }
@@ -278,9 +333,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(window, current, null, "idle"),
         edges: [],
         description: `Done: acceptance rate ${(accepted / steps).toFixed(3)}, empirical mean (${runningMean[0].toFixed(3)}, ${runningMean[1].toFixed(3)}).`,
-        codeLineNumber: 8,
+        codeLineNumber: 7,
         layout: "point",
-        meta: { step: steps, acceptanceRate: accepted / steps, runningMean, current, covariance: [c00, c01, c11], final: true },
+        meta: {
+            step: steps,
+            acceptanceRate: accepted / steps,
+            runningMean,
+            current,
+            covariance: [c00, c01, c11],
+            final: true,
+        },
     };
 }
 
@@ -316,7 +378,10 @@ const module: AlgorithmModule = {
     complexity: { time: "O(S * d^2)", space: "O(S * d)" },
     defaultInput: {
         targetMean: [0, 0],
-        targetCov: [[1, 0.3], [0.3, 1]],
+        targetCov: [
+            [1, 0.3],
+            [0.3, 1],
+        ],
         steps: 240,
         seed: 7,
         adaptStart: 20,
@@ -330,9 +395,8 @@ const module: AlgorithmModule = {
         "for each step t",
         "  draw a standard normal vector z from the seeded generator",
         "  propose x' = x + L z with L the Cholesky factor of the covariance",
-        "  accept x' with probability min(1, pi(x') / pi(x))",
+        "  accept x' with probability min(1, pi(x') / pi(x)), append it, and update the running mean",
         "  every few steps, adapt the covariance from the chain's empirical covariance",
-        "  append the new state and update the running mean",
         "report the chain, acceptance rate, and empirical covariance",
     ],
 };

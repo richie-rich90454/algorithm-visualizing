@@ -50,7 +50,7 @@ export interface EventDraw {
 }
 
 function makeUniform(seed: number): () => number {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return () => {
         state = (Math.imul(1664525, state) + 1013904223) >>> 0;
         return (state + 0.5) / 4294967296;
@@ -69,7 +69,12 @@ export function propensities(state: number[], reactions: Reaction[]): number[] {
 }
 
 /** Draw one waiting time and one reaction from two uniform variates. */
-export function sampleEvent(state: number[], reactions: Reaction[], u1: number, u2: number): EventDraw {
+export function sampleEvent(
+    state: number[],
+    reactions: Reaction[],
+    u1: number,
+    u2: number,
+): EventDraw {
     const a = propensities(state, reactions);
     const total = a.reduce((sum, value) => sum + value, 0);
     if (total <= 0) {
@@ -111,21 +116,28 @@ function makeBars(state: number[], changed: number[], done: boolean): VisualEnti
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GillespieInput | null) ?? {};
-    const initial: number[] = Array.isArray(task.initial) && task.initial.length > 0 ? [...task.initial] : [95, 5, 0];
-    const reactions: Reaction[] = Array.isArray(task.reactions) && task.reactions.length > 0
-        ? task.reactions
-        : [
-              { name: "infect", rate: 0.05, reactants: [0, 1], change: [-1, 1, 0] },
-              { name: "recover", rate: 0.2, reactants: [1], change: [0, -1, 1] },
-          ];
+    const initial: number[] =
+        Array.isArray(task.initial) && task.initial.length > 0 ? [...task.initial] : [95, 5, 0];
+    const reactions: Reaction[] =
+        Array.isArray(task.reactions) && task.reactions.length > 0
+            ? task.reactions
+            : [
+                  { name: "infect", rate: 0.05, reactants: [0, 1], change: [-1, 1, 0] },
+                  { name: "recover", rate: 0.2, reactants: [1], change: [0, -1, 1] },
+              ];
     const steps = Math.max(1, Math.min(200, Math.floor(task.steps ?? 20)));
-    const seed = typeof task.seed === "number" ? (task.seed >>> 0) : 12345;
+    const seed = typeof task.seed === "number" ? task.seed >>> 0 : 12345;
     const uniform = makeUniform(seed);
     let state = [...initial];
     let time = 0;
 
     let step = 0;
-    const emit = (changed: number[], description: string, codeLineNumber: number, extra: Record<string, number | number[] | string | boolean>): VisualFrame => ({
+    const emit = (
+        changed: number[],
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number | number[] | string | boolean>,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeBars(state, changed, codeLineNumber === 7),
         edges: [],
@@ -140,19 +152,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit([], `Gillespie simulation with ${reactions.length} reactions over ${state.length} species.`, 0, { reaction: -1, reactionName: "none" });
+    yield emit(
+        [],
+        `Gillespie simulation with ${reactions.length} reactions over ${state.length} species.`,
+        0,
+        { reaction: -1, reactionName: "none" },
+    );
 
     for (let s = 0; s < steps; s += 1) {
         const a = propensities(state, reactions);
-        yield emit([], `Step ${s}: propensities [${a.map((v) => v.toFixed(4)).join(", ")}].`, 1, { reaction: -1, reactionName: "none", propensities: a });
+        yield emit([], `Step ${s}: propensities [${a.map((v) => v.toFixed(4)).join(", ")}].`, 1, {
+            reaction: -1,
+            reactionName: "none",
+            propensities: a,
+        });
         const total = a.reduce((sum, value) => sum + value, 0);
-        yield emit([], `Total propensity ${total.toFixed(4)}.`, 2, { reaction: -1, reactionName: "none", propensities: a, total });
+        yield emit([], `Total propensity ${total.toFixed(4)}.`, 1, {
+            reaction: -1,
+            reactionName: "none",
+            propensities: a,
+            total,
+        });
         if (total <= 0) {
             break;
         }
         const u1 = uniform();
         const tau = -Math.log(u1) / total;
-        yield emit([], `Draw u1 = ${u1.toFixed(5)}: waiting time ${tau.toFixed(5)}.`, 3, { reaction: -1, reactionName: "none", propensities: a, total, tau });
+        yield emit([], `Draw u1 = ${u1.toFixed(5)}: waiting time ${tau.toFixed(5)}.`, 2, {
+            reaction: -1,
+            reactionName: "none",
+            propensities: a,
+            total,
+            tau,
+        });
         const u2 = uniform();
         const target = u2 * total;
         let cumulative = 0;
@@ -164,16 +196,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 break;
             }
         }
-        yield emit([], `Draw u2 = ${u2.toFixed(5)}: target ${target.toFixed(4)} selects ${reactions[index]?.name ?? "none"}.`, 4, { reaction: index, reactionName: reactions[index]?.name ?? "none", propensities: a, total, tau });
+        yield emit(
+            [],
+            `Draw u2 = ${u2.toFixed(5)}: target ${target.toFixed(4)} selects ${reactions[index]?.name ?? "none"}.`,
+            2,
+            {
+                reaction: index,
+                reactionName: reactions[index]?.name ?? "none",
+                propensities: a,
+                total,
+                tau,
+            },
+        );
         const change = reactions[index]?.change ?? [];
         time += tau;
         state = state.map((value, i) => Math.max(0, value + (change[i] ?? 0)));
-        const changed = change.reduce<number[]>((acc, value, i) => (value !== 0 ? [...acc, i] : acc), []);
-        yield emit(changed, `Apply ${reactions[index]?.name ?? "none"} at time ${time.toFixed(4)}: [${state.join(", ")}].`, 5, { reaction: index, reactionName: reactions[index]?.name ?? "none", propensities: a, total, tau });
-        yield emit(changed, `Record event ${s} at time ${time.toFixed(4)}.`, 6, { reaction: index, reactionName: reactions[index]?.name ?? "none", propensities: a, total, tau });
+        const changed = change.reduce<number[]>(
+            (acc, value, i) => (value !== 0 ? [...acc, i] : acc),
+            [],
+        );
+        yield emit(
+            changed,
+            `Apply ${reactions[index]?.name ?? "none"} at time ${time.toFixed(4)}: [${state.join(", ")}].`,
+            3,
+            {
+                reaction: index,
+                reactionName: reactions[index]?.name ?? "none",
+                propensities: a,
+                total,
+                tau,
+            },
+        );
+        yield emit(changed, `Record event ${s} at time ${time.toFixed(4)}.`, 3, {
+            reaction: index,
+            reactionName: reactions[index]?.name ?? "none",
+            propensities: a,
+            total,
+            tau,
+        });
     }
 
-    yield emit([], `Done: ${state.reduce((sum, value) => sum + value, 0)} individuals after time ${time.toFixed(4)}.`, 7, { reaction: -1, reactionName: "none", done: true });
+    yield emit(
+        [],
+        `Done: ${state.reduce((sum, value) => sum + value, 0)} individuals after time ${time.toFixed(4)}.`,
+        4,
+        { reaction: -1, reactionName: "none", done: true },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -219,12 +287,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the initial counts, reaction table, step limit, and seed",
-        "compute each reaction propensity as its rate times the product of reactant counts",
-        "sum the propensities into the total rate",
-        "draw a uniform and set the waiting time to minus its log divided by the total",
-        "draw a second uniform and select the reaction whose cumulative propensity contains it",
-        "advance the clock by the waiting time and add the reaction's stoichiometry to the state",
-        "record the time, state, and reaction",
+        "for each step: compute each reaction propensity and sum them into the total rate",
+        "draw two uniforms; set the waiting time from the first and select the reaction from the second",
+        "advance the clock, apply the stoichiometry, and record the time, state, and reaction",
         "done: report the elapsed time and final counts",
     ],
 };

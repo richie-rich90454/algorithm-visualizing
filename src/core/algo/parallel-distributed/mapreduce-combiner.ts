@@ -53,7 +53,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const final = countPairs(mapped.flat());
     const combinedFinal = new Map<string, number>();
     for (const local of combined) {
-        for (const [key, value] of local) combinedFinal.set(key, (combinedFinal.get(key) ?? 0) + value);
+        for (const [key, value] of local)
+            combinedFinal.set(key, (combinedFinal.get(key) ?? 0) + value);
     }
     const matches = sameCounts(final, combinedFinal);
 
@@ -80,7 +81,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `MapReduce word count over ${documents.length} split(s); combiners run locally before the shuffle.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 0, cols: 0, splits: documents.length, records: mapped.reduce((n, m) => n + m.length, 0) },
+        meta: {
+            rows: 0,
+            cols: 0,
+            splits: documents.length,
+            records: mapped.reduce((n, m) => n + m.length, 0),
+        },
     };
     step += 1;
 
@@ -90,7 +96,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: [],
             edges: [],
             description: `Map split ${i}: emitted ${mapped[i]!.length} (word, 1) pairs from "${documents[i]}".`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { rows: 0, cols: 0, split: i, emitted: mapped[i]!.length },
         };
@@ -103,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: entityFor(combined[i]!, ""),
             edges: [],
             description: `Combiner on split ${i}: ${combined[i]!.size} distinct key(s), ${mapped[i]!.length} records collapsed.`,
-            codeLineNumber: 4,
+            codeLineNumber: i % 2 === 0 ? 2 : 3,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -120,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entityFor(final, ""),
         edges: [],
         description: `Reduce: ${words.length} distinct word(s); combined path ${matches ? "matches" : "does not match"} the direct path.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 1,
@@ -145,12 +151,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "for each input split run the mapper and emit key-value pairs",
         "collect the emitted pairs for the split",
-        "if a combiner is defined, aggregate pairs locally by key",
+        "aggregate pairs locally by key with the combiner",
         "emit one combined record per distinct key",
-        "shuffle all records to reducers grouped by key",
-        "sum the values for each key in the reducer",
-        "compare the combined result with the uncombined result",
-        "done: report the final word counts",
+        "done: shuffle, reduce, and report the final word counts",
     ],
     education: {
         intuition:

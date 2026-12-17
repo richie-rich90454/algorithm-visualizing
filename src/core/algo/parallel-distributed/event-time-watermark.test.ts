@@ -23,7 +23,9 @@ function reference(events: StreamEvent[], ws: number, lateness: number) {
     const fired: string[] = [];
 
     const fire = () => {
-        for (const w of [...windows.values()].filter((x) => x.end <= wm).sort((a, b) => a.end - b.end)) {
+        for (const w of [...windows.values()]
+            .filter((x) => x.end <= wm)
+            .sort((a, b) => a.end - b.end)) {
             windows.delete(w.end);
             fired.push(`[${w.start},${w.end}) count=${w.count} sum=${w.sum}`);
         }
@@ -68,7 +70,11 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("Event-Time Watermark", () => {
     it("matches the reference on late drops and fired windows", () => {
-        const input = mod.defaultInput as { events: StreamEvent[]; windowSize: number; allowedLateness: number };
+        const input = mod.defaultInput as {
+            events: StreamEvent[];
+            windowSize: number;
+            allowedLateness: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const finalMeta = frames[frames.length - 1]?.meta;

@@ -93,7 +93,10 @@ describe("Whitted Ray Tracing", () => {
             const normal = frame.meta["normal"] as Vec3;
             const k = 2 * dot(direction, normal);
             for (let axis = 0; axis < 3; axis += 1) {
-                expect(reflected[axis]).toBeCloseTo((direction[axis] as number) - k * (normal[axis] as number), 9);
+                expect(reflected[axis]).toBeCloseTo(
+                    (direction[axis] as number) - k * (normal[axis] as number),
+                    9,
+                );
             }
             expect(Math.hypot(...reflected)).toBeCloseTo(1, 9);
             expect(dot(reflected, normal)).toBeCloseTo(-dot(direction, normal), 9);

@@ -80,7 +80,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let current = 0;
     let stepNumber = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = Array.from({ length: steps }, (_unused, index) => {
             let state: EntityState = "idle";
             if (index === current) state = "comparing";
@@ -96,7 +100,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 y: 0,
                 width: 0,
                 height: Math.abs(value),
-                metadata: { index, capture: captureHistory[index] ?? 0, foot: footHistory[index] ?? 0 },
+                metadata: {
+                    index,
+                    capture: captureHistory[index] ?? 0,
+                    foot: footHistory[index] ?? 0,
+                },
             };
         });
         return {
@@ -137,15 +145,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(`Step ${index}: integrate the pendulum for dt = ${dt}.`, 2);
 
         const nextX = p + (x - p) * dtCosh + (v / omega) * dtSinh;
-        yield frame(`x <- p + (x - p) cosh + (v / omega) sinh = ${nextX.toFixed(4)}.`, 3);
+        yield frame(`x <- p + (x - p) cosh + (v / omega) sinh = ${nextX.toFixed(4)}.`, 2);
 
         const nextV = omega * (x - p) * dtSinh + v * dtCosh;
-        yield frame(`v <- omega (x - p) sinh + v cosh = ${nextV.toFixed(4)}.`, 4);
+        yield frame(`v <- omega (x - p) sinh + v cosh = ${nextV.toFixed(4)}.`, 2);
 
         x = nextX;
         v = nextV;
         const capture = x + v / omega;
-        yield frame(`Capture point xi <- x + v / omega = ${capture.toFixed(4)}.`, 5);
+        yield frame(`Capture point xi <- x + v / omega = ${capture.toFixed(4)}.`, 3);
 
         const outside = Math.abs(capture - p) > halfSupport;
         const previousFoot = p;
@@ -157,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             outside
                 ? `xi is outside [${(previousFoot - halfSupport).toFixed(3)}, ${(previousFoot + halfSupport).toFixed(3)}], so step the foot to ${p.toFixed(4)}.`
                 : `xi stays inside the support polygon around p = ${p.toFixed(4)}; no step needed.`,
-            6,
+            4,
             { stepped: outside },
         );
 
@@ -165,14 +173,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         velocityHistory.push(v);
         captureHistory.push(capture);
         footHistory.push(p);
-        yield frame(`Record x = ${x.toFixed(4)}, v = ${v.toFixed(4)}, xi = ${capture.toFixed(4)}, p = ${p.toFixed(4)}.`, 7);
+        yield frame(
+            `Record x = ${x.toFixed(4)}, v = ${v.toFixed(4)}, xi = ${capture.toFixed(4)}, p = ${p.toFixed(4)}.`,
+            5,
+        );
     }
 
     current = steps;
     const finalCapture = x + v / omega;
     yield frame(
         `Done: ${stepMarks.length} step(s) taken; final xi = ${finalCapture.toFixed(4)} and foot p = ${p.toFixed(4)}.`,
-        8,
+        6,
         { balanced: Math.abs(finalCapture - p) <= halfSupport + 1e-9 },
     );
 }
@@ -188,9 +199,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read CoM x, velocity v, foot p, omega = sqrt(g / z0), dt, and horizon",
         "capture point xi <- x + v / omega",
-        "for each time step",
-        "  x <- p + (x - p) cosh(omega dt) + (v / omega) sinh(omega dt)",
-        "  v <- omega (x - p) sinh(omega dt) + v cosh(omega dt)",
+        "for each time step;   x <- p + (x - p) cosh(omega dt) + (v / omega) sinh(omega dt);   v <- omega (x - p) sinh(omega dt) + v cosh(omega dt)",
         "  xi <- x + v / omega",
         "  if xi lies outside the support polygon, step the foot to xi",
         "  record x, v, xi, and p",

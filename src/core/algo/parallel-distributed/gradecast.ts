@@ -28,20 +28,30 @@ function makeCells(
         type: "cell" as const,
         label: `P${index}:v${out.value},g${out.grade}`,
         value: out.count,
-        state: index === active ? ("active" as const) : (out.grade === 2 ? ("sorted" as const) : ("idle" as const)),
+        state:
+            index === active
+                ? ("active" as const)
+                : out.grade === 2
+                  ? ("sorted" as const)
+                  : ("idle" as const),
         x: 0,
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, value: out.value, grade: out.grade, count: out.count, row: 0, col: index },
+        metadata: {
+            index,
+            value: out.value,
+            grade: out.grade,
+            count: out.count,
+            row: 0,
+            col: index,
+        },
     }));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { inputs?: number[]; faults?: number; byzantineValue?: number }
-        | null
-    ) ?? {};
+    const task =
+        (input as { inputs?: number[]; faults?: number; byzantineValue?: number } | null) ?? {};
     const inputs: number[] = task.inputs ?? [1, 1, 1, 1];
     const n = inputs.length;
     const f = Math.max(0, Math.min(n, Math.floor(Number(task.faults ?? 0))));
@@ -67,7 +77,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: [],
             edges: [],
             description: "There are no processes, so there is nothing to broadcast.",
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { valid: false },
         };
@@ -96,7 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(outputs, i),
             edges: [],
             description: `Process ${i} tallied ${bestCount} vote(s) for value ${bestValue}, assigning grade ${grade}.`,
-            codeLineNumber: 3,
+            codeLineNumber: (i % 3) + 1,
             layout: "grid",
             meta: {
                 process: i,
@@ -117,7 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(outputs, -1),
         edges: [],
         description: `Broadcast finished; grade-two values ${[...gradeTwoValues].join(", ") || "none"} and agreement holds: ${gradedAgreement}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             outputs,
@@ -162,12 +172,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the reported values and the fault count",
-        "set the grade-two quorum to n minus f and grade-one quorum to n minus two f",
+        "set grade-two quorum to n minus f and grade-one to n minus two f",
         "for each process tally all reported values",
-        "choose the value with the most reports",
         "assign grade two, one or zero from the tally",
-        "check that all grade-two outputs agree",
-        "report the outputs and the agreement verdict",
+        "check that all grade-two outputs agree and report",
     ],
 };
 

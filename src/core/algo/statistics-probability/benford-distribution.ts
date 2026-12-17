@@ -50,12 +50,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const digits = Math.min(9, Math.max(1, Math.floor(Number(task.digits ?? 9)) || 9));
     const probabilities = Array.from({ length: digits }, (_, i) => firstDigit(i + 1));
     const total = probabilities.reduce((a, b) => a + b, 0);
-    const twoDigitTotal = Array.from({ length: 90 }, (_, i) => firstTwoDigits(i + 10))
-        .reduce((a, b) => a + b, 0);
+    const twoDigitTotal = Array.from({ length: 90 }, (_, i) => firstTwoDigits(i + 10)).reduce(
+        (a, b) => a + b,
+        0,
+    );
 
     yield {
         stepNumber: 0,
-        entities: makeBars(probabilities.map(() => 0), -1, false),
+        entities: makeBars(
+            probabilities.map(() => 0),
+            -1,
+            false,
+        ),
         edges: [],
         description: `Benford's law: the leading digit d has probability log10(1 + 1/d) for d = 1 through ${digits}.`,
         codeLineNumber: 0,
@@ -70,7 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(probabilities, i, false),
             edges: [],
             description: `Digit ${i + 1} occurs with probability log10(1 + 1/${i + 1}) = ${probabilities[i]!.toFixed(5)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + (i % 2),
             layout: "array",
             meta: {
                 digits,
@@ -81,6 +87,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(probabilities, -1, false),
+        edges: [],
+        description: `Normalization check: the digit probabilities sum to ${total.toFixed(9)} and the two-digit law over 10..99 sums to ${twoDigitTotal.toFixed(9)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            digits,
+            probabilities: [...probabilities],
+            total,
+            twoDigitTotal,
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -133,11 +155,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose the leading digits to display",
-        "for each digit d from one to nine",
-        "compute the probability as log10(1 + 1/d)",
+        "for each digit d compute the probability log10(1 + 1/d)",
         "reveal the digit probability in the histogram",
-        "sum all nine probabilities to check normalization",
-        "also sum the two-digit law over 10 through 99",
+        "sum the nine probabilities and the two-digit law over 10 through 99",
         "done: report the leading-digit distribution",
     ],
 };

@@ -79,7 +79,11 @@ describe("PlackettLuceModel", () => {
     it("never decreases the log-likelihood across MM updates", () => {
         const frames = [...mod.run(mod.defaultInput)];
         const values = frames
-            .filter((frame) => frame.codeLineNumber === 6)
+            .filter(
+                (frame) =>
+                    frame.meta["iteration"] !== undefined &&
+                    frame.meta["logLikelihood"] !== undefined,
+            )
             .map((frame) => Number(frame.meta["logLikelihood"]));
         expect(values.length).toBeGreaterThan(1);
         for (let index = 1; index < values.length; index += 1) {

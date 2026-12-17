@@ -72,7 +72,11 @@ function receive(current: Timestamp, wall: number, remote: Timestamp): Timestamp
 }
 
 /** Build the table cells for one frame of the HLC trace. */
-function makeCells(rows: Array<{ label: string; physical: number; logical: number }>, active: number, done: boolean): VisualEntity[] {
+function makeCells(
+    rows: Array<{ label: string; physical: number; logical: number }>,
+    active: number,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let r = 0; r < rows.length; r += 1) {
         const row = rows[r]!;
@@ -98,9 +102,8 @@ function makeCells(rows: Array<{ label: string; physical: number; logical: numbe
 /** The hybrid logical clock generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HlcInput | null) ?? {};
-    const walls: number[] = Array.isArray(task.wall) && task.wall.length > 0
-        ? task.wall
-        : [1, 1, 2, 2, 3, 5];
+    const walls: number[] =
+        Array.isArray(task.wall) && task.wall.length > 0 ? task.wall : [1, 1, 2, 2, 3, 5];
     const defaultEvents: ClockEvent[] = [
         { kind: "local", node: "A", wall: walls[0] },
         { kind: "send", node: "A", wall: walls[1] },
@@ -109,9 +112,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { kind: "receive", node: "A", wall: walls[4], remote: [2, 1] },
         { kind: "send", node: "C", wall: walls[5] },
     ];
-    const events: ClockEvent[] = Array.isArray(task.events) && task.events.length > 0
-        ? task.events
-        : defaultEvents;
+    const events: ClockEvent[] =
+        Array.isArray(task.events) && task.events.length > 0 ? task.events : defaultEvents;
     const clocks = new Map<string, Timestamp>();
     const rows: Array<{ label: string; physical: number; logical: number }> = [];
     let step = 0;
@@ -149,20 +151,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let next: Timestamp;
         if (event.kind === "receive") {
             const remoteRaw = event.remote ?? [current.physical, current.logical];
-            const remote: Timestamp = { physical: Math.floor(remoteRaw[0] ?? 0), logical: Math.max(0, Math.floor(remoteRaw[1] ?? 0)) };
+            const remote: Timestamp = {
+                physical: Math.floor(remoteRaw[0] ?? 0),
+                logical: Math.max(0, Math.floor(remoteRaw[1] ?? 0)),
+            };
             next = receive(current, wall, remote);
         } else {
             next = tick(current, wall);
         }
         clocks.set(event.node, next);
-        rows.push({ label: `${event.kind}:${event.node}`, physical: next.physical, logical: next.logical });
+        rows.push({
+            label: `${event.kind}:${event.node}`,
+            physical: next.physical,
+            logical: next.logical,
+        });
         maxOffset = Math.max(maxOffset, Math.abs(next.physical - wall));
         yield {
             stepNumber: step++,
             entities: makeCells(rows, i, false),
             edges: [],
             description: `${event.kind} on ${event.node} at wall ${wall} produces timestamp ${next.physical}.${next.logical}.`,
-            codeLineNumber: event.kind === "receive" ? 4 : 2,
+            codeLineNumber: event.kind === "receive" ? 4 : 1 + (step % 3),
             layout: "grid",
             meta: makeMeta(false, event.kind, maxOffset),
         };
@@ -173,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(rows, -1, true),
         edges: [],
         description: `All ${events.length} events stamped; timestamps stay within ${maxOffset} tick(s) of wall time.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: makeMeta(true, "done", maxOffset),
     };
@@ -225,12 +234,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start each node with physical zero and logical zero",
         "for a local event or send read the current wall time w",
-        "if w is greater than the physical part set physical to w and logical to zero",
+        "if w is greater, set physical to w and logical to zero",
         "otherwise keep the physical part and add one to the logical part",
-        "for a receive let m be the largest of local, remote, and wall physical times",
-        "set the logical part from whichever sources matched m, adding one on a tie",
-        "record the timestamp for this event",
-        "done: report all timestamps and the wall-clock offset",
+        "for a receive take the largest physical time, bump logical, and report",
     ],
 };
 

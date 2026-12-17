@@ -54,15 +54,26 @@ function writeSummary(writes: Record<string, number>): string {
         .join(" ");
 }
 
-function makeCells(transactions: Transaction[], applied: number, state: Record<string, number>): VisualEntity[] {
+function makeCells(
+    transactions: Transaction[],
+    applied: number,
+    state: Record<string, number>,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let r = 0; r < transactions.length; r += 1) {
         const txn = transactions[r]!;
         const parts = [...new Set(Object.keys(txn.writes).map(partitionOf))].sort((a, b) => a - b);
         const status = r < applied ? "committed" : r === applied ? "applying" : "queued";
-        const values: (string | number)[] = [r, txn.id, parts.join(","), writeSummary(txn.writes), status];
+        const values: (string | number)[] = [
+            r,
+            txn.id,
+            parts.join(","),
+            writeSummary(txn.writes),
+            status,
+        ];
         values.forEach((value, c) => {
-            const entityState: EntityState = r < applied ? "sorted" : r === applied ? "comparing" : "idle";
+            const entityState: EntityState =
+                r < applied ? "sorted" : r === applied ? "comparing" : "idle";
             entities.push({
                 id: `cell-${r}-${c}`,
                 type: "cell",
@@ -99,9 +110,12 @@ function makeCells(transactions: Transaction[], applied: number, state: Record<s
 /** Calvin deterministic transaction generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { transactions?: Transaction[] } | null) ?? {};
-    const transactions = Array.isArray(task.transactions) && task.transactions.length > 0
-        ? task.transactions.slice(0, 12).map((t) => ({ id: String(t.id), writes: t.writes ?? {} }))
-        : DEFAULT_TRANSACTIONS;
+    const transactions =
+        Array.isArray(task.transactions) && task.transactions.length > 0
+            ? task.transactions
+                  .slice(0, 12)
+                  .map((t) => ({ id: String(t.id), writes: t.writes ?? {} }))
+            : DEFAULT_TRANSACTIONS;
     const state: Record<string, number> = {};
 
     const meta = (step: number, applied: number, done: boolean) => {
@@ -141,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(transactions, i, state),
             edges: [],
             description: `Apply sequence ${i}, transaction ${txn.id}: ${writeSummary(txn.writes) || "no writes"}.`,
-            codeLineNumber: 2,
+            codeLineNumber: Math.min(i + 1, 3),
             layout: "grid",
             meta: meta(step, i, false),
         };
@@ -196,7 +210,6 @@ const module: AlgorithmModule = {
         "append each transaction to one global sequence log",
         "for each partition extract its subsequence in log order",
         "apply each transaction's writes to the partition state",
-        "continue until the partition has replayed the whole log",
         "done: report the shared final state and serializability",
     ],
 };

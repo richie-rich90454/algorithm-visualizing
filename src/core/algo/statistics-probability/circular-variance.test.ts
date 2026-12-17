@@ -8,7 +8,7 @@ import mod from "./circular-variance";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(n + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
@@ -47,7 +47,9 @@ describe("CircularVariance", () => {
         const identical = [...mod.run({ angles: [0.4, 0.4, 0.4, 0.4] })].at(-1)!.meta;
         expect(Number(identical["resultantLength"])).toBeCloseTo(1, 12);
         expect(Number(identical["variance"])).toBeCloseTo(0, 12);
-        const symmetric = [...mod.run({ angles: [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2] })].at(-1)!.meta;
+        const symmetric = [...mod.run({ angles: [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2] })].at(
+            -1,
+        )!.meta;
         expect(Number(symmetric["resultantLength"])).toBeCloseTo(0, 10);
         expect(Number(symmetric["variance"])).toBeCloseTo(1, 10);
     });
@@ -72,7 +74,7 @@ describe("CircularVariance", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(7);
+        expect(count).toBe(9);
         expect(generator.next().done).toBe(true);
     });
 });

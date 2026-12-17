@@ -66,22 +66,36 @@ function makeEdges(edges: WaitEdge[], active: number | null): VisualEdge[] {
 
 /** The Chandy-Misra-Misra generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { processes?: string[]; waits?: WaitEdge[]; initiator?: string } | null) ?? {};
-    const nodes: string[] = Array.isArray(task.processes) && task.processes.length > 0
-        ? task.processes.map(String)
-        : ["P0", "P1", "P2", "P3"];
+    const task =
+        (input as { processes?: string[]; waits?: WaitEdge[]; initiator?: string } | null) ?? {};
+    const nodes: string[] =
+        Array.isArray(task.processes) && task.processes.length > 0
+            ? task.processes.map(String)
+            : ["P0", "P1", "P2", "P3"];
     const edges: WaitEdge[] = Array.isArray(task.waits)
-        ? task.waits.filter((e) => Array.isArray(e) && e.length === 2).map((e) => [String(e[0]), String(e[1])])
-        : [["P0", "P1"], ["P1", "P2"], ["P2", "P0"], ["P3", "P0"]];
-    const initiator = typeof task.initiator === "string" && nodes.includes(task.initiator)
-        ? task.initiator
-        : (nodes[0] as string);
+        ? task.waits
+              .filter((e) => Array.isArray(e) && e.length === 2)
+              .map((e) => [String(e[0]), String(e[1])])
+        : [
+              ["P0", "P1"],
+              ["P1", "P2"],
+              ["P2", "P0"],
+              ["P3", "P0"],
+          ];
+    const initiator =
+        typeof task.initiator === "string" && nodes.includes(task.initiator)
+            ? task.initiator
+            : (nodes[0] as string);
     const waiting = new Map<string, string[]>(nodes.map((n) => [n, []]));
     for (const [a, b] of edges) {
         if (waiting.has(a)) (waiting.get(a) as string[]).push(b);
     }
 
-    const queue: Probe[] = (waiting.get(initiator) ?? []).map((k) => ({ initiator, sender: initiator, receiver: k }));
+    const queue: Probe[] = (waiting.get(initiator) ?? []).map((k) => ({
+        initiator,
+        sender: initiator,
+        receiver: k,
+    }));
     const seen = new Set<string>();
     const key = (p: Probe): string => `${p.initiator}|${p.sender}|${p.receiver}`;
     let processed = 0;
@@ -110,17 +124,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let action: string;
         let codeLine: number;
 
+        yield {
+            stepNumber: step,
+            entities: makeNodes(nodes, states),
+            edges: makeEdges(edges, edgeIndex >= 0 ? edgeIndex : null),
+            description: `Taking probe (${probe.initiator},${probe.sender},${probe.receiver}) from the queue.`,
+            codeLineNumber: 1,
+            layout: "graph",
+            meta: {
+                phase: "probe",
+                initiator,
+                deadlock,
+                probes: processed,
+                action: "take",
+                detectedAt,
+            },
+        };
+        step += 1;
+
         const dependencies = waiting.get(probe.receiver) ?? [];
         if (dependencies.length === 0) {
             action = `probe (${probe.initiator},${probe.sender},${probe.receiver}) discarded: ${probe.receiver} is not blocked`;
             states.set(probe.receiver, "unvisited");
-            codeLine = 2;
+            codeLine = 3;
         } else if (probe.receiver === probe.initiator) {
             action = `probe returned to ${probe.initiator}: deadlock detected`;
             deadlock = true;
             detectedAt = probe.sender;
             states.set(probe.receiver, "error");
-            codeLine = 4;
+            codeLine = 2;
         } else {
             for (const m of dependencies) {
                 queue.push({ initiator: probe.initiator, sender: probe.receiver, receiver: m });
@@ -152,7 +184,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const finalStates = new Map<string, EntityState>();
-    for (const n of nodes) finalStates.set(n, deadlock && (n === initiator || n === detectedAt) ? "error" : "sorted");
+    for (const n of nodes)
+        finalStates.set(n, deadlock && (n === initiator || n === detectedAt) ? "error" : "sorted");
     yield {
         stepNumber: step,
         entities: makeNodes(nodes, finalStates),
@@ -160,9 +193,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: deadlock
             ? `Deadlock confirmed for ${initiator} after ${processed} probe(s); the probe closed a cycle.`
             : `No deadlock for ${initiator}: all ${processed} probe(s) terminated without returning.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
-        meta: { phase: "done", initiator, deadlock, probes: processed, action: deadlock ? "detected" : "none", detectedAt },
+        meta: {
+            phase: "done",
+            initiator,
+            deadlock,
+            probes: processed,
+            action: deadlock ? "detected" : "none",
+            detectedAt,
+        },
     };
 }
 
@@ -197,7 +237,12 @@ const module: AlgorithmModule = {
     complexity: { time: "O(V + E)", space: "O(V + E)" },
     defaultInput: {
         processes: ["P0", "P1", "P2", "P3"],
-        waits: [["P0", "P1"], ["P1", "P2"], ["P2", "P0"], ["P3", "P0"]],
+        waits: [
+            ["P0", "P1"],
+            ["P1", "P2"],
+            ["P2", "P0"],
+            ["P3", "P0"],
+        ],
         initiator: "P0",
     },
     visualType: "graph",
@@ -205,12 +250,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "for each process the initiator waits on send probe(initiator, initiator, that process)",
         "while probes remain take the next probe (i, j, k)",
-        "if k is not blocked on anyone discard the probe",
         "else if k equals i declare deadlock and stop",
-        "else forward probe(i, k, m) to every m that k waits on",
-        "skip any probe triple already processed",
-        "if no probe returns report no deadlock",
-        "done: report whether the initiator is in a wait cycle",
+        "skip any probe triple already processed; if k is not blocked on anyone discard the probe; else forward probe(i, k, m) to every m that k waits on",
+        "if no probe returns report no deadlock; done: report whether the initiator is in a wait cycle",
     ],
 };
 

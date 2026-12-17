@@ -45,14 +45,17 @@ function oracle(blocks: number, operations: string[]): { disk: boolean[]; table:
         } else {
             const extent = extents[amount];
             if (extent) {
-                for (let offset = 0; offset < extent.length; offset += 1) disk[extent.start + offset] = false;
+                for (let offset = 0; offset < extent.length; offset += 1)
+                    disk[extent.start + offset] = false;
                 extents[amount] = null;
             }
         }
     }
     return {
         disk,
-        table: extents.filter((extent): extent is Extent => extent !== null).map((e) => `${e.start}+${e.length}`),
+        table: extents
+            .filter((extent): extent is Extent => extent !== null)
+            .map((e) => `${e.start}+${e.length}`),
     };
 }
 
@@ -83,7 +86,9 @@ describe("Extent allocation", () => {
             }
         }
         expect(occupied.size).toBe(last.meta["usedBlocks"]);
-        expect((last.meta["usedBlocks"] as number) + (last.meta["freeBlocks"] as number)).toBe(input.blocks);
+        expect((last.meta["usedBlocks"] as number) + (last.meta["freeBlocks"] as number)).toBe(
+            input.blocks,
+        );
     });
 
     it("reports a failed allocation under fragmentation", () => {

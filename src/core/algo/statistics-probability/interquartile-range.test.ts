@@ -60,7 +60,9 @@ describe("Interquartile Range", () => {
         const frames = [...mod.run({ values })];
         const finalMeta = frames[frames.length - 1]?.meta;
         expect(Number(finalMeta?.["upperFence"])).toBeLessThan(100);
-        const outlier = frames[frames.length - 1]?.entities.find((entity) => entity.label === "100");
+        const outlier = frames[frames.length - 1]?.entities.find(
+            (entity) => entity.label === "100",
+        );
         expect(outlier?.state).toBe("error");
     });
 

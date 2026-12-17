@@ -7,7 +7,7 @@ import mod from "./bayes-theorem";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(3);
+    expect(frames.length).toBe(5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -61,8 +61,7 @@ describe("BayesTheorem", () => {
         checkFrames(frames);
         const posterior = Number(frames[frames.length - 1]?.meta["posterior"]);
         const complementPosterior =
-            (falsePositive * (1 - prior)) /
-            (likelihood * prior + falsePositive * (1 - prior));
+            (falsePositive * (1 - prior)) / (likelihood * prior + falsePositive * (1 - prior));
         expect(posterior + complementPosterior).toBeCloseTo(1, 12);
     });
 
@@ -78,7 +77,7 @@ describe("BayesTheorem", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(3);
+        expect(count).toBe(5);
         expect(generator.next().done).toBe(true);
     });
 });

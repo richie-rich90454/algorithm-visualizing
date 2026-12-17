@@ -70,8 +70,12 @@ function normalizeLayer(value: unknown, fallback: Pixel[]): Pixel[] {
     if (!Array.isArray(value) || value.length === 0) return fallback.map((pixel) => ({ ...pixel }));
     return value.map((entry) => {
         const pixel = (entry as Partial<Pixel> | null) ?? {};
-        const color = Number.isFinite(pixel.color) ? Math.max(0, Math.min(1, Number(pixel.color))) : 0;
-        const alpha = Number.isFinite(pixel.alpha) ? Math.max(0, Math.min(1, Number(pixel.alpha))) : 0;
+        const color = Number.isFinite(pixel.color)
+            ? Math.max(0, Math.min(1, Number(pixel.color)))
+            : 0;
+        const alpha = Number.isFinite(pixel.alpha)
+            ? Math.max(0, Math.min(1, Number(pixel.alpha)))
+            : 0;
         return { color, alpha };
     });
 }
@@ -97,7 +101,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const copyResults = (): Record<string, Array<{ color: number; alpha: number }>> =>
         Object.fromEntries(
-            Object.entries(results).map(([name, list]) => [name, list.map((pixel) => ({ ...pixel }))]),
+            Object.entries(results).map(([name, list]) => [
+                name,
+                list.map((pixel) => ({ ...pixel })),
+            ]),
         );
 
     const frame = (
@@ -168,46 +175,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             current = index;
             const s = src[index] as Pixel;
             const d = dest[index] as Pixel;
-            yield frame(
-                `Pixel ${index}: source ${label(s)}, destination ${label(d)}.`,
-                2,
-                { sourceColor: s.color, sourceAlpha: s.alpha, destColor: d.color, destAlpha: d.alpha },
-            );
+            yield frame(`Pixel ${index}: source ${label(s)}, destination ${label(d)}.`, 1, {
+                sourceColor: s.color,
+                sourceAlpha: s.alpha,
+                destColor: d.color,
+                destAlpha: d.alpha,
+            });
 
             fo = operator.fo(s.alpha, d.alpha);
-            yield frame(`Source factor Fo = ${fo.toFixed(4)} for ${operator.name}.`, 3);
+            yield frame(`Source factor Fo = ${fo.toFixed(4)} for ${operator.name}.`, 1);
             fb = operator.fb(s.alpha, d.alpha);
-            yield frame(`Destination factor Fb = ${fb.toFixed(4)} for ${operator.name}.`, 4);
+            yield frame(`Destination factor Fb = ${fb.toFixed(4)} for ${operator.name}.`, 1);
 
             const premultiplied = s.alpha * s.color * fo + d.alpha * d.color * fb;
             yield frame(
                 `Premultiplied color = ${s.alpha}·${s.color}·${fo.toFixed(4)} + ${d.alpha}·${d.color}·${fb.toFixed(4)} = ${premultiplied.toFixed(4)}.`,
-                5,
+                1,
                 { premultiplied },
             );
 
             const alpha = Math.max(0, Math.min(1, s.alpha * fo + d.alpha * fb));
-            yield frame(`Output alpha = ${s.alpha}·${fo.toFixed(4)} + ${d.alpha}·${fb.toFixed(4)} = ${alpha.toFixed(4)}.`, 6, {
-                alpha,
-            });
+            yield frame(
+                `Output alpha = ${s.alpha}·${fo.toFixed(4)} + ${d.alpha}·${fb.toFixed(4)} = ${alpha.toFixed(4)}.`,
+                2,
+                {
+                    alpha,
+                },
+            );
 
             const color = alpha > 1e-12 ? Math.max(0, Math.min(1, premultiplied / alpha)) : 0;
             yield frame(
                 alpha > 1e-12
                     ? `Unpremultiply: ${premultiplied.toFixed(4)} / ${alpha.toFixed(4)} = ${color.toFixed(4)}.`
                     : "Output alpha is zero, so the color is set to zero.",
-                7,
+                3,
                 { color },
             );
 
             composite[index] = { color, alpha };
             results[operator.name]?.push({ color, alpha });
-            yield frame(`Store pixel ${index} = ${label(composite[index] as Pixel)}.`, 8);
+            yield frame(`Store pixel ${index} = ${label(composite[index] as Pixel)}.`, 4);
         }
     }
 
     current = -1;
-    yield frame(`Done: ${OPERATORS.length} operator(s) over ${pixels} pixel(s).`, 9);
+    yield frame(`Done: ${OPERATORS.length} operator(s) over ${pixels} pixel(s).`, 5);
 }
 
 const module: AlgorithmModule = {
@@ -220,11 +232,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the destination and source layers",
-        "for each Porter-Duff operator",
-        "for each pixel: read the source (Cs, as) and destination (Cd, ad) values",
-        "source factor Fo follows the operator table",
-        "destination factor Fb follows the operator table",
-        "premultiplied color co <- as·Cs·Fo + ad·Cd·Fb",
+        "for each Porter-Duff operator; for each pixel: read the source (Cs, as) and destination (Cd, ad) values; source factor Fo follows the operator table; destination factor Fb follows the operator table; premultiplied color co <- as·Cs·Fo + ad·Cd·Fb",
         "output alpha ao <- as·Fo + ad·Fb",
         "if ao > 0, unpremultiply Co <- co / ao, otherwise Co <- 0",
         "store the composited pixel",

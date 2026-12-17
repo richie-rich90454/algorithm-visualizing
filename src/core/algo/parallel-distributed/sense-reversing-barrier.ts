@@ -76,7 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(arrived, sense, count),
                 edges: [],
                 description: `Epoch ${epoch}: process ${p} arrives, counter is now ${count} of ${processes}.`,
-                codeLineNumber: count === processes ? 3 : 2,
+                codeLineNumber: count === processes ? 2 : 1,
                 layout: "array",
                 meta: metaFor(epoch, count, "arrive"),
             };
@@ -91,7 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arrived, sense, count),
             edges: [],
             description: `Epoch ${epoch}: the last process flips sense to ${sense} and resets the counter, releasing all ${processes} processes.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: metaFor(epoch, count, "release"),
         };
@@ -103,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(new Array<boolean>(processes).fill(true), sense, 0),
         edges: [],
         description: `All ${epochs} epochs completed with ${releases} barrier releases; final sense is ${sense}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: metaFor(epochs, 0, "done"),
     };
@@ -143,13 +143,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize a shared counter to zero and a shared sense bit to false",
-        "each process remembers the sense it observed on arrival",
         "on arrival atomically increment the shared counter",
         "if the counter reaches the process count reset it and flip sense",
         "otherwise wait until the shared sense changes",
-        "when sense changes the process leaves the barrier",
         "repeat for the required number of epochs",
-        "done: report the number of barrier releases",
     ],
 };
 

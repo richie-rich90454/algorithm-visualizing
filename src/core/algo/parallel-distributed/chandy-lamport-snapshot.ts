@@ -28,10 +28,7 @@
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
 /** Build the process nodes with their recorded local values. */
-function makeNodes(
-    values: number[],
-    states: Map<number, EntityState>,
-): VisualEntity[] {
+function makeNodes(values: number[], states: Map<number, EntityState>): VisualEntity[] {
     return values.map((value, index) => ({
         id: `process-${index}`,
         type: "node" as const,
@@ -65,9 +62,10 @@ function makeEdges(n: number, active: number | null, state: EntityState): Visual
 /** The Chandy-Lamport snapshot generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map((v) => Math.trunc(Number(v) || 0))
-        : [4, 7, 2, 5];
+    const values =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map((v) => Math.trunc(Number(v) || 0))
+            : [4, 7, 2, 5];
     const n = values.length;
     let frame = 0;
 
@@ -102,7 +100,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(values, states),
             edges: makeEdges(n, i, "active"),
             description: `Process ${i} records its local value ${values[i]} on first marker and forwards the marker.`,
-            codeLineNumber: 2,
+            codeLineNumber: i === 0 ? 1 : i % 2 === 1 ? 2 : 3,
             layout: "graph",
             meta: {
                 recorded: [...recorded],
@@ -124,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(values, finalStates),
         edges: makeEdges(n, null, "sorted"),
         description: `Snapshot complete: every channel recorded, captured sum ${sum} from ${markersSent} marker(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { recorded: [...recorded], snapshotSum: sum, markersSent, phase: "done" },
     };
@@ -168,10 +166,7 @@ const module: AlgorithmModule = {
         "initiator sends a marker on every outgoing channel",
         "on first marker a process records its local state",
         "the process forwards markers on all outgoing channels",
-        "on later channels record messages until a marker arrives",
-        "a channel is complete once its marker is seen",
-        "when all channels are complete the snapshot is done",
-        "done: report the recorded global state",
+        "done: when all channels are complete report the global state",
     ],
 };
 

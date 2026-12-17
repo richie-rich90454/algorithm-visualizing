@@ -73,7 +73,15 @@ export function simulateLabelPropagation(n: number, edges: number[][]): LabelPro
     const size = Math.max(1, Math.floor(n));
     const neighbors = Array.from({ length: size }, () => [] as number[]);
     for (const [u, v] of edges) {
-        if (u === undefined || v === undefined || u < 0 || v < 0 || u >= size || v >= size || u === v) {
+        if (
+            u === undefined ||
+            v === undefined ||
+            u < 0 ||
+            v < 0 ||
+            u >= size ||
+            v >= size ||
+            u === v
+        ) {
             continue;
         }
         neighbors[u]!.push(v);
@@ -103,7 +111,11 @@ function makeNodes(labels: number[], settled: boolean): VisualEntity[] {
         type: "node" as const,
         label: String(label),
         value: label,
-        state: settled ? "sorted" as const : label === index ? "active" as const : "visited" as const,
+        state: settled
+            ? ("sorted" as const)
+            : label === index
+              ? ("active" as const)
+              : ("visited" as const),
         x: 0,
         y: 0,
         width: 0,
@@ -121,7 +133,7 @@ function makeEdges(edges: number[][], labels: number[]): VisualEdge[] {
             sourceId: `node-${u}`,
             targetId: `node-${v}`,
             label: "",
-            state: labels[u] === labels[v] ? "sorted" as const : "idle" as const,
+            state: labels[u] === labels[v] ? ("sorted" as const) : ("idle" as const),
             directed: false,
         }));
 }
@@ -132,7 +144,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nodes = typeof task.nodes === "number" ? Math.max(1, Math.floor(task.nodes)) : 8;
     const edges = Array.isArray(task.edges)
         ? task.edges
-        : [[0, 1], [1, 2], [3, 4], [4, 5], [2, 5], [6, 7]];
+        : [
+              [0, 1],
+              [1, 2],
+              [3, 4],
+              [4, 5],
+              [2, 5],
+              [6, 7],
+          ];
     const data = simulateLabelPropagation(nodes, edges);
 
     for (let round = 0; round < data.rounds.length; round += 1) {
@@ -146,9 +165,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: first
                 ? `Start: ${nodes} vertices each carry their own id as a label.`
                 : settled
-                    ? `Converged after ${round - 1} round(s): each component shares its minimum vertex id.`
-                    : `Round ${round}: every vertex adopts the smallest label among itself and its neighbors.`,
-            codeLineNumber: first ? 0 : settled ? 5 : 2,
+                  ? `Converged after ${round - 1} round(s): each component shares its minimum vertex id.`
+                  : `Round ${round}: every vertex adopts the smallest label among itself and its neighbors.`,
+            codeLineNumber: first ? 0 : settled ? 4 : ((round - 1) % 3) + 1,
             layout: "graph",
             meta: {
                 nodes,
@@ -192,18 +211,25 @@ const module: AlgorithmModule = {
     name: "Label Propagation Connected Components",
     category: "parallel-distributed",
     complexity: { time: "O(D*(n+m))", space: "O(n+m)" },
-    defaultInput: { nodes: 8, edges: [[0, 1], [1, 2], [3, 4], [4, 5], [2, 5], [6, 7]] },
+    defaultInput: {
+        nodes: 8,
+        edges: [
+            [0, 1],
+            [1, 2],
+            [3, 4],
+            [4, 5],
+            [2, 5],
+            [6, 7],
+        ],
+    },
     visualType: "graph",
     run,
     pseudocode: [
         "give every vertex a label equal to its own id",
         "build the neighbor list from the undirected edges",
-        "for each round until no label changes",
-        "set each label to the smallest among self and neighbors",
+        "for each round set each label to the smallest among self and neighbors",
         "read all labels from the previous round, not new ones",
-        "stop when a full round leaves every label unchanged",
-        "report the final label of every vertex",
-        "done: equal labels identify one connected component",
+        "stop when a full round leaves every label unchanged; report components",
     ],
 };
 

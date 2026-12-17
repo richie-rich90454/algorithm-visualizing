@@ -82,18 +82,19 @@ function makeCells(stack: number[], slots: Array<Op | null>, focusSlot: number):
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as EliminationInput | null) ?? {};
-    const rawOps = Array.isArray(task.ops) && task.ops.length > 0
-        ? task.ops
-        : [
-              { type: "push" as OpType, value: 1 },
-              { type: "pop" as OpType },
-              { type: "pop" as OpType },
-              { type: "push" as OpType, value: 2 },
-              { type: "push" as OpType, value: 3 },
-              { type: "pop" as OpType },
-              { type: "push" as OpType, value: 4 },
-              { type: "pop" as OpType },
-          ];
+    const rawOps =
+        Array.isArray(task.ops) && task.ops.length > 0
+            ? task.ops
+            : [
+                  { type: "push" as OpType, value: 1 },
+                  { type: "pop" as OpType },
+                  { type: "pop" as OpType },
+                  { type: "push" as OpType, value: 2 },
+                  { type: "push" as OpType, value: 3 },
+                  { type: "pop" as OpType },
+                  { type: "push" as OpType, value: 4 },
+                  { type: "pop" as OpType },
+              ];
     const slotsCount = Math.max(1, Math.min(8, Math.floor(Number(task.slots ?? 2)) || 2));
     const ops: Op[] = rawOps.map((op, arrival) => ({
         type: op.type === "pop" ? "pop" : "push",
@@ -115,7 +116,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return stack.length > 0 ? (stack.pop() as number) : -1;
     };
 
-    const frame = (focusSlot: number, description: string, codeLineNumber: number, extra: Record<string, number | string | boolean | number[]> = {}): VisualFrame => ({
+    const frame = (
+        focusSlot: number,
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number | string | boolean | number[]> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(stack, slots, focusSlot),
         edges: [],
@@ -141,7 +147,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const op = ops[i]!;
         const slot = i % slotsCount;
         if (i === 0) yield frame(-1, `Process ${ops.length} concurrent requests one at a time.`, 1);
-        yield frame(slot, `Request ${i} is ${op.type}${op.type === "push" ? ` ${op.value}` : ""}; it tries slot ${slot}.`, 2);
+        yield frame(
+            slot,
+            `Request ${i} is ${op.type}${op.type === "push" ? ` ${op.value}` : ""}; it tries slot ${slot}.`,
+            2,
+        );
 
         const pending = slots[slot] ?? null;
         if (pending && pending.type !== op.type) {
@@ -149,18 +159,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             popResults.push(pushed);
             pairings.push(`+${pushed}/-`);
             slots[slot] = null;
-            yield frame(slot, `A ${pending.type} and a ${op.type} meet in slot ${slot}, so they cancel.`, 3);
-            yield frame(slot, `The pop returns ${pushed} directly, bypassing the central stack.`, 4);
+            yield frame(
+                slot,
+                `A ${pending.type} and a ${op.type} meet in slot ${slot}, so they cancel.`,
+                3,
+            );
+            yield frame(
+                slot,
+                `The pop returns ${pushed} directly, bypassing the central stack.`,
+                4,
+            );
             continue;
         }
 
         if (pending) {
             const result = commit(pending);
             if (pending.type === "pop") popResults.push(result);
-            yield frame(slot, `Slot ${slot} already holds a ${pending.type}, so evict it to the central stack.`, 5);
+            yield frame(
+                slot,
+                `Slot ${slot} already holds a ${pending.type}, so evict it to the central stack.`,
+                5,
+            );
         }
         slots[slot] = op;
-        yield frame(slot, `Place the ${op.type} in slot ${slot} and wait for a matching request.`, 6);
+        yield frame(
+            slot,
+            `Place the ${op.type} in slot ${slot} and wait for a matching request.`,
+            2,
+        );
     }
 
     const remaining = slots
@@ -170,9 +196,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const result = commit(op);
         if (op.type === "pop") popResults.push(result);
     }
-    yield frame(-1, `Drain ${remaining.length} unmatched request(s) into the central stack in arrival order.`, 7);
+    yield frame(
+        -1,
+        `Drain ${remaining.length} unmatched request(s) into the central stack in arrival order.`,
+        5,
+    );
 
-    yield frame(-1, `Done: the stack holds [${stack.join(", ")}] and pops returned [${popResults.join(", ")}].`, 8);
+    yield frame(
+        -1,
+        `Done: the stack holds [${stack.join(", ")}] and pops returned [${popResults.join(", ")}].`,
+        6,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -198,12 +232,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "keep a central stack plus a small elimination array",
         "for each push or pop request",
-        "try the array slot chosen for this request",
+        "try the array slot chosen for this request; place the request in the slot and wait for a match",
         "if a push meets a pop in the same slot, they cancel",
         "a pop that cancels returns the pushed value directly",
-        "otherwise evict any same-kind request to the stack",
-        "place the request in the slot and wait for a match",
-        "drain the remaining slots into the stack at the end",
+        "otherwise evict any same-kind request to the stack; drain the remaining slots into the stack at the end",
         "done: report the values returned by every pop",
     ],
     education: {

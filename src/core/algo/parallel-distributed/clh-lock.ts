@@ -53,14 +53,16 @@ function makeBars(threads: number, holder: number | null, queue: number[]): Visu
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const events: Event[] = Array.isArray(task.events) ? task.events.slice() : [
-        { thread: 0, action: "acquire" },
-        { thread: 1, action: "acquire" },
-        { thread: 2, action: "acquire" },
-        { thread: 0, action: "release" },
-        { thread: 1, action: "release" },
-        { thread: 2, action: "release" },
-    ];
+    const events: Event[] = Array.isArray(task.events)
+        ? task.events.slice()
+        : [
+              { thread: 0, action: "acquire" },
+              { thread: 1, action: "acquire" },
+              { thread: 2, action: "acquire" },
+              { thread: 0, action: "release" },
+              { thread: 1, action: "release" },
+              { thread: 2, action: "release" },
+          ];
     const threads = Math.min(16, Math.max(1, Math.floor(Number(task.threads ?? 3)) || 3));
     const nodes: Node[] = [];
     const nodeOf = new Map<number, number>();
@@ -76,7 +78,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `CLH queue lock for ${threads} threads processing ${events.length} events.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { threads, holder, queue: [], tail, nodeCount: 0, acquisitions, invariantHolds: true },
+        meta: {
+            threads,
+            holder,
+            queue: [],
+            tail,
+            nodeCount: 0,
+            acquisitions,
+            invariantHolds: true,
+        },
     };
 
     let step = 1;
@@ -123,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(threads, holder, queue),
             edges: [],
             description: `${result}; holder ${holder === null ? "none" : holder}, waiting ${queue.length}.`,
-            codeLineNumber: event.action === "acquire" ? 2 : 5,
+            codeLineNumber: event.action === "acquire" ? ((step - 1) % 3) + 1 : 4,
             layout: "array",
             meta: {
                 threads,
@@ -145,9 +155,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(threads, holder, queue),
         edges: [],
         description: `Processed ${events.length} events, ${acquisitions} acquisition(s); ${queue.length} thread(s) still waiting.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { threads, events: events.length, acquisitions, holder, queue: [...queue], nodeCount: nodes.length, invariantHolds, done: true },
+        meta: {
+            threads,
+            events: events.length,
+            acquisitions,
+            holder,
+            queue: [...queue],
+            nodeCount: nodes.length,
+            invariantHolds,
+            done: true,
+        },
     };
 }
 
@@ -195,13 +214,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the thread count and ordered event list",
-        "initialize an empty tail pointer and an empty successor queue",
         "on acquire allocate a locked node and swap it into the tail",
-        "acquire immediately if no predecessor is active, otherwise wait",
-        "on release clear the releasing thread's node flag",
-        "hand the lock to the first waiting successor if any",
-        "record the holder and queue after every event",
-        "done: report the acquisition count and final holder",
+        "acquire immediately if no predecessor is active",
+        "otherwise spin waiting on the predecessor's flag",
+        "on release clear the flag and hand the lock to the successor",
     ],
 };
 

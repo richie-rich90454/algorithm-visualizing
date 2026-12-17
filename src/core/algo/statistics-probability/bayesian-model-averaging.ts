@@ -39,7 +39,12 @@ interface BmaInput {
 }
 
 /** Build one bar per model showing its posterior weight. */
-function makeBars(names: string[], weights: number[], current: number, done: boolean): VisualEntity[] {
+function makeBars(
+    names: string[],
+    weights: number[],
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     return names.map((name, index) => {
         let state: EntityState = "idle";
         if (done || index < current) {
@@ -121,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(names, weights, i, false),
             edges: [],
             description: `${names[i]}: BIC ${bics[i]!.toFixed(2)} gives posterior weight ${(weights[i] ?? 0).toFixed(4)}.`,
-            codeLineNumber: i === 0 ? 2 : 4,
+            codeLineNumber: 1 + (i % 3),
             layout: "array",
             meta: { names, bics, weights, estimate, best, count: models.length, revealed: i + 1 },
         };
@@ -133,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(names, weights, -1, true),
         edges: [],
         description: `Posterior weights sum to one; the averaged estimate is ${estimate.toFixed(4)}, favored model ${best}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { names, bics, weights, estimate, best, count: models.length },
     };
@@ -180,10 +185,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read each model's BIC, estimate, and optional prior",
-        "convert each BIC into a log marginal likelihood",
-        "add the log prior to form an unnormalized log weight",
-        "subtract the largest log weight for stability",
-        "exponentiate and normalize into posterior model weights",
+        "convert each BIC into a log marginal likelihood and add the log prior",
+        "subtract the largest log weight, exponentiate, and normalize into weights",
         "average the per-model estimates using those weights",
         "done: report the weights, averaged estimate, and best model",
     ],

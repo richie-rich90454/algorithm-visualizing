@@ -98,7 +98,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Zig-Zag sampler: start at x ${x.toFixed(2)} with velocity ${velocity}, refresh rate ${refresh}.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { x, velocity, rate: zigzagRate(x, velocity, refresh), weightedMean: 0, trace: [[x, velocity]] },
+        meta: {
+            x,
+            velocity,
+            rate: zigzagRate(x, velocity, refresh),
+            weightedMean: 0,
+            trace: [[x, velocity]],
+        },
     };
     step += 1;
 
@@ -119,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(positions, velocities, states),
             edges: [],
             description: `Event ${i + 1}: rate ${rate.toFixed(3)}, wait ${tau.toFixed(3)}, move to x ${x.toFixed(3)}, then reverse velocity.`,
-            codeLineNumber: 1 + (i % 6),
+            codeLineNumber: 1 + (i % 4),
             layout: "point",
             meta: {
                 x,
@@ -127,7 +133,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 rate,
                 waitingTime: tau,
                 weightedMean: weightedSum / elapsed,
-                trace: positions.slice(-60).map((p, k) => [p, velocities[positions.length - Math.min(60, positions.length) + k] ?? 1]),
+                trace: positions
+                    .slice(-60)
+                    .map((p, k) => [
+                        p,
+                        velocities[positions.length - Math.min(60, positions.length) + k] ?? 1,
+                    ]),
             },
         };
         step += 1;
@@ -138,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(positions, velocities, new Map()),
         edges: [],
         description: `Done: ${steps} events over time ${elapsed.toFixed(2)}, time-weighted mean ${(weightedSum / elapsed).toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "point",
         meta: {
             steps,
@@ -185,11 +196,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize position and velocity",
-        "compute the event rate from the potential slope plus refreshment",
-        "draw an exponential waiting time at that rate",
+        "for each event: compute the event rate and draw an exponential waiting time",
         "move the particle along its current velocity",
-        "reverse the velocity at the event",
-        "accumulate the midpoint times the waiting time",
+        "reverse the velocity at the event and accumulate the midpoint times the waiting time",
         "repeat until the requested number of events is reached",
         "done: report the time-weighted stationary mean",
     ],

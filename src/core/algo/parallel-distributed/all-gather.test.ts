@@ -16,7 +16,8 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
         expect(frame.meta["rows"]).toBe(frame.meta["cols"]);
         expect(frame.entities.length).toBe((frame.meta["rows"] as number) ** 2);
-        for (const e of frame.entities) expect(Number.isFinite(e.x) && Number.isFinite(e.y)).toBe(true);
+        for (const e of frame.entities)
+            expect(Number.isFinite(e.x) && Number.isFinite(e.y)).toBe(true);
         expect(frame.edges).toEqual([]);
     });
 }
@@ -35,7 +36,9 @@ describe("AllGather", () => {
             const expected = chunks.flat();
             const final = frames.at(-1)!;
             expect(final.meta["complete"]).toBe(true);
-            const buffers = (final.meta["buffers"] as string[]).map((s) => (s === "" ? [] : s.split(",").map(Number)));
+            const buffers = (final.meta["buffers"] as string[]).map((s) =>
+                s === "" ? [] : s.split(",").map(Number),
+            );
             for (const buf of buffers) expect(buf).toEqual(expected);
         }
     });
@@ -50,7 +53,7 @@ describe("AllGather", () => {
 
     it("performs log2(p) exchange rounds", () => {
         const frames = [...mod.run(mod.defaultInput)];
-        const rounds = frames.length - 2;
+        const rounds = (frames.length - 3) / 2;
         expect(rounds).toBe(2);
     });
 
@@ -58,7 +61,7 @@ describe("AllGather", () => {
         const gen = mod.run(mod.defaultInput);
         let count = 0;
         for (const _f of gen) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(7);
         expect(gen.next().done).toBe(true);
     });
 });

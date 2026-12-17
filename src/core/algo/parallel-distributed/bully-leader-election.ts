@@ -48,9 +48,8 @@ function makeCells(
 
 /** The bully leader election generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { processIds?: number[]; down?: number[]; initiator?: number } | null
-    ) ?? {};
+    const task =
+        (input as { processIds?: number[]; down?: number[]; initiator?: number } | null) ?? {};
     const ids = Array.isArray(task.processIds) ? [...task.processIds] : [0, 1, 2, 3, 4];
     const down = new Set<number>(Array.isArray(task.down) ? task.down : [2]);
     const initiator = typeof task.initiator === "number" ? task.initiator : 1;
@@ -84,7 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 coordinator === -1
                     ? "No process is alive, so there is no coordinator."
                     : `Process ${initiator} is down; the current coordinator is ${coordinator}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "grid",
             meta: { rows: 1, cols: ids.length, coordinator, messages },
         };
@@ -97,7 +96,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(ids, down, initiatorStates),
         edges: [],
         description: `Process ${initiator} sends ELECTION to every higher-identified process.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { rows: 1, cols: ids.length, coordinator: -1, messages: 0 },
     };
@@ -111,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(ids, down, states),
             edges: [],
             description: `Process ${id} replies OK and starts its own election.`,
-            codeLineNumber: 4,
+            codeLineNumber: messages % 2 === 1 ? 2 : 3,
             layout: "grid",
             meta: { rows: 1, cols: ids.length, coordinator: -1, messages },
         };
@@ -128,7 +127,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(ids, down, finalStates),
         edges: [],
         description: `Process ${coordinator} received no reply from a higher process and is the new coordinator.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: 1, cols: ids.length, coordinator, messages },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(ids, down, finalStates),
+        edges: [],
+        description: `Coordinator ${coordinator} broadcasts COORDINATOR to every process.`,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { rows: 1, cols: ids.length, coordinator, messages },
     };
@@ -170,11 +180,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "mark each process as alive or failed",
         "let the initiator send ELECTION to higher identifiers",
-        "for each higher alive process that responds",
+        "each higher alive process responds OK",
         "that process takes over and starts its own election",
         "a process with no higher responder wins",
-        "the winner broadcasts COORDINATOR to the others",
-        "done: report the elected coordinator",
+        "the winner broadcasts COORDINATOR; report it",
     ],
 };
 

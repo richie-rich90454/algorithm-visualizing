@@ -65,7 +65,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const a = typeof task.a === "number" && task.a > 0 ? task.a : 2;
     const b = typeof task.b === "number" && task.b > 0 ? task.b : 1;
     const p = typeof task.p === "number" && task.p > 0 ? task.p : 3;
-    const points = typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 60;
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 60;
     const xMax = b * Math.pow(Math.pow(0.999999, -1 / p) - 1, -1 / a) * 1.05;
     const xs = Array.from({ length: points + 1 }, (_, i) => (xMax * i) / points);
 
@@ -78,7 +79,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "array",
         meta: { a, b, p, points, xs, pdf: [], cdf: [], quantiles: [], complete: false },
     };
-    let step = 1;
+    yield {
+        stepNumber: 1,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Grid: ${points + 1} points from 0 to ${xMax.toFixed(3)} (99.9999th percentile).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { a, b, p, points, xs, pdf: [], cdf: [], quantiles: [], complete: false },
+    };
+    let step = 2;
     const pdf: number[] = [];
     const cdf: number[] = [];
     for (let i = 0; i < xs.length; i += 1) {
@@ -92,12 +102,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `At x = ${x.toFixed(3)}: density ${(pdf[i] as number).toFixed(5)}, cumulative ${(cdf[i] as number).toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { a, b, p, points, xs, pdf: [...pdf], cdf: [...cdf], quantiles: [], complete: false },
+            meta: {
+                a,
+                b,
+                p,
+                points,
+                xs,
+                pdf: [...pdf],
+                cdf: [...cdf],
+                quantiles: [],
+                complete: false,
+            },
         };
         step += 1;
     }
 
     const quantiles = [0.1, 0.5, 0.9].map((u) => quantileAt(u, a, b, p));
+    yield {
+        stepNumber: step,
+        entities: makeBars(pdf, points + 1, true),
+        edges: [],
+        description: `Quantiles by inverting the cumulative: p10 ${(quantiles[0] as number).toFixed(4)}, p50 ${(quantiles[1] as number).toFixed(4)}, p90 ${(quantiles[2] as number).toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { a, b, p, points, xs, pdf, cdf, quantiles, complete: true },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makeBars(pdf, points + 1, true),
@@ -144,9 +174,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read shape parameters a and p and scale b",
         "build a grid from zero to the 99.9999th percentile",
-        "for each x evaluate density (ap/b)(x/b)^(ap-1)(1+(x/b)^a)^(-p-1)",
-        "evaluate cumulative (1 + (x/b)^(-a))^(-p) at the same x",
-        "invert the cumulative at 0.1, 0.5, and 0.9 for quantiles; then report the density curve, cumulative curve, and quantiles",
+        "for each x evaluate the density and the cumulative",
+        "invert the cumulative at 0.1, 0.5, and 0.9 for quantiles",
+        "report the density curve, cumulative curve, and quantiles",
     ],
 };
 

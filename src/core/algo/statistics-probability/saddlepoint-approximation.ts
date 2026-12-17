@@ -39,7 +39,10 @@ function normalCdf(x: number): number {
     const sign = x < 0 ? -1 : 1;
     const z = Math.abs(x) / Math.SQRT2;
     const t = 1 / (1 + 0.3275911 * z);
-    const poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+    const poly =
+        t *
+        (0.254829592 +
+            t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
     const erf = sign * (1 - poly * Math.exp(-z * z));
     return 0.5 * (1 + erf);
 }
@@ -79,9 +82,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SaddleInput | null) ?? {};
     const n = Math.max(1, Math.min(20, Math.floor(Number(task.sampleSize ?? 5)) || 5));
     const rate = typeof task.rate === "number" && task.rate > 0 ? task.rate : 1;
-    const targets = Array.isArray(task.targets) && task.targets.length > 0
-        ? task.targets.filter((value) => typeof value === "number" && value > 0)
-        : [1, 2, 3, 4, 6, 7, 9, 12];
+    const targets =
+        Array.isArray(task.targets) && task.targets.length > 0
+            ? task.targets.filter((value) => typeof value === "number" && value > 0)
+            : [1, 2, 3, 4, 6, 7, 9, 12];
     const mean = n / rate;
 
     let step = 0;
@@ -142,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars([legendre, w], ["Legendre transform", "w"]),
             edges: [],
             description: `Legendre transform ${legendre.toFixed(6)}; w = ${w.toFixed(6)} from its signed square root.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: { n, rate, x, mean, t, w, legendre, maxError },
         };
@@ -155,22 +159,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars([curvature, u], ["K double prime", "u"]),
             edges: [],
             description: `Second derivative ${curvature.toFixed(6)}; u = t sqrt(K'') = ${u.toFixed(6)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { n, rate, x, mean, t, w, u, maxError },
         };
         step += 1;
 
-        const approx = Math.abs(w) < 1e-9 || Math.abs(u) < 1e-9
-            ? 0.5
-            : normalCdf(w) + normalPdf(w) * (1 / w - 1 / u);
+        const approx =
+            Math.abs(w) < 1e-9 || Math.abs(u) < 1e-9
+                ? 0.5
+                : normalCdf(w) + normalPdf(w) * (1 / w - 1 / u);
         const clipped = Math.max(0, Math.min(1, approx));
         yield {
             stepNumber: step,
-            entities: bars([normalCdf(w), normalPdf(w), clipped], ["Phi(w)", "phi(w)", "approximation"]),
+            entities: bars(
+                [normalCdf(w), normalPdf(w), clipped],
+                ["Phi(w)", "phi(w)", "approximation"],
+            ),
             edges: [],
             description: `Lugannani-Rice approximation Phi(w) + phi(w)(1/w - 1/u) = ${clipped.toFixed(6)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "array",
             meta: { n, rate, x, mean, t, w, u, approx: clipped, maxError },
         };
@@ -184,7 +192,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars([clipped, exact, error], ["approximation", "exact", "error"]),
             edges: [],
             description: `Exact gamma CDF ${exact.toFixed(6)}; absolute error ${error.toFixed(6)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "array",
             meta: { n, rate, x, mean, t, w, u, approx: clipped, exact, error, maxError },
         };
@@ -196,7 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars([maxError], ["maximum error"]),
         edges: [],
         description: `Done over ${targets.length} targets: the largest absolute error is ${maxError.toFixed(6)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: { n, rate, mean, targets: [...targets], maxError },
     };
@@ -238,9 +246,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "fix the sample size and the exponential rate",
         "for each target value of the sum",
-        "solve K prime of t equals x for the saddlepoint by Newton iteration",
         "compute w from the signed square root of twice the Legendre transform",
-        "compute u from the saddlepoint times the square root of the second derivative",
         "form the Lugannani-Rice approximation Phi of w plus phi of w times one over w minus one over u",
         "compare the approximation with the exact gamma distribution function",
         "done: report the largest approximation error",

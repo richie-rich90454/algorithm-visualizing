@@ -55,16 +55,18 @@ function clampIndex(value: number, limit: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FxaaInput | null) ?? {};
-    const source: number[][] = (task.image ?? [
-        [0.1, 0.1, 0.1, 0.1, 0.8, 0.8, 0.8, 0.8],
-        [0.1, 0.1, 0.1, 0.1, 0.8, 0.8, 0.8, 0.8],
-        [0.1, 0.1, 0.1, 0.1, 0.8, 0.8, 0.8, 0.8],
-        [0.1, 0.1, 0.1, 0.1, 0.8, 0.8, 0.8, 0.8],
-        [0.8, 0.8, 0.8, 0.8, 0.1, 0.1, 0.1, 0.1],
-        [0.8, 0.8, 0.8, 0.8, 0.1, 0.1, 0.1, 0.1],
-        [0.8, 0.8, 0.8, 0.8, 0.1, 0.1, 0.1, 0.1],
-        [0.8, 0.8, 0.8, 0.8, 0.1, 0.1, 0.1, 0.1],
-    ]).map((line) => line.map(Number));
+    const source: number[][] = (
+        task.image ?? [
+            [0.1, 0.1, 0.1, 0.1, 0.8, 0.8, 0.8, 0.8],
+            [0.1, 0.1, 0.1, 0.1, 0.8, 0.8, 0.8, 0.8],
+            [0.1, 0.1, 0.1, 0.1, 0.8, 0.8, 0.8, 0.8],
+            [0.1, 0.1, 0.1, 0.1, 0.8, 0.8, 0.8, 0.8],
+            [0.8, 0.8, 0.8, 0.8, 0.1, 0.1, 0.1, 0.1],
+            [0.8, 0.8, 0.8, 0.8, 0.1, 0.1, 0.1, 0.1],
+            [0.8, 0.8, 0.8, 0.8, 0.1, 0.1, 0.1, 0.1],
+            [0.8, 0.8, 0.8, 0.8, 0.1, 0.1, 0.1, 0.1],
+        ]
+    ).map((line) => line.map(Number));
     const threshold = Number.isFinite(task.threshold) ? (task.threshold as number) : 0.2;
     const rows = source.length;
     const cols = source[0]?.length ?? 0;
@@ -162,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (edgeCols.length > 0) {
             yield emit(
                 `Row ${row}: ${edgeCols.length} pixels sit on an edge – compare horizontal and vertical contrast.`,
-                4,
+                3,
                 new Map(edgeCols.map((col) => [`${row},${col}`, "comparing" as EntityState])),
                 { row, edges: edgeCols.length },
             );
@@ -185,15 +187,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield emit(
                 `Row ${row}: blend along the stronger axis and write ${edgeCols.length} filtered pixels.`,
-                5,
+                4,
                 blended,
                 { row, blended: edgeCols.length },
             );
         }
     }
 
-    yield emit("Return the antialiased image.", 6, new Map(), {
-        changed: output.reduce((sum, line, row) => sum + line.filter((value, col) => Math.abs(value - (source[row]?.[col] ?? value)) > 1e-12).length, 0),
+    yield emit("Return the antialiased image.", 5, new Map(), {
+        changed: output.reduce(
+            (sum, line, row) =>
+                sum +
+                line.filter((value, col) => Math.abs(value - (source[row]?.[col] ?? value)) > 1e-12)
+                    .length,
+            0,
+        ),
     });
 }
 
@@ -221,8 +229,7 @@ const module: AlgorithmModule = {
         "load the image and compute per-pixel luminance",
         "for each pixel",
         "find the min and max luminance in its 3×3 neighborhood",
-        "if the local contrast is below the threshold, keep the pixel",
-        "otherwise compare horizontal and vertical contrast",
+        "if the local contrast is below the threshold keep the pixel, otherwise compare horizontal and vertical contrast",
         "blend the pixel along the stronger edge direction",
         "return the antialiased image",
     ],

@@ -34,13 +34,13 @@ describe("Pseudo-Marginal Metropolis-Hastings", () => {
         const frames = [...mod.run({ ...input, steps: 4000, particles: 20 })];
         checkFrames(frames);
         const chain = frames
-            .filter((frame) => frame.codeLineNumber === 6)
+            .filter((frame) => frame.codeLineNumber === 4)
             .map((frame) => Number(frame.meta["mu"]));
         const kept = chain.slice(1000);
         const mean = kept.reduce((sum, value) => sum + value, 0) / kept.length;
         const precision = 1 / (input.priorStd * input.priorStd) + input.y.length / marginalVariance;
         const exactMean =
-            (input.y.reduce((sum, value) => sum + value, 0) / marginalVariance) / precision;
+            input.y.reduce((sum, value) => sum + value, 0) / marginalVariance / precision;
         expect(Math.abs(mean - exactMean)).toBeLessThan(0.1);
     });
 
@@ -48,7 +48,7 @@ describe("Pseudo-Marginal Metropolis-Hastings", () => {
         const frames = [...mod.run({ ...input, steps: 200 })];
         let seen = 0;
         for (const frame of frames) {
-            if (frame.codeLineNumber === 5) {
+            if (frame.meta["logRatio"] !== undefined) {
                 const expected = Math.log(Number(frame.meta["u"])) < Number(frame.meta["logRatio"]);
                 expect(frame.meta["accepted"]).toBe(expected);
                 seen += 1;

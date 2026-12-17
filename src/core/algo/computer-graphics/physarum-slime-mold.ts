@@ -91,7 +91,18 @@ const round2 = (value: number): number => Number(value.toFixed(2));
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = normalize(input);
-    const { width, height, agents: agentCount, steps, seed, sensorAngle, sensorDistance, turnAngle, deposit, decay } = task;
+    const {
+        width,
+        height,
+        agents: agentCount,
+        steps,
+        seed,
+        sensorAngle,
+        sensorDistance,
+        turnAngle,
+        deposit,
+        decay,
+    } = task;
     let lcg = seed;
     const next = (): number => {
         lcg = (Math.imul(1664525, lcg) + 1013904223) >>> 0;
@@ -110,9 +121,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const wrapX = (value: number): number => ((value % width) + width) % width;
     const wrapY = (value: number): number => ((value % height) + height) % height;
-    const cellIndex = (x: number, y: number): number => Math.floor(wrapY(y)) * width + Math.floor(wrapX(x));
+    const cellIndex = (x: number, y: number): number =>
+        Math.floor(wrapY(y)) * width + Math.floor(wrapX(x));
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const occupied = new Map<number, number>();
         for (const agent of agents) {
             const index = cellIndex(agent.x, agent.y);
@@ -188,19 +204,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 turned += 1;
             }
         }
-        yield frame(`${turned} of ${agentCount} agent(s) turn toward a stronger sensor.`, 2);
+        yield frame(`${turned} of ${agentCount} agent(s) turn toward a stronger sensor.`, 1);
 
         for (const agent of agents) {
             agent.x = wrapX(agent.x + Math.cos(agent.angle));
             agent.y = wrapY(agent.y + Math.sin(agent.angle));
         }
-        yield frame(`Move every agent one cell forward, wrapping at the edges.`, 3);
+        yield frame(`Move every agent one cell forward, wrapping at the edges.`, 2);
 
         for (const agent of agents) {
             const index = cellIndex(agent.x, agent.y);
             trail[index] = (trail[index] ?? 0) + deposit;
         }
-        yield frame(`Each agent deposits ${deposit} unit(s) of trail at its cell.`, 4, {
+        yield frame(`Each agent deposits ${deposit} unit(s) of trail at its cell.`, 3, {
             depositTotal: Number((agentCount * deposit).toFixed(6)),
         });
 
@@ -219,25 +235,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         trail = blurred;
-        yield frame(`Diffuse the trail with its 8 neighbors and multiply by decay ${decay}.`, 5);
+        yield frame(`Diffuse the trail with its 8 neighbors and multiply by decay ${decay}.`, 4);
     }
 
-    yield frame(`Repeat the sense-turn-move-deposit-diffuse loop ${steps} times.`, 6);
-    yield frame(`Done: the trails have merged into a transport network.`, 7);
+    yield frame(`Repeat the sense-turn-move-deposit-diffuse loop ${steps} times.`, 5);
+    yield frame(`Done: the trails have merged into a transport network.`, 6);
 }
 
 const module: AlgorithmModule = {
     id: "physarum-slime-mold",
     name: "Physarum Transport Network",
     category: "computer-graphics",
-    complexity: { time: "O(steps * (agents + width * height))", space: "O(width * height + agents)" },
+    complexity: {
+        time: "O(steps * (agents + width * height))",
+        space: "O(width * height + agents)",
+    },
     defaultInput: { ...DEFAULT_TASK },
     visualType: "grid",
     run,
     pseudocode: [
         "start agents at seeded positions on an empty trail grid",
-        "for each agent: sense the trail at left, front, and right",
-        "turn toward the strongest sensed value by ± the turn angle",
+        "for each agent: sense the trail at left, front, and right; turn toward the strongest sensed value by ± the turn angle",
         "move forward one cell and wrap at the grid edges",
         "deposit trail at the new cell",
         "diffuse the trail with its neighbors and multiply by decay",

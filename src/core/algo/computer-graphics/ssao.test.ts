@@ -61,9 +61,15 @@ function oracle(input: Input, kernel: Vec3[]): number[][] {
             let valid = 0;
             for (const sample of kernel) {
                 const world: Vec3 = [
-                    p[0] + radius * (tangent[0] * sample[0] + bitangent[0] * sample[1] + n[0] * sample[2]),
-                    p[1] + radius * (tangent[1] * sample[0] + bitangent[1] * sample[1] + n[1] * sample[2]),
-                    p[2] + radius * (tangent[2] * sample[0] + bitangent[2] * sample[1] + n[2] * sample[2]),
+                    p[0] +
+                        radius *
+                            (tangent[0] * sample[0] + bitangent[0] * sample[1] + n[0] * sample[2]),
+                    p[1] +
+                        radius *
+                            (tangent[1] * sample[0] + bitangent[1] * sample[1] + n[1] * sample[2]),
+                    p[2] +
+                        radius *
+                            (tangent[2] * sample[0] + bitangent[2] * sample[1] + n[2] * sample[2]),
                 ];
                 const px = Math.round(cx + world[0]);
                 const py = Math.round(cy - world[1]);
@@ -102,7 +108,9 @@ describe("Screen-Space Ambient Occlusion", () => {
         const kernel = last.meta["kernel"] as Vec3[];
         const expected = oracle(input, kernel);
         const aoMap = last.meta["aoMap"] as number[][];
-        expected.forEach((row, r) => row.forEach((value, c) => expect(aoMap[r]![c]).toBeCloseTo(value, 5)));
+        expected.forEach((row, r) =>
+            row.forEach((value, c) => expect(aoMap[r]![c]).toBeCloseTo(value, 5)),
+        );
     });
 
     it("never occludes a flat field", () => {

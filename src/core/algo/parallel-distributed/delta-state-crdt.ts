@@ -40,7 +40,12 @@ interface DeltaCrdtInput {
     rounds?: number;
 }
 
-function makeCells(elements: string[], present: boolean[][], active: number, done: boolean): VisualEntity[] {
+function makeCells(
+    elements: string[],
+    present: boolean[][],
+    active: number,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let replica = 0; replica < present.length; replica += 1) {
         for (let column = 0; column < elements.length; column += 1) {
@@ -61,7 +66,13 @@ function makeCells(elements: string[], present: boolean[][], active: number, don
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row: replica, col: column, replica, element: elements[column] ?? "", present: Boolean(present[replica]?.[column]) },
+                metadata: {
+                    row: replica,
+                    col: column,
+                    replica,
+                    element: elements[column] ?? "",
+                    present: Boolean(present[replica]?.[column]),
+                },
             });
         }
     }
@@ -71,18 +82,21 @@ function makeCells(elements: string[], present: boolean[][], active: number, don
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DeltaCrdtInput | null) ?? {};
     const replicaCount = Math.min(6, Math.max(1, Math.floor(Number(task.replicas ?? 3)) || 3));
-    const operations: Operation[] = Array.isArray(task.operations) && task.operations.length > 0
-        ? task.operations.map((op) => ({
-              replica: ((Math.floor(Number(op.replica) || 0) % replicaCount) + replicaCount) % replicaCount,
-              type: op.type === "remove" ? "remove" as const : "add" as const,
-              element: String(op.element ?? "a"),
-          }))
-        : [
-              { replica: 0, type: "add", element: "a" },
-              { replica: 1, type: "add", element: "b" },
-              { replica: 0, type: "remove", element: "a" },
-              { replica: 2, type: "add", element: "a" },
-          ];
+    const operations: Operation[] =
+        Array.isArray(task.operations) && task.operations.length > 0
+            ? task.operations.map((op) => ({
+                  replica:
+                      ((Math.floor(Number(op.replica) || 0) % replicaCount) + replicaCount) %
+                      replicaCount,
+                  type: op.type === "remove" ? ("remove" as const) : ("add" as const),
+                  element: String(op.element ?? "a"),
+              }))
+            : [
+                  { replica: 0, type: "add", element: "a" },
+                  { replica: 1, type: "add", element: "b" },
+                  { replica: 0, type: "remove", element: "a" },
+                  { replica: 2, type: "add", element: "a" },
+              ];
     const rounds = Math.min(10, Math.max(1, Math.floor(Number(task.rounds ?? 2)) || 2));
     const elements = Array.from(new Set(operations.map((op) => op.element))).slice(0, 8);
 
@@ -92,24 +106,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const deltas: Delta[] = [];
     let step = 0;
 
-    const presentAt = (replica: number) => elements.map((element) => {
-        const adds = addSets[replica];
-        const removes = removeSets[replica];
-        if (!adds || !removes) {
-            return false;
-        }
-        for (const dot of adds) {
-            if (dot.endsWith(`#${element}`) && !removes.has(dot)) {
-                return true;
+    const presentAt = (replica: number) =>
+        elements.map((element) => {
+            const adds = addSets[replica];
+            const removes = removeSets[replica];
+            if (!adds || !removes) {
+                return false;
             }
-        }
-        return false;
-    });
+            for (const dot of adds) {
+                if (dot.endsWith(`#${element}`) && !removes.has(dot)) {
+                    return true;
+                }
+            }
+            return false;
+        });
     const converge = () => {
         const referenceAdds = [...(addSets[0] ?? new Set<string>())].sort().join("|");
         const referenceRemoves = [...(removeSets[0] ?? new Set<string>())].sort().join("|");
-        return addSets.every((set) => [...set].sort().join("|") === referenceAdds)
-            && removeSets.every((set) => [...set].sort().join("|") === referenceRemoves);
+        return (
+            addSets.every((set) => [...set].sort().join("|") === referenceAdds) &&
+            removeSets.every((set) => [...set].sort().join("|") === referenceRemoves)
+        );
     };
     const meta = (active: number, delivered: number, done: boolean) => ({
         rows: replicaCount,
@@ -128,7 +145,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(elements, Array.from({ length: replicaCount }, () => elements.map(() => false)), -1, false),
+        entities: makeCells(
+            elements,
+            Array.from({ length: replicaCount }, () => elements.map(() => false)),
+            -1,
+            false,
+        ),
         edges: [],
         description: `${replicaCount} replicas start with empty add and tombstone sets.`,
         codeLineNumber: 0,
@@ -158,10 +180,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         deltas.push(delta);
         yield {
             stepNumber: step,
-            entities: makeCells(elements, Array.from({ length: replicaCount }, (_, index) => presentAt(index)), replica, false),
+            entities: makeCells(
+                elements,
+                Array.from({ length: replicaCount }, (_, index) => presentAt(index)),
+                replica,
+                false,
+            ),
             edges: [],
             description: `Replica ${replica} ${operation.type === "add" ? "adds" : "removes"} ${operation.element}; delta carries ${added.length} add dot(s) and ${removed.length} tombstone(s).`,
-            codeLineNumber: operation.type === "add" ? 2 : 3,
+            codeLineNumber: operation.type === "add" ? 1 : 2,
             layout: "grid",
             meta: { ...meta(replica, 0, false), lastDelta: delta },
         };
@@ -187,10 +214,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield {
             stepNumber: step,
-            entities: makeCells(elements, Array.from({ length: replicaCount }, (_, index) => presentAt(index)), -1, false),
+            entities: makeCells(
+                elements,
+                Array.from({ length: replicaCount }, (_, index) => presentAt(index)),
+                -1,
+                false,
+            ),
             edges: [],
             description: `Gossip round ${round + 1}: replicas joined ${deltas.length} delta(s) each; ${delivered} deliveries so far.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "grid",
             meta: meta(-1, delivered, false),
         };
@@ -200,12 +232,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const converged = converge();
     yield {
         stepNumber: step,
-        entities: makeCells(elements, Array.from({ length: replicaCount }, (_, index) => presentAt(index)), -1, converged),
+        entities: makeCells(
+            elements,
+            Array.from({ length: replicaCount }, (_, index) => presentAt(index)),
+            -1,
+            converged,
+        ),
         edges: [],
         description: converged
             ? `All replicas agree after delta gossip: ${presentAt(0).filter(Boolean).length} element(s) present.`
             : "Replicas have not fully converged after the configured gossip rounds.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...meta(-1, delivered, converged), converged },
     };
@@ -254,13 +291,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize each replica with empty add and tombstone sets",
-        "on add create a unique dot and emit a delta containing it",
         "on remove tombstone the observed dots of that element",
         "join each received delta by uniting add and tombstone sets",
-        "gossip deltas to every other replica each round",
         "decide an element present when an untombstoned dot exists",
         "repeat until every replica has the same state",
-        "done: report the converged set contents",
     ],
 };
 

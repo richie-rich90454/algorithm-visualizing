@@ -52,12 +52,18 @@ function makeBars(values: number[], prefix: string): VisualEntity[] {
 
 /** Moving block bootstrap for a sample mean. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { data?: number[]; blockLength?: number; resamples?: number; seed?: number; alpha?: number } | null
-    ) ?? {};
-    const data = Array.isArray(task.data) && task.data.length > 0
-        ? task.data.map((value) => Number(value)).filter((value) => Number.isFinite(value))
-        : [3, 4, 4, 5, 6, 7, 9, 10, 12];
+    const task =
+        (input as {
+            data?: number[];
+            blockLength?: number;
+            resamples?: number;
+            seed?: number;
+            alpha?: number;
+        } | null) ?? {};
+    const data =
+        Array.isArray(task.data) && task.data.length > 0
+            ? task.data.map((value) => Number(value)).filter((value) => Number.isFinite(value))
+            : [3, 4, 4, 5, 6, 7, 9, 10, 12];
     const n = data.length;
     const blockLength = Math.min(
         n,
@@ -84,7 +90,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Moving block bootstrap of ${n} observations with block length ${blockLength} and ${resamples} resamples; sample mean ${sampleMean.toFixed(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, blockLength, resamples, seed, alpha, sampleMean, means: [], starts: [], indices: [] },
+        meta: {
+            n,
+            blockLength,
+            resamples,
+            seed,
+            alpha,
+            sampleMean,
+            means: [],
+            starts: [],
+            indices: [],
+        },
     };
     step += 1;
 
@@ -154,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(means, "m"),
             edges: [],
             description: `Stored ${means.length} statistic(s) so far.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: { resample: resample + 1, means: [...means] },
         };
@@ -163,7 +179,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const sorted = [...means].sort((a, b) => a - b);
     const lowerIndex = Math.min(sorted.length - 1, Math.floor((alpha / 2) * sorted.length));
-    const upperIndex = Math.max(0, Math.min(sorted.length - 1, Math.ceil((1 - alpha / 2) * sorted.length) - 1));
+    const upperIndex = Math.max(
+        0,
+        Math.min(sorted.length - 1, Math.ceil((1 - alpha / 2) * sorted.length) - 1),
+    );
     const ciLower = sorted[lowerIndex] ?? 0;
     const ciUpper = sorted[upperIndex] ?? 0;
 
@@ -172,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(means, "m"),
         edges: [],
         description: `Done: ${(100 * (1 - alpha)).toFixed(0)}% percentile interval for the mean is [${ciLower.toFixed(4)}, ${ciUpper.toFixed(4)}].`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             means: [...means],
@@ -234,8 +253,7 @@ const module: AlgorithmModule = {
         "for each resample r = 1 to B",
         "draw block starting positions uniformly from 0 to n - b",
         "concatenate the selected blocks to length n",
-        "compute the statistic on the resampled series",
-        "store the statistic",
+        "compute and store the statistic on the resampled series",
         "done: report the percentile confidence interval",
     ],
 };

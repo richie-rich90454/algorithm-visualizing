@@ -37,7 +37,9 @@ function bruteForceCommitted(blocks: DagBlock[], quorum: number): string[] {
     const leaders = blocks.filter((b) => b.leader);
     const committed: string[] = [];
     for (const leader of leaders) {
-        const voters = blocks.filter((b) => b.round === leader.round + 1 && b.references.includes(leader.id));
+        const voters = blocks.filter(
+            (b) => b.round === leader.round + 1 && b.references.includes(leader.id),
+        );
         if (voters.length >= quorum) {
             committed.push(leader.id);
         }
@@ -56,7 +58,9 @@ describe("MysticetiConsensus", () => {
             if (block.round > 1) {
                 expect(block.references.length).toBe(quorum);
                 for (const ref of block.references) {
-                    expect(blocks.some((b) => b.id === ref && b.round === block.round - 1)).toBe(true);
+                    expect(blocks.some((b) => b.id === ref && b.round === block.round - 1)).toBe(
+                        true,
+                    );
                 }
             }
         }

@@ -71,14 +71,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const caches = Math.min(8, Math.max(2, Math.floor(Number(task.caches ?? 3)) || 3));
     const blocks = Math.min(8, Math.max(1, Math.floor(Number(task.blocks ?? 1)) || 1));
-    const accesses: Access[] = Array.isArray(task.accesses) ? task.accesses.slice() : [
-        { cache: 0, action: "read", block: 0 },
-        { cache: 1, action: "read", block: 0 },
-        { cache: 2, action: "write", block: 0 },
-        { cache: 0, action: "read", block: 0 },
-        { cache: 1, action: "read", block: 0 },
-    ];
-    const states: State[][] = Array.from({ length: caches }, () => new Array<State>(blocks).fill("I"));
+    const accesses: Access[] = Array.isArray(task.accesses)
+        ? task.accesses.slice()
+        : [
+              { cache: 0, action: "read", block: 0 },
+              { cache: 1, action: "read", block: 0 },
+              { cache: 2, action: "write", block: 0 },
+              { cache: 0, action: "read", block: 0 },
+              { cache: 1, action: "read", block: 0 },
+          ];
+    const states: State[][] = Array.from({ length: caches }, () =>
+        new Array<State>(blocks).fill("I"),
+    );
 
     yield {
         stepNumber: 0,
@@ -87,7 +91,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${caches} caches start with every line Invalid under the MSI coherence protocol.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { caches, blocks, access: null, action: "", busTransactions: 0, invariantHolds: true },
+        meta: {
+            caches,
+            blocks,
+            access: null,
+            action: "",
+            busTransactions: 0,
+            invariantHolds: true,
+        },
     };
 
     let step = 1;
@@ -134,9 +145,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(states, caches, blocks),
             edges: [],
             description: `Cache ${c} ${action}s block ${b} (was ${current}); transaction ${transaction}; line now ${states[c]?.[b]}.`,
-            codeLineNumber: action === "read" ? 2 : 4,
+            codeLineNumber: action === "read" ? (step === 1 ? 1 : 2) : 3,
             layout: "grid",
-            meta: { caches, blocks, access: { cache: c, action, block: b }, action, transaction, busTransactions, invariantHolds: valid, states: states.map((row) => [...row]) },
+            meta: {
+                caches,
+                blocks,
+                access: { cache: c, action, block: b },
+                action,
+                transaction,
+                busTransactions,
+                invariantHolds: valid,
+                states: states.map((row) => [...row]),
+            },
         };
         step += 1;
     }
@@ -146,9 +166,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(states, caches, blocks),
         edges: [],
         description: `Processed ${accesses.length} accesses with ${busTransactions} bus transaction(s); MSI invariant ${allValid ? "holds" : "was violated"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { caches, blocks, accesses: accesses.length, busTransactions, invariantHolds: allValid, states: states.map((row) => [...row]) },
+        meta: {
+            caches,
+            blocks,
+            accesses: accesses.length,
+            busTransactions,
+            invariantHolds: allValid,
+            states: states.map((row) => [...row]),
+        },
     };
 }
 
@@ -197,12 +224,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize every cache line to Invalid",
         "for each access determine the cache, block, and operation",
-        "if reading an invalid line issue a bus read and downgrade Modified copies",
-        "mark the requester Shared",
-        "if writing a non Modified line invalidate all other copies",
-        "mark the requester Modified",
-        "check the coherence invariant after the access",
-        "done: report the final states and transaction count",
+        "on read issue a bus read and mark the requester Shared",
+        "on write invalidate other copies and mark the requester Modified",
+        "done: check the coherence invariant and report final states",
     ],
 };
 

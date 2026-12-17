@@ -70,7 +70,9 @@ function normalize(input: unknown): Required<Task> {
         const raw = Array.isArray(value) ? value : fallback;
         return [0, 1].map((index) => {
             const number = Number(raw[index]);
-            return Number.isFinite(number) ? Math.max(low, Math.min(high, number)) : (fallback[index] as number);
+            return Number.isFinite(number)
+                ? Math.max(low, Math.min(high, number))
+                : (fallback[index] as number);
         });
     };
     const number = (value: unknown, fallback: number, low: number, high: number): number =>
@@ -114,15 +116,20 @@ function dynamics(q: number[], qdot: number[], task: Required<Task>): Dynamics {
     const m12 = m2 * (lc2 * lc2 + l1 * lc2 * cos2) + i2;
     const m22 = m2 * lc2 * lc2 + i2;
 
-    const coriolis = [
-        -h * (2 * dq1 * dq2 + dq2 * dq2),
-        h * dq1 * dq1,
-    ];
+    const coriolis = [-h * (2 * dq1 * dq2 + dq2 * dq2), h * dq1 * dq1];
     const gravity = [
-        (m1 * lc1 + m2 * l1) * task.gravity * Math.cos(q1) + m2 * lc2 * task.gravity * Math.cos(q1 + q2),
+        (m1 * lc1 + m2 * l1) * task.gravity * Math.cos(q1) +
+            m2 * lc2 * task.gravity * Math.cos(q1 + q2),
         m2 * lc2 * task.gravity * Math.cos(q1 + q2),
     ];
-    return { mass: [[m11, m12], [m12, m22]], coriolis, gravity };
+    return {
+        mass: [
+            [m11, m12],
+            [m12, m22],
+        ],
+        coriolis,
+        gravity,
+    };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -192,64 +199,98 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Two-link arm: masses ${task.masses.join(", ")}, lengths ${task.lengths.join(", ")}, target (${task.target.join(", ")}).`,
         0,
     );
-    yield frame(`Start at q = (${q.join(", ")}) with qdot = (${qdot.join(", ")}).`, 1);
+    yield frame(`Start at q = (${q.join(", ")}) with qdot = (${qdot.join(", ")}).`, 0);
 
     for (let t = 0; t < task.steps; t += 1) {
-        yield frame(`Time step ${t}: enter the control loop.`, 2);
+        yield frame(`Time step ${t}: enter the control loop.`, 1);
 
         qHistory.push([...q]);
         qdotHistory.push([...qdot]);
 
         const error = [0, 1].map((j) => (task.target[j] as number) - (q[j] as number));
         const errorRate = [0, 1].map((j) => -(qdot[j] as number));
-        yield frame(`e = (${error.map((v) => v.toFixed(4)).join(", ")}), de = (${errorRate.map((v) => v.toFixed(4)).join(", ")}).`, 3, {
-            error: error.map(round),
-        });
+        yield frame(
+            `e = (${error.map((v) => v.toFixed(4)).join(", ")}), de = (${errorRate.map((v) => v.toFixed(4)).join(", ")}).`,
+            1,
+            {
+                error: error.map(round),
+            },
+        );
 
         const desired = [0, 1].map(
-            (j) => (task.kp[j] as number) * (error[j] as number) + (task.kd[j] as number) * (errorRate[j] as number),
+            (j) =>
+                (task.kp[j] as number) * (error[j] as number) +
+                (task.kd[j] as number) * (errorRate[j] as number),
         );
         desiredAccelerations.push(desired);
-        yield frame(`Feedback acceleration v = Kp e + Kd de = (${desired.map((v) => v.toFixed(4)).join(", ")}).`, 4);
+        yield frame(
+            `Feedback acceleration v = Kp e + Kd de = (${desired.map((v) => v.toFixed(4)).join(", ")}).`,
+            1,
+        );
 
         const { mass, coriolis, gravity } = dynamics(q, qdot, task);
         yield frame(
             `Dynamics at the current state: M is [${mass[0]?.map((v) => v.toFixed(3)).join(", ")}; ${mass[1]?.map((v) => v.toFixed(3)).join(", ")}].`,
-            5,
+            1,
             { coriolis: coriolis.map(round), gravity: gravity.map(round) },
         );
 
         const torque = [0, 1].map((row) => {
-            const inertial = (mass[row]?.[0] ?? 0) * (desired[0] as number) + (mass[row]?.[1] ?? 0) * (desired[1] as number);
+            const inertial =
+                (mass[row]?.[0] ?? 0) * (desired[0] as number) +
+                (mass[row]?.[1] ?? 0) * (desired[1] as number);
             return inertial + (coriolis[row] as number) + (gravity[row] as number);
         });
         torques.push(torque);
-        yield frame(`Computed torque tau = M v + C qdot + g = (${torque.map((v) => v.toFixed(4)).join(", ")}).`, 6);
+        yield frame(
+            `Computed torque tau = M v + C qdot + g = (${torque.map((v) => v.toFixed(4)).join(", ")}).`,
+            1,
+        );
 
-        const det = (mass[0]?.[0] ?? 0) * (mass[1]?.[1] ?? 0) - (mass[0]?.[1] ?? 0) * (mass[1]?.[0] ?? 0);
+        const det =
+            (mass[0]?.[0] ?? 0) * (mass[1]?.[1] ?? 0) - (mass[0]?.[1] ?? 0) * (mass[1]?.[0] ?? 0);
         const inverse = Math.abs(det) > 1e-12 ? 1 / det : 0;
-        const residual = [0, 1].map((row) => (torque[row] as number) - (coriolis[row] as number) - (gravity[row] as number));
+        const residual = [0, 1].map(
+            (row) => (torque[row] as number) - (coriolis[row] as number) - (gravity[row] as number),
+        );
         const acceleration = [
-            inverse * ((mass[1]?.[1] ?? 0) * (residual[0] as number) - (mass[0]?.[1] ?? 0) * (residual[1] as number)),
-            inverse * (-(mass[1]?.[0] ?? 0) * (residual[0] as number) + (mass[0]?.[0] ?? 0) * (residual[1] as number)),
+            inverse *
+                ((mass[1]?.[1] ?? 0) * (residual[0] as number) -
+                    (mass[0]?.[1] ?? 0) * (residual[1] as number)),
+            inverse *
+                (-(mass[1]?.[0] ?? 0) * (residual[0] as number) +
+                    (mass[0]?.[0] ?? 0) * (residual[1] as number)),
         ];
         accelerations.push(acceleration);
-        yield frame(`Solve M qdd = tau - C qdot - g: qdd = (${acceleration.map((v) => v.toFixed(6)).join(", ")}), equal to v.`, 7, {
-            matchesDesired: acceleration.every((value, j) => Math.abs(value - (desired[j] as number)) < 1e-9),
-        });
+        yield frame(
+            `Solve M qdd = tau - C qdot - g: qdd = (${acceleration.map((v) => v.toFixed(6)).join(", ")}), equal to v.`,
+            2,
+            {
+                matchesDesired: acceleration.every(
+                    (value, j) => Math.abs(value - (desired[j] as number)) < 1e-9,
+                ),
+            },
+        );
 
         for (let j = 0; j < 2; j += 1) {
             qdot[j] = (qdot[j] as number) + (acceleration[j] as number) * task.dt;
             q[j] = (q[j] as number) + (qdot[j] as number) * task.dt;
         }
-        yield frame(`Integrate: qdot = (${qdot.map((v) => v.toFixed(4)).join(", ")}), q = (${q.map((v) => v.toFixed(4)).join(", ")}).`, 8);
+        yield frame(
+            `Integrate: qdot = (${qdot.map((v) => v.toFixed(4)).join(", ")}), q = (${q.map((v) => v.toFixed(4)).join(", ")}).`,
+            3,
+        );
 
-        for (let j = 0; j < 2; j += 1) (errors[j] as number[]).push((task.target[j] as number) - (q[j] as number));
-        yield frame(`Record the joint errors (${(errors[0]?.at(-1) as number).toFixed(4)}, ${(errors[1]?.at(-1) as number).toFixed(4)}).`, 9);
+        for (let j = 0; j < 2; j += 1)
+            (errors[j] as number[]).push((task.target[j] as number) - (q[j] as number));
+        yield frame(
+            `Record the joint errors (${(errors[0]?.at(-1) as number).toFixed(4)}, ${(errors[1]?.at(-1) as number).toFixed(4)}).`,
+            4,
+        );
     }
 
-    const finalError = Math.hypot(...(errors.map((series) => series.at(-1) ?? 0)));
-    yield frame(`Done: final joint error norm ${finalError.toExponential(3)}.`, 10, {
+    const finalError = Math.hypot(...errors.map((series) => series.at(-1) ?? 0));
+    yield frame(`Done: final joint error norm ${finalError.toExponential(3)}.`, 5, {
         finalError,
     });
 }
@@ -263,13 +304,8 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "input: robot masses, lengths, inertias, target pose, gains, dt, steps",
-        "q = q0, qdot = qdot0",
-        "for each time step",
-        "   e = q_des - q; de = 0 - qdot",
-        "   v = Kp e + Kd de   (desired acceleration after feedback)",
-        "   M, C, g = manipulator dynamics at (q, qdot)",
-        "   tau = M v + C qdot + g   (computed torque)",
+        "input: robot masses, lengths, inertias, target pose, gains, dt, steps; q = q0, qdot = qdot0",
+        "for each time step;    e = q_des - q; de = 0 - qdot;    v = Kp e + Kd de   (desired acceleration after feedback);    M, C, g = manipulator dynamics at (q, qdot);    tau = M v + C qdot + g   (computed torque)",
         "   qdd = M^-1 (tau - C qdot - g) = v",
         "   qdot = qdot + qdd dt; q = q + qdot dt",
         "   record e, tau, qdd",

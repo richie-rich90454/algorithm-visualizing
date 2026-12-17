@@ -30,7 +30,14 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("OutboxPattern", () => {
     it("delivers every committed event exactly once in id order", () => {
-        const frames = [...mod.run({ events: ["a", "b", "c", "d"], rollback: [], failAttempts: [], maxPasses: 5 })];
+        const frames = [
+            ...mod.run({
+                events: ["a", "b", "c", "d"],
+                rollback: [],
+                failAttempts: [],
+                maxPasses: 5,
+            }),
+        ];
         checkFrames(frames);
         const meta = finalMeta(frames);
         expect(meta["committed"]).toEqual([1, 2, 3, 4]);
@@ -40,7 +47,14 @@ describe("OutboxPattern", () => {
     });
 
     it("keeps an outbox row if and only if the transaction committed", () => {
-        const frames = [...mod.run({ events: ["a", "b", "c", "d"], rollback: [1], failAttempts: [], maxPasses: 5 })];
+        const frames = [
+            ...mod.run({
+                events: ["a", "b", "c", "d"],
+                rollback: [1],
+                failAttempts: [],
+                maxPasses: 5,
+            }),
+        ];
         checkFrames(frames);
         const meta = finalMeta(frames);
         expect(meta["committed"]).toEqual([1, 3, 4]);
@@ -51,7 +65,9 @@ describe("OutboxPattern", () => {
 
     it("retries transient failures and still delivers in order", () => {
         // Fail the first attempt on row 1; the pass stops, so the next pass retries it first.
-        const frames = [...mod.run({ events: ["a", "b", "c"], rollback: [], failAttempts: [1], maxPasses: 5 })];
+        const frames = [
+            ...mod.run({ events: ["a", "b", "c"], rollback: [], failAttempts: [1], maxPasses: 5 }),
+        ];
         checkFrames(frames);
         const meta = finalMeta(frames);
         expect(meta["publishedOrder"]).toEqual([1, 2, 3]);
@@ -65,7 +81,9 @@ describe("OutboxPattern", () => {
     });
 
     it("stops with pending rows when passes are exhausted", () => {
-        const frames = [...mod.run({ events: ["a", "b"], rollback: [], failAttempts: [1, 2, 3], maxPasses: 2 })];
+        const frames = [
+            ...mod.run({ events: ["a", "b"], rollback: [], failAttempts: [1, 2, 3], maxPasses: 2 }),
+        ];
         checkFrames(frames);
         const meta = finalMeta(frames);
         expect(Number(meta["pending"])).toBeGreaterThan(0);

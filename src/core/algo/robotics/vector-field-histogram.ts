@@ -65,7 +65,12 @@ function wrap(angle: number): number {
     return a;
 }
 
-function rawHistogram(robot: Point, obstacles: Point[], sectors: number, maxRange: number): number[] {
+function rawHistogram(
+    robot: Point,
+    obstacles: Point[],
+    sectors: number,
+    maxRange: number,
+): number[] {
     const histogram = new Array<number>(sectors).fill(0);
     for (const obstacle of obstacles) {
         const dx = obstacle.x - robot.x;
@@ -87,7 +92,7 @@ function smooth(histogram: number[]): number[] {
     for (let i = 0; i < n; i += 1) {
         let sum = 0;
         for (let k = -2; k <= 2; k += 1) {
-            sum += (histogram[((i + k) % n + n) % n] ?? 0) * (kernel[k + 2] ?? 0);
+            sum += (histogram[(((i + k) % n) + n) % n] ?? 0) * (kernel[k + 2] ?? 0);
         }
         out[i] = sum / 9;
     }
@@ -152,7 +157,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: Record<string, MetaValue>,
     ): VisualFrame => ({
         stepNumber: step,
-        entities: [...obstacleNodes(), ...trailNodes(), node("robot", robot, "active", "R"), node("goal", goal, "highlight", "G"), ...extra],
+        entities: [
+            ...obstacleNodes(),
+            ...trailNodes(),
+            node("robot", robot, "active", "R"),
+            node("goal", goal, "highlight", "G"),
+            ...extra,
+        ],
         edges: trailEdges(),
         description,
         codeLineNumber: line,
@@ -169,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     yield snap(
-        `Set up ${obstacles.length} obstacles, ${sectors} sectors of ${(sectorWidth * 180 / Math.PI).toFixed(1)} degrees, threshold ${threshold}.`,
+        `Set up ${obstacles.length} obstacles, ${sectors} sectors of ${((sectorWidth * 180) / Math.PI).toFixed(1)} degrees, threshold ${threshold}.`,
         0,
         [],
         { step: 0 },
@@ -178,33 +189,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let k = 0; k < maxSteps; k += 1) {
         const raw = rawHistogram(robot, obstacles, sectors, maxRange);
-        yield snap(
-            `Bin every obstacle into its sector, weighted by distance.`,
-            1,
-            [],
-            { step: k, histogram: raw },
-        );
+        yield snap(`Bin every obstacle into its sector, weighted by distance.`, 1, [], {
+            step: k,
+            histogram: raw,
+        });
         step += 1;
 
         const smoothed = smooth(raw);
-        yield snap(
-            `Smooth the histogram with a 1-2-3-2-1 kernel.`,
-            2,
-            [],
-            { step: k, histogram: smoothed },
-        );
+        yield snap(`Smooth the histogram with a 1-2-3-2-1 kernel.`, 1, [], {
+            step: k,
+            histogram: smoothed,
+        });
         step += 1;
 
         const valleys = smoothed
             .map((value, index) => ({ value, index }))
             .filter((entry) => entry.value < threshold)
             .map((entry) => entry.index);
-        yield snap(
-            `Mark ${valleys.length} sectors below ${threshold} as valleys.`,
-            3,
-            [],
-            { step: k, histogram: smoothed, valleys },
-        );
+        yield snap(`Mark ${valleys.length} sectors below ${threshold} as valleys.`, 2, [], {
+            step: k,
+            histogram: smoothed,
+            valleys,
+        });
         step += 1;
 
         const goalAngle = Math.atan2(goal.y - robot.y, goal.x - robot.x);
@@ -212,15 +218,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let chosen: number;
         if (valleys.length > 0) {
             chosen = valleys.reduce((best, index) =>
-                Math.abs(wrap(center(index) - goalAngle)) < Math.abs(wrap(center(best) - goalAngle)) ? index : best,
+                Math.abs(wrap(center(index) - goalAngle)) < Math.abs(wrap(center(best) - goalAngle))
+                    ? index
+                    : best,
             );
         } else {
-            chosen = smoothed.reduce((best, value, index) => (value < (smoothed[best] ?? Infinity) ? index : best), 0);
+            chosen = smoothed.reduce(
+                (best, value, index) => (value < (smoothed[best] ?? Infinity) ? index : best),
+                0,
+            );
         }
         const chosenAngle = center(chosen);
         yield snap(
-            `Choose sector ${chosen} at ${(chosenAngle * 180 / Math.PI).toFixed(1)} degrees, closest to the goal direction.`,
-            4,
+            `Choose sector ${chosen} at ${((chosenAngle * 180) / Math.PI).toFixed(1)} degrees, closest to the goal direction.`,
+            3,
             [],
             { step: k, histogram: smoothed, valleys, chosen, chosenAngle, goalAngle },
         );
@@ -233,7 +244,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         trail.push({ x: robot.x, y: robot.y });
         yield snap(
             `Steer along the chosen sector and move to (${robot.x.toFixed(1)}, ${robot.y.toFixed(1)}).`,
-            5,
+            4,
             [],
             { step: k, histogram: smoothed, valleys, chosen, chosenAngle, goalAngle },
         );
@@ -244,7 +255,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Done after ${trail.length - 1} steps: ${Math.hypot(goal.x - robot.x, goal.y - robot.y).toFixed(2)} from the goal.`,
-        6,
+        5,
         [],
         {
             steps: trail.length - 1,
@@ -281,8 +292,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up the robot, goal, obstacles, sector count, and threshold",
-        "bin each obstacle into its angular sector weighted by distance",
-        "smooth the histogram over neighboring sectors",
+        "bin each obstacle into its angular sector weighted by distance; smooth the histogram over neighboring sectors",
         "mark sectors below the threshold as candidate valleys",
         "choose the valley whose angle is closest to the goal direction",
         "steer along the chosen sector and move the robot forward",

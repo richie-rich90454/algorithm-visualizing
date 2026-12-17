@@ -80,6 +80,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: probabilityBars(collision, -1),
+        edges: [],
+        description:
+            "Start the distinct-birthday product at one; the first person always avoids a collision.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { days, people, phase: "init", distinctProbability: 1, collisionProbability: 0 },
+    };
+    step += 1;
+
     for (let k = 0; k < points; k += 1) {
         const factor = (days - k) / days;
         yield {
@@ -87,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: probabilityBars(collision, k),
             edges: [],
             description: `Person ${k + 1}: multiply by ${((days - k) / days).toFixed(4)}; distinct chance ${allDistinct[k]?.toFixed(4)}, collision chance ${collision[k]?.toFixed(4)}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 2 + (k % 2),
             layout: "array",
             meta: {
                 days,
@@ -108,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: probabilityBars(collision, -1),
         edges: [],
         description: `With ${people} people the chance of a shared birthday is ${(final * 100).toFixed(2)} percent.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             days,
@@ -153,11 +165,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
+        "read the number of days and people",
         "set the distinct probability to one",
-        "for each person j from zero to k minus one multiply by (days - j) over days",
-        "set the collision probability to one minus the distinct probability",
-        "record both probabilities after every person",
-        "report the final collision probability",
+        "for each person j multiply by (days - j) over days",
+        "set collision = one minus distinct and record both probabilities",
+        "done: report the final collision probability",
     ],
 };
 

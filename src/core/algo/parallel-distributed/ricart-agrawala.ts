@@ -89,7 +89,8 @@ function makeEdges(requester: number, n: number, label: string): VisualEdge[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { processes?: number; requests?: ReqSpec[] } | null) ?? {};
     const n = Math.max(2, Math.min(8, Math.floor(task.processes ?? 4)));
-    const specs = Array.isArray(task.requests) && task.requests.length > 0 ? task.requests : defaultRequests;
+    const specs =
+        Array.isArray(task.requests) && task.requests.length > 0 ? task.requests : defaultRequests;
 
     const clocks: number[] = Array.from({ length: n }, () => 0);
     const requests: Req[] = specs.map((spec) => {
@@ -129,7 +130,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(description),
     });
 
-    yield frame(new Map(), [], `Ricart-Agrawala mutex on ${n} processes with ${requests.length} request(s).`, 0);
+    yield frame(
+        new Map(),
+        [],
+        `Ricart-Agrawala mutex on ${n} processes with ${requests.length} request(s).`,
+        0,
+    );
 
     for (const req of requests) {
         const states = new Map<number, EntityState>([[req.proc, "comparing" as EntityState]]);
@@ -138,11 +144,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             states,
             makeEdges(req.proc, n, "REQUEST"),
             `P${req.proc} stamps its request (${req.time}, ${req.proc}) and multicasts to ${n - 1} peers; peers with earlier requests defer their replies.`,
-            2,
+            1,
         );
     }
 
-    const earlier = (a: Req, b: Req): boolean => (a.time !== b.time ? a.time < b.time : a.proc < b.proc);
+    const earlier = (a: Req, b: Req): boolean =>
+        a.time !== b.time ? a.time < b.time : a.proc < b.proc;
     const sorted = [...requests].sort((a, b) => (earlier(a, b) ? -1 : earlier(b, a) ? 1 : 0));
 
     for (const req of sorted) {
@@ -153,7 +160,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             granting,
             [],
             `P${req.proc} has replies from all ${n - 1} peers and its stamp is the earliest pending: entering the critical section.`,
-            4,
+            2,
         );
         inCS = -1;
         pending.delete(req.proc);
@@ -162,12 +169,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             new Map(),
             [],
             `P${req.proc} releases the lock and replies to every deferred request it was holding.`,
-            5,
+            3,
         );
     }
 
     const done = `All ${grantOrder.length} requests granted by total stamp order: ${grantOrder.map((p) => `P${p}`).join(" -> ")}. No two overlapped.`;
-    yield frame(new Map(), [], done, 7);
+    yield frame(new Map(), [], done, 4);
 }
 
 const module: AlgorithmModule = {
@@ -203,13 +210,10 @@ const module: AlgorithmModule = {
     visualType: "point",
     run,
     pseudocode: [
-        "each process keeps a Lamport clock",
-        "to request, increment the clock and stamp the request with (time, id)",
-        "multicast the stamped REQUEST to every other process",
-        "on receipt, reply at once unless you hold an earlier request",
+        "each process keeps a Lamport clock; to request, increment the clock and stamp the request with (time, id)",
+        "multicast the stamped REQUEST to every other process; on receipt, reply at once unless you hold an earlier request",
         "enter the critical section once all n-1 replies have arrived",
-        "on exit, multicast RELEASE and reply to all deferred requests",
-        "repeat until every pending request has been granted",
+        "on exit, multicast RELEASE and reply to all deferred requests; repeat until every pending request has been granted",
         "done: report the grant order in total stamp order",
     ],
 };

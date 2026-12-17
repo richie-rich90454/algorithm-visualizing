@@ -31,7 +31,12 @@ interface Input {
     chunks?: number[][];
 }
 
-const defaultChunks: number[][] = [[1, 2], [3, 4], [5, 6], [7, 8]];
+const defaultChunks: number[][] = [
+    [1, 2],
+    [3, 4],
+    [5, 6],
+    [7, 8],
+];
 
 function makeCells(held: boolean[][], fresh: number): VisualEntity[] {
     const p = held.length;
@@ -59,14 +64,18 @@ function makeCells(held: boolean[][], fresh: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    let chunks: number[][] = Array.isArray(task.chunks) && task.chunks.length >= 2
-        ? task.chunks.map((c) => [...(c ?? [])])
-        : defaultChunks.map((c) => [...c]);
+    let chunks: number[][] =
+        Array.isArray(task.chunks) && task.chunks.length >= 2
+            ? task.chunks.map((c) => [...(c ?? [])])
+            : defaultChunks.map((c) => [...c]);
     const p = chunks.length;
-    const held: boolean[][] = Array.from({ length: p }, () => Array.from({ length: p }, () => false));
+    const held: boolean[][] = Array.from({ length: p }, () =>
+        Array.from({ length: p }, () => false),
+    );
     for (let r = 0; r < p; r += 1) held[r]![r] = true;
 
-    const buffers = (): number[][] => held.map((row) => row.flatMap((has, rank) => (has ? (chunks[rank] ?? []) : [])));
+    const buffers = (): number[][] =>
+        held.map((row) => row.flatMap((has, rank) => (has ? (chunks[rank] ?? []) : [])));
     let step = 0;
     const meta = (round: number, fresh: number, last: string) => ({
         processes: p,
@@ -90,6 +99,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     for (let bit = 1; bit < p; bit *= 2) {
+        yield {
+            stepNumber: step++,
+            entities: makeCells(held, -1),
+            edges: [],
+            description: `Round bit ${bit}: pair each rank r with r xor ${bit}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: meta(bit, -1, "pairing"),
+        };
         const freshRanks: number[] = [];
         for (let r = 0; r < p; r += 1) {
             const partner = r ^ bit;
@@ -113,18 +131,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeCells(held, -1),
+        edges: [],
+        description: `All ${p} processes now hold every chunk; assembling in rank order.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: meta(p, -1, "complete"),
+    };
+
     const expected = chunks.flat();
     const allHaveAll = held.every((row) => row.every(Boolean));
-    const allBuffersEqual = buffers().every((buf) => buf.length === expected.length && buf.every((v, i) => v === expected[i]));
-    const done = allHaveAll && allBuffersEqual
-        ? `All ${p} processes hold every chunk and assemble the identical buffer [${expected.join(", ")}] in rank order.`
-        : `All-gather incomplete: check that the process count is a power of two.`;
+    const allBuffersEqual = buffers().every(
+        (buf) => buf.length === expected.length && buf.every((v, i) => v === expected[i]),
+    );
+    const done =
+        allHaveAll && allBuffersEqual
+            ? `All ${p} processes hold every chunk and assemble the identical buffer [${expected.join(", ")}] in rank order.`
+            : `All-gather incomplete: check that the process count is a power of two.`;
     yield {
         stepNumber: step,
         entities: makeCells(held, -1),
         edges: [],
         description: done,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...meta(p, -1, done), complete: allHaveAll && allBuffersEqual },
     };
@@ -164,13 +195,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "each process starts holding only its own chunk",
-        "for each bit position up to log of the process count",
-        "pair with the rank whose bit at that position differs",
-        "exchange the sets of chunks held with that partner",
-        "merge the learned chunks using their rank as key",
+        "each round pair with the rank differing in the next bit",
+        "exchange and merge held chunks using rank as key",
         "continue until every chunk is held everywhere",
         "assemble chunks in rank order into one buffer",
-        "done: report the identical full buffer",
     ],
 };
 

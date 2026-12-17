@@ -8,7 +8,7 @@ import mod from "./circular-mean";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(n + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
@@ -55,7 +55,9 @@ describe("CircularMean", () => {
         const base = [0.1, 0.3, 0.5];
         const shift = 0.8;
         const m1 = Number([...mod.run({ angles: base })].at(-1)?.meta["meanAngle"]);
-        const m2 = Number([...mod.run({ angles: base.map((a) => a + shift) })].at(-1)?.meta["meanAngle"]);
+        const m2 = Number(
+            [...mod.run({ angles: base.map((a) => a + shift) })].at(-1)?.meta["meanAngle"],
+        );
         expect(m2).toBeCloseTo(m1 + shift, 10);
     });
 
@@ -65,7 +67,7 @@ describe("CircularMean", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(8);
+        expect(count).toBe(9);
         expect(generator.next().done).toBe(true);
     });
 });

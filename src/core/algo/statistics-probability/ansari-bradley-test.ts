@@ -32,7 +32,11 @@ function midranks(values: number[]): number[] {
     let i = 0;
     while (i < indexed.length) {
         let j = i + 1;
-        while (j < indexed.length && (indexed[j] as { value: number }).value === (indexed[i] as { value: number }).value) j += 1;
+        while (
+            j < indexed.length &&
+            (indexed[j] as { value: number }).value === (indexed[i] as { value: number }).value
+        )
+            j += 1;
         const averageRank = (i + 1 + j) / 2;
         for (let t = i; t < j; t += 1) ranks[(indexed[t] as { index: number }).index] = averageRank;
         i = j;
@@ -43,7 +47,9 @@ function midranks(values: number[]): number[] {
 function median(values: number[]): number {
     const sorted = [...values].sort((a, b) => a - b);
     const mid = Math.floor(sorted.length / 2);
-    return sorted.length % 2 === 1 ? sorted[mid] as number : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
+    return sorted.length % 2 === 1
+        ? (sorted[mid] as number)
+        : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
 }
 
 /** Exact two-sided p-value over all ways of choosing n scores for sample x. */
@@ -71,9 +77,14 @@ function exactPValue(scores: number[], n: number, observedT: number): number {
     return total === 0 ? 1 : extreme / total;
 }
 
-function makeCells(ordered: Array<{ value: number; distance: number; score: number; group: string }>, revealed: number): VisualEntity[] {
+function makeCells(
+    ordered: Array<{ value: number; distance: number; score: number; group: string }>,
+    revealed: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
-    const rows: Array<[string, (e: { value: number; distance: number; score: number; group: string }) => string]> = [
+    const rows: Array<
+        [string, (e: { value: number; distance: number; score: number; group: string }) => string]
+    > = [
         ["value", (e) => String(e.value)],
         ["dist", (e) => e.distance.toFixed(2)],
         ["score", (e) => e.score.toFixed(1)],
@@ -81,14 +92,37 @@ function makeCells(ordered: Array<{ value: number; distance: number; score: numb
     ];
     for (let row = 0; row < rows.length; row += 1) {
         for (let col = 0; col < ordered.length; col += 1) {
-            const entry = ordered[col] as { value: number; distance: number; score: number; group: string };
+            const entry = ordered[col] as {
+                value: number;
+                distance: number;
+                score: number;
+                group: string;
+            };
             const shown = col < revealed;
-            const state: EntityState = row === 3 ? (entry.group === "x" ? "active" : "visited") : shown ? (row === 2 ? "comparing" : "idle") : "idle";
+            const state: EntityState =
+                row === 3
+                    ? entry.group === "x"
+                        ? "active"
+                        : "visited"
+                    : shown
+                      ? row === 2
+                          ? "comparing"
+                          : "idle"
+                      : "idle";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
                 label: shown ? rows[row]![1](entry) : "-",
-                value: row === 0 ? entry.value : row === 1 ? entry.distance : row === 2 ? entry.score : entry.group === "x" ? 1 : 0,
+                value:
+                    row === 0
+                        ? entry.value
+                        : row === 1
+                          ? entry.distance
+                          : row === 2
+                            ? entry.score
+                            : entry.group === "x"
+                              ? 1
+                              : 0,
                 state,
                 x: 0,
                 y: 0,
@@ -116,7 +150,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const distances = pooled.map((p) => Math.abs(p.value - med));
     const scores = midranks(distances);
     const ordered = pooled
-        .map((p, i) => ({ value: p.value, distance: distances[i] as number, score: scores[i] as number, group: p.group }))
+        .map((p, i) => ({
+            value: p.value,
+            distance: distances[i] as number,
+            score: scores[i] as number,
+            group: p.group,
+        }))
         .sort((a, b) => a.distance - b.distance);
     let tStat = 0;
     for (let i = 0; i < n; i += 1) tStat += scores[i] as number;
@@ -140,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(ordered, i + 1),
             edges: [],
             description: `Observation ${i + 1}: value ${(ordered[i] as { value: number }).value}, distance ${(ordered[i] as { distance: number }).distance.toFixed(2)}, score ${(ordered[i] as { score: number }).score.toFixed(1)}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 1 + (i % 2),
             layout: "grid",
             meta: { rows: 4, cols: N, n, m, N, median: med, tStat: 0, expectedT, pValue: 1, exact },
         };
@@ -150,7 +189,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(ordered, N),
         edges: [],
-        description: `Score sum T = ${tStat.toFixed(1)} versus expected ${expectedT.toFixed(1)}; exact two-sided p-value ${pValue.toFixed(4)}.`,
+        description: `Score sum T = ${tStat.toFixed(1)} versus expected ${expectedT.toFixed(1)} under equal scale.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: 4, cols: N, n, m, N, median: med, tStat, expectedT, pValue: 1, exact },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(ordered, N),
+        edges: [],
+        description: `Exact two-sided p-value ${pValue.toFixed(4)} from enumerating C(${N},${n}) score subsets; T = ${tStat.toFixed(1)}.`,
         codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 4, cols: N, n, m, N, median: med, tStat, expectedT, pValue, exact },
@@ -193,10 +242,8 @@ const module: AlgorithmModule = {
         "pool the two samples and find their combined median",
         "compute each observation's distance from the median",
         "rank the distances, assigning average ranks for ties",
-        "sum the scores belonging to the first sample into T",
-        "compute the expected score sum under equal scale",
-        "enumerate score subsets to obtain the exact null",
-        "report T and the two-sided p-value",
+        "sum the scores of the first sample into T and compare with its expectation",
+        "enumerate score subsets for the exact p-value and report T with it",
     ],
 };
 

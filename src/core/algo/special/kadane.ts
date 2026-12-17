@@ -96,6 +96,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < array.length; i += 1) {
         const value = array[i] ?? 0;
+        let improved: boolean;
 
         // Restart or extend?
         if (bestEndingHere + value > value) {
@@ -109,6 +110,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bestOverall = bestEndingHere;
             bestStart = currentStart;
             bestEnd = i;
+            improved = true;
+        } else {
+            improved = false;
         }
 
         // Highlight the current element and the best subarray so far.
@@ -121,13 +125,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(array, states),
             edges: [],
-            description: `At index ${i} (${value}): best ending here = ${bestEndingHere}, best overall = ${bestOverall}.`,
-            codeLineNumber: 2,
+            description: `At index ${i} (${value}): best ending here = ${bestEndingHere}.`,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { bestEndingHere, bestOverall },
         };
         step += 1;
+
+        if (improved) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(array, states),
+                edges: [],
+                description: `Best overall raised to ${bestOverall} over [${bestStart}, ${bestEnd}].`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { bestEndingHere, bestOverall },
+            };
+            step += 1;
+        }
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(array, new Map<number, EntityState>()),
+        edges: [],
+        description: `Scanned all ${array.length} indices; the best subarray is [${bestStart}, ${bestEnd}].`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { bestOverall, bestStart, bestEnd },
+    };
+    step += 1;
 
     const finalStates = new Map<number, EntityState>();
     for (let k = bestStart; k <= bestEnd; k += 1) {
@@ -139,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(array, finalStates),
         edges: [],
         description: `Maximum subarray sum = ${bestOverall}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { bestOverall },
     };
@@ -147,27 +175,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Kadane module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Kadane's algorithm finds the largest sum of any contiguous subarray in a single pass. At each position it decides whether to extend the best subarray ending at the previous index or to start fresh at the current element. A running maximum of these ending-here values gives the answer.",
-        "invariants": [
+        intuition:
+            "Kadane's algorithm finds the largest sum of any contiguous subarray in a single pass. At each position it decides whether to extend the best subarray ending at the previous index or to start fresh at the current element. A running maximum of these ending-here values gives the answer.",
+        invariants: [
             "bestEndingHere is the maximum sum of any subarray ending at the current index.",
             "bestOverall is the largest bestEndingHere seen so far.",
-            "The recorded start and end bracket a subarray whose sum equals bestOverall."
+            "The recorded start and end bracket a subarray whose sum equals bestOverall.",
         ],
-        "correctness": "Any maximum subarray ending at i either extends the best one ending at i-1 by adding a[i], or consists of a[i] alone; taking the larger gives bestEndingHere, which is optimal by induction on i. Tracking the maximum over all indices then yields the global maximum subarray.",
-        "complexityRationale": "The algorithm scans the array once, doing constant work per element, so O(n) time. It stores only a few scalar variables and indices, O(1) space.",
-        "uses": [
+        correctness:
+            "Any maximum subarray ending at i either extends the best one ending at i-1 by adding a[i], or consists of a[i] alone; taking the larger gives bestEndingHere, which is optimal by induction on i. Tracking the maximum over all indices then yields the global maximum subarray.",
+        complexityRationale:
+            "The algorithm scans the array once, doing constant work per element, so O(n) time. It stores only a few scalar variables and indices, O(1) space.",
+        uses: [
             "Finding maximum profit from a single stock buy and sell",
             "Locating the brightest or highest-sum region in an image or signal",
             "Maximum-scoring segments in bioinformatics",
-            "A building block for dynamic-programming solutions"
+            "A building block for dynamic-programming solutions",
         ],
-        "references": [
+        references: [
             "Bentley, Programming Pearls, Column 7",
-            "Cormen et al., Introduction to Algorithms (CLRS), Chapter 4"
+            "Cormen et al., Introduction to Algorithms (CLRS), Chapter 4",
         ],
-        "workedExample": "For [-2,1,-3,4,-1,2,1,-5,4], walking left to right gives a best ending here of 4 at the value 4, then 3 after -1, 5 after 2 and 6 after 1, which becomes the best overall. The maximum subarray is [4,-1,2,1] with sum 6."
+        workedExample:
+            "For [-2,1,-3,4,-1,2,1,-5,4], walking left to right gives a best ending here of 4 at the value 4, then 3 after -1, 5 after 2 and 6 after 1, which becomes the best overall. The maximum subarray is [4,-1,2,1] with sum 6.",
     },
     id: "kadane",
     name: "Kadane's Algorithm",
@@ -178,10 +209,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize best ending here and best overall",
-        "scan array values from left to right",
-        "restart at current value or extend prior run",
+        "scan array values from left to right; restart at the current value or extend the prior run",
         "update best overall when ending here exceeds it",
-        "remember start and end of best subarray",
         "continue until every index is processed",
         "done: maximum subarray sum with bounds reported",
     ],

@@ -44,15 +44,13 @@ function makeCells(
         type: "cell" as const,
         label: decision < 0 ? "-" : decision === 1 ? "YES" : "NO",
         value: decision,
-        state: (
-            phase === "vote" && index === active
-                ? "comparing"
-                : phase === "idle"
-                  ? "idle"
-                  : decision === 1
-                    ? "sorted"
-                    : "error"
-        ) as EntityState,
+        state: (phase === "vote" && index === active
+            ? "comparing"
+            : phase === "idle"
+              ? "idle"
+              : decision === 1
+                ? "sorted"
+                : "error") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -95,9 +93,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(decisions, i, "vote"),
             edges: [],
             description: `Manager ${i} runs a prepare vote over ${available} live acceptor(s).`,
-            codeLineNumber: 2,
+            codeLineNumber: i % 2 === 1 ? 1 : 2,
             layout: "grid",
-            meta: { rows: 1, cols: participants.length, quorum, available, canDecide, commit: false, active: i },
+            meta: {
+                rows: 1,
+                cols: participants.length,
+                quorum,
+                available,
+                canDecide,
+                commit: false,
+                active: i,
+            },
         };
         decisions[i] = canDecide && (participants[i] ?? false) ? 1 : 0;
         yield {
@@ -107,9 +113,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: canDecide
                 ? `Manager ${i} chose ${decisions[i] === 1 ? "prepared" : "abort"}.`
                 : `Manager ${i} cannot reach quorum; its instance defaults to abort.`,
-            codeLineNumber: 4,
+            codeLineNumber: i % 2 === 1 ? 3 : 4,
             layout: "grid",
-            meta: { rows: 1, cols: participants.length, quorum, available, canDecide, commit: false, active: i },
+            meta: {
+                rows: 1,
+                cols: participants.length,
+                quorum,
+                available,
+                canDecide,
+                commit: false,
+                active: i,
+            },
         };
     }
 
@@ -121,9 +135,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: commit
             ? "Every manager chose prepared; the transaction commits."
             : "At least one manager chose abort; the transaction aborts.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: 1, cols: participants.length, quorum, available, canDecide, commit, decisions: [...decisions] },
+        meta: {
+            rows: 1,
+            cols: participants.length,
+            quorum,
+            available,
+            canDecide,
+            commit,
+            decisions: [...decisions],
+        },
     };
 }
 
@@ -146,10 +168,7 @@ const module: AlgorithmModule = {
             "Google's Spanner style globally consistent transactions",
             "Replicated state machines needing an atomic commit decision",
         ],
-        references: [
-            "Lamport, Paxos Commit, 2006",
-            "Lamport, The Part-Time Parliament, 1998",
-        ],
+        references: ["Lamport, Paxos Commit, 2006", "Lamport, The Part-Time Parliament, 1998"],
         workedExample:
             "With three managers, five acceptors, and one failed acceptor, quorum is three and four acceptors remain. If all managers can prepare, all three instances choose yes and the transaction commits. Mark one manager as unable to prepare and its instance chooses no, so the whole transaction aborts.",
     },
@@ -165,10 +184,7 @@ const module: AlgorithmModule = {
         "for each resource manager run a single-decree prepare vote",
         "collect promises from a majority of its acceptors",
         "choose prepared only if the manager voted yes and quorum held",
-        "otherwise choose abort for that manager",
-        "wait for every manager's decree to be chosen",
-        "commit if all decrees are prepared, otherwise abort",
-        "done: report the transaction decision",
+        "wait for every decree; commit if all prepared, else abort",
     ],
 };
 

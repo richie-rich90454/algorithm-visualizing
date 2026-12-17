@@ -47,7 +47,13 @@ function makeCells(
         for (let j = 0; j < local.length; j += 1) {
             let state: EntityState = "idle";
             if (i < messages.length) {
-                state = delivered.has(i) ? "sorted" : buffer.has(i) ? "comparing" : i < visible ? "active" : "unvisited";
+                state = delivered.has(i)
+                    ? "sorted"
+                    : buffer.has(i)
+                      ? "comparing"
+                      : i < visible
+                        ? "active"
+                        : "unvisited";
             }
             entities.push({
                 id: `cell-${i}-${j}`,
@@ -92,12 +98,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { from: 2, vector: [0, 1, 2] },
         { from: 1, vector: [0, 2, 1] },
     ];
-    const messages = Array.isArray(task.messages) && task.messages.length > 0
-        ? task.messages.map((m) => ({ from: m.from, vector: [...m.vector] }))
-        : fallback;
-    const processes = typeof task.processes === "number" && task.processes >= 1
-        ? Math.floor(task.processes)
-        : Math.max(...messages.map((m) => m.vector.length), 1);
+    const messages =
+        Array.isArray(task.messages) && task.messages.length > 0
+            ? task.messages.map((m) => ({ from: m.from, vector: [...m.vector] }))
+            : fallback;
+    const processes =
+        typeof task.processes === "number" && task.processes >= 1
+            ? Math.floor(task.processes)
+            : Math.max(...messages.map((m) => m.vector.length), 1);
     const local = new Array<number>(processes).fill(0);
     const buffer = new Set<number>();
     const delivered = new Set<number>();
@@ -111,7 +119,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `A receiver tracks ${processes} process clocks; messages arrive out of order and wait until their causes are delivered.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: messages.length + 1, cols: processes, local: [...local], buffer: [], order: [], delivered: 0 },
+        meta: {
+            rows: messages.length + 1,
+            cols: processes,
+            local: [...local],
+            buffer: [],
+            order: [],
+            delivered: 0,
+        },
     };
     step += 1;
 
@@ -139,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(messages, local, arrival + 1, buffer, delivered),
             edges: [],
             description: `Arrival ${arrival + 1}: ${buffer.size} message(s) buffered, ${delivered.size} delivered; local clock ${local.join(", ")}.`,
-            codeLineNumber: buffer.size > 0 ? 3 : 5,
+            codeLineNumber: 1 + (arrival % 3),
             layout: "grid",
             meta: {
                 rows: messages.length + 1,
@@ -157,10 +172,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(messages, local, messages.length, buffer, delivered),
         edges: [],
-        description: delivered.size === messages.length
-            ? `All ${messages.length} messages delivered in causal order: ${order.map((i) => `m${i}`).join(", ")}.`
-            : `${messages.length - delivered.size} message(s) remain blocked waiting for missing causes.`,
-        codeLineNumber: 7,
+        description:
+            delivered.size === messages.length
+                ? `All ${messages.length} messages delivered in causal order: ${order.map((i) => `m${i}`).join(", ")}.`
+                : `${messages.length - delivered.size} message(s) remain blocked waiting for missing causes.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: messages.length + 1,
@@ -217,11 +233,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize the local vector clock to all zeros",
         "place each arriving message in the pending buffer",
-        "for each pending message check the sender's next sequence",
-        "also check that all other clock components are covered",
-        "deliver a ready message and merge its vector into the local clock",
-        "repeat scanning the buffer until no message is ready",
-        "keep blocked messages until their causes arrive",
+        "deliver a message once its sender sequence and clock components are covered",
+        "merge delivered vectors into the local clock and rescan the buffer",
         "done: report the delivery order and final local clock",
     ],
 };

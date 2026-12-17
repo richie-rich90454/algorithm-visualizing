@@ -7,7 +7,7 @@ import mod, { birthDeathStationary } from "./birth-death-process";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], states: number): void {
-    expect(frames.length).toBe(states + 1);
+    expect(frames.length).toBe(states + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -64,7 +64,10 @@ describe("Birth-death process", () => {
         mu[0] = 0;
         const result = birthDeathStationary(lambda, mu);
         const rho = 0.5 / 0.25;
-        const normalization = Array.from({ length: N + 1 }, (_, i) => rho ** i).reduce((a, b) => a + b, 0);
+        const normalization = Array.from({ length: N + 1 }, (_, i) => rho ** i).reduce(
+            (a, b) => a + b,
+            0,
+        );
         for (let i = 0; i <= N; i += 1) {
             expect(result.distribution[i]).toBeCloseTo(rho ** i / normalization, 10);
         }

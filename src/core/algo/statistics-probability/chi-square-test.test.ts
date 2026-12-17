@@ -7,7 +7,7 @@ import mod from "./chi-square-test";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], categories: number): void {
-    expect(frames.length).toBe(categories + 2);
+    expect(frames.length).toBe(categories + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -39,7 +39,7 @@ describe("Chi-Square Goodness-of-Fit Test", () => {
 
     it("gives known chi-square tail probabilities", () => {
         // A chi-square of 3.841459 with 1 df has right-tail probability 0.05.
-        const d1 = Math.sqrt(3.841459 * 25 / 2);
+        const d1 = Math.sqrt((3.841459 * 25) / 2);
         const one = [...mod.run({ observed: [25 + d1, 25 - d1], expected: [25, 25] })];
         const pOne = one[one.length - 1]?.meta["pValue"] as number;
         expect(pOne).toBeCloseTo(0.05, 4);
@@ -47,7 +47,7 @@ describe("Chi-Square Goodness-of-Fit Test", () => {
         // Four equal expected counts of 25: choose observed to produce
         // chi-square near the 0.05 critical value of 7.814728 (df = 3).
         const target = 7.814728;
-        const delta = Math.sqrt(target * 25 / 2);
+        const delta = Math.sqrt((target * 25) / 2);
         const observed = [25 + delta, 25 - delta, 25, 25];
         const three = [...mod.run({ observed, expected: [25, 25, 25, 25] })];
         const meta = three[three.length - 1]?.meta;

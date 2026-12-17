@@ -137,14 +137,17 @@ function makeCells(
 
 /** The chi-square goodness-of-fit generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { observed?: number[]; expected?: number[]; alpha?: number } | null) ?? {};
-    const observed = Array.isArray(task.observed) && task.observed.length >= 2
-        ? task.observed.map(Number)
-        : [25, 20, 15, 10, 30];
+    const task =
+        (input as { observed?: number[]; expected?: number[]; alpha?: number } | null) ?? {};
+    const observed =
+        Array.isArray(task.observed) && task.observed.length >= 2
+            ? task.observed.map(Number)
+            : [25, 20, 15, 10, 30];
     const total = observed.reduce((a, b) => a + b, 0);
-    let expected = Array.isArray(task.expected) && task.expected.length === observed.length
-        ? task.expected.map(Number)
-        : observed.map(() => total / observed.length);
+    let expected =
+        Array.isArray(task.expected) && task.expected.length === observed.length
+            ? task.expected.map(Number)
+            : observed.map(() => total / observed.length);
     const expectedTotal = expected.reduce((a, b) => a + b, 0);
     if (expectedTotal > 0 && Math.abs(expectedTotal - total) > 1e-9) {
         expected = expected.map((e) => (e * total) / expectedTotal);
@@ -166,7 +169,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let chi2 = 0;
 
     for (let i = 0; i < observed.length; i += 1) {
-        const contribution = ((observed[i] as number) - (expected[i] as number)) ** 2 /
+        const contribution =
+            ((observed[i] as number) - (expected[i] as number)) ** 2 /
             Math.max(1e-12, expected[i] as number);
         contributions[i] = contribution;
         chi2 += contribution;
@@ -175,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(observed, expected, contributions, i, false),
             edges: [],
             description: `Category ${i}: (${observed[i]} - ${(expected[i] as number).toFixed(1)})^2 / ${(expected[i] as number).toFixed(1)} = ${contribution.toFixed(4)}; running chi-square ${chi2.toFixed(4)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + (i % 3),
             layout: "grid",
             meta: {
                 rows: 3,
@@ -192,13 +196,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const pValue = chiSquareSurvival(chi2, df);
     yield {
+        stepNumber: step++,
+        entities: makeCells(observed, expected, contributions, observed.length, true),
+        edges: [],
+        description: `Chi-square ${chi2.toFixed(4)} with ${df} degree(s) of freedom; upper gamma tail gives p-value ${pValue.toFixed(5)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols: observed.length,
+            chi2,
+            df,
+            pValue,
+            alpha,
+            significant: pValue < alpha,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeCells(observed, expected, contributions, observed.length, true),
         edges: [],
-        description: `Chi-square ${chi2.toFixed(4)} with ${df} degree(s) of freedom; p-value ${pValue.toFixed(5)}${pValue < alpha ? ", reject the null" : ", fail to reject the null"}.`,
-        codeLineNumber: 4,
+        description: `p-value ${pValue.toFixed(5)} versus alpha ${alpha}: ${pValue < alpha ? "reject the null" : "fail to reject the null"}.`,
+        codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: 3, cols: observed.length, chi2, df, pValue, alpha, significant: pValue < alpha },
+        meta: {
+            rows: 3,
+            cols: observed.length,
+            chi2,
+            df,
+            pValue,
+            alpha,
+            significant: pValue < alpha,
+        },
     };
 }
 
@@ -241,8 +270,7 @@ const module: AlgorithmModule = {
         "add observed minus expected squared, divided by expected",
         "form the chi-square statistic from the contributions",
         "evaluate the upper gamma tail to get the p-value",
-        "compare the p-value with the significance level",
-        "done: report the statistic, degrees of freedom, and verdict",
+        "done: compare with alpha and report the verdict",
     ],
 };
 

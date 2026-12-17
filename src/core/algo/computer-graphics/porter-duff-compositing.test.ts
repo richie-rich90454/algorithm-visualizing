@@ -56,7 +56,10 @@ describe("Porter-Duff Compositing", () => {
     it("matches the independent closed forms for every operator and pixel", () => {
         const frames = collect();
         const last = frames.at(-1)!;
-        const results = last.meta["results"] as Record<string, Array<{ color: number; alpha: number }>>;
+        const results = last.meta["results"] as Record<
+            string,
+            Array<{ color: number; alpha: number }>
+        >;
         for (const operator of ["over", "in", "out", "atop", "xor"]) {
             const produced = results[operator]!;
             expect(produced).toHaveLength(input.source.length);
@@ -69,7 +72,10 @@ describe("Porter-Duff Compositing", () => {
     });
 
     it("keeps alpha and color inside the unit interval", () => {
-        const results = collect().at(-1)!.meta["results"] as Record<string, Array<{ color: number; alpha: number }>>;
+        const results = collect().at(-1)!.meta["results"] as Record<
+            string,
+            Array<{ color: number; alpha: number }>
+        >;
         for (const list of Object.values(results)) {
             for (const pixel of list) {
                 expect(pixel.alpha).toBeGreaterThanOrEqual(0);
@@ -81,7 +87,10 @@ describe("Porter-Duff Compositing", () => {
     });
 
     it("returns zero color when the output alpha is zero", () => {
-        const results = collect().at(-1)!.meta["results"] as Record<string, Array<{ color: number; alpha: number }>>;
+        const results = collect().at(-1)!.meta["results"] as Record<
+            string,
+            Array<{ color: number; alpha: number }>
+        >;
         // Pixel 3 has destination alpha 0, so source-in has no surviving area.
         expect(results["in"]![3]!.alpha).toBe(0);
         expect(results["in"]![3]!.color).toBe(0);

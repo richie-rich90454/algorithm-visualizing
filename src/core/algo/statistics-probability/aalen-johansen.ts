@@ -68,11 +68,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const times = Array.isArray(task.times) ? task.times : DEFAULT_TIMES;
     const types = Array.isArray(task.types) ? task.types : DEFAULT_TYPES;
     const observations = times
-        .map((time, index) => ({ time: Number(time) || 0, type: Math.max(0, Math.floor(Number(types[index]) || 0)) }))
+        .map((time, index) => ({
+            time: Number(time) || 0,
+            type: Math.max(0, Math.floor(Number(types[index]) || 0)),
+        }))
         .sort((a, b) => (a.time !== b.time ? a.time - b.time : a.type - b.type));
-    const eventTimes = [...new Set(observations.filter((observation) => observation.type > 0).map((observation) => observation.time))].sort(
-        (a, b) => a - b,
-    );
+    const eventTimes = [
+        ...new Set(
+            observations
+                .filter((observation) => observation.type > 0)
+                .map((observation) => observation.time),
+        ),
+    ].sort((a, b) => a - b);
 
     const rows: number[][] = eventTimes.map((time) => [time, 0, 0, 0, 0, 0, 1]);
     let survival = 1;
@@ -80,7 +87,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let cif2 = 0;
     let step = 0;
 
-    const emit = (line: number, description: string, activeRow: number, done: boolean, extra: Record<string, unknown> = {}): VisualFrame => {
+    const emit = (
+        line: number,
+        description: string,
+        activeRow: number,
+        done: boolean,
+        extra: Record<string, unknown> = {},
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeCells(rows, activeRow, done),
@@ -105,7 +118,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(0, `Sorted ${observations.length} observations and found ${eventTimes.length} event times.`, -1, false);
+    yield emit(
+        0,
+        `Sorted ${observations.length} observations and found ${eventTimes.length} event times.`,
+        -1,
+        false,
+    );
 
     for (let rowIndex = 0; rowIndex < eventTimes.length; rowIndex += 1) {
         const time = eventTimes[rowIndex]!;
@@ -114,27 +132,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         rows[rowIndex]![1] = atRisk;
         yield emit(2, `Risk set at time ${time} is ${atRisk}.`, rowIndex, false, { time, atRisk });
 
-        const d1 = observations.filter((observation) => observation.time === time && observation.type === 1).length;
-        const d2 = observations.filter((observation) => observation.time === time && observation.type === 2).length;
+        const d1 = observations.filter(
+            (observation) => observation.time === time && observation.type === 1,
+        ).length;
+        const d2 = observations.filter(
+            (observation) => observation.time === time && observation.type === 2,
+        ).length;
         rows[rowIndex]![2] = d1;
         rows[rowIndex]![3] = d2;
-        yield emit(3, `Events at time ${time}: ${d1} of type 1 and ${d2} of type 2.`, rowIndex, false, { time, d1, d2 });
+        yield emit(
+            2,
+            `Events at time ${time}: ${d1} of type 1 and ${d2} of type 2.`,
+            rowIndex,
+            false,
+            { time, d1, d2 },
+        );
 
         const previousSurvival = survival;
         cif1 += previousSurvival * (d1 / Math.max(1, atRisk));
         cif2 += previousSurvival * (d2 / Math.max(1, atRisk));
         rows[rowIndex]![4] = cif1;
         rows[rowIndex]![5] = cif2;
-        yield emit(4, `Cumulative incidence is now ${cif1.toFixed(4)} for type 1 and ${cif2.toFixed(4)} for type 2.`, rowIndex, false);
+        yield emit(
+            3,
+            `Cumulative incidence is now ${cif1.toFixed(4)} for type 1 and ${cif2.toFixed(4)} for type 2.`,
+            rowIndex,
+            false,
+        );
 
         survival *= 1 - (d1 + d2) / Math.max(1, atRisk);
         rows[rowIndex]![6] = survival;
-        yield emit(5, `Event-free survival drops to ${survival.toFixed(4)}.`, rowIndex, false);
+        yield emit(3, `Event-free survival drops to ${survival.toFixed(4)}.`, rowIndex, false);
 
-        yield emit(6, `Recorded time ${time}: incidences plus survival equal ${(cif1 + cif2 + survival).toFixed(6)}.`, rowIndex, false);
+        yield emit(
+            4,
+            `Recorded time ${time}: incidences plus survival equal ${(cif1 + cif2 + survival).toFixed(6)}.`,
+            rowIndex,
+            false,
+        );
     }
 
-    yield emit(7, `Done: type 1 incidence ${cif1.toFixed(4)}, type 2 incidence ${cif2.toFixed(4)}, survival ${survival.toFixed(4)}.`, -1, true);
+    yield emit(
+        5,
+        `Done: type 1 incidence ${cif1.toFixed(4)}, type 2 incidence ${cif2.toFixed(4)}, survival ${survival.toFixed(4)}.`,
+        -1,
+        true,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -171,13 +214,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "sort the observations by time",
+        "sort the observations by time and collect the distinct event times",
         "for each distinct event time t",
-        "n = number still at risk at t",
-        "d1 and d2 = events of each type at t",
-        "cif1 += S * d1 / n and cif2 += S * d2 / n",
-        "S = S * (1 - (d1 + d2) / n)",
-        "record the cumulative incidence at t",
+        "n = number still at risk; d1 and d2 = events of each type at t",
+        "cif1 += S * d1 / n, cif2 += S * d2 / n, then S = S * (1 - (d1 + d2) / n)",
+        "record the cumulative incidence and survival at t",
         "done: report the final cumulative incidences",
     ],
 };

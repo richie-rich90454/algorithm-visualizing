@@ -21,7 +21,13 @@ type Request = { process: number; needs: number[] };
 type Safety = { safe: boolean; sequence: number[]; work: number[] };
 
 /** Pure safety test, exported so an independent brute force can check it. */
-export function bankersSafety(need: number[][], allocation: number[][], available: number[], n: number, m: number): Safety {
+export function bankersSafety(
+    need: number[][],
+    allocation: number[][],
+    available: number[],
+    n: number,
+    m: number,
+): Safety {
     const work = available.slice(0, m);
     const finish = new Array<boolean>(n).fill(false);
     const sequence: number[] = [];
@@ -68,10 +74,10 @@ function makeCells(
             const state: EntityState = isWork
                 ? "highlight"
                 : active === row
-                    ? "comparing"
-                    : finished.has(row)
-                        ? "sorted"
-                        : "idle";
+                  ? "comparing"
+                  : finished.has(row)
+                    ? "sorted"
+                    : "idle";
             cells.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
@@ -91,30 +97,50 @@ function makeCells(
 
 /** The distributed banker's algorithm generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        processes?: string[];
-        allocation?: number[][];
-        max?: number[][];
-        available?: number[];
-        request?: Request;
-    } | null) ?? {};
-    const processes: string[] = Array.isArray(task.processes) && task.processes.length > 0
-        ? task.processes.map(String)
-        : ["P0", "P1", "P2", "P3", "P4"];
+    const task =
+        (input as {
+            processes?: string[];
+            allocation?: number[][];
+            max?: number[][];
+            available?: number[];
+            request?: Request;
+        } | null) ?? {};
+    const processes: string[] =
+        Array.isArray(task.processes) && task.processes.length > 0
+            ? task.processes.map(String)
+            : ["P0", "P1", "P2", "P3", "P4"];
     const n = processes.length;
-    const defaultAllocation = [[0, 1, 0], [2, 0, 0], [3, 0, 2], [2, 1, 1], [0, 0, 2]];
-    const defaultMax = [[7, 5, 3], [3, 2, 2], [9, 0, 2], [2, 2, 2], [4, 3, 3]];
+    const defaultAllocation = [
+        [0, 1, 0],
+        [2, 0, 0],
+        [3, 0, 2],
+        [2, 1, 1],
+        [0, 0, 2],
+    ];
+    const defaultMax = [
+        [7, 5, 3],
+        [3, 2, 2],
+        [9, 0, 2],
+        [2, 2, 2],
+        [4, 3, 3],
+    ];
     const allocation: number[][] = Array.isArray(task.allocation)
-        ? task.allocation.map((r) => Array.isArray(r) ? r.map((v) => Number(v) || 0) : [])
+        ? task.allocation.map((r) => (Array.isArray(r) ? r.map((v) => Number(v) || 0) : []))
         : defaultAllocation;
     const maximum: number[][] = Array.isArray(task.max)
-        ? task.max.map((r) => Array.isArray(r) ? r.map((v) => Number(v) || 0) : [])
+        ? task.max.map((r) => (Array.isArray(r) ? r.map((v) => Number(v) || 0) : []))
         : defaultMax;
-    const available: number[] = Array.isArray(task.available) ? task.available.map((v) => Number(v) || 0) : [3, 3, 2];
+    const available: number[] = Array.isArray(task.available)
+        ? task.available.map((v) => Number(v) || 0)
+        : [3, 3, 2];
     const m = available.length;
     const need: number[][] = [];
     for (let p = 0; p < n; p += 1) {
-        need.push(Array.from({ length: m }, (_, r) => Math.max(0, (maximum[p]?.[r] ?? 0) - (allocation[p]?.[r] ?? 0))));
+        need.push(
+            Array.from({ length: m }, (_, r) =>
+                Math.max(0, (maximum[p]?.[r] ?? 0) - (allocation[p]?.[r] ?? 0)),
+            ),
+        );
     }
     const request = task.request;
     let step = 0;
@@ -128,11 +154,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Resource manager collected ${n} site claims over ${m} resource types and computed Need = Max - Allocation.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: n + 1, cols: m, processes, need: need.map((row) => row.join(",")), available, decision: "pending", sequence: [], safe: false },
+        meta: {
+            rows: n + 1,
+            cols: m,
+            processes,
+            need: need.map((row) => row.join(",")),
+            available,
+            decision: "pending",
+            sequence: [],
+            safe: false,
+        },
     };
     step += 1;
 
-    if (request && Number.isInteger(request.process) && request.process >= 0 && request.process < n) {
+    yield {
+        stepNumber: step,
+        entities: makeCells(need, available, n, m, null, new Set()),
+        edges: [],
+        description: `Need = Max - Allocation: [${need.map((row) => row.join(",")).join("; ")}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: n + 1,
+            cols: m,
+            processes,
+            need: need.map((row) => row.join(",")),
+            available,
+            decision: "pending",
+            sequence: [],
+            safe: false,
+        },
+    };
+    step += 1;
+
+    if (
+        request &&
+        Number.isInteger(request.process) &&
+        request.process >= 0 &&
+        request.process < n
+    ) {
         const p = request.process;
         const withinNeed = request.needs.every((v, r) => v <= (need[p]?.[r] ?? 0));
         const withinAvailable = request.needs.every((v, r) => v <= (available[r] ?? 0));
@@ -155,9 +215,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(need, available, n, m, p, new Set()),
             edges: [],
             description: `Site ${processes[p]} requests [${request.needs.join(", ")}]: ${decision === "denied" ? "exceeds its claim or the available resources" : "tentatively granted, now testing safety"}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 0,
             layout: "grid",
-            meta: { rows: n + 1, cols: m, processes, need: need.map((row) => row.join(",")), available, decision, sequence: [], safe: false, request: request ? `${request.process}:${request.needs.join(",")}` : "" },
+            meta: {
+                rows: n + 1,
+                cols: m,
+                processes,
+                need: need.map((row) => row.join(",")),
+                available,
+                decision,
+                sequence: [],
+                safe: false,
+                request: request ? `${request.process}:${request.needs.join(",")}` : "",
+            },
         };
         step += 1;
     }
@@ -166,6 +236,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const work = state.available.slice();
     const finish = new Set<number>();
     const sequence: number[] = [];
+    yield {
+        stepNumber: step,
+        entities: makeCells(state.need, work, n, m, null, finish),
+        edges: [],
+        description: `Work initialized to available [${work.join(", ")}]; no process is finished yet.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: n + 1,
+            cols: m,
+            processes,
+            need: state.need.map((row) => row.join(",")),
+            available: state.available,
+            work: work.slice(),
+            decision,
+            sequence: [],
+            safe: false,
+        },
+    };
+    step += 1;
     for (;;) {
         let found = -1;
         for (let p = 0; p < n; p += 1) {
@@ -183,6 +273,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         if (found < 0) break;
+        yield {
+            stepNumber: step,
+            entities: makeCells(state.need, work, n, m, found, finish),
+            edges: [],
+            description: `Process ${processes[found]} has Need [${(state.need[found] ?? []).join(", ")}] within Work [${work.join(", ")}].`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: n + 1,
+                cols: m,
+                processes,
+                need: state.need.map((row) => row.join(",")),
+                available: state.available,
+                work: work.slice(),
+                decision,
+                sequence: [...sequence],
+                safe: false,
+            },
+        };
+        step += 1;
         for (let r = 0; r < m; r += 1) {
             work[r] = (work[r] ?? 0) + (state.allocation[found]?.[r] ?? 0);
         }
@@ -193,7 +303,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(state.need, work, n, m, found, finish),
             edges: [],
             description: `Process ${processes[found]} fits the work vector; add its allocation back, giving Work = [${work.join(", ")}].`,
-            codeLineNumber: 3,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 rows: n + 1,
@@ -222,7 +332,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: safe
             ? `State is safe: sequence ${sequence.map((p) => processes[p]).join(" -> ")} can all finish.`
             : `State is unsafe: only ${sequence.length} of ${n} process(es) can finish.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: n + 1,
@@ -269,20 +379,30 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n^2 m)", space: "O(n m)" },
     defaultInput: {
         processes: ["P0", "P1", "P2", "P3", "P4"],
-        allocation: [[0, 1, 0], [2, 0, 0], [3, 0, 2], [2, 1, 1], [0, 0, 2]],
-        max: [[7, 5, 3], [3, 2, 2], [9, 0, 2], [2, 2, 2], [4, 3, 3]],
+        allocation: [
+            [0, 1, 0],
+            [2, 0, 0],
+            [3, 0, 2],
+            [2, 1, 1],
+            [0, 0, 2],
+        ],
+        max: [
+            [7, 5, 3],
+            [3, 2, 2],
+            [9, 0, 2],
+            [2, 2, 2],
+            [4, 3, 3],
+        ],
         available: [3, 3, 2],
     },
     visualType: "grid",
     run,
     pseudocode: [
-        "collect allocation max and available from every site",
-        "compute need as max minus allocation for each process",
-        "if a request arrives verify it fits need and available",
-        "set work to available and mark no process finished",
+        "collect allocation, max, and available from every site",
+        "compute need as max minus allocation",
+        "initialize work to available and finish set empty",
         "find an unfinished process whose need fits work",
-        "if found add its allocation to work and mark finished",
-        "if none found stop early with an unsafe state",
+        "add its allocation to work and mark it finished",
         "done: report the safe sequence and the request decision",
     ],
 };

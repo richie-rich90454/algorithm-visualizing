@@ -87,7 +87,10 @@ const DEFAULT_SCENE: Scene = {
 
 function normalizeScene(input: unknown): Scene {
     const task = (input as Partial<Scene> | null) ?? {};
-    const rawSpheres = Array.isArray(task.spheres) && task.spheres.length > 0 ? task.spheres : DEFAULT_SCENE.spheres;
+    const rawSpheres =
+        Array.isArray(task.spheres) && task.spheres.length > 0
+            ? task.spheres
+            : DEFAULT_SCENE.spheres;
     const spheres: Sphere[] = rawSpheres.slice(0, 6).map((sphere, index) => ({
         center: [
             Number(sphere.center?.[0] ?? 0),
@@ -105,8 +108,13 @@ function normalizeScene(input: unknown): Scene {
         target: task.target ?? DEFAULT_SCENE.target,
         light: task.light ?? DEFAULT_SCENE.light,
         planeY: Number.isFinite(task.planeY) ? Number(task.planeY) : DEFAULT_SCENE.planeY,
-        planeAlbedo: Number.isFinite(task.planeAlbedo) ? Number(task.planeAlbedo) : DEFAULT_SCENE.planeAlbedo,
-        maxDepth: Math.max(1, Math.min(4, Math.floor(Number(task.maxDepth ?? DEFAULT_SCENE.maxDepth)))),
+        planeAlbedo: Number.isFinite(task.planeAlbedo)
+            ? Number(task.planeAlbedo)
+            : DEFAULT_SCENE.planeAlbedo,
+        maxDepth: Math.max(
+            1,
+            Math.min(4, Math.floor(Number(task.maxDepth ?? DEFAULT_SCENE.maxDepth))),
+        ),
         spheres,
     };
 }
@@ -200,7 +208,9 @@ function shade(scene: Scene, hit: Hit, direction: Vec3, depth: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const scene = normalizeScene(input);
     const { width, height } = scene;
-    const image: number[][] = Array.from({ length: height }, () => new Array<number>(width).fill(-1));
+    const image: number[][] = Array.from({ length: height }, () =>
+        new Array<number>(width).fill(-1),
+    );
 
     const forward = unit(sub(scene.target, scene.eye));
     const right = unit(cross(forward, [0, 1, 0]));
@@ -212,7 +222,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let current = -1;
     let step = 0;
 
-    const frame = (line: number, description: string, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        line: number,
+        description: string,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let row = 0; row < height; row += 1) {
             for (let col = 0; col < width; col += 1) {
@@ -251,7 +265,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(0, `Camera at (${scene.eye.join(", ")}) looking at (${scene.target.join(", ")}); ${scene.spheres.length} sphere(s) over a plane.`);
+    yield frame(
+        0,
+        `Camera at (${scene.eye.join(", ")}) looking at (${scene.target.join(", ")}); ${scene.spheres.length} sphere(s) over a plane.`,
+    );
 
     for (let row = 0; row < height; row += 1) {
         for (let col = 0; col < width; col += 1) {
@@ -260,7 +277,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const sx = ((col + 0.5) / width) * 2 - 1;
             const sy = 1 - ((row + 0.5) / height) * 2;
             const direction = unit(
-                add(add(forward, scale(right, sx * aspect * scaleFactor)), scale(up, sy * scaleFactor)),
+                add(
+                    add(forward, scale(right, sx * aspect * scaleFactor)),
+                    scale(up, sy * scaleFactor),
+                ),
             );
             yield frame(1, `Pixel (${row}, ${col}): build the ray o + t d through its center.`, {
                 origin: scene.eye,
@@ -269,7 +289,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             const hit = intersect(scene, scene.eye, direction);
             yield frame(
-                2,
+                1,
                 hit === null
                     ? `Pixel (${row}, ${col}): no surface along the ray.`
                     : `Pixel (${row}, ${col}): nearest hit is ${hit.id} at t = ${hit.t.toFixed(3)}.`,
@@ -285,13 +305,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             if (hit === null) {
                 image[row]![col] = background;
-                yield frame(3, `Pixel (${row}, ${col}): store the background color ${background}.`);
+                yield frame(1, `Pixel (${row}, ${col}): store the background color ${background}.`);
                 continue;
             }
 
             const shadowed = occluded(scene, hit.point, hit.normal);
             yield frame(
-                4,
+                1,
                 `Shadow ray from (${hit.point.map((value) => value.toFixed(2)).join(", ")}) to the light is ${shadowed ? "blocked" : "clear"}.`,
                 { hit: hit.id, shadowed },
             );
@@ -299,7 +319,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const toLight = unit(sub(scene.light, hit.point));
             const diffuse = shadowed ? 0 : Math.max(0, dot(hit.normal, toLight));
             yield frame(
-                5,
+                2,
                 `Shade ${hit.id}: albedo ${hit.albedo.toFixed(2)}, ambient 0.15, diffuse ${diffuse.toFixed(3)}${shadowed ? " (shadowed)" : ""}.`,
                 { hit: hit.id, shadowed, diffuse },
             );
@@ -308,7 +328,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const reflected = sub(direction, scale(hit.normal, 2 * dot(direction, hit.normal)));
                 const next = intersect(scene, add(hit.point, scale(hit.normal, 1e-4)), reflected);
                 yield frame(
-                    6,
+                    3,
                     `Reflect: r = d - 2(d·n)n = (${reflected.map((value) => value.toFixed(3)).join(", ")}), which hits ${next?.id ?? "nothing"}.`,
                     { hit: hit.id, direction, normal: hit.normal, reflectedDirection: reflected },
                 );
@@ -316,12 +336,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             const color = shade(scene, hit, direction, 1);
             image[row]![col] = color;
-            yield frame(7, `Pixel (${row}, ${col}) = ${color.toFixed(4)}.`, { hit: hit.id, color });
+            yield frame(4, `Pixel (${row}, ${col}) = ${color.toFixed(4)}.`, { hit: hit.id, color });
         }
     }
 
     current = -1;
-    yield frame(8, `Done: ${width}×${height} image with ${image.flat().filter((value) => value >= 0).length} shaded pixel(s).`);
+    yield frame(
+        5,
+        `Done: ${width}×${height} image with ${image.flat().filter((value) => value >= 0).length} shaded pixel(s).`,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -334,10 +357,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up the camera, the scene, and a blank image",
-        "for each pixel, build the primary ray through its center",
-        "find the nearest object hit along the ray",
-        "if there is no hit, store the background color and continue",
-        "cast a shadow ray from the hit point toward the light",
+        "for each pixel, build the primary ray through its center; find the nearest object hit along the ray; if there is no hit, store the background color and continue; cast a shadow ray from the hit point toward the light",
         "shade ambient plus diffuse, dimmed when the shadow ray is blocked",
         "if the depth budget allows, trace the reflected ray and add its color",
         "store the color in the image",
@@ -363,7 +383,7 @@ const module: AlgorithmModule = {
             "Ray-based collision and visibility queries",
         ],
         references: [
-            "T. Whitted, \"An Improved Illumination Model for Shaded Display\", Communications of the ACM, 1980",
+            'T. Whitted, "An Improved Illumination Model for Shaded Display", Communications of the ACM, 1980',
             "A. Glassner, An Introduction to Ray Tracing, Morgan Kaufmann, 1989",
             "P. Shirley and R. K. Morley, Realistic Ray Tracing, A K Peters, 2003",
         ],

@@ -55,9 +55,10 @@ function makeBars(parameters: number[], shards: number, state: EntityState): Vis
 /** The parameter server generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const targets = Array.isArray(task.targets) && task.targets.length > 0
-        ? task.targets.map((v) => Number(v) || 0)
-        : [1, -1, 2];
+    const targets =
+        Array.isArray(task.targets) && task.targets.length > 0
+            ? task.targets.map((v) => Number(v) || 0)
+            : [1, -1, 2];
     const workers = Math.max(1, Math.min(8, Math.floor(task.workers ?? 3)));
     const shards = Math.max(1, Math.min(8, Math.floor(task.shards ?? 2)));
     const rounds = Math.max(1, Math.min(60, Math.floor(task.rounds ?? 10)));
@@ -82,7 +83,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Server holds ${dimensions} parameter(s) across ${shards} shard(s); ${workers} worker(s) are attached.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { parameters: [...parameters], targets: [...targets], workers, shards, round: 0, loss: objective(parameters) },
+        meta: {
+            parameters: [...parameters],
+            targets: [...targets],
+            workers,
+            shards,
+            round: 0,
+            loss: objective(parameters),
+        },
     };
     step += 1;
 
@@ -94,7 +102,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Round ${round}: workers pull parameters ${parameters.map((v) => v.toFixed(3)).join(", ")}.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { parameters: [...parameters], targets: [...targets], workers, shards, round, loss: objective(parameters) },
+            meta: {
+                parameters: [...parameters],
+                targets: [...targets],
+                workers,
+                shards,
+                round,
+                loss: objective(parameters),
+            },
         };
         step += 1;
 
@@ -109,7 +124,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Each of ${workers} worker(s) computed ${dimensions} local gradient component(s).`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { parameters: [...parameters], targets: [...targets], workers, shards, round, gradients, loss: objective(parameters) },
+            meta: {
+                parameters: [...parameters],
+                targets: [...targets],
+                workers,
+                shards,
+                round,
+                gradients,
+                loss: objective(parameters),
+            },
         };
         step += 1;
 
@@ -118,36 +141,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(parameters, shards, "comparing"),
             edges: [],
             description: `Workers push ${workers * dimensions} gradient value(s) to the owning shards.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { parameters: [...parameters], targets: [...targets], workers, shards, round, pushed: workers * dimensions, loss: objective(parameters) },
+            meta: {
+                parameters: [...parameters],
+                targets: [...targets],
+                workers,
+                shards,
+                round,
+                pushed: workers * dimensions,
+                loss: objective(parameters),
+            },
         };
         step += 1;
 
         const average = new Array<number>(dimensions).fill(0);
         for (let d = 0; d < dimensions; d += 1) {
-            for (let w = 0; w < workers; w += 1) average[d] = (average[d] ?? 0) + (gradients[w]?.[d] ?? 0) / workers;
+            for (let w = 0; w < workers; w += 1)
+                average[d] = (average[d] ?? 0) + (gradients[w]?.[d] ?? 0) / workers;
         }
         yield {
             stepNumber: step,
             entities: makeBars(parameters, shards, "comparing"),
             edges: [],
             description: `Server averages the gradients to ${average.map((v) => v.toFixed(3)).join(", ")}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { parameters: [...parameters], targets: [...targets], workers, shards, round, averageGradient: average, loss: objective(parameters) },
+            meta: {
+                parameters: [...parameters],
+                targets: [...targets],
+                workers,
+                shards,
+                round,
+                averageGradient: average,
+                loss: objective(parameters),
+            },
         };
         step += 1;
 
-        for (let d = 0; d < dimensions; d += 1) parameters[d] = (parameters[d] ?? 0) - learningRate * (average[d] ?? 0);
+        for (let d = 0; d < dimensions; d += 1)
+            parameters[d] = (parameters[d] ?? 0) - learningRate * (average[d] ?? 0);
         yield {
             stepNumber: step,
             entities: makeBars(parameters, shards, "sorted"),
             edges: [],
             description: `Apply a step of ${learningRate}: parameters are now ${parameters.map((v) => v.toFixed(3)).join(", ")}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { parameters: [...parameters], targets: [...targets], workers, shards, round, learningRate, loss: objective(parameters) },
+            meta: {
+                parameters: [...parameters],
+                targets: [...targets],
+                workers,
+                shards,
+                round,
+                learningRate,
+                loss: objective(parameters),
+            },
         };
         step += 1;
 
@@ -156,9 +205,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(parameters, shards, "sorted"),
             edges: [],
             description: `Round ${round} of ${rounds} complete with loss ${objective(parameters).toExponential(2)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { parameters: [...parameters], targets: [...targets], workers, shards, round, rounds, loss: objective(parameters) },
+            meta: {
+                parameters: [...parameters],
+                targets: [...targets],
+                workers,
+                shards,
+                round,
+                rounds,
+                loss: objective(parameters),
+            },
         };
         step += 1;
     }
@@ -168,9 +225,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(parameters, shards, "sorted"),
         edges: [],
         description: `Done: final parameters ${parameters.map((v) => v.toFixed(4)).join(", ")} with loss ${objective(parameters).toExponential(2)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { parameters: [...parameters], targets: [...targets], workers, shards, round: rounds, loss: objective(parameters) },
+        meta: {
+            parameters: [...parameters],
+            targets: [...targets],
+            workers,
+            shards,
+            round: rounds,
+            loss: objective(parameters),
+        },
     };
 }
 
@@ -211,9 +275,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize the parameters on the server shards",
         "each worker pulls the current parameters",
-        "each worker computes a local gradient on its data",
         "workers push gradients back to the server",
-        "the server averages the gradients it received",
         "the server updates every parameter by a learning-rate step",
         "repeat until the round budget is spent",
         "done: report the final parameters",

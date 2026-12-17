@@ -121,12 +121,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     dishCount = firstDishes;
     yield {
         stepNumber: step,
-        entities: makeCells(matrix, dishCount, 0, new Set(Array.from({ length: dishCount }, (_value, index) => index)), false),
+        entities: makeCells(
+            matrix,
+            dishCount,
+            0,
+            new Set(Array.from({ length: dishCount }, (_value, index) => index)),
+            false,
+        ),
         edges: [],
         description: `Customer 1 takes all ${firstDishes} dishes drawn from Poisson(${alpha}).`,
         codeLineNumber: 1,
         layout: "grid",
-        meta: { customers: 1, dishes: dishCount, newDishes: firstDishes, usage: new Array<number>(dishCount).fill(1) },
+        meta: {
+            customers: 1,
+            dishes: dishCount,
+            newDishes: firstDishes,
+            usage: new Array<number>(dishCount).fill(1),
+        },
     };
     step += 1;
 
@@ -155,7 +166,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Existing dish k is taken with probability m_k over n: ${probabilities.map((value) => value.toFixed(3)).join(", ")}.`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { customers: customer, dishes: dishCount, usage, probabilities, taken: row.slice() },
+            meta: {
+                customers: customer,
+                dishes: dishCount,
+                usage,
+                probabilities,
+                taken: row.slice(),
+            },
         };
         step += 1;
 
@@ -165,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([...matrix, row], dishCount, customer, new Set<number>(), false),
             edges: [],
             description: `Draw Poisson(alpha over n) = ${newDishes} new dishes for customer ${n}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { customers: customer, dishes: dishCount, newDishes },
         };
@@ -184,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(matrix, dishCount, customer, changed, false),
             edges: [],
             description: `Append ${newDishes} columns; the matrix is now ${matrix.length} by ${dishCount}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { customers: matrix.length, dishes: dishCount, newDishes },
         };
@@ -195,7 +212,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(matrix, dishCount, customer, new Set<number>(), false),
             edges: [],
             description: `Record customer ${n}: ${row.reduce((total, value) => total + value, 0)} dishes taken in total.`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 customers: matrix.length,
@@ -216,9 +233,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(matrix, dishCount, -1, new Set<number>(), true),
         edges: [],
         description: `Done: ${customers} customers and ${dishCount} dishes; busiest dish used by ${Math.max(0, ...usage)} customers.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "grid",
-        meta: { customers: matrix.length, dishes: dishCount, usage, expectedDishes: alpha * harmonic(customers), converged: true },
+        meta: {
+            customers: matrix.length,
+            dishes: dishCount,
+            usage,
+            expectedDishes: alpha * harmonic(customers),
+            converged: true,
+        },
     };
 }
 
@@ -268,7 +291,6 @@ const module: AlgorithmModule = {
         "set concentration alpha and start with an empty binary matrix",
         "the first customer tries Poisson(alpha) dishes and takes them all",
         "for each later customer n",
-        "for each existing dish k, take it with probability m_k / n",
         "draw a number of new dishes from Poisson(alpha / n)",
         "append that many new columns and set them for this customer",
         "record the matrix and the number of dishes",

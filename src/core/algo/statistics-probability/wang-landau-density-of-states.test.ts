@@ -67,7 +67,10 @@ describe("Wang-Landau Density of States", () => {
         expect(kl).toBeLessThan(0.2 * klDivergence(uniform, exact));
         expect(estimated.indexOf(Math.max(...estimated))).toBe(exact.indexOf(Math.max(...exact)));
         const meanRelative =
-            estimated.reduce((sum, p, k) => sum + Math.abs(p - (exact[k] ?? 0)) / (exact[k] ?? 1), 0) / estimated.length;
+            estimated.reduce(
+                (sum, p, k) => sum + Math.abs(p - (exact[k] ?? 0)) / (exact[k] ?? 1),
+                0,
+            ) / estimated.length;
         expect(meanRelative).toBeLessThan(0.35);
     });
 

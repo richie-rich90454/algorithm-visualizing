@@ -57,11 +57,19 @@ export function archFilter(
             variance += (alphas[lag - 1] ?? 0) * prior * prior;
         }
         const safeVariance = Math.max(1e-12, variance);
-        logLikelihood += -0.5 * (Math.log(2 * Math.PI * safeVariance) + (shock * shock) / safeVariance);
+        logLikelihood +=
+            -0.5 * (Math.log(2 * Math.PI * safeVariance) + (shock * shock) / safeVariance);
         shocks.push(shock);
         variances.push(variance);
     }
-    return { returns: [...returns], shocks, variances, logLikelihood, persistence, unconditionalVariance };
+    return {
+        returns: [...returns],
+        shocks,
+        variances,
+        logLikelihood,
+        persistence,
+        unconditionalVariance,
+    };
 }
 
 function makeCells(result: ArchResult, active: number, done: boolean): VisualEntity[] {
@@ -96,13 +104,17 @@ function makeCells(result: ArchResult, active: number, done: boolean): VisualEnt
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { returns?: number[]; mu?: number; omega?: number; alphas?: number[] } | null) ?? {};
-    const returns = Array.isArray(task.returns) && task.returns.length > 0
-        ? task.returns.map((v) => Number(v) || 0)
-        : [0.01, -0.02, 0.015, -0.008, 0.02, -0.012, 0.006, -0.004];
+    const task =
+        (input as { returns?: number[]; mu?: number; omega?: number; alphas?: number[] } | null) ??
+        {};
+    const returns =
+        Array.isArray(task.returns) && task.returns.length > 0
+            ? task.returns.map((v) => Number(v) || 0)
+            : [0.01, -0.02, 0.015, -0.008, 0.02, -0.012, 0.006, -0.004];
     const mu = Number(task.mu ?? 0) || 0;
     const omega = Math.max(1e-9, Number(task.omega ?? 0.0002) || 0.0002);
-    const alphasInput = Array.isArray(task.alphas) && task.alphas.length > 0 ? task.alphas : [0.35, 0.25];
+    const alphasInput =
+        Array.isArray(task.alphas) && task.alphas.length > 0 ? task.alphas : [0.35, 0.25];
     const alphas = alphasInput.map((v) => Math.max(0, Number(v) || 0));
     const result = archFilter(returns, mu, omega, alphas);
     const n = returns.length;
@@ -133,13 +145,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const shock = (returns[t] ?? 0) - mu;
         const variance = result.variances[t] ?? 0;
         const safeVariance = Math.max(1e-12, variance);
-        likelihood += -0.5 * (Math.log(2 * Math.PI * safeVariance) + (shock * shock) / safeVariance);
+        likelihood +=
+            -0.5 * (Math.log(2 * Math.PI * safeVariance) + (shock * shock) / safeVariance);
         yield {
             stepNumber: 1 + t,
             entities: makeCells(result, t, false),
             edges: [],
             description: `Step ${t + 1}: shock ${shock.toFixed(5)}, variance = omega + sum of alpha times the previous squared shocks = ${variance.toFixed(6)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + (t % 3),
             layout: "grid",
             meta: {
                 rows: 2,
@@ -164,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(result, -1, true),
         edges: [],
         description: `Persistence sum alpha = ${result.persistence.toFixed(4)}; long-run variance ${result.unconditionalVariance.toFixed(6)}; log likelihood ${result.logLikelihood.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 2,
@@ -221,13 +234,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "treat the first q lagged squared shocks as zero",
+        "treat the first q lagged squared shocks as zero and read omega and alphas",
         "for each return compute the shock r minus mu",
         "set variance to omega plus the weighted sum of the previous q squared shocks",
-        "add the Gaussian log density of the shock under this variance",
-        "advance the shock history by one step",
-        "compute long-run variance omega over one minus the sum of alphas",
-        "report the variance path and total log likelihood",
+        "add the Gaussian log density of the shock and advance the shock history",
+        "done: report the variance path, persistence, long-run variance, and log likelihood",
     ],
 };
 

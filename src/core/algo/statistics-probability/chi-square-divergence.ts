@@ -70,11 +70,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rawQ: number[] = Array.isArray(task.q) ? task.q : [0.1, 0.2, 0.3, 0.4];
     const m = Math.max(rawP.length, rawQ.length);
     const p = normalize(Array.from({ length: m }, (_, i) => rawP[i] ?? 0));
-    const q = normalize(Array.from({ length: m }, (_, i) => rawQ[i] ?? 0), FLOOR);
+    const q = normalize(
+        Array.from({ length: m }, (_, i) => rawQ[i] ?? 0),
+        FLOOR,
+    );
     const contributions: number[] = [];
     let step = 0;
 
-    const frame = (current: number, done: boolean, description: string, codeLineNumber: number): VisualFrame => ({
+    const frame = (
+        current: number,
+        done: boolean,
+        description: string,
+        codeLineNumber: number,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(
             contributions.length === 0
@@ -98,18 +106,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(-1, false, `Accumulating Pearson chi-square divergence over ${m} bin(s).`, 0);
     step += 1;
+    yield frame(
+        -1,
+        false,
+        `Reference Q is floored at ${FLOOR} so every bin divides safely; the total starts at zero.`,
+        1,
+    );
+    step += 1;
 
     for (let i = 0; i < m; i += 1) {
         const pi = p[i] ?? 0;
         const qi = q[i] ?? FLOOR;
-        const contribution = ((pi - qi) ** 2) / qi;
+        const contribution = (pi - qi) ** 2 / qi;
         contributions.push(contribution);
-        yield frame(i, false, `Bin ${i}: p=${pi.toFixed(4)}, q=${qi.toFixed(4)}; contribution ${contribution.toFixed(5)}.`, 3);
+        yield frame(
+            i,
+            false,
+            `Bin ${i}: p=${pi.toFixed(4)}, q=${qi.toFixed(4)}; contribution ${contribution.toFixed(5)}.`,
+            2 + (i % 2),
+        );
         step += 1;
     }
 
     const divergence = contributions.reduce((a, b) => a + b, 0);
-    yield frame(-1, true, `Pearson chi-square divergence is ${divergence.toFixed(5)}.`, 5);
+    yield frame(-1, true, `Pearson chi-square divergence is ${divergence.toFixed(5)}.`, 4);
 }
 
 const module: AlgorithmModule = {
@@ -146,10 +166,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read two nonnegative vectors and normalize each to sum to one",
-        "floor the reference vector away from zero",
-        "set the divergence total to zero",
-        "for each bin square p minus q and divide by q",
-        "add the term to the divergence total",
+        "floor the reference vector away from zero and start the total at zero",
+        "for each bin square p minus q",
+        "divide by q and add the term to the divergence total",
         "done: report the accumulated chi-square divergence",
     ],
 };

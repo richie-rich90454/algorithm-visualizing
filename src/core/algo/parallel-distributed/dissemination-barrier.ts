@@ -72,9 +72,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(completed, false, rounds),
                 edges: [],
                 description: `Epoch ${epoch}, round ${round + 1}: each process signals rank (i + ${offset}) mod ${processes} and waits for rank (i - ${offset}) mod ${processes}.`,
-                codeLineNumber: round === rounds - 1 ? 3 : 2,
+                codeLineNumber: round === rounds - 1 ? 2 : 1,
                 layout: "array",
-                meta: { processes, epochs, rounds, epoch, round: round + 1, offset, sends, completed: [...completed], releases },
+                meta: {
+                    processes,
+                    epochs,
+                    rounds,
+                    epoch,
+                    round: round + 1,
+                    offset,
+                    sends,
+                    completed: [...completed],
+                    releases,
+                },
             };
             step += 1;
         }
@@ -84,9 +94,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(completed, true, rounds),
             edges: [],
             description: `Epoch ${epoch}: every process has received enough notifications, so all ${processes} processes leave the barrier.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { processes, epochs, rounds, epoch, round: rounds, completed: [...completed], releases },
+            meta: {
+                processes,
+                epochs,
+                rounds,
+                epoch,
+                round: rounds,
+                completed: [...completed],
+                releases,
+            },
         };
         step += 1;
     }
@@ -96,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(new Array<number>(processes).fill(rounds), true, rounds),
         edges: [],
         description: `Completed ${epochs} epochs with ${releases} barrier releases after ${rounds} dissemination rounds each.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { processes, epochs, rounds, round: rounds, releases, done: true },
     };
@@ -136,11 +154,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the process count and number of epochs",
-        "compute the number of rounds as log base two of the process count",
         "for each epoch reset all arrival counters to zero",
         "in each round send to rank i plus two to the round power",
         "wait for the message from rank i minus two to the round power",
-        "after the final round release all processes together",
         "repeat for all epochs and report the release count",
     ],
 };

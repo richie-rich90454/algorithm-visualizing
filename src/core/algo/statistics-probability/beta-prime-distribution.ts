@@ -166,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(xs, pdfs, cdfs, i, false),
             edges: [],
             description: `At x = ${xs[i]!.toFixed(3)}: density ${pdfs[i]!.toExponential(3)}, cumulative ${cdfs[i]!.toFixed(5)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + (i % 3),
             layout: "grid",
             meta: meta(i + 1, false),
         };
@@ -178,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(xs, pdfs, cdfs, -1, true),
         edges: [],
         description: `CDF rises from ${cdfs[0]!.toFixed(3)} to ${cdfs[m - 1]!.toFixed(4)}; mean is a over (b minus 1) when b exceeds 1.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: meta(m, true),
     };
@@ -218,11 +218,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the positive shapes a and b and the grid size",
-        "evaluate log gamma for the normalizing constant",
-        "for each grid point x compute the beta prime density",
+        "evaluate log gamma and compute the beta prime density at each x",
         "form y = x over (1 + x) for the cumulative probability",
-        "evaluate the incomplete beta continued fraction at y",
-        "apply the symmetry identity when y is past the switch point; then report the density and cumulative table",
+        "evaluate the incomplete beta continued fraction at y, applying symmetry when needed",
+        "done: report the density and cumulative table",
     ],
 };
 

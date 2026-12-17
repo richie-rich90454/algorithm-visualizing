@@ -39,18 +39,21 @@ interface ReadRepairInput {
 
 function normalize(input: unknown): Replica[] {
     const task = (input as ReadRepairInput | null) ?? {};
-    const raw = Array.isArray(task.replicas) && task.replicas.length > 0
-        ? task.replicas
-        : [
-              { value: "blue", version: 3 },
-              { value: "blue", version: 3 },
-              { value: "blue", version: 3 },
-              { value: "red", version: 2 },
-          ];
-    return raw.map((r) => ({
-        value: String(r?.value ?? ""),
-        version: Math.max(0, Math.floor(Number(r?.version ?? 0)) || 0),
-    })).slice(0, 16);
+    const raw =
+        Array.isArray(task.replicas) && task.replicas.length > 0
+            ? task.replicas
+            : [
+                  { value: "blue", version: 3 },
+                  { value: "blue", version: 3 },
+                  { value: "blue", version: 3 },
+                  { value: "red", version: 2 },
+              ];
+    return raw
+        .map((r) => ({
+            value: String(r?.value ?? ""),
+            version: Math.max(0, Math.floor(Number(r?.version ?? 0)) || 0),
+        }))
+        .slice(0, 16);
 }
 
 function makeEntities(
@@ -123,7 +126,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Coordinator reads key from ${replicas.length} replicas and gathers their versioned values.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { replicas: replicas.length, maxVersion: 0, winningValue: "", stale: [], repairs: 0, conflict: false, rows: 1, cols: replicas.length },
+        meta: {
+            replicas: replicas.length,
+            maxVersion: 0,
+            winningValue: "",
+            stale: [],
+            repairs: 0,
+            conflict: false,
+            rows: 1,
+            cols: replicas.length,
+        },
     };
     step += 1;
 
@@ -133,6 +145,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Comparing stamps: newest version is ${maxVersion}; ${stale.size} replica(s) are stale.${conflict ? " Top-version values disagree (conflict)." : ""}`,
         codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            replicas: replicas.length,
+            maxVersion,
+            winningValue,
+            stale: [...stale],
+            repairs: 0,
+            conflict,
+            rows: 1,
+            cols: replicas.length,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(replicas, stale, winners, new Set(), "compare"),
+        edges: [],
+        description: `Stale replicas [${[...stale].join(", ")}] will be overwritten with "${winningValue}" at version ${maxVersion}.`,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             replicas: replicas.length,
@@ -240,7 +272,6 @@ const module: AlgorithmModule = {
         "select the winning value among newest replicas",
         "mark every replica with an older stamp stale",
         "write the winning value to each stale replica",
-        "done: report the repairs and final agreement",
     ],
 };
 

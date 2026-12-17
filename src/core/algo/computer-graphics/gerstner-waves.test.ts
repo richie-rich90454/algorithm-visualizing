@@ -53,7 +53,7 @@ describe("Gerstner Waves", () => {
     const input = mod.defaultInput as Input;
 
     it("matches the independent displacement formula at every placed surface", () => {
-        const placed = framesOf(input).filter((frame) => frame.codeLineNumber === 6);
+        const placed = framesOf(input).filter((frame) => frame.codeLineNumber === 3);
         expect(placed.length).toBe(input.steps);
         for (const frame of placed) {
             const expected = referenceSurface(input, Number(frame.meta["time"]));
@@ -69,7 +69,7 @@ describe("Gerstner Waves", () => {
     it("reduces to a plain sum of sines when the steepness is zero", () => {
         const flat = input.waves.map((wave) => ({ ...wave, steepness: 0 }));
         const frames = framesOf({ ...input, waves: flat, steps: 4 });
-        for (const frame of frames.filter((f) => f.codeLineNumber === 6)) {
+        for (const frame of frames.filter((f) => f.codeLineNumber === 3)) {
             const surface = frame.meta["surface"] as number[][];
             surface.forEach((point, index) => {
                 expect(point[0]).toBeCloseTo((index / (input.samples - 1)) * input.span, 6);

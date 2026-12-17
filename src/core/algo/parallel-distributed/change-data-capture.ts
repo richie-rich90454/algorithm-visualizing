@@ -39,7 +39,11 @@ interface Change {
 
 const VALID_OPS: ChangeOp[] = ["INSERT", "UPDATE", "DELETE"];
 
-function makeTable(table: Map<string, string>, highlightKey: string | null, state: EntityState): VisualEntity[] {
+function makeTable(
+    table: Map<string, string>,
+    highlightKey: string | null,
+    state: EntityState,
+): VisualEntity[] {
     const rows = [...table.entries()];
     const entities: VisualEntity[] = [];
     for (const [row, [key, value]] of rows.entries()) {
@@ -116,11 +120,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let lastLsn = 0;
     let step = 0;
 
-    yield frameFor(step, table, null, "idle", "Starting with an empty replica and an empty CDC stream.", 0, {
-        applied: 0,
-        lastLsn,
-        events: [],
-    });
+    yield frameFor(
+        step,
+        table,
+        null,
+        "idle",
+        "Starting with an empty replica and an empty CDC stream.",
+        0,
+        {
+            applied: 0,
+            lastLsn,
+            events: [],
+        },
+    );
     step += 1;
 
     for (const change of changes) {
@@ -143,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             change.op === "DELETE" ? null : change.key,
             "sorted",
             `Applied ${change.op} on ${change.key} at LSN ${change.seq}; ${before ?? "no prior value"} became ${after ?? "removed"}.`,
-            change.op === "DELETE" ? 4 : 3,
+            change.op === "DELETE" ? 1 : 2,
             { applied: events.length, lastLsn, event, events: [...events] },
         );
         step += 1;
@@ -154,8 +166,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         table,
         null,
         "sorted",
+        `Checkpoint advanced to LSN ${lastLsn}: the replica has replayed every captured record.`,
+        3,
+        { applied: events.length, lastLsn, events: [...events] },
+    );
+    step += 1;
+    yield frameFor(
+        step,
+        table,
+        null,
+        "sorted",
         `Replay complete: ${events.length} change event(s) applied, checkpoint at LSN ${lastLsn}.`,
-        6,
+        4,
         { applied: events.length, lastLsn, events: [...events], done: true },
     );
 }
@@ -200,12 +222,9 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read the captured log records from the source",
-        "sort the records by log sequence number",
-        "for each record in commit order",
-        "if it is a delete, remove the key from the replica",
-        "otherwise write the after image of the key",
-        "emit a change event with before and after values",
+        "read the captured log records from the source; sort the records by log sequence number",
+        "for each record in commit order; if it is a delete, remove the key from the replica",
+        "otherwise write the after image of the key; emit a change event with before and after values",
         "advance the checkpoint to the record's sequence number",
         "done: the replica matches the source and the checkpoint is set",
     ],

@@ -76,7 +76,13 @@ function clamp(value: number, low: number, high: number): number {
     return Math.max(low, Math.min(high, value));
 }
 
-function clearance(robot: Point, velocity: Point, obstacles: Obstacle[], robotRadius: number, horizon: number): number {
+function clearance(
+    robot: Point,
+    velocity: Point,
+    obstacles: Obstacle[],
+    robotRadius: number,
+    horizon: number,
+): number {
     let worst = Infinity;
     for (const obstacle of obstacles) {
         const px = obstacle.x - robot.x;
@@ -95,11 +101,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const start: Point = task.start ?? { x: 100, y: 300 };
     const goal: Point = task.goal ?? { x: 420, y: 300 };
-    const obstacles: Obstacle[] = (task.obstacles ?? [
-        { x: 260, y: 300, vx: 0, vy: 15, radius: 14 },
-        { x: 320, y: 260, vx: -5, vy: 5, radius: 12 },
-        { x: 200, y: 340, vx: 8, vy: -4, radius: 10 },
-    ]).map((o) => ({ ...o }));
+    const obstacles: Obstacle[] = (
+        task.obstacles ?? [
+            { x: 260, y: 300, vx: 0, vy: 15, radius: 14 },
+            { x: 320, y: 260, vx: -5, vy: 5, radius: 12 },
+            { x: 200, y: 340, vx: 8, vy: -4, radius: 10 },
+        ]
+    ).map((o) => ({ ...o }));
     const robotRadius = Math.max(1, task.robotRadius ?? 6);
     const horizon = Math.max(0.2, task.horizon ?? 2);
     const speed = Math.max(1, task.speed ?? 12);
@@ -182,18 +190,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const goalDistance = Math.hypot(dx, dy) || 1;
         const desired: Point = { x: (dx / goalDistance) * speed, y: (dy / goalDistance) * speed };
 
-        const relatives = obstacles.map((o) => [
-            o.x - robot.x,
-            o.y - robot.y,
-            o.vx,
-            o.vy,
-        ]);
-        yield snap(
-            `Compute relative position and velocity for each obstacle.`,
-            1,
-            [],
-            { step: k, desired: [desired.x, desired.y], relatives },
-        );
+        const relatives = obstacles.map((o) => [o.x - robot.x, o.y - robot.y, o.vx, o.vy]);
+        yield snap(`Compute relative position and velocity for each obstacle.`, 1, [], {
+            step: k,
+            desired: [desired.x, desired.y],
+            relatives,
+        });
         step += 1;
 
         const candidates: Candidate[] = [];
@@ -221,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield snap(
             `Evaluate ${candidates.length} candidate velocities by closest approach.`,
-            2,
+            1,
             candidateNodes(null),
             {
                 step: k,
@@ -235,7 +237,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const safeCount = candidates.filter((c) => c.safe).length;
         yield snap(
             `${safeCount} of ${candidates.length} candidates are collision-free.`,
-            3,
+            2,
             candidateNodes(null),
             {
                 step: k,
@@ -251,12 +253,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield snap(
             `Score each candidate by its squared deviation from the desired velocity.`,
-            4,
+            3,
             candidateNodes(null),
             {
                 step: k,
                 desired: [desired.x, desired.y],
-                candidates: candidates.map((c) => [c.vx, c.vy, c.clearance, c.safe ? 1 : 0, c.cost]),
+                candidates: candidates.map((c) => [
+                    c.vx,
+                    c.vy,
+                    c.clearance,
+                    c.safe ? 1 : 0,
+                    c.cost,
+                ]),
             },
         );
         step += 1;
@@ -265,11 +273,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < candidates.length; i += 1) {
             const candidate = candidates[i]!;
             if (!candidate.safe) continue;
-            if (chosen === -1 || candidate.cost < (candidates[chosen]?.cost ?? Infinity)) chosen = i;
+            if (chosen === -1 || candidate.cost < (candidates[chosen]?.cost ?? Infinity))
+                chosen = i;
         }
         if (chosen === -1) {
             chosen = candidates.reduce(
-                (best, candidate, i) => (candidate.clearance > (candidates[best]?.clearance ?? -Infinity) ? i : best),
+                (best, candidate, i) =>
+                    candidate.clearance > (candidates[best]?.clearance ?? -Infinity) ? i : best,
                 0,
             );
         }
@@ -282,7 +292,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield snap(
             `Choose candidate ${chosen} at (${best.vx.toFixed(2)}, ${best.vy.toFixed(2)}) and move the robot.`,
-            5,
+            4,
             candidateNodes(chosen),
             {
                 step: k,
@@ -291,7 +301,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 chosenVelocity: [best.vx, best.vy],
                 chosenClearance: best.clearance,
                 chosenSafe: best.safe,
-                candidates: candidates.map((c) => [c.vx, c.vy, c.clearance, c.safe ? 1 : 0, c.cost]),
+                candidates: candidates.map((c) => [
+                    c.vx,
+                    c.vy,
+                    c.clearance,
+                    c.safe ? 1 : 0,
+                    c.cost,
+                ]),
             },
         );
         step += 1;
@@ -301,7 +317,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Done after ${trail.length - 1} steps: ${Math.hypot(goal.x - robot.x, goal.y - robot.y).toFixed(2)} from the goal.`,
-        6,
+        5,
         [],
         {
             steps: trail.length - 1,
@@ -335,8 +351,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up the robot, goal, moving obstacles, and time horizon",
-        "compute relative position and velocity for each obstacle",
-        "for each candidate velocity, find the minimum clearance over the horizon",
+        "compute relative position and velocity for each obstacle; for each candidate velocity, find the minimum clearance over the horizon",
         "mark candidates with clearance at least zero as collision-free",
         "score the safe candidates by deviation from the desired velocity",
         "choose the best candidate and move the robot by v dt",

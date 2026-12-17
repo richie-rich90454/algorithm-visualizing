@@ -45,13 +45,15 @@ describe("BoxCoxTransformation", () => {
 
     it("clamps nonpositive values into the valid domain", () => {
         const frames = [...mod.run({ values: [0, -3, 2], lambda: 0 })];
-        expect(Number.isFinite(Number((frames.at(-1)?.meta["transformed"] as number[])[0]))).toBe(true);
+        expect(Number.isFinite(Number((frames.at(-1)?.meta["transformed"] as number[])[0]))).toBe(
+            true,
+        );
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         const frames = [...generator];
-        expect(frames.length).toBe(8);
+        expect(frames.length).toBe(9);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -49,7 +49,7 @@ function logGamma(z: number): number {
 
 /** Deterministic uniform draw in (0, 1). */
 function makeUniform(seed: number): () => number {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return () => {
         state = (Math.imul(1664525, state) + 1013904223) >>> 0;
         return (state + 0.5) / 4294967296;
@@ -72,11 +72,16 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { k?: number; points?: number; samples?: number; seed?: number } | null) ?? {};
+    const task =
+        (input as { k?: number; points?: number; samples?: number; seed?: number } | null) ?? {};
     const k = typeof task.k === "number" && task.k > 0 ? task.k : 3;
-    const points = typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 60;
-    const samples = typeof task.samples === "number" ? Math.max(1, Math.min(20000, Math.floor(task.samples))) : 4000;
-    const seed = typeof task.seed === "number" ? (task.seed >>> 0) : 12345;
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 60;
+    const samples =
+        typeof task.samples === "number"
+            ? Math.max(1, Math.min(20000, Math.floor(task.samples)))
+            : 4000;
+    const seed = typeof task.seed === "number" ? task.seed >>> 0 : 12345;
     const xMax = Math.max(2, k + 6 * Math.sqrt(k) + 6);
     const xs = Array.from({ length: points + 1 }, (_, i) => (xMax * i) / points);
 
@@ -99,7 +104,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating the chi density with ${k} degree(s) of freedom over ${points} intervals.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { k, points, samples, xs, pdf: [], cdf: [], quantiles: [], theoryMean, theoryVariance, sampleMean: 0, sampleVariance: 0, complete: false },
+        meta: {
+            k,
+            points,
+            samples,
+            xs,
+            pdf: [],
+            cdf: [],
+            quantiles: [],
+            theoryMean,
+            theoryVariance,
+            sampleMean: 0,
+            sampleVariance: 0,
+            complete: false,
+        },
     };
     let step = 1;
 
@@ -117,9 +135,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars([...pdf, ...new Array<number>(points - i).fill(0)], i, false),
             edges: [],
             description: `At x = ${x.toFixed(3)}: density ${density.toFixed(5)}, cumulative ${area.toFixed(5)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { k, points, samples, xs, pdf: [...pdf], cdf: [...cdf], quantiles: [], theoryMean, theoryVariance, sampleMean: 0, sampleVariance: 0, complete: false },
+            meta: {
+                k,
+                points,
+                samples,
+                xs,
+                pdf: [...pdf],
+                cdf: [...cdf],
+                quantiles: [],
+                theoryMean,
+                theoryVariance,
+                sampleMean: 0,
+                sampleVariance: 0,
+                complete: false,
+            },
         };
         step += 1;
     }
@@ -136,6 +167,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return xMax;
     };
     const quantiles = [0.1, 0.5, 0.9].map(quantile);
+    yield {
+        stepNumber: step,
+        entities: makeBars(pdf, points + 1, true),
+        edges: [],
+        description: `Quantiles from the cumulative curve: 10% = ${(quantiles[0] ?? 0).toFixed(4)}, median = ${(quantiles[1] ?? 0).toFixed(4)}, 90% = ${(quantiles[2] ?? 0).toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            k,
+            points,
+            samples,
+            xs,
+            pdf,
+            cdf,
+            quantiles,
+            theoryMean,
+            theoryVariance,
+            sampleMean: 0,
+            sampleVariance: 0,
+            complete: false,
+        },
+    };
+    step += 1;
 
     const uniform = makeUniform(seed);
     let sum = 0;
@@ -153,15 +207,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const sampleMean = sum / samples;
     const sampleVariance = Math.max(0, sumSq / samples - sampleMean * sampleMean);
+    yield {
+        stepNumber: step,
+        entities: makeBars(pdf, points + 1, true),
+        edges: [],
+        description: `Simulated moments over ${samples} samples: mean ${sampleMean.toFixed(4)}, variance ${sampleVariance.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            k,
+            points,
+            samples,
+            xs,
+            pdf,
+            cdf,
+            quantiles,
+            theoryMean,
+            theoryVariance,
+            sampleMean,
+            sampleVariance,
+            complete: false,
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
         entities: makeBars(pdf, points + 1, true),
         edges: [],
         description: `Chi curve complete: mean ${theoryMean.toFixed(4)} (sample ${sampleMean.toFixed(4)}), median ${quantiles[1]?.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { k, points, samples, xs, pdf, cdf, quantiles, theoryMean, theoryVariance, sampleMean, sampleVariance, complete: true },
+        meta: {
+            k,
+            points,
+            samples,
+            xs,
+            pdf,
+            cdf,
+            quantiles,
+            theoryMean,
+            theoryVariance,
+            sampleMean,
+            sampleVariance,
+            complete: true,
+        },
     };
 }
 
@@ -198,12 +288,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read degrees of freedom k, grid size, and sample count",
-        "build a nonnegative grid from zero to k plus six standard deviations",
-        "for each x set density to x^(k-1) exp(-x^2/2) / (2^(k/2-1) Gamma(k/2))",
-        "accumulate the cumulative area with the trapezoid rule",
+        "read degrees of freedom k, grid size, and sample count; build a nonnegative grid up to k plus six standard deviations",
+        "for each x set density to x^(k-1) exp(-x^2/2) / (2^(k/2-1) Gamma(k/2)) and accumulate the area with the trapezoid rule",
         "invert the cumulative curve at 0.1, 0.5, and 0.9 for quantiles",
-        "draw sample vectors, take their lengths, and accumulate moments; then report the density curve, quantiles, and theoretical moments",
+        "draw sample vectors of normals, take their lengths, and accumulate moments",
+        "report the density curve, quantiles, and theoretical versus simulated moments",
     ],
 };
 

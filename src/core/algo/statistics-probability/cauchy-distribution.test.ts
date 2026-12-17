@@ -80,7 +80,9 @@ describe("CauchyDistribution", () => {
     it("recovers the median and interquartile range by sampling", () => {
         const x0 = 3;
         const gamma = 0.75;
-        const frames = [...mod.run({ location: x0, scale: gamma, points: 9, samples: 20000, seed: 4242 })];
+        const frames = [
+            ...mod.run({ location: x0, scale: gamma, points: 9, samples: 20000, seed: 4242 }),
+        ];
         checkFrames(frames);
         const meta = frames[frames.length - 1]?.meta;
         expect(Math.abs(Number(meta?.["sampleMedian"]) - x0)).toBeLessThan(0.1);
@@ -91,7 +93,7 @@ describe("CauchyDistribution", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(27);
+        expect(count).toBe(28);
         expect(generator.next().done).toBe(true);
     });
 });

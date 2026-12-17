@@ -30,7 +30,10 @@ describe("Saga Compensating Transaction", () => {
                 expect(data.balance).toBe(expectedBalance);
                 expect(data.contributions.reduce((a, b) => a + b, 0)).toBe(expectedBalance);
                 if (failAt >= 1 && failAt <= steps) {
-                    const expectedOrder = Array.from({ length: failAt - 1 }, (_, i) => failAt - 1 - i);
+                    const expectedOrder = Array.from(
+                        { length: failAt - 1 },
+                        (_, i) => failAt - 1 - i,
+                    );
                     expect(data.compensatedOrder).toEqual(expectedOrder);
                     expect(data.states[failAt - 1]).toBe("error");
                     for (let i = 0; i < failAt - 1; i += 1) {

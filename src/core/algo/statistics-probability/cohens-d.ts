@@ -116,8 +116,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(values, groups, -2),
         edges: [],
+        description: `Pooled variance ${pooledVariance.toFixed(4)} from ${degrees} degree(s) of freedom; pooled standard deviation ${pooledSd.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { n, m1, m2, pooledVariance, pooledSd, d: 0 },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, groups, -2),
+        edges: [],
+        description: `Mean difference ${(m1 - m2).toFixed(4)} divided by the pooled SD gives Cohen's d = ${d.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { n, m1, m2, pooledVariance, pooledSd, d },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, groups, -2),
+        edges: [],
         description: `Pooled variance ${pooledVariance.toFixed(4)}; Cohen's d = ${d.toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: { n, m1, m2, pooledVariance, pooledSd, d },
     };
@@ -160,10 +180,8 @@ const module: AlgorithmModule = {
         "read the two samples and concatenate their observations",
         "compute the arithmetic mean of each sample",
         "for each observation add its squared deviation from its sample mean",
-        "divide the total by n minus two to get the pooled variance",
-        "take the square root to get the pooled standard deviation",
-        "subtract the second sample mean from the first",
-        "divide the mean difference by the pooled standard deviation",
+        "divide the total by n minus two for the pooled variance and take the square root",
+        "subtract the second sample mean from the first and divide by the pooled standard deviation",
         "done: report Cohen's d",
     ],
 };

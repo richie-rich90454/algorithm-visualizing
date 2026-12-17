@@ -36,7 +36,10 @@ describe("CoefficientOfVariation", () => {
         for (const sample of [false, true]) {
             const frames = [...mod.run({ values: data, sample })];
             checkFrames(frames, data.length);
-            expect(Number(frames[frames.length - 1].meta["cv"])).toBeCloseTo(reference(data, sample), 10);
+            expect(Number(frames[frames.length - 1].meta["cv"])).toBeCloseTo(
+                reference(data, sample),
+                10,
+            );
         }
     });
 

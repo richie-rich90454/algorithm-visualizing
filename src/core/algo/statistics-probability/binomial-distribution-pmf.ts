@@ -87,9 +87,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(display, k, false),
             edges: [],
             description: `P(X = ${k}) = C(${n}, ${k}) * ${p.toFixed(3)}^${k} * ${(1 - p).toFixed(3)}^${n - k} = ${value.toFixed(5)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + (k % 3),
             layout: "array",
-            meta: { n, p, sum: probabilities.reduce((a, b) => a + b, 0), mean: n * p, variance: n * p * (1 - p), pmf: [...probabilities] },
+            meta: {
+                n,
+                p,
+                sum: probabilities.reduce((a, b) => a + b, 0),
+                mean: n * p,
+                variance: n * p * (1 - p),
+                pmf: [...probabilities],
+            },
         };
         step += 1;
     }
@@ -100,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities, n, true),
         edges: [],
         description: `Distribution complete: ${n + 1} outcomes, total probability ${sum.toFixed(6)}, mean ${(n * p).toFixed(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, p, sum, mean: n * p, variance: n * p * (1 - p), pmf: [...probabilities] },
     };
@@ -141,10 +148,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set the coefficient for zero successes to one",
-        "for each success count k from zero to n",
-        "update the coefficient from the previous value",
-        "multiply by p to the k and by one minus p to the n minus k",
-        "store the result as the probability for k",
+        "for each success count k update the coefficient from the previous value",
+        "multiply by p^k and (1-p)^(n-k) and store the probability for k",
         "accumulate the total and the mean",
         "done: report the full probability mass function",
     ],

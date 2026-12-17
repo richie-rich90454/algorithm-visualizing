@@ -63,7 +63,13 @@ function makeCells(
 ): VisualEntity[] {
     const cells: VisualEntity[] = [];
     const threads = clocks.length;
-    const push = (row: number, col: number, value: number, role: string, state: EntityState): void => {
+    const push = (
+        row: number,
+        col: number,
+        value: number,
+        role: string,
+        state: EntityState,
+    ): void => {
         cells.push({
             id: `cell-${row}-${col}`,
             type: "cell",
@@ -87,8 +93,20 @@ function makeCells(
         const read = reads.get(variable) ?? [];
         const racy = [...races].some((entry) => entry.startsWith(`${variable}:`));
         for (let component = 0; component < threads; component += 1) {
-            push(threads + index, component, write[component] ?? 0, "write", racy ? "error" : variable === activeVariable ? "comparing" : "idle");
-            push(threads + variables.length + index, component, read[component] ?? 0, "read", racy ? "error" : variable === activeVariable ? "comparing" : "idle");
+            push(
+                threads + index,
+                component,
+                write[component] ?? 0,
+                "write",
+                racy ? "error" : variable === activeVariable ? "comparing" : "idle",
+            );
+            push(
+                threads + variables.length + index,
+                component,
+                read[component] ?? 0,
+                "read",
+                racy ? "error" : variable === activeVariable ? "comparing" : "idle",
+            );
         }
     });
     lockIds.forEach((lock, index) => {
@@ -107,27 +125,30 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        threads?: number;
-        events?: Array<{ thread?: number; action?: string; variable?: string; lock?: number }>;
-    } | null) ?? {};
-    const threadCount = typeof task.threads === "number" && Number.isFinite(task.threads)
-        ? Math.max(1, Math.min(8, Math.floor(task.threads)))
-        : 2;
-    const rawEvents = Array.isArray(task.events) && task.events.length > 0
-        ? task.events.slice(0, 60)
-        : [
-              { thread: 0, action: "acquire", lock: 0 },
-              { thread: 0, action: "write", variable: "x" },
-              { thread: 0, action: "release", lock: 0 },
-              { thread: 1, action: "acquire", lock: 0 },
-              { thread: 1, action: "read", variable: "x" },
-              { thread: 1, action: "release", lock: 0 },
-              { thread: 0, action: "write", variable: "y" },
-              { thread: 1, action: "read", variable: "y" },
-              { thread: 0, action: "read", variable: "y" },
-              { thread: 1, action: "write", variable: "y" },
-          ];
+    const task =
+        (input as {
+            threads?: number;
+            events?: Array<{ thread?: number; action?: string; variable?: string; lock?: number }>;
+        } | null) ?? {};
+    const threadCount =
+        typeof task.threads === "number" && Number.isFinite(task.threads)
+            ? Math.max(1, Math.min(8, Math.floor(task.threads)))
+            : 2;
+    const rawEvents =
+        Array.isArray(task.events) && task.events.length > 0
+            ? task.events.slice(0, 60)
+            : [
+                  { thread: 0, action: "acquire", lock: 0 },
+                  { thread: 0, action: "write", variable: "x" },
+                  { thread: 0, action: "release", lock: 0 },
+                  { thread: 1, action: "acquire", lock: 0 },
+                  { thread: 1, action: "read", variable: "x" },
+                  { thread: 1, action: "release", lock: 0 },
+                  { thread: 0, action: "write", variable: "y" },
+                  { thread: 1, action: "read", variable: "y" },
+                  { thread: 0, action: "read", variable: "y" },
+                  { thread: 1, action: "write", variable: "y" },
+              ];
     const events: Event[] = rawEvents.map((item, index) => {
         const action: Action =
             item?.action === "write" || item?.action === "acquire" || item?.action === "release"
@@ -135,16 +156,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 : "read";
         return {
             index,
-            thread: typeof item?.thread === "number" && Number.isFinite(item.thread)
-                ? Math.max(0, Math.min(threadCount - 1, Math.floor(item.thread)))
-                : 0,
+            thread:
+                typeof item?.thread === "number" && Number.isFinite(item.thread)
+                    ? Math.max(0, Math.min(threadCount - 1, Math.floor(item.thread)))
+                    : 0,
             action,
-            variable: typeof item?.variable === "string" && item.variable.length > 0 ? item.variable : "x",
-            lock: typeof item?.lock === "number" && Number.isFinite(item.lock) ? Math.floor(item.lock) : 0,
+            variable:
+                typeof item?.variable === "string" && item.variable.length > 0
+                    ? item.variable
+                    : "x",
+            lock:
+                typeof item?.lock === "number" && Number.isFinite(item.lock)
+                    ? Math.floor(item.lock)
+                    : 0,
         };
     });
 
-    const clocks: number[][] = Array.from({ length: threadCount }, () => new Array<number>(threadCount).fill(0));
+    const clocks: number[][] = Array.from({ length: threadCount }, () =>
+        new Array<number>(threadCount).fill(0),
+    );
     const locks = new Map<number, number[]>();
     const writes = new Map<string, number[]>();
     const reads = new Map<string, number[]>();
@@ -223,23 +253,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         clocks[event.thread]![event.thread] = (clocks[event.thread]![event.thread] ?? 0) + 1;
         yield snap(
             `Event ${event.index}: advance thread ${event.thread}'s own clock to ${clocks[event.thread]![event.thread]}.`,
-            2,
+            1,
             event,
         );
 
-        let line = 5;
+        let line = 3;
         let description = "";
         const racesBefore = raceList.length;
         if (event.action === "acquire") {
-            line = 3;
+            line = 2;
             clocks[event.thread] = maxClock(clocks[event.thread]!, locks.get(event.lock) ?? []);
             description = `Event ${event.index}: thread ${event.thread} acquires lock ${event.lock} and merges its clock.`;
         } else if (event.action === "release") {
-            line = 4;
+            line = 2;
             locks.set(event.lock, [...clocks[event.thread]!]);
             description = `Event ${event.index}: thread ${event.thread} releases lock ${event.lock} and publishes its clock.`;
         } else if (event.action === "read") {
-            line = 5;
+            line = 3;
             const write = writes.get(event.variable) ?? [];
             if (!leq(write, clocks[event.thread]!)) {
                 const previous = writeEvent.get(event.variable) ?? -1;
@@ -254,7 +284,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             perThread[event.thread] = event.index;
             description = `Event ${event.index}: thread ${event.thread} reads ${event.variable} and merges its clock into the read clock.`;
         } else {
-            line = 6;
+            line = 3;
             const write = writes.get(event.variable) ?? [];
             if (!leq(write, clocks[event.thread]!)) {
                 const previous = writeEvent.get(event.variable) ?? -1;
@@ -285,19 +315,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const before = racesBefore;
         yield snap(description, line, event);
         if (raceList.length > before) {
-            yield snap(
-                `Race recorded: ${raceList.slice(before).join(", ")}.`,
-                7,
-                event,
-            );
+            yield snap(`Race recorded: ${raceList.slice(before).join(", ")}.`, 4, event);
         }
     }
 
-    yield snap(
-        `Done: ${raceList.length} racing pair(s) across ${threadCount} thread(s).`,
-        8,
-        null,
-    );
+    yield snap(`Done: ${raceList.length} racing pair(s) across ${threadCount} thread(s).`, 5, null);
 }
 
 const module: AlgorithmModule = {
@@ -349,12 +371,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start every thread clock and lock clock at zero",
-        "for each event in the trace",
-        "advance the thread's own clock component",
-        "on acquire, merge the lock clock into the thread clock",
-        "on release, publish the thread clock to the lock",
-        "on read, check the last write and merge the read clock",
-        "on write, check the last write and every read clock",
+        "for each event in the trace: advance the thread's own clock component",
+        "on acquire merge the lock clock into the thread clock, on release publish the thread clock to the lock",
+        "on read check the last write and merge the read clock, on write check the last write and every read clock",
         "record a race when a clock comparison fails, then update the variable",
         "done: report every racing pair of events",
     ],

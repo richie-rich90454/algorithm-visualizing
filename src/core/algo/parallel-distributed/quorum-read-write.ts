@@ -55,14 +55,13 @@ function subset(n: number, size: number, rotation: number): number[] {
 
 /** Quorum read/write generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             replicas?: number;
             writeQuorum?: number;
             readQuorum?: number;
             writes?: number[];
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const n = typeof task.replicas === "number" ? Math.max(1, Math.floor(task.replicas)) : 5;
     const w =
         typeof task.writeQuorum === "number"
@@ -72,7 +71,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         typeof task.readQuorum === "number"
             ? Math.min(n, Math.max(1, Math.floor(task.readQuorum)))
             : 3;
-    const writes = Array.isArray(task.writes) ? task.writes.map((value) => Number(value) || 0) : [10, 20, 30];
+    const writes = Array.isArray(task.writes)
+        ? task.writes.map((value) => Number(value) || 0)
+        : [10, 20, 30];
     const versions = new Array<number>(n).fill(0);
     const values = new Array<number | null>(n).fill(null);
     const guaranteed = r + w > n;
@@ -114,7 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(versions, values, states),
             edges: [],
             description: `Write ${i + 1}: value ${value} at version ${version} is acknowledged by replicas ${targets.join(", ")}.`,
-            codeLineNumber: 2,
+            codeLineNumber: i + 1,
             layout: "grid",
             meta: { ...baseMeta, versions: [...versions], phase: "write", value, version, targets },
         };
@@ -131,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bestValue = values[index] ?? 0;
         }
     }
-    const latestValue = writes.length > 0 ? writes[writes.length - 1] ?? 0 : 0;
+    const latestValue = writes.length > 0 ? (writes[writes.length - 1] ?? 0) : 0;
     const readStates = new Map<number, EntityState>();
     for (const index of queried) {
         readStates.set(index, (versions[index] ?? 0) === bestVersion ? "sorted" : "comparing");
@@ -141,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(versions, values, readStates),
         edges: [],
         description: `Read from replicas ${queried.join(", ")} returns value ${bestValue} at version ${bestVersion}${guaranteed ? ", matching the latest write" : ", which may be stale"}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             ...baseMeta,
@@ -193,9 +194,8 @@ const module: AlgorithmModule = {
         "initialize every replica with version zero and no value",
         "for each write increment the version number",
         "send the value to W replicas and wait for acknowledgments",
-        "for a read query R replicas and collect their versions",
-        "select the value with the largest version seen",
-        "done: return that value, which is current when R plus W exceeds N",
+        "for a read query R replicas and select the largest version",
+        "done: return it; the read is current when R plus W exceeds N",
     ],
 };
 

@@ -36,7 +36,7 @@ interface CauchyInput {
 
 /** Deterministic uniform draw in the open interval (0, 1). */
 function makeUniform(seed: number): () => number {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return () => {
         state = (Math.imul(1664525, state) + 1013904223) >>> 0;
         return (state + 0.5) / 4294967296;
@@ -44,11 +44,7 @@ function makeUniform(seed: number): () => number {
 }
 
 /** Build density bars, revealing entries up to current. */
-function makeBars(
-    xs: number[],
-    pdf: number[],
-    current: number,
-): VisualEntity[] {
+function makeBars(xs: number[], pdf: number[], current: number): VisualEntity[] {
     return xs.map((x, index) => {
         const known = index <= current;
         const value = known ? (pdf[index] ?? 0) : 0;
@@ -73,11 +69,19 @@ function makeBars(
 /** The Cauchy distribution generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CauchyInput | null) ?? {};
-    const location = typeof task.location === "number" && Number.isFinite(task.location) ? task.location : 0;
-    const scale = typeof task.scale === "number" && Number.isFinite(task.scale) && task.scale > 0 ? task.scale : 1;
-    const points = typeof task.points === "number" ? Math.max(3, Math.min(101, Math.floor(task.points))) : 25;
-    const samples = typeof task.samples === "number" ? Math.max(1, Math.min(20000, Math.floor(task.samples))) : 2000;
-    const seed = typeof task.seed === "number" ? (task.seed >>> 0) : 12345;
+    const location =
+        typeof task.location === "number" && Number.isFinite(task.location) ? task.location : 0;
+    const scale =
+        typeof task.scale === "number" && Number.isFinite(task.scale) && task.scale > 0
+            ? task.scale
+            : 1;
+    const points =
+        typeof task.points === "number" ? Math.max(3, Math.min(101, Math.floor(task.points))) : 25;
+    const samples =
+        typeof task.samples === "number"
+            ? Math.max(1, Math.min(20000, Math.floor(task.samples)))
+            : 2000;
+    const seed = typeof task.seed === "number" ? task.seed >>> 0 : 12345;
 
     const xs: number[] = [];
     for (let i = 0; i < points; i += 1) {
@@ -91,7 +95,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating the Cauchy density on ${points} points with location ${location.toFixed(3)} and scale ${scale.toFixed(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { location, scale, points, samples, xs: [], pdf: [], cdf: [], sampleMedian: 0, sampleIqr: 0, complete: false },
+        meta: {
+            location,
+            scale,
+            points,
+            samples,
+            xs: [],
+            pdf: [],
+            cdf: [],
+            sampleMedian: 0,
+            sampleIqr: 0,
+            complete: false,
+        },
     };
     let step = 1;
 
@@ -109,9 +124,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(xs, pdf, i),
             edges: [],
             description: `At x = ${x.toFixed(3)}, z = ${z.toFixed(3)}: density ${density.toFixed(5)}, CDF ${cumulative.toFixed(5)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + (i % 3),
             layout: "array",
-            meta: { location, scale, points, samples, xs: xs.slice(0, i + 1), pdf: [...pdf], cdf: [...cdf], sampleMedian: 0, sampleIqr: 0, complete: false },
+            meta: {
+                location,
+                scale,
+                points,
+                samples,
+                xs: xs.slice(0, i + 1),
+                pdf: [...pdf],
+                cdf: [...cdf],
+                sampleMedian: 0,
+                sampleIqr: 0,
+                complete: false,
+            },
         };
         step += 1;
     }
@@ -131,13 +157,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sampleIqr = quantile(0.75) - quantile(0.25);
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(xs, pdf, -1),
+        edges: [],
+        description: `Inverse-transform sampling drew ${samples} values from location ${location.toFixed(3)} and scale ${scale.toFixed(3)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            location,
+            scale,
+            points,
+            samples,
+            xs,
+            pdf,
+            cdf,
+            sampleMedian,
+            sampleIqr,
+            complete: false,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(xs, pdf, -1),
         edges: [],
-        description: `Drew ${samples} samples: median ${sampleMedian.toFixed(3)}, IQR ${sampleIqr.toFixed(3)} (theoretical 2*scale = ${(2 * scale).toFixed(3)}).`,
-        codeLineNumber: 6,
+        description: `Sorted draws: median ${sampleMedian.toFixed(3)}, IQR ${sampleIqr.toFixed(3)} (theoretical 2*scale = ${(2 * scale).toFixed(3)}).`,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { location, scale, points, samples, xs, pdf, cdf, sampleMedian, sampleIqr, complete: true },
+        meta: {
+            location,
+            scale,
+            points,
+            samples,
+            xs,
+            pdf,
+            cdf,
+            sampleMedian,
+            sampleIqr,
+            complete: true,
+        },
     };
 }
 
@@ -180,8 +237,7 @@ const module: AlgorithmModule = {
         "for each grid x compute z = (x - location) / scale",
         "set density to 1 / (pi * scale * (1 + z^2))",
         "set cumulative to 1/2 + atan(z) / pi",
-        "for each draw pick uniform u and set x = location + scale * tan(pi * (u - 1/2))",
-        "sort the draws and read the median and the two quartiles",
+        "draw samples by inverse transform and sort them",
         "done: report the density curve and the sampled median and IQR",
     ],
 };

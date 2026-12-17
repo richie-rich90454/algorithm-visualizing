@@ -53,14 +53,25 @@ function digamma(x: number): number {
     }
     const inv = 1 / value;
     const inv2 = inv * inv;
-    return result + Math.log(value) - 0.5 * inv - inv2 * (1 / 12 - inv2 * (1 / 120 - inv2 * (1 / 252 - inv2 * (1 / 240 - inv2 / 132))));
+    return (
+        result +
+        Math.log(value) -
+        0.5 * inv -
+        inv2 * (1 / 12 - inv2 * (1 / 120 - inv2 * (1 / 252 - inv2 * (1 / 240 - inv2 / 132))))
+    );
 }
 
 function sigmoid(x: number): number {
     return 1 / (1 + Math.exp(-x));
 }
 
-function makeBars(xs: number[], ys: number[], mus: number[], active: boolean, done: boolean): VisualEntity[] {
+function makeBars(
+    xs: number[],
+    ys: number[],
+    mus: number[],
+    active: boolean,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < xs.length; i += 1) {
         entities.push({
@@ -69,7 +80,10 @@ function makeBars(xs: number[], ys: number[], mus: number[], active: boolean, do
             label: `y ${ys[i]!.toFixed(2)}`,
             value: ys[i]!,
             state: "idle" as EntityState,
-            x: 0, y: 0, width: 0, height: Math.max(4, ys[i]! * 80),
+            x: 0,
+            y: 0,
+            width: 0,
+            height: Math.max(4, ys[i]! * 80),
             metadata: { index: i, kind: "observed", x: xs[i]! },
         });
         const state: EntityState = done ? "sorted" : active ? "active" : "idle";
@@ -79,7 +93,10 @@ function makeBars(xs: number[], ys: number[], mus: number[], active: boolean, do
             label: `mu ${mus[i]!.toFixed(2)}`,
             value: mus[i]!,
             state,
-            x: 0, y: 0, width: 0, height: Math.max(4, mus[i]! * 80),
+            x: 0,
+            y: 0,
+            width: 0,
+            height: Math.max(4, mus[i]! * 80),
             metadata: { index: i, kind: "fitted", x: xs[i]! },
         });
     }
@@ -88,14 +105,23 @@ function makeBars(xs: number[], ys: number[], mus: number[], active: boolean, do
 
 /** The beta regression generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { xs?: number[]; ys?: number[]; precision?: number; learningRate?: number; iterations?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            xs?: number[];
+            ys?: number[];
+            precision?: number;
+            learningRate?: number;
+            iterations?: number;
+        } | null) ?? {};
     const xs: number[] = task.xs ?? [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];
     const ys: number[] = task.ys ?? [0.18, 0.22, 0.3, 0.38, 0.42, 0.55, 0.62, 0.7, 0.78];
     const phi = typeof task.precision === "number" && task.precision > 0 ? task.precision : 8;
-    const lr = typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 1;
-    const iterations = typeof task.iterations === "number" && task.iterations >= 1 ? Math.floor(task.iterations) : 40;
+    const lr =
+        typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 1;
+    const iterations =
+        typeof task.iterations === "number" && task.iterations >= 1
+            ? Math.floor(task.iterations)
+            : 40;
     const n = xs.length;
 
     const meanAt = (b0: number, b1: number): number[] => xs.map((x) => sigmoid(b0 + b1 * x));
@@ -106,7 +132,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const y = Math.min(1 - 1e-9, Math.max(1e-9, ys[i]!));
             const a = mu * phi;
             const b = (1 - mu) * phi;
-            total += lgamma(phi) - lgamma(a) - lgamma(b) + (a - 1) * Math.log(y) + (b - 1) * Math.log(1 - y);
+            total +=
+                lgamma(phi) -
+                lgamma(a) -
+                lgamma(b) +
+                (a - 1) * Math.log(y) +
+                (b - 1) * Math.log(1 - y);
         }
         return total;
     };
@@ -170,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(xs, ys, mus, false, false),
             edges: [],
             description: `Beta log-likelihood = ${loglik.toFixed(4)} using log-gamma terms.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { n, phi, iteration, intercept: b0, slope: b1, loglik, mus, gradient },
         };
@@ -194,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(xs, ys, mus, true, false),
             edges: [],
             description: `Average gradient: intercept ${gradient[0].toFixed(4)}, slope ${gradient[1].toFixed(4)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: { n, phi, iteration, intercept: b0, slope: b1, loglik, mus, gradient },
         };
@@ -213,7 +244,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(xs, ys, mus, false, false),
             edges: [],
             description: `Update: intercept ${b0.toFixed(4)}, slope ${b1.toFixed(4)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "array",
             meta: { n, phi, iteration, intercept: b0, slope: b1, loglik, mus, gradient },
         };
@@ -226,9 +257,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(xs, ys, updated, false, false),
             edges: [],
             description: `Log-likelihood after the step: ${updatedLoglik.toFixed(4)} (was ${loglik.toFixed(4)}).`,
-            codeLineNumber: 7,
+            codeLineNumber: 5,
             layout: "array",
-            meta: { n, phi, iteration, intercept: b0, slope: b1, loglik: updatedLoglik, mus: updated, gradient },
+            meta: {
+                n,
+                phi,
+                iteration,
+                intercept: b0,
+                slope: b1,
+                loglik: updatedLoglik,
+                mus: updated,
+                gradient,
+            },
         };
         step += 1;
         loglik = updatedLoglik;
@@ -240,7 +280,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(xs, ys, finalMus, false, true),
         edges: [],
         description: `Done: intercept ${b0.toFixed(4)}, slope ${b1.toFixed(4)}, precision ${phi}, log-likelihood ${loglik.toFixed(4)}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 6,
         layout: "array",
         meta: { n, phi, intercept: b0, slope: b1, loglik, mus: finalMus, gradient, final: true },
     };
@@ -289,9 +329,7 @@ const module: AlgorithmModule = {
         "read responses y in (0, 1) and predictor x",
         "initialize the intercept, slope, and precision phi",
         "for each iteration",
-        "  compute the mean mu = logistic(intercept + slope * x)",
         "  evaluate the Beta log-likelihood with log-gamma and digamma",
-        "  accumulate the gradient of the log-likelihood for intercept and slope",
         "  move the intercept and slope along the average gradient",
         "  recompute the log-likelihood after the step",
         "report the fitted coefficients, precision, and mean curve",

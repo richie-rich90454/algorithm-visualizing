@@ -26,11 +26,7 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualEdge, VisualFrame } from "@/types";
 
 /** Build node entities colored by their BFS distance. */
-function makeNodes(
-    count: number,
-    distances: number[],
-    frontier: Set<number>,
-): VisualEntity[] {
+function makeNodes(count: number, distances: number[], frontier: Set<number>): VisualEntity[] {
     return Array.from({ length: count }, (_, index) => {
         const distance = distances[index] ?? -1;
         const state: EntityState = frontier.has(index)
@@ -79,13 +75,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const adjacency: number[][] =
         Array.isArray(task.adjacency) && task.adjacency.length > 0
             ? task.adjacency.map((list) => (Array.isArray(list) ? [...list] : []))
-            : [
-                  [1, 2],
-                  [3],
-                  [3, 4],
-                  [4],
-                  [],
-              ];
+            : [[1, 2], [3], [3, 4], [4], []];
     const count = adjacency.length;
     const source =
         typeof task.source === "number" && task.source >= 0 && task.source < count
@@ -104,6 +94,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges,
         description: `Starting parallel BFS from vertex ${source} with ${count} vertices.`,
         codeLineNumber: 0,
+        layout: "graph",
+        meta: { level: 0, frontier: [source], distances: [...distances], visited: 1 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeNodes(count, distances, frontier),
+        edges,
+        description: `Source ${source} enters the current frontier; its distance is zero.`,
+        codeLineNumber: 1,
         layout: "graph",
         meta: { level: 0, frontier: [source], distances: [...distances], visited: 1 },
     };
@@ -131,9 +132,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(count, distances, frontier),
             edges,
             description: `Level ${level}: expanding all frontier vertices in parallel discovered ${frontier.size} new vertex(es) at distance ${level}.`,
-            codeLineNumber: 2,
+            codeLineNumber: level === 1 ? 2 : 3,
             layout: "graph",
-            meta: { level, frontier: [...frontier], distances: [...distances], visited: distances.filter((d) => d >= 0).length },
+            meta: {
+                level,
+                frontier: [...frontier],
+                distances: [...distances],
+                visited: distances.filter((d) => d >= 0).length,
+            },
         };
         step += 1;
     }
@@ -143,9 +149,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(count, distances, new Set()),
         edges,
         description: `BFS complete: ${distances.filter((d) => d >= 0).length} vertex(es) reachable from ${source} in ${level} level(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
-        meta: { level, frontier: [], distances: [...distances], visited: distances.filter((d) => d >= 0).length },
+        meta: {
+            level,
+            frontier: [],
+            distances: [...distances],
+            visited: distances.filter((d) => d >= 0).length,
+        },
     };
 }
 
@@ -180,13 +191,7 @@ const module: AlgorithmModule = {
     category: "parallel-distributed",
     complexity: { time: "O(V + E) work, O(diameter) depth", space: "O(V)" },
     defaultInput: {
-        adjacency: [
-            [1, 2],
-            [3],
-            [3, 4],
-            [4],
-            [],
-        ],
+        adjacency: [[1, 2], [3], [3, 4], [4], []],
         source: 0,
     },
     visualType: "graph",
@@ -194,12 +199,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set all distances to infinite and the source to zero",
         "place the source in the current frontier",
-        "while the frontier is not empty",
-        "expand every frontier vertex in parallel",
-        "collect undiscovered neighbors into the next frontier",
-        "set their distances after the barrier",
-        "swap the frontier and advance one level",
-        "done: report all shortest distances",
+        "while the frontier is not empty expand every vertex in parallel",
+        "collect undiscovered neighbors and set their distances",
+        "done: swap the frontier and report all shortest distances",
     ],
 };
 

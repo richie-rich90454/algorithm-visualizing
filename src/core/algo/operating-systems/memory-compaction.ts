@@ -108,19 +108,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (write !== read) {
             memory[write] = page;
-            yield frame(3, `Copy ${page} from ${read} to ${write}.`, read);
+            yield frame(2, `Copy ${page} from ${read} to ${write}.`, read);
             memory[read] = null;
             moved += 1;
-            yield frame(4, `Clear the vacated cell ${read}.`, read);
+            yield frame(2, `Clear the vacated cell ${read}.`, read);
         } else {
-            yield frame(3, `${page} is already at the write pointer ${write}.`, read);
+            yield frame(2, `${page} is already at the write pointer ${write}.`, read);
         }
         write += 1;
-        yield frame(5, `Advance the write pointer to ${write}.`, read);
+        yield frame(3, `Advance the write pointer to ${write}.`, read);
     }
 
-    yield frame(6, `Compacted ${write} page(s) into the prefix; ${moved} page(s) moved.`, -1);
-    yield frame(7, `Done. Layout ${memory.map((page) => page ?? "-").join(" ")}; moved ${moved}.`, -1);
+    yield frame(4, `Compacted ${write} page(s) into the prefix; ${moved} page(s) moved.`, -1);
+    yield frame(
+        5,
+        `Done. Layout ${memory.map((page) => page ?? "-").join(" ")}; moved ${moved}.`,
+        -1,
+    );
 }
 
 /** The memory compaction module. */
@@ -135,9 +139,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the memory layout and set the write pointer to zero",
         "for each cell from left to right",
-        "if the cell is free, skip it",
-        "otherwise copy the page to the write pointer",
-        "clear the old cell if the page moved",
+        "if the cell is free skip it, otherwise copy the page to the write pointer and clear the old cell",
         "advance the write pointer",
         "record the compacted region and the moved-page count",
         "done: report the layout and the total pages moved",

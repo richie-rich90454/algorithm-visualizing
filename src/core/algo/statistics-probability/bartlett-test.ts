@@ -26,7 +26,10 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 /** Abramowitz-Stegun normal cumulative distribution approximation. */
 function normalCdf(z: number): number {
     const t = 1 / (1 + 0.2316419 * Math.abs(z));
-    const poly = t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+    const poly =
+        t *
+        (0.31938153 +
+            t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
     const phi = Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
     const upper = phi * poly;
     return z >= 0 ? 1 - upper : upper;
@@ -57,28 +60,48 @@ function groupStats(group: number[]): { n: number; variance: number } {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { groups?: number[][]; alpha?: number } | null) ?? {};
-    const groups: number[][] = Array.isArray(task.groups) && task.groups.length >= 2
-        ? task.groups.filter((g) => Array.isArray(g) && g.length >= 2)
-        : [[4, 5, 6, 5, 4], [5, 6, 7, 6, 5], [4, 4, 5, 6, 6]];
-    const alpha = typeof task.alpha === "number" && task.alpha > 0 && task.alpha < 1 ? task.alpha : 0.05;
+    const groups: number[][] =
+        Array.isArray(task.groups) && task.groups.length >= 2
+            ? task.groups.filter((g) => Array.isArray(g) && g.length >= 2)
+            : [
+                  [4, 5, 6, 5, 4],
+                  [5, 6, 7, 6, 5],
+                  [4, 4, 5, 6, 6],
+              ];
+    const alpha =
+        typeof task.alpha === "number" && task.alpha > 0 && task.alpha < 1 ? task.alpha : 0.05;
     const stats = groups.map(groupStats);
     const variances = stats.map((s) => s.variance);
     const k = groups.length;
     const N = stats.reduce((s, g) => s + g.n, 0);
     const df = k - 1;
     const withinDf = N - k;
-    const pooled = withinDf > 0
-        ? stats.reduce((s, g) => s + (g.n - 1) * g.variance, 0) / withinDf
-        : 0;
+    const pooled =
+        withinDf > 0 ? stats.reduce((s, g) => s + (g.n - 1) * g.variance, 0) / withinDf : 0;
     const safeLog = (v: number): number => Math.log(Math.max(v, 1e-12));
-    const T = withinDf * safeLog(pooled) - stats.reduce((s, g) => s + (g.n - 1) * safeLog(g.variance), 0);
-    const correction = 1 + (1 / (3 * df)) * (stats.reduce((s, g) => s + 1 / (g.n - 1), 0) - 1 / withinDf);
+    const T =
+        withinDf * safeLog(pooled) - stats.reduce((s, g) => s + (g.n - 1) * safeLog(g.variance), 0);
+    const correction =
+        1 + (1 / (3 * df)) * (stats.reduce((s, g) => s + 1 / (g.n - 1), 0) - 1 / withinDf);
     const statistic = T / correction;
-    const z = ((Math.pow(Math.max(statistic, 0) / df, 1 / 3) - (1 - 2 / (9 * df))) / Math.sqrt(2 / (9 * df)));
+    const z =
+        (Math.pow(Math.max(statistic, 0) / df, 1 / 3) - (1 - 2 / (9 * df))) /
+        Math.sqrt(2 / (9 * df));
     const pValue = Math.min(1, Math.max(0, 1 - normalCdf(z)));
     const equalVariances = pValue >= alpha;
 
-    const base = { k, N, df, pooled, statistic, correction, chiSquare: statistic, pValue, alpha, equalVariances };
+    const base = {
+        k,
+        N,
+        df,
+        pooled,
+        statistic,
+        correction,
+        chiSquare: statistic,
+        pValue,
+        alpha,
+        equalVariances,
+    };
     let step = 0;
     yield {
         stepNumber: step++,
@@ -123,6 +146,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(variances, -1, false),
         edges: [],
         description: `Chi-square statistic = T / C = ${statistic.toFixed(4)} with ${df} degrees of freedom.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { ...base, groupSizes: stats.map((s) => s.n), variances, T },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(variances, -1, false),
+        edges: [],
+        description: `Upper-tail p-value ${pValue.toFixed(4)} from the chi-square approximation with ${df} degrees of freedom.`,
         codeLineNumber: 4,
         layout: "array",
         meta: { ...base, groupSizes: stats.map((s) => s.n), variances, T },
@@ -132,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(variances, -1, true),
         edges: [],
         description: `p-value ${pValue.toFixed(4)} ${equalVariances ? "does not reject" : "rejects"} equal variances at alpha ${alpha}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...base, groupSizes: stats.map((s) => s.n), variances, T },
     };
@@ -167,18 +199,23 @@ const module: AlgorithmModule = {
     name: "Bartlett's Test",
     category: "statistics-probability",
     complexity: { time: "O(N)", space: "O(k)" },
-    defaultInput: { groups: [[4, 5, 6, 5, 4], [5, 6, 7, 6, 5], [4, 4, 5, 6, 6]], alpha: 0.05 },
+    defaultInput: {
+        groups: [
+            [4, 5, 6, 5, 4],
+            [5, 6, 7, 6, 5],
+            [4, 4, 5, 6, 6],
+        ],
+        alpha: 0.05,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "compute each group's sample variance",
         "pool the within-group variances",
-        "form the log-variance statistic T",
-        "compute the small-sample correction C",
+        "form the log-variance statistic T and the small-sample correction C",
         "set the chi-square statistic to T over C",
         "find the p-value with k minus one degrees of freedom",
-        "compare the p-value with the significance level",
-        "done: report the statistic, p-value, and decision",
+        "done: compare the p-value with alpha and report the decision",
     ],
 };
 

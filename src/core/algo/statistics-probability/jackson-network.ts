@@ -148,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `Utilizations rho = lambda / mu = (${rho.map((value) => value.toFixed(4)).join(", ")}).`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: { iteration, rho: [...rho], lambda: [...lambda] },
         };
@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: stable
                 ? "Every utilization is below one, so the network is stable."
                 : "At least one utilization is at least one; the network would be unstable.",
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { iteration, stable, maxRho: Math.max(...rho) },
         };
@@ -183,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `Mean customers per node L_i = rho_i / (1 - rho_i) = (${mean.map((value) => value.toFixed(4)).join(", ")}).`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "array",
             meta: { iteration, mean: [...mean], rho: [...rho] },
         };
@@ -198,7 +198,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `Total expected customers in the network: ${total.toFixed(4)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "array",
             meta: { iteration, total, mean: [...mean] },
         };
@@ -213,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Done after ${iteration} iterations: rates (${lambda.map((value) => value.toFixed(4)).join(", ")}), utilizations (${rho.map((value) => value.toFixed(4)).join(", ")}), total customers ${total.toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: { lambda: [...lambda], rho: [...rho], mean: [...mean], total, iterations: iteration },
     };
@@ -266,9 +266,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize the traffic rates with the external arrivals",
         "repeat until the rates stop changing",
-        "for each node i: lambda_i = gamma_i + sum over j of lambda_j r_ji",
         "compute the utilization rho_i = lambda_i / mu_i",
-        "check that every rho_i is below one for stability",
         "compute the mean number at node i = rho_i / (1 - rho_i)",
         "sum over nodes to get the total mean number",
         "done: report the rates, utilizations, and expected customers",

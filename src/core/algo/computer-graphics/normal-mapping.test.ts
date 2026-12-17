@@ -22,7 +22,9 @@ function framesOf(value: unknown = mod.defaultInput): VisualFrame[] {
 
 function unit(vector: number[]): [number, number, number] {
     const length = Math.hypot(vector[0] ?? 0, vector[1] ?? 0, vector[2] ?? 0);
-    return length > 0 ? [(vector[0] ?? 0) / length, (vector[1] ?? 0) / length, (vector[2] ?? 0) / length] : [0, 0, 1];
+    return length > 0
+        ? [(vector[0] ?? 0) / length, (vector[1] ?? 0) / length, (vector[2] ?? 0) / length]
+        : [0, 0, 1];
 }
 
 /** Independent re-derivation of the shading pipeline. */
@@ -33,8 +35,10 @@ function oracle(task: Input): { intensity: number[][]; normals: number[][][] } {
     const field = task.height.map((row) => row.map((value) => value / peak));
     const light = unit(task.light);
     const half = unit([light[0], light[1], light[2] + 1]);
-    const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
-    const sample = (r: number, c: number): number => field[clamp(r, 0, rows - 1)]?.[clamp(c, 0, cols - 1)] ?? 0;
+    const clamp = (value: number, low: number, high: number): number =>
+        Math.max(low, Math.min(high, value));
+    const sample = (r: number, c: number): number =>
+        field[clamp(r, 0, rows - 1)]?.[clamp(c, 0, cols - 1)] ?? 0;
     const intensity: number[][] = [];
     const normals: number[][][] = [];
     for (let r = 0; r < rows; r += 1) {
@@ -45,8 +49,12 @@ function oracle(task: Input): { intensity: number[][]; normals: number[][][] } {
             const dhdv = (sample(r + 1, c) - sample(r - 1, c)) / 2;
             const normal = unit([-task.strength * dhdu, -task.strength * dhdv, 1]);
             normals[r]!.push(normal);
-            const diffuse = Math.max(0, normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2]);
-            const specular = Math.max(0, normal[0] * half[0] + normal[1] * half[1] + normal[2] * half[2]) ** 16;
+            const diffuse = Math.max(
+                0,
+                normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2],
+            );
+            const specular =
+                Math.max(0, normal[0] * half[0] + normal[1] * half[1] + normal[2] * half[2]) ** 16;
             intensity[r]!.push(Math.min(1, 0.15 + 0.7 * diffuse + 0.3 * specular));
         }
     }
@@ -73,14 +81,19 @@ describe("Normal mapping", () => {
         const normals = framesOf().at(-1)?.meta["normals"] as number[][][];
         for (const row of normals) {
             for (const normal of row) {
-                expect(Math.hypot(normal[0] as number, normal[1] as number, normal[2] as number)).toBeCloseTo(1, 4);
+                expect(
+                    Math.hypot(normal[0] as number, normal[1] as number, normal[2] as number),
+                ).toBeCloseTo(1, 4);
                 expect(normal[2] as number).toBeGreaterThan(0);
             }
         }
     });
 
     it("returns the flat normal for a constant height field", () => {
-        const last = framesOf({ ...input, height: Array.from({ length: 4 }, () => new Array<number>(4).fill(5)) }).at(-1)!;
+        const last = framesOf({
+            ...input,
+            height: Array.from({ length: 4 }, () => new Array<number>(4).fill(5)),
+        }).at(-1)!;
         const normals = last.meta["normals"] as number[][][];
         for (const row of normals) {
             for (const normal of row) {

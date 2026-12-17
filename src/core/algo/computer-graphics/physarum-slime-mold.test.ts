@@ -56,8 +56,8 @@ describe("Physarum Transport Network", () => {
     it("matches the independent mass-balance closed form", () => {
         const input = mod.defaultInput as Input;
         const frames = collect(input);
-        const deposits = frames.filter((frame) => frame.codeLineNumber === 4);
-        const diffused = frames.filter((frame) => frame.codeLineNumber === 5);
+        const deposits = frames.filter((frame) => frame.codeLineNumber === 3);
+        const diffused = frames.filter((frame) => frame.codeLineNumber === 4);
         expect(deposits.length).toBe(input.steps);
         expect(diffused.length).toBe(input.steps);
         for (let k = 1; k <= input.steps; k += 1) {
@@ -66,7 +66,10 @@ describe("Physarum Transport Network", () => {
                 previous + input.agents * input.deposit,
                 4,
             );
-            expect(diffused[k - 1]!.meta["totalTrail"] as number).toBeCloseTo(oracleTotal(input, k), 4);
+            expect(diffused[k - 1]!.meta["totalTrail"] as number).toBeCloseTo(
+                oracleTotal(input, k),
+                4,
+            );
         }
     });
 

@@ -29,7 +29,11 @@ import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 const BASE = 10;
 
 /** Build bars for the current key order. */
-function makeBars(values: number[], active: Set<number>, state: "idle" | "comparing" | "sorted"): VisualEntity[] {
+function makeBars(
+    values: number[],
+    active: Set<number>,
+    state: "idle" | "comparing" | "sorted",
+): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -84,7 +88,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Parallel radix sort of ${current.length} key(s) over ${digits} decimal digit(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { pass: 0, digit: 1, result: [...current], histogram: new Array<number>(BASE).fill(0) },
+        meta: {
+            pass: 0,
+            digit: 1,
+            result: [...current],
+            histogram: new Array<number>(BASE).fill(0),
+        },
     };
     frame += 1;
 
@@ -100,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(current, new Set(current.map((_, i) => i)), "idle"),
             edges: [],
             description: `Pass ${pass}: counting digit ${place} gives histogram ${histogram.join(", ")}.`,
-            codeLineNumber: 2,
+            codeLineNumber: pass === 1 ? 1 : pass === 2 ? 2 : 3,
             layout: "array",
             meta: { pass, digit: place, result: [...current], histogram: [...histogram] },
         };
@@ -112,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(current, new Set(current.map((_, i) => i)), "idle"),
             edges: [],
             description: `Pass ${pass}: stable scatter by digit ${place} completes.`,
-            codeLineNumber: 5,
+            codeLineNumber: pass >= 3 ? 5 : 4,
             layout: "array",
             meta: { pass, digit: place, result: [...current], histogram: [...histogram] },
         };
@@ -125,9 +134,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(current, new Set(), "sorted"),
         edges: [],
         description: `Sorted ${current.length} key(s) in ${digits} digit pass(es).`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { pass: digits, digit: place, result: [...current], histogram: new Array<number>(BASE).fill(0) },
+        meta: {
+            pass: digits,
+            digit: place,
+            result: [...current],
+            histogram: new Array<number>(BASE).fill(0),
+        },
     };
 }
 
@@ -170,9 +184,7 @@ const module: AlgorithmModule = {
         "count how many keys have each digit value",
         "prefix-sum the counts into output offsets",
         "scatter each key into its bucket stably",
-        "replace the array with the output buffer",
-        "advance to the next digit place",
-        "done: the array is sorted",
+        "replace the array, advance the digit, and report sorted",
     ],
 };
 

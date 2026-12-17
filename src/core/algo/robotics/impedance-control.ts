@@ -84,8 +84,18 @@ function normalize(input: unknown): Required<Task> {
 const round6 = (value: number): number => Number(value.toFixed(6));
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const { desired, stiffness, damping, mass, plantDamping, externalForce, initialPosition, initialVelocity, dt, steps } =
-        normalize(input);
+    const {
+        desired,
+        stiffness,
+        damping,
+        mass,
+        plantDamping,
+        externalForce,
+        initialPosition,
+        initialVelocity,
+        dt,
+        steps,
+    } = normalize(input);
 
     let position = initialPosition;
     let velocity = initialVelocity;
@@ -95,7 +105,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let current = -1;
     let stepNumber = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const error = desired - position;
         const entities: VisualEntity[] = Array.from({ length: steps }, (_unused, index) => {
             const value = history[index] ?? 0;
@@ -147,45 +161,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         current = t;
 
         const error = desired - position;
-        yield frame(`Step ${t}: pose error = ${desired} - ${position.toFixed(4)} = ${error.toFixed(4)}.`, 2, {
-            step: t,
-            error: round6(error),
-        });
+        yield frame(
+            `Step ${t}: pose error = ${desired} - ${position.toFixed(4)} = ${error.toFixed(4)}.`,
+            2,
+            {
+                step: t,
+                error: round6(error),
+            },
+        );
 
         const control = stiffness * error - damping * velocity;
         yield frame(
             `Control force = ${stiffness}·${error.toFixed(4)} - ${damping}·${velocity.toFixed(4)} = ${control.toFixed(4)}.`,
-            3,
+            2,
             { step: t, control: round6(control) },
         );
 
         const acceleration = (control + externalForce - plantDamping * velocity) / mass;
         yield frame(
             `Acceleration = (${control.toFixed(4)} + ${externalForce} - ${plantDamping}·${velocity.toFixed(4)}) / ${mass} = ${acceleration.toFixed(4)}.`,
-            4,
+            2,
             { step: t, acceleration: round6(acceleration) },
         );
 
         velocity += acceleration * dt;
-        yield frame(`Velocity becomes ${velocity.toFixed(4)}.`, 5, { step: t, velocity: round6(velocity) });
+        yield frame(`Velocity becomes ${velocity.toFixed(4)}.`, 3, {
+            step: t,
+            velocity: round6(velocity),
+        });
 
         position += velocity * dt;
-        yield frame(`Position becomes ${position.toFixed(4)}.`, 6, { step: t, position: round6(position) });
+        yield frame(`Position becomes ${position.toFixed(4)}.`, 4, {
+            step: t,
+            position: round6(position),
+        });
 
         contact = stiffness * (desired - position);
         history.push(position);
         forceHistory.push(contact);
-        yield frame(`Record position ${position.toFixed(4)}; the spring force is ${contact.toFixed(4)}.`, 7, {
-            step: t,
-            contact: round6(contact),
-        });
+        yield frame(
+            `Record position ${position.toFixed(4)}; the spring force is ${contact.toFixed(4)}.`,
+            5,
+            {
+                step: t,
+                contact: round6(contact),
+            },
+        );
     }
 
     current = -1;
     const finalError = desired - position;
     yield frame(
         `Done: position ${position.toFixed(4)}, error ${finalError.toFixed(4)}, steady offset tends to F_ext / K = ${(externalForce / stiffness).toFixed(4)}.`,
-        8,
+        6,
         { finalError: round6(finalError), compliance: round6(1 / stiffness) },
     );
 }
@@ -201,9 +229,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the desired pose, stiffness K, damping D, plant, external force, dt, and steps",
         "for each time step t",
-        "error <- desired position - position",
-        "control force <- K · error - D · velocity",
-        "acceleration <- (control force + external force - plant damping · velocity) / plant mass",
+        "error <- desired position - position; control force <- K · error - D · velocity; acceleration <- (control force + external force - plant damping · velocity) / plant mass",
         "velocity <- velocity + acceleration · dt",
         "position <- position + velocity · dt",
         "record the position and the spring force",

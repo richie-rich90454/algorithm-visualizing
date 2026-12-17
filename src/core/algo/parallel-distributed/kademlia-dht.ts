@@ -53,7 +53,12 @@ function bucketOf(a: number, b: number, bitWidth: number): number {
 }
 
 /** Keep up to k closest peers per XOR bucket of the owner. */
-function buildTable(owner: number, all: number[], k: number, bitWidth: number): Map<number, number[]> {
+function buildTable(
+    owner: number,
+    all: number[],
+    k: number,
+    bitWidth: number,
+): Map<number, number[]> {
     const buckets = new Map<number, number[]>();
     for (const peer of all) {
         if (peer === owner) continue;
@@ -99,7 +104,14 @@ function normalize(input: unknown) {
 }
 
 /** Run the iterative lookup and record one event per batch of queries. */
-function lookup(all: number[], tables: Map<number, Map<number, number[]>>, target: number, source: number, k: number, alpha: number) {
+function lookup(
+    all: number[],
+    tables: Map<number, Map<number, number[]>>,
+    target: number,
+    source: number,
+    k: number,
+    alpha: number,
+) {
     const queried = new Set<number>();
     const discovered = new Set<number>(flattenTable(tables.get(source) ?? new Map()));
     discovered.add(source);
@@ -155,7 +167,11 @@ function makeEntities(
             y: bucketOf(source, id, bitWidth) % 2,
             width: 0,
             height: 0,
-            metadata: { id, bucket: bucketOf(source, id, bitWidth), role: id === source ? "source" : "peer" },
+            metadata: {
+                id,
+                bucket: bucketOf(source, id, bitWidth),
+                role: id === source ? "source" : "peer",
+            },
         };
     });
 }
@@ -238,7 +254,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(ids, source, queriedSoFar, new Set(), event.queried, bitWidth),
             edges: makeEdges(outcome.events, i, source),
             description: `Query peer ${event.queried}: it returned ${event.discovered.length} new closer contact(s).`,
-            codeLineNumber: 2,
+            codeLineNumber: i === 0 ? 2 : i % 2 === 1 ? 3 : 4,
             layout: "graph",
             meta: {
                 source,
@@ -262,7 +278,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(ids, source, queriedSoFar, resultSet, null, bitWidth),
         edges: makeEdges(outcome.events, outcome.events.length - 1, source),
         description: `Lookup complete: ${outcome.result.join(", ") || "no peers"} are the ${resultSet.size} closest to ${target} (XOR distances listed).`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "graph",
         meta: {
             source,
@@ -324,7 +340,6 @@ const module: AlgorithmModule = {
         "seed candidates from the initiating peer's buckets",
         "query the closest unqueried peers, alpha at a time",
         "absorb the closest contacts returned by each peer",
-        "repeat until the closest candidates are all queried",
         "done: return the k peers nearest the target in XOR distance",
     ],
 };

@@ -119,7 +119,12 @@ function makeCells(result: DifferenceInDifferencesResult, phase: string): Visual
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row, col, group: row === 0 ? "treated" : "control", period: col === 0 ? "pre" : "post" },
+                metadata: {
+                    row,
+                    col,
+                    group: row === 0 ? "treated" : "control",
+                    period: col === 0 ? "pre" : "post",
+                },
             });
         }
     }
@@ -135,10 +140,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             controlPre?: number[];
             controlPost?: number[];
         } | null) ?? {};
-    const treatedPre = Array.isArray(task.treatedPre) ? task.treatedPre.map((v) => Number(v) || 0) : [10, 12, 11, 13];
-    const treatedPost = Array.isArray(task.treatedPost) ? task.treatedPost.map((v) => Number(v) || 0) : [20, 23, 21, 25];
-    const controlPre = Array.isArray(task.controlPre) ? task.controlPre.map((v) => Number(v) || 0) : [10, 11, 12, 11];
-    const controlPost = Array.isArray(task.controlPost) ? task.controlPost.map((v) => Number(v) || 0) : [14, 16, 15, 16];
+    const treatedPre = Array.isArray(task.treatedPre)
+        ? task.treatedPre.map((v) => Number(v) || 0)
+        : [10, 12, 11, 13];
+    const treatedPost = Array.isArray(task.treatedPost)
+        ? task.treatedPost.map((v) => Number(v) || 0)
+        : [20, 23, 21, 25];
+    const controlPre = Array.isArray(task.controlPre)
+        ? task.controlPre.map((v) => Number(v) || 0)
+        : [10, 11, 12, 11];
+    const controlPost = Array.isArray(task.controlPost)
+        ? task.controlPost.map((v) => Number(v) || 0)
+        : [14, 16, 15, 16];
     const result = differenceInDifferences(treatedPre, treatedPost, controlPre, controlPost);
 
     const base = {
@@ -200,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(result, "done"),
         edges: [],
         description: `Standard error ${result.standardError.toFixed(4)} gives t statistic ${result.tStatistic.toFixed(4)} for the DiD estimate ${result.did.toFixed(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...base, rows: 2, cols: 2, phase: "done", done: true },
     };
@@ -249,8 +262,6 @@ const module: AlgorithmModule = {
         "compute the control group's mean before and after",
         "subtract the before mean from the after mean for each group",
         "subtract the control change from the treated change to get DiD",
-        "compute each group's variance of unit-level changes",
-        "combine those variances into the standard error and t statistic",
         "done: report the DiD estimate with its uncertainty",
     ],
 };

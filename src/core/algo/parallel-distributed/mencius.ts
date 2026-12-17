@@ -32,7 +32,11 @@ interface Command {
 type Phase = "idle" | "propose" | "accept";
 
 /** Build one bar per decided slot. */
-function makeSlotBars(decided: Array<string | null>, current: number, phase: Phase): VisualEntity[] {
+function makeSlotBars(
+    decided: Array<string | null>,
+    current: number,
+    phase: Phase,
+): VisualEntity[] {
     return decided.map((value, index) => {
         let state: EntityState = "sorted";
         if (index === current && phase === "propose") {
@@ -58,12 +62,11 @@ function makeSlotBars(decided: Array<string | null>, current: number, phase: Pha
 /** Replay the deterministic round-robin slot assignment of Mencius. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { replicas?: number; commands?: Command[] } | null) ?? {};
-    const replicas =
-        typeof task.replicas === "number" ? Math.max(1, Math.floor(task.replicas)) : 3;
+    const replicas = typeof task.replicas === "number" ? Math.max(1, Math.floor(task.replicas)) : 3;
     const commands: Command[] = Array.isArray(task.commands)
         ? task.commands.map((cmd) => ({
               id: String(cmd?.id ?? "?"),
-              origin: ((Number(cmd?.origin) || 0) % replicas + replicas) % replicas,
+              origin: (((Number(cmd?.origin) || 0) % replicas) + replicas) % replicas,
           }))
         : [
               { id: "a", origin: 0 },
@@ -102,7 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeSlotBars(decided, slot, "propose"),
             edges: [],
             description: `Slot ${slot} belongs to replica ${owner}; it proposes ${isSkip ? "a skip because its queue is empty" : `command ${command?.id}`}.`,
-            codeLineNumber: 2,
+            codeLineNumber: slot === 0 ? 1 : 2,
             layout: "array",
             meta: {
                 replicas,
@@ -119,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeSlotBars(decided, slot, "accept"),
             edges: [],
             description: `A quorum accepts slot ${slot}; ${isSkip ? "the skip is recorded so others may advance" : `command ${command?.id} is committed`}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 replicas,
@@ -138,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeSlotBars(decided, -1, "idle"),
         edges: [],
         description: `Agreed log: ${log().join(", ") || "(empty)"} across ${slot} slot(s) with ${decided.filter((value) => value === null).length} skip(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             replicas,
@@ -192,11 +195,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "assign replica i to every slot s with s mod N = i",
-        "for each slot in increasing order",
-        "let owner = slot mod N; take its next command or a skip",
-        "run a Paxos ballot to propose that value to all replicas",
+        "for each slot take the owner's next command or a skip",
+        "run a Paxos ballot to propose that value",
         "collect a quorum of accepts and fix the slot value",
-        "advance to the next slot even when the value was a skip",
         "done: concatenate the non-skip values as the agreed log",
     ],
 };

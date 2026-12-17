@@ -56,7 +56,10 @@ function logProposal(to: number, mean: number, stepSize: number): number {
     return -(d * d) / (2 * stepSize * stepSize);
 }
 
-function makeEntities(chain: number[], proposal: number | null): {
+function makeEntities(
+    chain: number[],
+    proposal: number | null,
+): {
     entities: VisualEntity[];
     edges: VisualEdge[];
 } {
@@ -115,7 +118,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MalaInput | null) ?? {};
     const start = typeof task.start === "number" ? task.start : 2;
     const stepSize = typeof task.stepSize === "number" ? Math.max(1e-3, task.stepSize) : 0.7;
-    const iterations = Math.max(1, Math.min(400, Math.floor(typeof task.iterations === "number" ? task.iterations : 14)));
+    const iterations = Math.max(
+        1,
+        Math.min(400, Math.floor(typeof task.iterations === "number" ? task.iterations : 14)),
+    );
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 11;
     const random = mulberry32(seed);
 
@@ -173,8 +179,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const reverseMean = proposal + (stepSize * stepSize * -proposal) / 2;
         const logRatio =
-            logTarget(proposal) - logTarget(x) +
-            logProposal(x, reverseMean, stepSize) - logProposal(proposal, mean, stepSize);
+            logTarget(proposal) -
+            logTarget(x) +
+            logProposal(x, reverseMean, stepSize) -
+            logProposal(proposal, mean, stepSize);
         const acceptProb = Math.min(1, Math.exp(logRatio));
         {
             const view = makeEntities(chain, proposal);
@@ -183,9 +191,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: view.entities,
                 edges: view.edges,
                 description: `Acceptance ratio exp(${logRatio.toFixed(4)}) gives probability ${acceptProb.toFixed(4)}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "point",
-                meta: { x, eps: stepSize, proposal, logRatio, acceptProb, iteration: t + 1, accepted },
+                meta: {
+                    x,
+                    eps: stepSize,
+                    proposal,
+                    logRatio,
+                    acceptProb,
+                    iteration: t + 1,
+                    accepted,
+                },
             };
             step += 1;
         }
@@ -203,9 +219,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: view.entities,
                 edges: view.edges,
                 description: `Uniform ${u.toFixed(4)} is ${move ? "below" : "above"} ${acceptProb.toFixed(4)}, so ${move ? "accept" : "reject"}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "point",
-                meta: { x: move ? proposal : x, eps: stepSize, proposal, acceptProb, u, moved: move, iteration: t + 1, accepted },
+                meta: {
+                    x: move ? proposal : x,
+                    eps: stepSize,
+                    proposal,
+                    acceptProb,
+                    u,
+                    moved: move,
+                    iteration: t + 1,
+                    accepted,
+                },
             };
             step += 1;
         }
@@ -218,7 +243,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: view.entities,
                 edges: view.edges,
                 description: `Record x = ${x.toFixed(4)} and continue; ${accepted} of ${t + 1} accepted.`,
-                codeLineNumber: 5,
+                codeLineNumber: 4,
                 layout: "point",
                 meta: { x, eps: stepSize, iteration: t + 1, accepted, stateAfter: x },
             };
@@ -234,7 +259,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(chain, null).entities,
         edges: makeEntities(chain, null).edges,
         description: `Done: sample mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}, acceptance rate ${(accepted / iterations).toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "point",
         meta: { x, eps: stepSize, iterations, accepted, mean, variance, done: true },
     };
@@ -277,7 +302,6 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose a step size and a starting point",
         "compute the gradient of the log target at the current point",
-        "propose a move: drift by half the squared step times the gradient, then add step times noise",
         "compute the Metropolis-Hastings acceptance ratio",
         "accept if a uniform draw is below the ratio, otherwise keep the old state",
         "record the state and repeat for the requested iterations",

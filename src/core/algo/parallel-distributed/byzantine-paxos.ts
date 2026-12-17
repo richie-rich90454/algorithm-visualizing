@@ -30,7 +30,12 @@ function makeCells(
             type: "cell" as const,
             label: `P${index}:${decisionText}`,
             value: state.decision === null ? -1 : state.decision,
-            state: index === active ? ("active" as const) : (state.decision === null ? ("idle" as const) : ("sorted" as const)),
+            state:
+                index === active
+                    ? ("active" as const)
+                    : state.decision === null
+                      ? ("idle" as const)
+                      : ("sorted" as const),
             x: 0,
             y: 0,
             width: 0,
@@ -41,10 +46,13 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { processes?: number; faults?: number; leaderValue?: number; byzantineValue?: number }
-        | null
-    ) ?? {};
+    const task =
+        (input as {
+            processes?: number;
+            faults?: number;
+            leaderValue?: number;
+            byzantineValue?: number;
+        } | null) ?? {};
     const n = Math.max(1, Math.min(12, Math.floor(Number(task.processes ?? 4)) || 4));
     const f = Math.max(0, Math.min(n, Math.floor(Number(task.faults ?? 1))));
     const leaderValue = Number(task.leaderValue ?? 1);
@@ -68,8 +76,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells([], -1),
             edges: [],
-            description: "Byzantine agreement requires more than three times the fault count in processes.",
-            codeLineNumber: 6,
+            description:
+                "Byzantine agreement requires more than three times the fault count in processes.",
+            codeLineNumber: 1,
             layout: "grid",
             meta: { valid: false, n, f },
         };
@@ -108,15 +117,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(states, -1),
+        edges: [],
+        description: `Assumption check: n=${n} exceeds 3f=${3 * f}, so Byzantine faults are bounded.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { quorum, n, f },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(states, -1),
+        edges: [],
+        description: `Quorum = n - f = ${quorum}; any two quorums overlap in an honest acceptor.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { quorum, n, f },
+    };
+    step += 1;
+
     const decisions = states.map((s) => s.decision).filter((d): d is number => d !== null);
-    const agreement = decisions.length === states.length && decisions.every((d) => d === (decisions[0] as number));
+    const agreement =
+        decisions.length === states.length &&
+        decisions.every((d) => d === (decisions[0] as number));
     const validity = decisions.length > 0 && decisions.every((d) => d === leaderValue);
     yield {
         stepNumber: step,
         entities: makeCells(states, -1),
         edges: [],
         description: `Decided values ${[...new Set(decisions)].join(", ") || "none"}; agreement ${agreement}, validity ${validity}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             decisions: decisions.slice(),
@@ -162,13 +194,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read the process count, fault bound and competing values",
+        "read the process count, fault bound, and competing values",
         "require more than three times as many processes as faults",
         "set the quorum to n minus f",
         "for each honest acceptor tally leader and Byzantine votes",
-        "decide any value whose tally reaches the quorum",
-        "check that all honest decisions match",
-        "verify that the decided value is the honest leader's value",
+        "decide any value reaching the quorum and verify agreement",
     ],
 };
 

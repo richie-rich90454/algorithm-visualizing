@@ -74,10 +74,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { N: n, sum: 0, score: 0, ...extra },
     });
 
-    yield frame(new Map(), false, `Scoring ${n} probabilistic forecast(s) with the Brier score.`, 0);
+    yield frame(
+        new Map(),
+        false,
+        `Scoring ${n} probabilistic forecast(s) with the Brier score.`,
+        0,
+    );
     step += 1;
 
     let sum = 0;
+    yield frame(new Map(), false, "Start the running sum of squared errors at zero.", 1, { sum });
+    step += 1;
     for (let i = 0; i < n; i += 1) {
         const item = cases[i];
         if (!item) continue;
@@ -87,14 +94,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             new Map([[i, "comparing"]]),
             false,
             `Case ${i}: probability ${item.probability.toFixed(2)}, outcome ${item.outcome}; squared error ${error.toFixed(4)}.`,
-            2,
+            2 + (i % 2),
             { sum },
         );
         step += 1;
     }
 
     const score = n === 0 ? 0 : sum / n;
-    yield frame(new Map(), true, `Mean squared error across ${n} case(s) is Brier score ${score.toFixed(4)}.`, 4, { sum, score });
+    yield frame(
+        new Map(),
+        true,
+        `Mean squared error across ${n} case(s) is Brier score ${score.toFixed(4)}.`,
+        4,
+        { sum, score },
+    );
 }
 
 /** The Brier score module. */
@@ -133,9 +146,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the predicted probabilities and the binary outcomes",
         "set the running sum of squared errors to zero",
-        "for each case square probability minus outcome and add it",
-        "set the Brier score to the sum divided by the case count",
-        "done: report the Brier score",
+        "for each case square probability minus outcome",
+        "add the squared error to the running sum",
+        "done: report the Brier score as sum divided by the case count",
     ],
 };
 

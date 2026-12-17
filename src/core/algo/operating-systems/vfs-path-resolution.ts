@@ -77,7 +77,9 @@ function normalize(input: unknown): Required<Task> {
         path: text(task.path, DEFAULTS.path),
         entries: table(task.entries, DEFAULT_ENTRIES),
         symlinks: table(task.symlinks, DEFAULT_SYMLINKS),
-        maxLinks: Number.isFinite(task.maxLinks) ? Math.max(1, Math.min(32, Math.floor(Number(task.maxLinks)))) : DEFAULTS.maxLinks,
+        maxLinks: Number.isFinite(task.maxLinks)
+            ? Math.max(1, Math.min(32, Math.floor(Number(task.maxLinks))))
+            : DEFAULTS.maxLinks,
     };
 }
 
@@ -103,7 +105,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let error = false;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let slot = 0; slot < ROWS; slot += 1) {
             const name = remaining[slot];
@@ -150,7 +156,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities.push({
             id: "status-result",
             type: "cell",
-            label: error ? "too many links" : entries[current] ? `${current} (${entries[current]})` : `${current} (missing)`,
+            label: error
+                ? "too many links"
+                : entries[current]
+                  ? `${current} (${entries[current]})`
+                  : `${current} (missing)`,
             value: current,
             state: error ? "error" : entries[current] ? "sorted" : "idle",
             x: 0,
@@ -174,14 +184,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 focus,
                 spliced,
                 resolved: error ? null : current,
-                entry: error ? "error" : entries[current] ?? "missing",
+                entry: error ? "error" : (entries[current] ?? "missing"),
                 error,
                 ...extra,
             },
         };
     };
 
-    yield frame(`Resolve "${task.path}" from "${cwd}" using ${Object.keys(symlinks).length} symlink(s).`, 0);
+    yield frame(
+        `Resolve "${task.path}" from "${cwd}" using ${Object.keys(symlinks).length} symlink(s).`,
+        0,
+    );
     current = absolute ? "/" : cwd;
     yield frame(`The path is ${absolute ? "absolute" : "relative"}, so current = ${current}.`, 1);
     yield frame(`Queue ${remaining.length} component(s): ${remaining.join(", ")}.`, 2);
@@ -193,39 +206,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(`${remaining.length} component(s) left; enter the loop.`, 3);
         const component = remaining.shift() as string;
         focus = component;
-        yield frame(`Take component "${component}".`, 4);
+        yield frame(`Take component "${component}".`, 3);
         if (component === "" || component === ".") {
-            yield frame(`"${component}" is empty or ".", so nothing changes.`, 5);
+            yield frame(`"${component}" is empty or ".", so nothing changes.`, 3);
             continue;
         }
         if (component === "..") {
             current = parent(current);
-            yield frame(`".." moves up to ${current}.`, 6);
+            yield frame(`".." moves up to ${current}.`, 3);
             continue;
         }
         const next = join(current, component);
-        yield frame(`Candidate path is ${next}.`, 7);
+        yield frame(`Candidate path is ${next}.`, 4);
         const target = symlinks[next];
         if (target !== undefined) {
             links += 1;
             if (links > maxLinks) {
                 error = true;
-                yield frame(`Following ${next} would exceed ${maxLinks} link(s); stop with an error.`, 8);
+                yield frame(
+                    `Following ${next} would exceed ${maxLinks} link(s); stop with an error.`,
+                    5,
+                );
                 break;
             }
             const parts = target.split("/").filter((part) => part.length > 0);
             if (target.startsWith("/")) current = "/";
             remaining = [...parts, ...remaining];
             spliced = true;
-            yield frame(`Symlink ${next} -> ${target}; splice the target onto the queue (link ${links}).`, 8);
+            yield frame(
+                `Symlink ${next} -> ${target}; splice the target onto the queue (link ${links}).`,
+                5,
+            );
             continue;
         }
         current = next;
-        yield frame(`No symlink at ${next}; current becomes ${current}.`, 9);
+        yield frame(`No symlink at ${next}; current becomes ${current}.`, 6);
     }
 
-    const entry = error ? "error" : entries[current] ?? "missing";
-    yield frame(`Done: ${current} is a ${entry}.`, 10, { entry });
+    const entry = error ? "error" : (entries[current] ?? "missing");
+    yield frame(`Done: ${current} is a ${entry}.`, 7, { entry });
 }
 
 const module: AlgorithmModule = {
@@ -238,12 +257,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "input: cwd, path, the directory tree, the symlink table, and a link bound",
-        "current <- \"/\" if the path is absolute, otherwise cwd",
+        'current <- \\"/\\" if the path is absolute, otherwise cwd',
         "remaining <- the path components in order",
-        "while remaining is not empty",
-        "  c <- pop the next component",
-        "  if c is empty or \".\", continue",
-        "  if c is \"..\", current <- parent(current)",
+        'while remaining is not empty;   c <- pop the next component;   if c is empty or \\".\\", continue;   if c is \\"..\\", current <- parent(current)',
         "  else next <- current / c",
         "    if next is a symlink within the link bound, prepend its target and continue",
         "    current <- next",

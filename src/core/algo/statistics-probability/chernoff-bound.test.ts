@@ -8,7 +8,7 @@ import mod from "./chernoff-bound";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], trials: number): void {
-    expect(frames.length).toBe(trials + 3);
+    expect(frames.length).toBe(2 * trials + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -32,8 +32,10 @@ function factorial(n: number): number {
 
 /** Reference tails using the factorial definition of the binomial coefficient. */
 function referenceTails(n: number, p: number): { upper: number[]; lower: number[] } {
-    const pmf = Array.from({ length: n + 1 }, (_, j) =>
-        (factorial(n) / (factorial(j) * factorial(n - j))) * p ** j * (1 - p) ** (n - j));
+    const pmf = Array.from(
+        { length: n + 1 },
+        (_, j) => (factorial(n) / (factorial(j) * factorial(n - j))) * p ** j * (1 - p) ** (n - j),
+    );
     const upper: number[] = [];
     const lower: number[] = [];
     for (let k = 0; k <= n; k += 1) {
@@ -75,7 +77,11 @@ describe("ChernoffBound", () => {
     });
 
     it("keeps every bound above the exact tail in both directions", () => {
-        for (const [trials, p] of [[10, 0.4], [12, 0.25], [8, 0.7]] as Array<[number, number]>) {
+        for (const [trials, p] of [
+            [10, 0.4],
+            [12, 0.25],
+            [8, 0.7],
+        ] as Array<[number, number]>) {
             const frames = [...mod.run({ trials, probability: p })];
             checkFrames(frames, trials);
             const meta = frames[frames.length - 1]!.meta;
@@ -112,7 +118,7 @@ describe("ChernoffBound", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(13);
+        expect(count).toBe(25);
         expect(generator.next().done).toBe(true);
     });
 });

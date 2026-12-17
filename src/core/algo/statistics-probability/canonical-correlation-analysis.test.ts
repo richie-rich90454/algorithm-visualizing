@@ -11,8 +11,9 @@ type Input = { x: number[][]; y: number[][]; components: number };
 
 function center(matrix: number[][]): number[][] {
     const columns = matrix[0]!.length;
-    const means = Array.from({ length: columns }, (_unused, column) =>
-        matrix.reduce((sum, row) => sum + row[column]!, 0) / matrix.length,
+    const means = Array.from(
+        { length: columns },
+        (_unused, column) => matrix.reduce((sum, row) => sum + row[column]!, 0) / matrix.length,
     );
     return matrix.map((row) => row.map((value, column) => value - means[column]!));
 }

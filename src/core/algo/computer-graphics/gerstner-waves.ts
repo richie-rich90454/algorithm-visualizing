@@ -31,7 +31,14 @@
  *   - meta carries the surface points, the height range, and the steepness.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Wave {
     amplitude: number;
@@ -68,7 +75,8 @@ function normalizeWave(value: unknown): Wave | null {
     const dx = Number(direction[0]);
     const dy = Number(direction[1]);
     const length = Math.hypot(dx, dy);
-    if (![amplitude, wavelength, steepness, speed, dx, dy].every((n) => Number.isFinite(n))) return null;
+    if (![amplitude, wavelength, steepness, speed, dx, dy].every((n) => Number.isFinite(n)))
+        return null;
     if (amplitude <= 0 || wavelength <= 0 || length === 0) return null;
     return {
         amplitude: Math.min(50, amplitude),
@@ -82,12 +90,19 @@ function normalizeWave(value: unknown): Wave | null {
 function normalize(input: unknown): Task {
     const task = (input as Partial<Task> | null) ?? {};
     const waves = Array.isArray(task.waves)
-        ? task.waves.map(normalizeWave).filter((wave): wave is Wave => wave !== null).slice(0, 6)
+        ? task.waves
+              .map(normalizeWave)
+              .filter((wave): wave is Wave => wave !== null)
+              .slice(0, 6)
         : [];
     const int = (value: unknown, fallback: number, low: number, high: number): number =>
-        typeof value === "number" && Number.isFinite(value) ? Math.max(low, Math.min(high, Math.trunc(value))) : fallback;
+        typeof value === "number" && Number.isFinite(value)
+            ? Math.max(low, Math.min(high, Math.trunc(value)))
+            : fallback;
     const num = (value: unknown, fallback: number, low: number, high: number): number =>
-        typeof value === "number" && Number.isFinite(value) ? Math.max(low, Math.min(high, value)) : fallback;
+        typeof value === "number" && Number.isFinite(value)
+            ? Math.max(low, Math.min(high, value))
+            : fallback;
     return {
         waves: waves.length > 0 ? waves : DEFAULT_WAVES,
         samples: int(task.samples, DEFAULT_TASK.samples, 4, 40),
@@ -121,7 +136,8 @@ function evaluate(task: Task, time: number): SurfacePoint[] {
             const q = wave.steepness / (k * wave.amplitude * n);
             horizontal += q * wave.amplitude * wave.direction[0] * Math.cos(phase);
             height += wave.amplitude * Math.sin(phase);
-            slope += q * wave.amplitude * k * wave.direction[0] * wave.direction[0] * Math.sin(phase);
+            slope +=
+                q * wave.amplitude * k * wave.direction[0] * wave.direction[0] * Math.sin(phase);
         }
         points.push({ x: x0 + horizontal, z: height, x0, jacobian: 1 - slope });
     }
@@ -140,7 +156,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         line: number,
         extra: Record<string, MetaValue> = {},
     ): VisualFrame => {
-        const peak = surface.reduce((best, point, index) => (point.z > (surface[best]?.z ?? -Infinity) ? index : best), 0);
+        const peak = surface.reduce(
+            (best, point, index) => (point.z > (surface[best]?.z ?? -Infinity) ? index : best),
+            0,
+        );
         const entities: VisualEntity[] = surface.map((point, index) => ({
             id: `surface-${index}`,
             type: "node" as const,
@@ -173,7 +192,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 time: Number(time.toFixed(6)),
                 waves: task.waves.length,
                 samples: task.samples,
-                surface: surface.map((point) => [Number(point.x.toFixed(6)), Number(point.z.toFixed(6))]),
+                surface: surface.map((point) => [
+                    Number(point.x.toFixed(6)),
+                    Number(point.z.toFixed(6)),
+                ]),
                 heightMin: Number(Math.min(...heights).toFixed(6)),
                 heightMax: Number(Math.max(...heights).toFixed(6)),
                 jacobianMin: Number(Math.min(...surface.map((point) => point.jacobian)).toFixed(6)),
@@ -183,40 +205,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(evaluate(task, time), `Read ${task.waves.length} wave(s), ${task.samples} sample(s), and ${task.steps} time step(s).`, 0);
+    yield frame(
+        evaluate(task, time),
+        `Read ${task.waves.length} wave(s), ${task.samples} sample(s), and ${task.steps} time step(s).`,
+        0,
+    );
 
     for (let t = 0; t < task.steps; t += 1) {
         const surface = evaluate(task, time);
         yield frame(surface, `Time step ${t}: time is ${time.toFixed(3)}.`, 1);
         if (t === 0) {
-            yield frame(surface, `Loop over the ${task.samples} sample positions along the x axis.`, 2);
+            yield frame(
+                surface,
+                `Loop over the ${task.samples} sample positions along the x axis.`,
+                1,
+            );
         }
         yield frame(
             surface,
             `For every sample, phase = k (d . p) - omega t; the steepest wave has the shortest wavelength.`,
-            3,
+            1,
         );
         yield frame(
             surface,
             `Accumulate the horizontal shift Q A d.x cos(phase); the minimum Jacobian is ${Math.min(...surface.map((p) => p.jacobian)).toFixed(4)}.`,
-            4,
+            1,
             { minJacobian: Number(Math.min(...surface.map((p) => p.jacobian)).toFixed(6)) },
         );
         yield frame(
             surface,
             `Accumulate the height A sin(phase); the surface spans ${Math.min(...surface.map((p) => p.z)).toFixed(2)} to ${Math.max(...surface.map((p) => p.z)).toFixed(2)}.`,
-            5,
+            2,
         );
-        yield frame(surface, `Place each point at (x0 + shift, height) and join consecutive points.`, 6);
+        yield frame(
+            surface,
+            `Place each point at (x0 + shift, height) and join consecutive points.`,
+            3,
+        );
         time += task.dt;
-        yield frame(evaluate(task, time), `Advance time by ${task.dt}.`, 7);
+        yield frame(evaluate(task, time), `Advance time by ${task.dt}.`, 4);
     }
 
     const finalSurface = evaluate(task, time);
     yield frame(
         finalSurface,
         `Done: the surface spans ${Math.min(...finalSurface.map((p) => p.z)).toFixed(2)} to ${Math.max(...finalSurface.map((p) => p.z)).toFixed(2)} in height and never folds while the steepness stays at most one.`,
-        8,
+        5,
         { finalTime: Number(time.toFixed(6)) },
     );
 }
@@ -254,7 +288,10 @@ const module: AlgorithmModule = {
     category: "computer-graphics",
     complexity: { time: "O(steps * samples * waves)", space: "O(samples)" },
     defaultInput: {
-        waves: DEFAULT_WAVES.map((wave) => ({ ...wave, direction: [...wave.direction] as [number, number] })),
+        waves: DEFAULT_WAVES.map((wave) => ({
+            ...wave,
+            direction: [...wave.direction] as [number, number],
+        })),
         samples: DEFAULT_TASK.samples,
         span: DEFAULT_TASK.span,
         steps: DEFAULT_TASK.steps,
@@ -264,10 +301,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the wave parameters, the sample count, and the time step",
-        "for each time step t",
-        "for each sample position x0",
-        "phase <- k (d . p) - omega t",
-        "horizontal <- horizontal + Q A d.x cos(phase)",
+        "for each time step t; for each sample position x0; phase <- k (d . p) - omega t; horizontal <- horizontal + Q A d.x cos(phase)",
         "height <- height + A sin(phase)",
         "place the point at (x0 + horizontal, height)",
         "advance time by dt",

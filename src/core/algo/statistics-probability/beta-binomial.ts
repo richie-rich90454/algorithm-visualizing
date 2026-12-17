@@ -11,8 +11,8 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 const LANCZOS = [
-    76.18009172947146, -86.50532032941677, 24.01409824083091,
-    -1.231739572450155, 0.001208650973866179, -0.000005395239384953,
+    76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,
+    0.001208650973866179, -0.000005395239384953,
 ];
 
 /** Log-gamma via the Lanczos approximation (positive arguments). */
@@ -35,8 +35,14 @@ function logChoose(n: number, k: number): number {
 
 /** P(X = k) for X ~ BetaBinomial(n, a, b). */
 function pmf(k: number, n: number, a: number, b: number): number {
-    const logP = logChoose(n, k) + logGamma(k + a) + logGamma(n - k + b)
-        - logGamma(a) - logGamma(b) + logGamma(a + b) - logGamma(n + a + b);
+    const logP =
+        logChoose(n, k) +
+        logGamma(k + a) +
+        logGamma(n - k + b) -
+        logGamma(a) -
+        logGamma(b) +
+        logGamma(a + b) -
+        logGamma(n + a + b);
     return Math.exp(logP);
 }
 
@@ -73,7 +79,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeBars(values.map(() => 0), -1, false),
+        entities: makeBars(
+            values.map(() => 0),
+            -1,
+            false,
+        ),
         edges: [],
         description: `Beta-binomial with n = ${n}, a = ${a}, b = ${b}; evaluating the mass at each success count.`,
         codeLineNumber: 0,
@@ -88,7 +98,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(values, k, false),
             edges: [],
             description: `P(X = ${k}) = C(n,k) B(k+a, n-k+b) / B(a,b) = ${values[k]!.toFixed(6)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + (k % 3),
             layout: "array",
             meta: { n, a, b, mean, variance, total, pmf: values.slice(0, k + 1) },
         };
@@ -100,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, -1, true),
         edges: [],
         description: `The ${n + 1} masses sum to ${total.toFixed(9)}; mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, a, b, mean, variance, total, pmf: [...values], done: true },
     };
@@ -140,11 +150,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the trial count n and beta shapes a, b",
-        "build log-gamma via the Lanczos approximation",
-        "for each success count k from 0 to n",
-        "compute log C(n,k) plus log B(k+a, n-k+b) minus log B(a,b)",
+        "for each k compute log C(n,k) plus log B(k+a, n-k+b) minus log B(a,b) via log-gamma",
         "exponentiate to obtain the probability mass",
-        "accumulate the closed-form mean and variance; then report the full mass function",
+        "accumulate the sum and note the closed-form mean and variance",
+        "done: report the full mass function",
     ],
 };
 

@@ -163,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(right, "active"),
             edges: [],
             description: `Half-weight flow from k-1 to k: a ball enters the left urn with probability (N-k+1)/${balls}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { contributions: [...right] },
         };
@@ -177,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(distribution, "active"),
             edges: [],
             description: `Add the lazy stay term, combine all contributions, and normalize (total mass ${mass.toFixed(6)}).`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: { distribution: [...distribution], expected: expected(distribution) },
         };
@@ -189,7 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(distribution, "highlight"),
             edges: [],
             description: `Total variation distance after step ${t + 1}: ${tv.toFixed(5)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 step: t + 1,
@@ -208,7 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: converged
                 ? `TV ${tv.toFixed(5)} is below the tolerance ${tolerance}; stop.`
                 : `TV ${tv.toFixed(5)} is still above ${tolerance}; continue.`,
-            codeLineNumber: 7,
+            codeLineNumber: 5,
             layout: "array",
             meta: { step: t + 1, tv, converged, distribution: [...distribution] },
         };
@@ -221,7 +221,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(distribution, "sorted"),
         edges: [],
         description: `Done: final TV distance ${tv.toFixed(5)} with expected count ${expected(distribution).toFixed(4)} (stationary mean ${(balls / 2).toFixed(4)}).`,
-        codeLineNumber: 8,
+        codeLineNumber: 6,
         layout: "array",
         meta: {
             tv,
@@ -270,9 +270,7 @@ const module: AlgorithmModule = {
         "initialize the distribution with all balls in the left urn",
         "compute the stationary binomial distribution for reference",
         "for each step",
-        "for each count k: add the half-weight flow from k+1 moving a ball left",
         "for each count k: add the half-weight flow from k-1 moving a ball right",
-        "add the lazy stay term and normalize the updated distribution",
         "compute the total variation distance to the stationary law",
         "stop when the distance is below the tolerance, else continue",
         "done: report the final distribution and distance",

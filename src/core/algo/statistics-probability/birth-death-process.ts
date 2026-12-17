@@ -46,7 +46,8 @@ export function birthDeathStationary(lambda: number[], mu: number[]): BirthDeath
     const distribution = total > 0 ? weights.map((w) => w / total) : weights.map(() => 0);
     const balanceError: number[] = [];
     for (let i = 0; i <= N; i += 1) {
-        const inflow = (i > 0 ? (distribution[i - 1] ?? 0) * (lambda[i - 1] ?? 0) : 0) +
+        const inflow =
+            (i > 0 ? (distribution[i - 1] ?? 0) * (lambda[i - 1] ?? 0) : 0) +
             (i < N ? (distribution[i + 1] ?? 0) * (mu[i + 1] ?? 0) : 0);
         const outflow = (distribution[i] ?? 0) * ((lambda[i] ?? 0) + (mu[i] ?? 0));
         balanceError.push(Math.abs(inflow - outflow));
@@ -85,7 +86,8 @@ function makeCells(distribution: number[], active: number, done: boolean): Visua
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { lambda?: number[]; mu?: number[] } | null) ?? {};
-    const lambdaInput = Array.isArray(task.lambda) && task.lambda.length >= 2 ? task.lambda : [0.5, 0.5, 0.5, 0];
+    const lambdaInput =
+        Array.isArray(task.lambda) && task.lambda.length >= 2 ? task.lambda : [0.5, 0.5, 0.5, 0];
     const muInput = Array.isArray(task.mu) && task.mu.length >= 2 ? task.mu : [0, 0.3, 0.3, 0.3];
     const lambda = lambdaInput.map((v) => Math.max(0, Number(v) || 0));
     const N = lambda.length - 1;
@@ -114,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(result.distribution, i, false),
             edges: [],
             description: `State ${i} weight = state ${i - 1} weight times lambda/${lambda[i - 1]} over mu/${mu[i]} = ${ratio.toFixed(3)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { rows: 1, cols: N + 1, lambda, mu, state: i, ratio, mean: 0 },
         };
@@ -123,11 +125,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const maxError = Math.max(0, ...result.balanceError);
     yield {
+        stepNumber: step++,
+        entities: makeCells(result.distribution, -1, false),
+        edges: [],
+        description: `Normalized weights: every state probability is its weight divided by the total, so they sum to one.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: N + 1,
+            lambda,
+            mu,
+            distribution: result.distribution,
+            mean: result.mean,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(result.distribution, -1, false),
+        edges: [],
+        description: `Global balance check: max inflow-outflow error ${maxError.toExponential(2)}; mean population ${result.mean.toFixed(3)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: N + 1,
+            lambda,
+            mu,
+            distribution: result.distribution,
+            balanceError: result.balanceError,
+            mean: result.mean,
+            maxBalanceError: maxError,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeCells(result.distribution, -1, true),
         edges: [],
         description: `Stationary distribution sums to one; mean population ${result.mean.toFixed(3)}, max balance error ${maxError.toExponential(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 1,
@@ -176,13 +212,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read birth rates lambda and death rates mu for each state",
-        "set the unnormalized weight of state zero to one",
+        "read birth rates lambda and death rates mu and set state zero weight to one",
         "for each state i multiply the previous weight by lambda i-1 over mu i",
         "divide every weight by the total to obtain pi",
-        "verify inflow equals outflow at each state",
-        "sum i times pi i to get the mean population",
-        "report the stationary distribution and balance error",
+        "verify inflow equals outflow at each state and sum i times pi i for the mean",
+        "done: report the stationary distribution and balance error",
     ],
 };
 

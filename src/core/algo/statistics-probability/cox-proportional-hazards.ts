@@ -49,7 +49,10 @@ function makeNodes(subjects: Subject[]): VisualEntity[] {
 }
 
 /** Score, information, and partial log-likelihood at a given coefficient. */
-function evaluate(subjects: Subject[], beta: number): { score: number; info: number; logLik: number } {
+function evaluate(
+    subjects: Subject[],
+    beta: number,
+): { score: number; info: number; logLik: number } {
     const times = [...new Set(subjects.map((s) => s.time))].sort((a, b) => a - b);
     let score = 0;
     let info = 0;
@@ -77,19 +80,26 @@ function evaluate(subjects: Subject[], beta: number): { score: number; info: num
 
 /** The Cox proportional hazards generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { subjects?: Subject[]; maxIterations?: number; tol?: number } | null) ?? {};
-    const subjects: Subject[] = Array.isArray(task.subjects) && task.subjects.length > 0
-        ? task.subjects.map((s) => ({ time: Number(s.time), event: Number(s.event), x: Number(s.x) }))
-        : [
-              { time: 1, event: 1, x: 0 },
-              { time: 2, event: 1, x: 1 },
-              { time: 3, event: 0, x: 0 },
-              { time: 4, event: 1, x: 1 },
-              { time: 5, event: 1, x: 1 },
-              { time: 6, event: 0, x: 0 },
-              { time: 7, event: 1, x: 0 },
-          ];
-    const maxIterations = typeof task.maxIterations === "number" ? Math.max(1, Math.floor(task.maxIterations)) : 25;
+    const task =
+        (input as { subjects?: Subject[]; maxIterations?: number; tol?: number } | null) ?? {};
+    const subjects: Subject[] =
+        Array.isArray(task.subjects) && task.subjects.length > 0
+            ? task.subjects.map((s) => ({
+                  time: Number(s.time),
+                  event: Number(s.event),
+                  x: Number(s.x),
+              }))
+            : [
+                  { time: 1, event: 1, x: 0 },
+                  { time: 2, event: 1, x: 1 },
+                  { time: 3, event: 0, x: 0 },
+                  { time: 4, event: 1, x: 1 },
+                  { time: 5, event: 1, x: 1 },
+                  { time: 6, event: 0, x: 0 },
+                  { time: 7, event: 1, x: 0 },
+              ];
+    const maxIterations =
+        typeof task.maxIterations === "number" ? Math.max(1, Math.floor(task.maxIterations)) : 25;
     const tol = typeof task.tol === "number" && task.tol > 0 ? task.tol : 1e-9;
 
     let beta = 0;
@@ -103,7 +113,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Cox partial likelihood over ${subjects.length} subjects; start with coefficient beta = 0.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { beta: 0, logLik: current.logLik, score: current.score, iteration: 0, converged: false },
+        meta: {
+            beta: 0,
+            logLik: current.logLik,
+            score: current.score,
+            iteration: 0,
+            converged: false,
+        },
     };
     let step = 1;
 
@@ -113,16 +129,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         const update = current.score / current.info;
+        yield {
+            stepNumber: step,
+            entities: makeNodes(subjects),
+            edges: [],
+            description: `Iteration ${iteration}: score ${current.score.toFixed(6)}, information ${current.info.toFixed(6)}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: {
+                beta,
+                logLik: current.logLik,
+                score: current.score,
+                iteration,
+                converged: false,
+            },
+        };
+        step += 1;
         beta += update;
         current = evaluate(subjects, beta);
         yield {
             stepNumber: step,
             entities: makeNodes(subjects),
             edges: [],
-            description: `Iteration ${iteration}: score ${current.score.toFixed(6)}, information positive; update beta to ${beta.toFixed(6)} with log-likelihood ${current.logLik.toFixed(6)}.`,
-            codeLineNumber: 1,
+            description: `Update beta to ${beta.toFixed(6)} by score/information; log-likelihood ${current.logLik.toFixed(6)}.`,
+            codeLineNumber: Math.abs(current.score) < tol ? 3 : 2,
             layout: "point",
-            meta: { beta, logLik: current.logLik, score: current.score, iteration, converged: Math.abs(current.score) < tol },
+            meta: {
+                beta,
+                logLik: current.logLik,
+                score: current.score,
+                iteration,
+                converged: Math.abs(current.score) < tol,
+            },
         };
         step += 1;
         if (Math.abs(current.score) < tol) {
@@ -140,7 +178,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Stopped after ${maxIterations} iterations without convergence; beta ${beta.toFixed(6)}.`,
         codeLineNumber: 4,
         layout: "point",
-        meta: { beta, logLik: current.logLik, score: current.score, iteration: step - 1, converged, hazardRatio: Math.exp(beta) },
+        meta: {
+            beta,
+            logLik: current.logLik,
+            score: current.score,
+            iteration: step - 1,
+            converged,
+            hazardRatio: Math.exp(beta),
+        },
     };
 }
 
@@ -190,10 +235,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set the coefficient beta to zero",
-        "at each event time form the set of subjects still at risk",
-        "accumulate the partial-likelihood score and information",
+        "accumulate score and information over the risk sets",
         "update beta by score divided by information",
-        "repeat until the score is near zero; then report beta, its hazard ratio, and partial log-likelihood",
+        "stop when the score is near zero",
+        "done: report beta, hazard ratio, and partial log-likelihood",
     ],
 };
 

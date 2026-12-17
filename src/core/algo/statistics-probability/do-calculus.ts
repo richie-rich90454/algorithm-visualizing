@@ -163,7 +163,10 @@ function buildEntities(
         const source = edge.sourceId.replace("node-", "");
         const deleted = source === input.treatment;
         const relevant = adjust.has(source) || edge.targetId.replace("node-", "") === input.outcome;
-        return { ...edge, state: (deleted ? "swapped" : relevant ? "active" : "idle") as EntityState };
+        return {
+            ...edge,
+            state: (deleted ? "swapped" : relevant ? "active" : "idle") as EntityState,
+        };
     });
     return { nodes: styledNodes, edges: styledEdges };
 }
@@ -235,7 +238,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Causal graph with ${vertices.length} node(s): treatment ${task.treatment}, outcome ${task.outcome}, adjustment set {${task.adjust.join(", ")}}.`,
         codeLineNumber: 0,
         layout: "graph",
-        meta: { nodes: vertices.length, treatment: task.treatment, outcome: task.outcome, adjust: task.adjust },
+        meta: {
+            nodes: vertices.length,
+            treatment: task.treatment,
+            outcome: task.outcome,
+            adjust: task.adjust,
+        },
     };
     step += 1;
 
@@ -257,7 +265,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Back-door paths after deleting outgoing treatment edges: ${paths.length} path(s), ${blocked.filter(Boolean).length} blocked.`,
         codeLineNumber: 2,
         layout: "graph",
-        meta: { pathCount: paths.length, blockedCount: blocked.filter(Boolean).length, paths: paths.map((path) => path.join("-")), blocked: blocked.map((value) => (value ? 1 : 0)) },
+        meta: {
+            pathCount: paths.length,
+            blockedCount: blocked.filter(Boolean).length,
+            paths: paths.map((path) => path.join("-")),
+            blocked: blocked.map((value) => (value ? 1 : 0)),
+        },
     };
     step += 1;
 
@@ -321,8 +334,6 @@ const module: AlgorithmModule = {
         "reject adjustment nodes that are descendants of the treatment",
         "enumerate simple treatment-to-outcome paths in the modified graph",
         "mark a path blocked by a conditioned non-collider or closed collider",
-        "if all paths are blocked the back-door criterion holds",
-        "average the conditional outcome over covariates to get the effect",
     ],
 };
 

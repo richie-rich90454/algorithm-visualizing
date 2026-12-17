@@ -69,9 +69,10 @@ function segmentSse(n: number, sum: number, sumSquares: number): number {
 /** The single change point generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ChangePointInput | null) ?? {};
-    const series: number[] = Array.isArray(task.series) && task.series.length > 0
-        ? task.series.map((value) => Number(value)).filter((value) => Number.isFinite(value))
-        : [1, 2, 2, 1, 9, 10, 9, 10, 8];
+    const series: number[] =
+        Array.isArray(task.series) && task.series.length > 0
+            ? task.series.map((value) => Number(value)).filter((value) => Number.isFinite(value))
+            : [1, 2, 2, 1, 9, 10, 9, 10, 8];
     const n = series.length;
     const minLen = Math.max(1, Math.floor(task.minLen ?? 2));
 
@@ -82,7 +83,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Scanning ${n} observations for a level shift with at least ${minLen} points per side.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, minLen, series: [...series], splits: [] as number[], scores: [] as number[], split: -1, bestScore: 0 },
+        meta: {
+            n,
+            minLen,
+            series: [...series],
+            splits: [] as number[],
+            scores: [] as number[],
+            split: -1,
+            bestScore: 0,
+        },
     };
     let step = 1;
 
@@ -92,9 +101,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(series, -1, true),
             edges: [],
             description: `Only ${n} observations cannot form two segments of length ${minLen}; no change point exists.`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "array",
-            meta: { n, minLen, series: [...series], splits: [], scores: [], split: -1, bestScore: 0 },
+            meta: {
+                n,
+                minLen,
+                series: [...series],
+                splits: [],
+                scores: [],
+                split: -1,
+                bestScore: 0,
+            },
         };
         return;
     }
@@ -105,6 +122,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         prefixSum.push((prefixSum[prefixSum.length - 1] ?? 0) + value);
         prefixSquares.push((prefixSquares[prefixSquares.length - 1] ?? 0) + value * value);
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(series, -1, false),
+        edges: [],
+        description: `Prefix sums built: total ${(prefixSum[n] ?? 0).toFixed(3)}, total squares ${(prefixSquares[n] ?? 0).toFixed(3)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            minLen,
+            series: [...series],
+            splits: [] as number[],
+            scores: [] as number[],
+            split: -1,
+            bestScore: 0,
+        },
+    };
+    step += 1;
 
     const splits: number[] = [];
     const scores: number[] = [];
@@ -117,7 +153,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const rightSum = (prefixSum[n] ?? 0) - leftSum;
         const leftSquares = prefixSquares[k] ?? 0;
         const rightSquares = (prefixSquares[n] ?? 0) - leftSquares;
-        const sse = segmentSse(leftN, leftSum, leftSquares) + segmentSse(rightN, rightSum, rightSquares);
+        const sse =
+            segmentSse(leftN, leftSum, leftSquares) + segmentSse(rightN, rightSum, rightSquares);
         const totalSse = segmentSse(n, prefixSum[n] ?? 0, prefixSquares[n] ?? 0);
         const score = totalSse - sse;
         splits.push(k);
@@ -131,9 +168,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(series, k, false),
             edges: [],
             description: `Split at ${k}: left mean ${(leftSum / leftN).toFixed(3)}, right mean ${(rightSum / rightN).toFixed(3)}, explained variation ${score.toFixed(3)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2 + ((k - minLen) % 3),
             layout: "array",
-            meta: { n, minLen, series: [...series], splits: [...splits], scores: [...scores], split: k, bestScore, candidateSse: sse },
+            meta: {
+                n,
+                minLen,
+                series: [...series],
+                splits: [...splits],
+                scores: [...scores],
+                split: k,
+                bestScore,
+                candidateSse: sse,
+            },
         };
         step += 1;
     }
@@ -145,9 +191,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(series, bestSplit, true),
         edges: [],
         description: `Change point at index ${bestSplit}: left mean ${leftMean.toFixed(3)}, right mean ${rightMean.toFixed(3)}, explained variation ${bestScore.toFixed(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { n, minLen, series: [...series], splits, scores, split: bestSplit, bestScore, leftMean, rightMean },
+        meta: {
+            n,
+            minLen,
+            series: [...series],
+            splits,
+            scores,
+            split: bestSplit,
+            bestScore,
+            leftMean,
+            rightMean,
+        },
     };
 }
 
@@ -187,8 +243,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the series and the minimum segment length",
         "build prefix sums of values and of squared values",
-        "for every split with enough points on each side",
-        "compute each segment mean from its prefix sum",
+        "for every split compute each segment mean and SSE",
         "score the split by between-segment explained variation",
         "track the split with the largest score",
         "done: report the change point and both segment means",

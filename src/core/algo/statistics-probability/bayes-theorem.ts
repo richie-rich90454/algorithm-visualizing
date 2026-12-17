@@ -58,8 +58,7 @@ function makeCells(
 ): VisualEntity[] {
     const rowState = (row: number): EntityState =>
         row < revealed ? "sorted" : row === revealed ? "comparing" : "idle";
-    const show = (row: number, value: number): string =>
-        row <= revealed ? value.toFixed(4) : "?";
+    const show = (row: number, value: number): string => (row <= revealed ? value.toFixed(4) : "?");
     return [
         cell(0, 0, show(0, prior), prior, rowState(0)),
         cell(0, 1, show(0, 1 - prior), 1 - prior, rowState(0)),
@@ -72,9 +71,8 @@ function makeCells(
 
 /** The Bayes theorem generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { prior?: number; likelihood?: number; falsePositive?: number } | null
-    ) ?? {};
+    const task =
+        (input as { prior?: number; likelihood?: number; falsePositive?: number } | null) ?? {};
     const prior = typeof task.prior === "number" ? task.prior : 0.01;
     const likelihood = typeof task.likelihood === "number" ? task.likelihood : 0.95;
     const falsePositive = typeof task.falsePositive === "number" ? task.falsePositive : 0.05;
@@ -97,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(prior, likelihood, falsePositive, evidence, posterior, 1),
         edges: [],
         description: `The evidence occurs with likelihood ${likelihood.toFixed(4)} under the hypothesis and ${falsePositive.toFixed(4)} otherwise.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: {
             rows: 3,
@@ -114,7 +112,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 2,
         entities: makeCells(prior, likelihood, falsePositive, evidence, posterior, 2),
         edges: [],
-        description: `Total evidence probability is ${evidence.toFixed(4)}, so the posterior is ${posterior.toFixed(4)}.`,
+        description: `Numerator: prior times likelihood = ${prior.toFixed(4)} x ${likelihood.toFixed(4)} = ${numerator.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols: 2,
+            prior,
+            likelihood,
+            falsePositive,
+            numerator,
+            evidence: 0,
+            posterior: 0,
+        },
+    };
+
+    yield {
+        stepNumber: 3,
+        entities: makeCells(prior, likelihood, falsePositive, evidence, posterior, 2),
+        edges: [],
+        description: `Total evidence probability is ${evidence.toFixed(4)} after adding the complement's contribution.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols: 2,
+            prior,
+            likelihood,
+            falsePositive,
+            numerator,
+            evidence,
+            posterior: 0,
+        },
+    };
+
+    yield {
+        stepNumber: 4,
+        entities: makeCells(prior, likelihood, falsePositive, evidence, posterior, 2),
+        edges: [],
+        description: `Posterior = numerator / evidence = ${posterior.toFixed(4)}.`,
         codeLineNumber: 4,
         layout: "grid",
         meta: {
@@ -165,12 +201,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the prior probability of the hypothesis",
-        "read the likelihood of the evidence under the hypothesis",
-        "read the likelihood of the evidence without it",
-        "multiply the prior by the first likelihood",
-        "add the weighted likelihood of the complement",
-        "divide the numerator by that total evidence",
-        "done: report the posterior probability",
+        "read the likelihood of the evidence with and without the hypothesis",
+        "multiply the prior by the first likelihood to get the numerator",
+        "add the weighted likelihood of the complement to get the total evidence",
+        "divide the numerator by the evidence and report the posterior",
     ],
 };
 

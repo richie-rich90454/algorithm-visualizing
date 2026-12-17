@@ -80,9 +80,7 @@ function ringSuccessor(nodeIds: number[], n: number, mod: number): number {
 /** Build successor pointers and full finger tables for the ring. */
 export function buildChord(nodeIds: number[], m: number): ChordState {
     const mod = 2 ** m;
-    const unique = [...new Set(nodeIds)]
-        .filter((id) => id >= 0 && id < mod)
-        .sort((a, b) => a - b);
+    const unique = [...new Set(nodeIds)].filter((id) => id >= 0 && id < mod).sort((a, b) => a - b);
     if (unique.length === 0) unique.push(0);
     const successors = new Map<number, number>();
     const fingers = new Map<number, number[]>();
@@ -183,11 +181,11 @@ function makeFrameEntities(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { m?: number; nodes?: number[]; key?: number } | null) ?? {};
     const m = Math.min(8, Math.max(2, typeof task.m === "number" ? Math.floor(task.m) : 4));
-    const state = buildChord(
-        Array.isArray(task.nodes) ? task.nodes : [1, 4, 9, 12],
-        m,
+    const state = buildChord(Array.isArray(task.nodes) ? task.nodes : [1, 4, 9, 12], m);
+    const key = Math.min(
+        state.mod - 1,
+        Math.max(0, typeof task.key === "number" ? Math.floor(task.key) : 11),
     );
-    const key = Math.min(state.mod - 1, Math.max(0, typeof task.key === "number" ? Math.floor(task.key) : 11));
     const focus = state.nodeIds[0]!;
 
     let step = 0;
@@ -241,7 +239,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 i === 0
                     ? `Starting lookup of key ${key} at node ${current}.`
                     : `Hop ${i}: routed from ${lookup.path[i - 1]} to ${current}, closer to key ${key}.`,
-            codeLineNumber: i === 0 ? 3 : 4,
+            codeLineNumber: i === 0 ? 2 : 3,
             layout: "graph",
             meta: {
                 m,
@@ -258,7 +256,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const done = makeFrameEntities(
         state,
         focus,
-        new Map(lookup.path.map((node, i) => [node, i === lookup.path.length - 1 ? "sorted" : "visited"])),
+        new Map(
+            lookup.path.map((node, i) => [
+                node,
+                i === lookup.path.length - 1 ? "sorted" : "visited",
+            ]),
+        ),
         new Set(),
     );
     yield {
@@ -266,9 +269,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: done.entities,
         edges: done.edges,
         description: `Key ${key} is owned by successor ${lookup.target}, reached in ${lookup.hops} hop(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
-        meta: { m, mod: state.mod, key, target: lookup.target, hops: lookup.hops, path: lookup.path },
+        meta: {
+            m,
+            mod: state.mod,
+            key,
+            target: lookup.target,
+            hops: lookup.hops,
+            path: lookup.path,
+        },
     };
 }
 
@@ -308,10 +318,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "map node ids and keys onto a ring of 2 to the m slots",
         "for each node set finger i to successor of n plus 2 to the i",
-        "start the lookup of key k at node n",
         "if k is in the arc from n to successor n, return successor n",
         "otherwise jump to the closest preceding finger of n",
-        "repeat from that node until the owner is reached",
         "done: report the successor that owns the key",
     ],
 };

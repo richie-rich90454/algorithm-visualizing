@@ -40,8 +40,12 @@ const ops = (seed: number): Operation[] => {
 
 describe("LWW-element-set CRDT", () => {
     it("tag comparison breaks ties by replica id", () => {
-        expect(tagCompare({ timestamp: 1, replica: 2 }, { timestamp: 2, replica: 0 })).toBeLessThan(0);
-        expect(tagCompare({ timestamp: 3, replica: 0 }, { timestamp: 3, replica: 1 })).toBeLessThan(0);
+        expect(tagCompare({ timestamp: 1, replica: 2 }, { timestamp: 2, replica: 0 })).toBeLessThan(
+            0,
+        );
+        expect(tagCompare({ timestamp: 3, replica: 0 }, { timestamp: 3, replica: 1 })).toBeLessThan(
+            0,
+        );
         expect(tagCompare(undefined, { timestamp: 1, replica: 0 })).toBeLessThan(0);
     });
 
@@ -63,7 +67,9 @@ describe("LWW-element-set CRDT", () => {
             const setB = fromOperations(all.filter((op) => op.replica === 1));
             const setC = fromOperations(all.filter((op) => op.timestamp % 2 === 0));
             expect(mergeLWW(setA, setB)).toEqual(mergeLWW(setB, setA));
-            expect(mergeLWW(mergeLWW(setA, setB), setC)).toEqual(mergeLWW(setA, mergeLWW(setB, setC)));
+            expect(mergeLWW(mergeLWW(setA, setB), setC)).toEqual(
+                mergeLWW(setA, mergeLWW(setB, setC)),
+            );
             expect(mergeLWW(setA, setA)).toEqual(setA);
         }
     });

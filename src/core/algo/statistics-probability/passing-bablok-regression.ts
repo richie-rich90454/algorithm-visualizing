@@ -74,6 +74,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const baseEntities = (): VisualEntity[] => xs.map((x, i) => pointEntity(i, x, ys[i] ?? 0));
     const slopes: number[] = [];
     let step = 0;
+    if (n === 0) {
+        yield {
+            stepNumber: 0,
+            entities: [],
+            edges: [],
+            description: "No paired measurements were given, so there is nothing to fit.",
+            codeLineNumber: 0,
+            layout: "point",
+            meta: { points: 0, pairs: 0, slopes: [] },
+        };
+        return;
+    }
 
     const snap = (
         description: string,
@@ -135,16 +147,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const intercepts = xs.map((x, i) => (ys[i] ?? 0) - slope * x);
-    yield snap(`Intercept candidates y - b x: ${intercepts.map((c) => c.toFixed(4)).join(", ")}.`, 4, [], {
-        intercepts,
-    });
+    yield snap(
+        `Intercept candidates y - b x: ${intercepts.map((c) => c.toFixed(4)).join(", ")}.`,
+        4,
+        [],
+        {
+            intercepts,
+        },
+    );
     step += 1;
 
     const intercept = median(intercepts);
-    yield snap(`Median intercept a = ${intercept.toFixed(6)}, so the line is y = ${intercept.toFixed(4)} + ${slope.toFixed(4)} x.`, 5, [], {
-        slope,
-        intercept,
-    });
+    yield snap(
+        `Median intercept a = ${intercept.toFixed(6)}, so the line is y = ${intercept.toFixed(4)} + ${slope.toFixed(4)} x.`,
+        5,
+        [],
+        {
+            slope,
+            intercept,
+        },
+    );
     step += 1;
 
     const minX = Math.min(...xs);

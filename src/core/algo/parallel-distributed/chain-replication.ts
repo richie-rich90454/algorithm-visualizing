@@ -66,7 +66,16 @@ export function simulateChainReplication(
         if (!hasFailure || k < failAfter) committed.push(write);
     });
 
-    return { chain: servers, writes, failIndex, failAfter, failed: hasFailure, traversed, committed, newChain };
+    return {
+        chain: servers,
+        writes,
+        failIndex,
+        failAfter,
+        failed: hasFailure,
+        traversed,
+        committed,
+        newChain,
+    };
 }
 
 /** Server nodes with per-server states. */
@@ -81,7 +90,10 @@ function makeNodes(data: ChainReplicationData, states: EntityState[]): VisualEnt
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, role: index === 0 ? "head" : index === data.chain.length - 1 ? "tail" : "middle" },
+        metadata: {
+            index,
+            role: index === 0 ? "head" : index === data.chain.length - 1 ? "tail" : "middle",
+        },
     }));
 }
 
@@ -104,9 +116,13 @@ function makeEdges(data: ChainReplicationData): VisualEdge[] {
 
 /** The Chain Replication generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        chain?: string[]; writes?: number[]; failIndex?: number; failAfter?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            chain?: string[];
+            writes?: number[];
+            failIndex?: number;
+            failAfter?: number;
+        } | null) ?? {};
     const data = simulateChainReplication(
         Array.isArray(task.chain) ? task.chain : ["H", "S1", "S2", "T"],
         Array.isArray(task.writes) ? task.writes : [5, 6, 7],
@@ -139,9 +155,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: dropped
                 ? `Write ${data.writes[k]} reached failed server ${data.failIndex} and was dropped; it is not committed.`
                 : `Write ${data.writes[k]} reached tail ${data.chain[n - 1]} and is committed on all ${n} servers.`,
-            codeLineNumber: dropped ? 4 : 2,
+            codeLineNumber: dropped ? (k === data.failAfter ? 1 : 3) : 2,
             layout: "graph",
-            meta: { servers: n, phase: "write", write: data.writes[k] ?? -1, committed: data.committed.length },
+            meta: {
+                servers: n,
+                phase: "write",
+                write: data.writes[k] ?? -1,
+                committed: data.committed.length,
+            },
         };
     }
 
@@ -160,9 +181,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: data.failed
             ? `Server ${data.failIndex} failed; chain bypasses it as [${data.newChain.join(", ")}] with ${data.committed.length} committed write(s).`
             : `All ${data.committed.length} write(s) committed; chain remains [${data.chain.join(", ")}].`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
-        meta: { servers: n, phase: "done", committed: data.committed.length, committedValues: data.committed },
+        meta: {
+            servers: n,
+            phase: "done",
+            committed: data.committed.length,
+            committedValues: data.committed,
+        },
     };
 }
 
@@ -201,13 +227,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "arrange replicas in a chain from head to tail",
-        "for each write send it from the head down the chain",
-        "each server appends the write and forwards it onward",
-        "the tail applies the write and acknowledges the client",
-        "a write that reaches a failed server is dropped",
-        "on failure link the failed server's neighbors directly",
-        "promote a neighbor to head or tail when an endpoint fails",
-        "done: report committed writes and the reconfigured chain",
+        "forward each write from the head down the chain",
+        "the tail applies it and acknowledges the client",
+        "a write reaching a failed server is dropped",
+        "on failure bypass the failed server; report committed writes",
     ],
 };
 

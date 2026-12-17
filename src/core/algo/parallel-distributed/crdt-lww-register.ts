@@ -39,7 +39,10 @@ interface Register {
 
 /** True when the left timestamp is strictly newer than the right one. */
 function newer(left: Register, right: Register): boolean {
-    return left.counter > right.counter || (left.counter === right.counter && left.replicaId > right.replicaId);
+    return (
+        left.counter > right.counter ||
+        (left.counter === right.counter && left.replicaId > right.replicaId)
+    );
 }
 
 /** Build replica cells. */
@@ -72,7 +75,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? task.updates
                   .filter(
                       (item): item is Update =>
-                          !!item && typeof item.replica === "number" && typeof item.value === "number",
+                          !!item &&
+                          typeof item.replica === "number" &&
+                          typeof item.value === "number",
                   )
                   .map((item) => ({
                       replica: ((Math.floor(item.replica) % replicas) + replicas) % replicas,
@@ -99,7 +104,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting an LWW register with ${replicas} replica(s) and ${updates.length} update(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: replicas, value: -1, timestamp: 0, replicaId: -1, converged: false, merges: 0 },
+        meta: {
+            rows: 1,
+            cols: replicas,
+            value: -1,
+            timestamp: 0,
+            replicaId: -1,
+            converged: false,
+            merges: 0,
+        },
     };
     step += 1;
 
@@ -112,9 +125,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(registers, update.replica, "comparing"),
             edges: [],
             description: `Replica ${update.replica} writes ${update.value} with timestamp (${register.counter}, ${update.replica}).`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: 1, cols: replicas, value: register.value, timestamp: register.counter, replicaId: register.replicaId, converged: false, merges },
+            meta: {
+                rows: 1,
+                cols: replicas,
+                value: register.value,
+                timestamp: register.counter,
+                replicaId: register.replicaId,
+                converged: false,
+                merges,
+            },
         };
         step += 1;
     }
@@ -135,23 +156,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(registers, target, "active"),
                 edges: [],
                 description: `Merge replicas ${index} and ${target}; the newer timestamp wins.`,
-                codeLineNumber: 4,
+                codeLineNumber: step % 2 === 0 ? 2 : 3,
                 layout: "grid",
-                meta: { rows: 1, cols: replicas, value: left.value, timestamp: left.counter, replicaId: left.replicaId, converged: false, merges },
+                meta: {
+                    rows: 1,
+                    cols: replicas,
+                    value: left.value,
+                    timestamp: left.counter,
+                    replicaId: left.replicaId,
+                    converged: false,
+                    merges,
+                },
             };
             step += 1;
         }
     }
 
-    const winner = registers.reduce((best, register) => (newer(register, best) ? register : best), registers[0]!);
+    const winner = registers.reduce(
+        (best, register) => (newer(register, best) ? register : best),
+        registers[0]!,
+    );
     yield {
         stepNumber: step,
         entities: makeCells(registers, -1, "sorted"),
         edges: [],
         description: `All replicas converged to value ${winner.value} with timestamp (${winner.counter}, ${winner.replicaId}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: 1, cols: replicas, value: winner.value, timestamp: winner.counter, replicaId: winner.replicaId, converged: true, merges },
+        meta: {
+            rows: 1,
+            cols: replicas,
+            value: winner.value,
+            timestamp: winner.counter,
+            replicaId: winner.replicaId,
+            converged: true,
+            merges,
+        },
     };
 }
 
@@ -197,13 +237,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "each replica starts with an empty register",
-        "for each update at a replica",
-        "increment its counter and stamp the new value",
-        "for each pair of replicas in a merge pass",
-        "keep the value with the newer timestamp",
+        "for each update at a replica increment its counter and stamp the value",
+        "for each pair of replicas in a merge pass keep the newer timestamp",
         "break counter ties by the larger replica id",
-        "repeat passes until all replicas agree",
-        "done: report the converged value",
+        "repeat passes until all replicas agree; report the value",
     ],
 };
 

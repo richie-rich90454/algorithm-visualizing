@@ -96,7 +96,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const xs = task.x ?? [0, 1, 2, 3, 4, 5, 6];
     const ys = task.y ?? [2.12, 1.42, 1.55, 2.37, 4.09, 6.44, 9.74];
     const maxDegree =
-        typeof task.maxDegree === "number" ? Math.max(0, Math.min(6, Math.floor(task.maxDegree))) : 4;
+        typeof task.maxDegree === "number"
+            ? Math.max(0, Math.min(6, Math.floor(task.maxDegree)))
+            : 4;
     const n = Math.min(xs.length, ys.length);
 
     const candidates: Candidate[] = [];
@@ -172,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(candidates, bestDegree, false),
             edges: [],
             description: `Degree ${degree}: ${k} parameters, residual sum ${rss.toFixed(3)}, BIC ${Number.isFinite(bic) ? bic.toFixed(2) : "inf"}; best so far degree ${bestDegree}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1 + (degree % 4),
             layout: "array",
             meta: {
                 observations: n,
@@ -192,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(candidates, bestDegree, true),
         edges: [],
         description: `Selected degree ${bestDegree} with the smallest BIC of ${Number.isFinite(bestBic) ? bestBic.toFixed(2) : "inf"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             observations: n,
@@ -241,8 +243,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "list the candidate polynomial degrees",
-        "for each degree build the normal equations of least squares",
-        "solve for the fitted coefficients",
+        "for each degree build the normal equations and solve for the coefficients",
         "compute the residual sum of squares and maximized log-likelihood",
         "score the model as minus two log-likelihood plus k log n",
         "track the candidate with the smallest score",

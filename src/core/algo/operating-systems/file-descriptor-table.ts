@@ -70,10 +70,7 @@ function tableStrings(table: Array<FileEntry | null>): string[] {
 }
 
 /** Build one cell per descriptor slot. */
-function makeCells(
-    table: Array<FileEntry | null>,
-    changed: number | null,
-): VisualEntity[] {
+function makeCells(table: Array<FileEntry | null>, changed: number | null): VisualEntity[] {
     return table.map((entry, index) => {
         const state: EntityState = index === changed ? "comparing" : entry ? "active" : "idle";
         return {
@@ -102,7 +99,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const lowestFree = (): number => table.findIndex((entry) => entry === null);
 
-    const frame = (codeLineNumber: number, description: string, changed: number | null): VisualFrame => ({
+    const frame = (
+        codeLineNumber: number,
+        description: string,
+        changed: number | null,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(table, changed),
         edges: [],
@@ -126,14 +127,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(1, `Operation ${index + 1}: ${describe(operation)}.`, null);
         if (operation.op === "open") {
             const slot = lowestFree();
-            yield frame(2, slot >= 0 ? `Lowest free slot is ${slot}.` : "No free slot for the new file.", slot >= 0 ? slot : null);
+            yield frame(
+                2,
+                slot >= 0 ? `Lowest free slot is ${slot}.` : "No free slot for the new file.",
+                slot >= 0 ? slot : null,
+            );
             if (slot >= 0) {
                 const entry: FileEntry = { id: nextId, name: String(operation.file) };
                 nextId += 1;
                 table[slot] = entry;
                 openCount += 1;
                 peak = Math.max(peak, openCount);
-                yield frame(3, `Opened ${entry.name} as ${entry.name}#${entry.id} in slot ${slot}.`, slot);
+                yield frame(
+                    3,
+                    `Opened ${entry.name} as ${entry.name}#${entry.id} in slot ${slot}.`,
+                    slot,
+                );
             }
         } else if (operation.op === "close") {
             const fd = Math.floor(operation.fd);
@@ -142,7 +151,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const entry = table[fd] as FileEntry;
                 table[fd] = null;
                 openCount -= 1;
-                yield frame(4, `Closed descriptor ${fd} (${entry.name}#${entry.id}); slot released.`, fd);
+                yield frame(
+                    4,
+                    `Closed descriptor ${fd} (${entry.name}#${entry.id}); slot released.`,
+                    fd,
+                );
             } else {
                 yield frame(4, `Descriptor ${fd} is not open; close ignored.`, null);
             }
@@ -167,10 +180,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(5, `Descriptor ${fd} is not open; duplicate ignored.`, null);
             }
         }
-        yield frame(6, `Table now holds ${openCount} open descriptor(s); peak ${peak}.`, null);
+        yield frame(1, `Table now holds ${openCount} open descriptor(s); peak ${peak}.`, null);
     }
 
-    yield frame(7, `Done. ${openCount} descriptor(s) open, peak ${peak}.`, null);
+    yield frame(6, `Done. ${openCount} descriptor(s) open, peak ${peak}.`, null);
 }
 
 /** Human-readable form of one operation for the caption. */
@@ -195,12 +208,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize an empty descriptor table with a fixed number of slots",
-        "for each operation in order",
+        "for each operation in order; record the table and the number of open descriptors",
         "on open, find the lowest free slot",
         "store the new file object in that slot",
         "on close, release the slot",
         "on duplicate, copy the entry into the lowest free slot",
-        "record the table and the number of open descriptors",
         "done: report the final table and the peak descriptor count",
     ],
     education: {

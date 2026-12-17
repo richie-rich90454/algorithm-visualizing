@@ -62,7 +62,9 @@ const DEFAULT_EVENTS = [
 function normalize(input: unknown): { blocked: Set<string>; events: string[] } {
     const task = (input as Task | null) ?? {};
     const blocked = new Set<string>(
-        Array.isArray(task.blocked) ? task.blocked.filter((name): name is string => NUMBER.has(name)) : [],
+        Array.isArray(task.blocked)
+            ? task.blocked.filter((name): name is string => NUMBER.has(name))
+            : [],
     );
     const events = Array.isArray(task.events)
         ? task.events.filter((event): event is string => typeof event === "string").slice(0, 40)
@@ -82,7 +84,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let best: string | null = null;
         for (const name of pending) {
             if (blocked.has(name)) continue;
-            if (best === null || (NUMBER.get(name) as number) < (NUMBER.get(best) as number)) best = name;
+            if (best === null || (NUMBER.get(name) as number) < (NUMBER.get(best) as number))
+                best = name;
         }
         return best;
     };
@@ -93,7 +96,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         delivered.push(name);
     };
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = NAMES.map((name) => {
             let state: EntityState = "idle";
             if (handling === name) state = "pivot";
@@ -104,7 +111,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 id: `signal-${name}`,
                 type: "cell" as const,
                 label: name,
-                value: pending.has(name) ? 1 : handling === name ? 2 : delivered.includes(name) ? 3 : 0,
+                value: pending.has(name)
+                    ? 1
+                    : handling === name
+                      ? 2
+                      : delivered.includes(name)
+                        ? 3
+                        : 0,
                 state,
                 x: 0,
                 y: 0,
@@ -140,15 +153,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: {
                 event: currentEvent,
                 handling,
-                pending: [...pending].sort((a, b) => (NUMBER.get(a) as number) - (NUMBER.get(b) as number)),
-                blocked: [...blocked].sort((a, b) => (NUMBER.get(a) as number) - (NUMBER.get(b) as number)),
+                pending: [...pending].sort(
+                    (a, b) => (NUMBER.get(a) as number) - (NUMBER.get(b) as number),
+                ),
+                blocked: [...blocked].sort(
+                    (a, b) => (NUMBER.get(a) as number) - (NUMBER.get(b) as number),
+                ),
                 delivered: [...delivered],
                 ...extra,
             },
         };
     };
 
-    yield frame(`Read ${events.length} event(s) and the blocked mask [${[...blocked].join(", ")}].`, 0);
+    yield frame(
+        `Read ${events.length} event(s) and the blocked mask [${[...blocked].join(", ")}].`,
+        0,
+    );
 
     for (let index = 0; index < events.length; index += 1) {
         currentEvent = index;
@@ -157,23 +177,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(`Event ${index}: ${event}.`, 1, { verb: verb ?? "", signal: name ?? "" });
 
         if (verb === "raise" && name !== undefined && NUMBER.has(name)) {
-            yield frame(`Raise ${name}.`, 2, { signal: name });
+            yield frame(`Raise ${name}.`, 1, { signal: name });
             if (blocked.has(name) || handling !== null) {
                 pending.add(name);
-                yield frame(`${name} is blocked or a handler is running, so it becomes pending.`, 3, {
-                    signal: name,
-                    outcome: "pending",
-                });
+                yield frame(
+                    `${name} is blocked or a handler is running, so it becomes pending.`,
+                    2,
+                    {
+                        signal: name,
+                        outcome: "pending",
+                    },
+                );
             } else {
                 deliver(name);
-                yield frame(`${name} is unblocked and the process is idle, so it is delivered now.`, 3, {
-                    signal: name,
-                    outcome: "delivered",
-                });
+                yield frame(
+                    `${name} is unblocked and the process is idle, so it is delivered now.`,
+                    2,
+                    {
+                        signal: name,
+                        outcome: "delivered",
+                    },
+                );
             }
         } else if (verb === "block" && name !== undefined && NUMBER.has(name)) {
             blocked.add(name);
-            yield frame(`Add ${name} to the blocked mask.`, 4, { signal: name });
+            yield frame(`Add ${name} to the blocked mask.`, 2, { signal: name });
         } else if (verb === "unblock" && name !== undefined && NUMBER.has(name)) {
             blocked.delete(name);
             const next = handling === null ? lowestPending() : null;
@@ -182,7 +210,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 next
                     ? `Remove ${name} from the mask; the process is idle, so deliver pending ${next}.`
                     : `Remove ${name} from the mask; nothing can be delivered while ${handling ?? "no handler"} runs.`,
-                5,
+                3,
                 { signal: name, started: next },
             );
         } else if (verb === "return") {
@@ -193,17 +221,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 next
                     ? `Return from the handler; deliver the lowest pending unblocked signal ${next}.`
                     : "Return from the handler; no pending unblocked signal remains.",
-                6,
+                4,
                 { started: next },
             );
         } else {
-            yield frame(`Event ${event} is not a recognized signal operation, so it is ignored.`, 1);
+            yield frame(
+                `Event ${event} is not a recognized signal operation, so it is ignored.`,
+                1,
+            );
         }
     }
 
     yield frame(
         `Done: delivered [${delivered.join(", ")}] and ${pending.size} signal(s) still pending.`,
-        7,
+        5,
         { delivered: [...delivered], pending: [...pending] },
     );
 }
@@ -245,10 +276,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the events and the initially blocked signals",
-        "for each event",
-        "  if it raises a signal s",
-        "    if s is blocked or a handler is running, mark s pending; otherwise deliver it",
-        "  if it blocks s, add s to the blocked mask",
+        "for each event;   if it raises a signal s",
+        "    if s is blocked or a handler is running, mark s pending; otherwise deliver it;   if it blocks s, add s to the blocked mask",
         "  if it unblocks s, remove it and deliver a pending signal when idle",
         "  if it returns from a handler, clear it and deliver the lowest pending unblocked signal",
         "done: report the delivered signals and the pending set",

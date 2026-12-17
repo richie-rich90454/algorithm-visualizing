@@ -43,18 +43,23 @@ function oracleStep(input: Input): number[] {
     ];
     const e = [input.target[0] - x, input.target[1] - y];
     const A = [
-        [J[0]![0]! * J[0]![0]! + J[0]![1]! * J[0]![1]! + input.damping ** 2, J[0]![0]! * J[1]![0]! + J[0]![1]! * J[1]![1]!],
-        [J[0]![0]! * J[1]![0]! + J[0]![1]! * J[1]![1]!, J[1]![0]! * J[1]![0]! + J[1]![1]! * J[1]![1]! + input.damping ** 2],
+        [
+            J[0]![0]! * J[0]![0]! + J[0]![1]! * J[0]![1]! + input.damping ** 2,
+            J[0]![0]! * J[1]![0]! + J[0]![1]! * J[1]![1]!,
+        ],
+        [
+            J[0]![0]! * J[1]![0]! + J[0]![1]! * J[1]![1]!,
+            J[1]![0]! * J[1]![0]! + J[1]![1]! * J[1]![1]! + input.damping ** 2,
+        ],
     ];
     const det = A[0]![0]! * A[1]![1]! - A[0]![1]! * A[1]![0]!;
     const w = [
         (A[1]![1]! * e[0]! - A[0]![1]! * e[1]!) / det,
         (-A[1]![0]! * e[0]! + A[0]![0]! * e[1]!) / det,
     ];
-    return [
-        J[0]![0]! * w[0]! + J[1]![0]! * w[1]!,
-        J[0]![1]! * w[0]! + J[1]![1]! * w[1]!,
-    ].map((value) => (value * 180) / Math.PI);
+    return [J[0]![0]! * w[0]! + J[1]![0]! * w[1]!, J[0]![1]! * w[0]! + J[1]![1]! * w[1]!].map(
+        (value) => (value * 180) / Math.PI,
+    );
 }
 
 function checkFrames(frames: VisualFrame[]): void {
@@ -82,7 +87,10 @@ describe("Damped Least-Squares IK", () => {
 
     it("converges inside the tolerance and reduces the error", () => {
         const last = collect().at(-1)!;
-        const start = Math.hypot(input.target[0] - forward(input.lengths, input.initial)[0], input.target[1] - forward(input.lengths, input.initial)[1]);
+        const start = Math.hypot(
+            input.target[0] - forward(input.lengths, input.initial)[0],
+            input.target[1] - forward(input.lengths, input.initial)[1],
+        );
         expect(last.meta["converged"]).toBe(true);
         expect(last.meta["finalError"]).toBeLessThanOrEqual(input.tolerance + 1e-6);
         expect(last.meta["finalError"]).toBeLessThan(start);
@@ -93,7 +101,7 @@ describe("Damped Least-Squares IK", () => {
     });
 
     it("takes the same first step as the normal equations", () => {
-        const first = collect().find((frame) => frame.codeLineNumber === 6)!;
+        const first = collect().find((frame) => frame.codeLineNumber === 4)!;
         const expected = oracleStep(input);
         const actual = first.meta["dq"] as number[];
         actual.forEach((value, index) => expect(value).toBeCloseTo(expected[index] as number, 4));
@@ -105,8 +113,14 @@ describe("Damped Least-Squares IK", () => {
             const base = nodes.get("base")!;
             const joint = nodes.get("joint-1")!;
             const end = nodes.get("end")!;
-            expect(Math.hypot(joint.x - base.x, joint.y - base.y)).toBeCloseTo(input.lengths[0] as number, 2);
-            expect(Math.hypot(end.x - joint.x, end.y - joint.y)).toBeCloseTo(input.lengths[1] as number, 2);
+            expect(Math.hypot(joint.x - base.x, joint.y - base.y)).toBeCloseTo(
+                input.lengths[0] as number,
+                2,
+            );
+            expect(Math.hypot(end.x - joint.x, end.y - joint.y)).toBeCloseTo(
+                input.lengths[1] as number,
+                2,
+            );
         }
         const angles = collect().at(-1)!.meta["angles"] as number[];
         for (const angle of angles) {

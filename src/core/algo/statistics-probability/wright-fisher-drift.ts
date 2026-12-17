@@ -65,7 +65,13 @@ function makeBars(counts: number[], population: number): VisualEntity[] {
 
 /** The Wright-Fisher generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { population?: number; initialCount?: number; generations?: number; seed?: number } | null) ?? {};
+    const task =
+        (input as {
+            population?: number;
+            initialCount?: number;
+            generations?: number;
+            seed?: number;
+        } | null) ?? {};
     const N = Math.max(1, Math.floor(Number(task.population ?? 20)) || 20);
     const k0 = Math.min(N, Math.max(0, Math.floor(Number(task.initialCount ?? 5))));
     const generations = Math.max(1, Math.floor(Number(task.generations ?? 10)) || 10);
@@ -139,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(counts, N),
             edges: [],
             description: `Drew ${next} copies from a binomial with N = ${N} and p = ${p.toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: metaNow(generation, p, next),
         };
@@ -150,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(counts, N),
             edges: [],
             description: `Record the new frequency ${frequency.toFixed(4)} in the path.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: metaNow(generation, p, next),
         };
@@ -168,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 : lost
                   ? `The allele reached zero copies and is lost.`
                   : `Count ${next} is neither zero nor ${N}, so the allele persists.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "array",
             meta: metaNow(generation, p, next),
         };
@@ -178,10 +184,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(counts, N),
             edges: [],
-            description: fixed || lost
-                ? `The state is absorbing; later draws stay at ${next}.`
-                : `Continue to the next generation with count ${next}.`,
-            codeLineNumber: 6,
+            description:
+                fixed || lost
+                    ? `The state is absorbing; later draws stay at ${next}.`
+                    : `Continue to the next generation with count ${next}.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: metaNow(generation, p, next),
         };
@@ -194,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(counts, N),
         edges: [],
         description: `Done after ${generations} generations: final frequency ${(last / N).toFixed(4)} (${last === N ? "fixed" : last === 0 ? "lost" : "still segregating"}).`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...metaNow(generations, last / N, last), done: true },
     };
@@ -237,9 +244,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with population size N and k copies of the allele",
         "compute the allele frequency p = k / N",
-        "for each generation up to the limit",
         "draw the next count from a binomial with N trials and success p",
-        "record the new frequency in the path",
         "if the count is 0 or N the allele is lost or fixed",
         "otherwise continue with the new count",
         "done: report the final frequency and fixation status",

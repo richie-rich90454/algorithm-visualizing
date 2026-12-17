@@ -80,17 +80,30 @@ function normalizeOperations(value: unknown): Operation[] {
     for (const entry of value as Array<Record<string, unknown>>) {
         const op = entry.op;
         if (op !== "map" && op !== "unmap" && op !== "access") continue;
-        const page = Number.isFinite(entry.page) ? Math.max(0, Math.min(7, Math.floor(Number(entry.page)))) : 0;
-        const frame = Number.isFinite(entry.frame) ? Math.max(0, Math.floor(Number(entry.frame))) : page + 10;
+        const page = Number.isFinite(entry.page)
+            ? Math.max(0, Math.min(7, Math.floor(Number(entry.page))))
+            : 0;
+        const frame = Number.isFinite(entry.frame)
+            ? Math.max(0, Math.floor(Number(entry.frame)))
+            : page + 10;
         const cpu = Number.isFinite(entry.cpu) ? Math.max(0, Math.floor(Number(entry.cpu))) : 0;
-        operations.push({ op, page, frame: op === "map" ? frame : undefined, cpu: op === "access" ? cpu : undefined });
+        operations.push({
+            op,
+            page,
+            frame: op === "map" ? frame : undefined,
+            cpu: op === "access" ? cpu : undefined,
+        });
     }
-    return operations.length > 0 ? operations.slice(0, 24) : DEFAULT_OPERATIONS.map((operation) => ({ ...operation }));
+    return operations.length > 0
+        ? operations.slice(0, 24)
+        : DEFAULT_OPERATIONS.map((operation) => ({ ...operation }));
 }
 
 function normalize(input: unknown): Task {
     const task = (input as Partial<Task> | null) ?? {};
-    const cpus = Number.isFinite(task.cpus) ? Math.max(1, Math.min(4, Math.floor(Number(task.cpus)))) : DEFAULT_TASK.cpus;
+    const cpus = Number.isFinite(task.cpus)
+        ? Math.max(1, Math.min(4, Math.floor(Number(task.cpus))))
+        : DEFAULT_TASK.cpus;
     const tlbSize = Number.isFinite(task.tlbSize)
         ? Math.max(1, Math.min(4, Math.floor(Number(task.tlbSize))))
         : DEFAULT_TASK.tlbSize;
@@ -117,15 +130,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let currentPage = -1;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         tlbs.forEach((tlb, cpu) => {
             for (let slot = 0; slot < tlbSize; slot += 1) {
                 const entry = tlb[slot];
-                const stale = entry !== undefined && entry.page === stalePage && pending.includes(cpu);
+                const stale =
+                    entry !== undefined && entry.page === stalePage && pending.includes(cpu);
                 let state: EntityState = entry ? "visited" : "idle";
                 if (stale) state = "error";
-                else if (cpu === currentCpu && entry !== undefined && entry.page === currentPage) state = "comparing";
+                else if (cpu === currentCpu && entry !== undefined && entry.page === currentPage)
+                    state = "comparing";
                 entities.push({
                     id: `tlb-${cpu}-${slot}`,
                     type: "cell",
@@ -136,7 +155,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     y: 0,
                     width: 0,
                     height: 0,
-                    metadata: { kind: "tlb", row: cpu, col: slot, page: entry?.page ?? -1, frame: entry?.frame ?? -1, stale },
+                    metadata: {
+                        kind: "tlb",
+                        row: cpu,
+                        col: slot,
+                        page: entry?.page ?? -1,
+                        frame: entry?.frame ?? -1,
+                        stale,
+                    },
                 });
             }
         });
@@ -147,7 +173,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "cell",
                 label: mapped === undefined ? `${page}:x` : `${page}:${mapped}`,
                 value: mapped ?? -1,
-                state: (mapped === undefined ? "error" : page === currentPage ? "comparing" : "active") as EntityState,
+                state: (mapped === undefined
+                    ? "error"
+                    : page === currentPage
+                      ? "comparing"
+                      : "active") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -167,7 +197,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 cols,
                 cpus,
                 tlbSize,
-                pageTable: Object.fromEntries(pageList.map((page) => [String(page), pageTable.get(page) ?? -1])),
+                pageTable: Object.fromEntries(
+                    pageList.map((page) => [String(page), pageTable.get(page) ?? -1]),
+                ),
                 tlbs: tlbs.map((tlb) => tlb.map((entry) => `${entry.page}:${entry.frame}`)),
                 stalePage: stalePage ?? -1,
                 pendingAcks: [...pending],
@@ -178,22 +210,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Read ${cpus} CPU(s), ${tlbSize} TLB slot(s) each, and ${operations.length} operation(s).`, 0);
+    yield frame(
+        `Read ${cpus} CPU(s), ${tlbSize} TLB slot(s) each, and ${operations.length} operation(s).`,
+        0,
+    );
 
     for (let index = 0; index < operations.length; index += 1) {
         const operation = operations[index] as Operation;
         const page = operation.page;
         currentPage = page;
         currentCpu = operation.cpu ?? -1;
-        yield frame(`Operation ${index + 1}: ${operation.op} page ${page}${operation.cpu !== undefined ? ` on CPU ${operation.cpu}` : ""}.`, 1, {
-            operation: operation.op,
-            page,
-        });
+        yield frame(
+            `Operation ${index + 1}: ${operation.op} page ${page}${operation.cpu !== undefined ? ` on CPU ${operation.cpu}` : ""}.`,
+            1,
+            {
+                operation: operation.op,
+                page,
+            },
+        );
 
         if (operation.op === "map") {
             const frameNumber = operation.frame ?? page + 10;
             pageTable.set(page, frameNumber);
-            yield frame(`Install page ${page} -> frame ${frameNumber} in the page table.`, 2, { page, frame: frameNumber });
+            yield frame(`Install page ${page} -> frame ${frameNumber} in the page table.`, 1, {
+                page,
+                frame: frameNumber,
+            });
             continue;
         }
 
@@ -204,7 +246,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 previous === undefined
                     ? `Page ${page} is not mapped; remove nothing from the page table.`
                     : `Remove page ${page} (frame ${previous}) from the page table.`,
-                3,
+                1,
                 { page, previous: previous ?? -1 },
             );
 
@@ -217,29 +259,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 pending.length > 0
                     ? `Mark ${pending.length} cached copy(ies) of page ${page} stale and send invalidation to CPU ${pending.join(", ")}.`
                     : `No CPU caches page ${page}; no invalidation is needed.`,
-                4,
+                1,
                 { page, targets: [...pending] },
             );
 
             if (pending.length === 0) {
-                yield frame(`Nothing to invalidate for page ${page}.`, 5, { page });
-                yield frame(`No acknowledgments are pending; frame ${previous ?? -1} may be reused.`, 6, {
-                    page,
-                    remainingAcks: 0,
-                });
+                yield frame(`Nothing to invalidate for page ${page}.`, 2, { page });
+                yield frame(
+                    `No acknowledgments are pending; frame ${previous ?? -1} may be reused.`,
+                    3,
+                    {
+                        page,
+                        remainingAcks: 0,
+                    },
+                );
             }
             while (pending.length > 0) {
                 const cpu = pending[0] as number;
                 const tlb = tlbs[cpu] as TlbEntry[];
                 const at = tlb.findIndex((entry) => entry.page === page);
                 if (at >= 0) tlb.splice(at, 1);
-                yield frame(`CPU ${cpu} invalidates page ${page} from its TLB.`, 5, { page, cpu });
+                yield frame(`CPU ${cpu} invalidates page ${page} from its TLB.`, 2, { page, cpu });
                 pending.shift();
                 yield frame(
                     pending.length > 0
                         ? `CPU ${cpu} acknowledges; still waiting for CPU ${pending.join(", ")}.`
                         : `CPU ${cpu} acknowledges; every target has replied, so frame ${previous ?? -1} may be reused.`,
-                    6,
+                    3,
                     { page, cpu, remainingAcks: pending.length },
                 );
             }
@@ -254,7 +300,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const cached = tlb.find((entry) => entry.page === page);
         if (cached) {
             accessLog.push({ cpu, page, frame: cached.frame, source: "tlb" });
-            yield frame(`CPU ${cpu} hits page ${page} in its TLB: frame ${cached.frame}.`, 7, {
+            yield frame(`CPU ${cpu} hits page ${page} in its TLB: frame ${cached.frame}.`, 4, {
                 cpu,
                 page,
                 source: "tlb",
@@ -265,15 +311,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (tlb.length >= tlbSize) tlb.shift();
             tlb.push({ page, frame: frameNumber });
             accessLog.push({ cpu, page, frame: frameNumber, source: "walk" });
-            yield frame(`CPU ${cpu} misses; walk the page table, load page ${page} -> frame ${frameNumber}.`, 7, {
-                cpu,
-                page,
-                source: "walk",
-                frame: frameNumber,
-            });
+            yield frame(
+                `CPU ${cpu} misses; walk the page table, load page ${page} -> frame ${frameNumber}.`,
+                4,
+                {
+                    cpu,
+                    page,
+                    source: "walk",
+                    frame: frameNumber,
+                },
+            );
         } else {
             accessLog.push({ cpu, page, frame: null, source: "fault" });
-            yield frame(`CPU ${cpu} accesses unmapped page ${page}: page fault.`, 7, {
+            yield frame(`CPU ${cpu} accesses unmapped page ${page}: page fault.`, 4, {
                 cpu,
                 page,
                 source: "fault",
@@ -285,7 +335,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     currentPage = -1;
     yield frame(
         `Done: ${shootdowns} shootdown(s), ${accessLog.length} access(es); the page table and every TLB are consistent.`,
-        8,
+        5,
         { shootdowns, accesses: accessLog.length },
     );
 }
@@ -295,15 +345,16 @@ const module: AlgorithmModule = {
     name: "TLB Shootdown",
     category: "operating-systems",
     complexity: { time: "O(operations · (CPUs + TLB size))", space: "O(CPUs · TLB size + pages)" },
-    defaultInput: { cpus: DEFAULT_TASK.cpus, tlbSize: DEFAULT_TASK.tlbSize, operations: DEFAULT_OPERATIONS.map((operation) => ({ ...operation })) },
+    defaultInput: {
+        cpus: DEFAULT_TASK.cpus,
+        tlbSize: DEFAULT_TASK.tlbSize,
+        operations: DEFAULT_OPERATIONS.map((operation) => ({ ...operation })),
+    },
     visualType: "grid",
     run,
     pseudocode: [
         "read the CPU count, the TLB size, and the operation script",
-        "for each operation in order",
-        "  if it is a map, install the page-to-frame entry",
-        "  if it is an unmap, remove the page from the page table",
-        "  if it is an unmap, mark every cached copy stale and send an invalidation",
+        "for each operation in order;   if it is a map, install the page-to-frame entry;   if it is an unmap, remove the page from the page table;   if it is an unmap, mark every cached copy stale and send an invalidation",
         "  each target CPU invalidates the page from its TLB",
         "  when every target acknowledges, the frame may be reused",
         "  if it is an access, serve it from the TLB or walk the page table",

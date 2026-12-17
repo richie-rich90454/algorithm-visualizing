@@ -19,7 +19,8 @@ function reference(input: Input) {
     const n = input.nodes <= 4 ? 4 : 7;
     const f = Math.floor((n - 1) / 3);
     const quorum = 2 * f + 1;
-    const crashList = typeof input.crash === "number" ? (input.crash >= 0 ? [input.crash] : []) : input.crash;
+    const crashList =
+        typeof input.crash === "number" ? (input.crash >= 0 ? [input.crash] : []) : input.crash;
     const crashed = new Set(crashList.filter((i) => i >= 0 && i < n).map(Math.floor));
     const alive = Array.from({ length: n }, (_, i) => i).filter((i) => !crashed.has(i));
     if (alive.length < quorum) {

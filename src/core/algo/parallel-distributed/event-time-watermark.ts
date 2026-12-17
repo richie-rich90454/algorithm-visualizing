@@ -45,7 +45,11 @@ interface WindowState {
 
 const SENTINEL = -1e15;
 
-function makeBars(windows: WindowState[], highlightEnd: number | null, state: EntityState): VisualEntity[] {
+function makeBars(
+    windows: WindowState[],
+    highlightEnd: number | null,
+    state: EntityState,
+): VisualEntity[] {
     return [...windows]
         .sort((a, b) => a.start - b.start)
         .map((w) => ({
@@ -64,13 +68,20 @@ function makeBars(windows: WindowState[], highlightEnd: number | null, state: En
 
 /** The event-time watermark generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { events?: StreamEvent[]; windowSize?: number; allowedLateness?: number } | null) ?? {};
+    const task =
+        (input as {
+            events?: StreamEvent[];
+            windowSize?: number;
+            allowedLateness?: number;
+        } | null) ?? {};
     const events: StreamEvent[] = Array.isArray(task.events)
-        ? task.events.filter((e) => e && typeof e.id === "string").map((e) => ({
-              id: String(e.id),
-              timestamp: Math.floor(Number(e.timestamp)),
-              value: Number(e.value),
-          }))
+        ? task.events
+              .filter((e) => e && typeof e.id === "string")
+              .map((e) => ({
+                  id: String(e.id),
+                  timestamp: Math.floor(Number(e.timestamp)),
+                  value: Number(e.value),
+              }))
         : [
               { id: "e1", timestamp: 1000, value: 5 },
               { id: "e2", timestamp: 5000, value: 3 },
@@ -110,7 +121,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield snapshot(`Starting the stream with ${windowSize}-unit windows and ${allowedLateness} units of lateness.`, 0);
+    yield snapshot(
+        `Starting the stream with ${windowSize}-unit windows and ${allowedLateness} units of lateness.`,
+        0,
+    );
 
     const fireReady = (): VisualFrame[] => {
         const out: VisualFrame[] = [];
@@ -122,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const text = `[${w.start},${w.end}) count=${w.count} sum=${w.sum}`;
             fired.push(text);
             out.push(
-                snapshot(`Watermark ${watermark} passed window end ${w.end}; firing ${text}.`, 5, {
+                snapshot(`Watermark ${watermark} passed window end ${w.end}; firing ${text}.`, 3, {
                     justFired: text,
                     highlightEnd: w.end,
                 }),
@@ -136,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             lateCount += 1;
             yield snapshot(
                 `Event ${event.id} at ${event.timestamp} is late: its time is below watermark ${watermark}, so it is dropped.`,
-                3,
+                1,
                 { lateEvent: event.id },
             );
             continue;
@@ -158,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield snapshot(
             `Event ${event.id} at ${event.timestamp} joins window [${window.start},${end}); watermark is now ${watermark}.`,
-            4,
+            2,
             { activeEnd: end },
         );
 
@@ -174,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snapshot(
         `End of stream: ${fired.length} window(s) fired, ${lateCount} late event(s) dropped.`,
-        7,
+        4,
         { done: true },
     );
 }
@@ -222,13 +236,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "initialize the greatest event time and the watermark to minus infinity",
-        "read the next event from the stream",
-        "if the event time is below the watermark, drop it as late",
+        "initialize the greatest event time and the watermark to minus infinity; read the next event from the stream; if the event time is below the watermark, drop it as late",
         "otherwise update the greatest event time and recompute the watermark",
         "add the event to its tumbling window by flooring to the window end",
-        "fire every window whose end is at or below the watermark",
-        "at end of stream, advance the watermark to infinity and flush all windows",
+        "fire every window whose end is at or below the watermark; at end of stream, advance the watermark to infinity and flush all windows",
         "done: report fired aggregates and the number of late events",
     ],
 };

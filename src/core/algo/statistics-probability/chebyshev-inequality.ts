@@ -43,7 +43,10 @@ function makeCells(
         const value = empiricals[row];
         const columns = [
             { label: `k=${ks[row]?.toFixed(2)}`, value: ks[row] ?? 0 },
-            { label: value === null || value === undefined ? "-" : value.toFixed(3), value: value ?? 0 },
+            {
+                label: value === null || value === undefined ? "-" : value.toFixed(3),
+                value: value ?? 0,
+            },
             { label: (bounds[row] ?? 0).toFixed(3), value: bounds[row] ?? 0 },
         ];
         for (let col = 0; col < columns.length; col += 1) {
@@ -70,8 +73,14 @@ function makeCells(
 /** The Chebyshev inequality generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const data = Array.isArray(task.data) && task.data.length > 0 ? task.data.map(Number) : [2, 3, 3, 4, 4, 5, 9, 1];
-    const ks = Array.isArray(task.ks) && task.ks.length > 0 ? task.ks.map(Number).filter((k) => k > 0) : [1, 1.5, 2, 3];
+    const data =
+        Array.isArray(task.data) && task.data.length > 0
+            ? task.data.map(Number)
+            : [2, 3, 3, 4, 4, 5, 9, 1];
+    const ks =
+        Array.isArray(task.ks) && task.ks.length > 0
+            ? task.ks.map(Number).filter((k) => k > 0)
+            : [1, 1.5, 2, 3];
 
     const n = data.length;
     const mean = data.reduce((sum, x) => sum + x, 0) / n;
@@ -118,12 +127,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const empirical = count / n;
         const bound = bounds[i] ?? 0;
         empiricals[i] = empirical;
-        if (empirical > bound + 1e-12) violations += 1;
         yield {
             stepNumber: step,
             entities: makeCells(ks, empiricals, bounds, i, false),
             edges: [],
-            description: `k=${k.toFixed(2)}: ${count} of ${n} values are at least ${(k * std).toFixed(2)} from the mean, fraction ${empirical.toFixed(3)} <= bound ${bound.toFixed(3)}.`,
+            description: `k=${k.toFixed(2)}: ${count} of ${n} values are at least ${(k * std).toFixed(2)} from the mean.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ...summary(k, empirical, bound), violations },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(ks, empiricals, bounds, i, false),
+            edges: [],
+            description: `k=${k.toFixed(2)}: fraction ${empirical.toFixed(3)}, Chebyshev bound 1/k^2 = ${bound.toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { ...summary(k, empirical, bound), violations },
+        };
+        step += 1;
+        const violated = empirical > bound + 1e-12;
+        if (violated) violations += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(ks, empiricals, bounds, i, false),
+            edges: [],
+            description: violated
+                ? `k=${k.toFixed(2)}: ${empirical.toFixed(3)} exceeds ${bound.toFixed(3)}, a violation.`
+                : `k=${k.toFixed(2)}: ${empirical.toFixed(3)} is within ${bound.toFixed(3)}.`,
             codeLineNumber: 3,
             layout: "grid",
             meta: { ...summary(k, empirical, bound), violations },
@@ -135,12 +167,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(ks, empiricals, bounds, ks.length - 1, true),
         edges: [],
-        description: violations === 0
-            ? `All ${ks.length} thresholds satisfy Chebyshev's bound; no violations found.`
-            : `Found ${violations} threshold(s) violating the bound, indicating a computation error.`,
-        codeLineNumber: 5,
+        description:
+            violations === 0
+                ? `All ${ks.length} thresholds satisfy Chebyshev's bound; no violations found.`
+                : `Found ${violations} threshold(s) violating the bound, indicating a computation error.`,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { ...summary(ks[ks.length - 1] ?? 0, empiricals[empiricals.length - 1] ?? 0, bounds[bounds.length - 1] ?? 0), violations },
+        meta: {
+            ...summary(
+                ks[ks.length - 1] ?? 0,
+                empiricals[empiricals.length - 1] ?? 0,
+                bounds[bounds.length - 1] ?? 0,
+            ),
+            violations,
+        },
     };
 }
 
@@ -178,11 +218,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute the mean and standard deviation of the data",
-        "for each positive threshold k",
-        "count values at least k standard deviations from the mean",
-        "set the empirical probability to that count divided by n",
-        "compute the Chebyshev bound one over k squared",
-        "check that the empirical probability is at most the bound; then report each threshold, empirical probability, and bound",
+        "for each positive threshold k, count values at least k standard deviations from the mean",
+        "set the empirical probability to count over n and the Chebyshev bound to one over k squared",
+        "if the empirical probability exceeds the bound, flag a violation",
+        "report each threshold, empirical probability, and bound",
     ],
 };
 

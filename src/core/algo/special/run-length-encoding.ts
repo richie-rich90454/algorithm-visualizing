@@ -96,6 +96,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(text, states),
             edges: [],
+            description: `Run at position ${i}: ${count} times "${char}".`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { encoded: encoded.join("") },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(text, states),
+            edges: [],
             description: `Run of ${count} × "${char}" → encoded as "${count}${char}".`,
             codeLineNumber: 2,
             layout: "grid",
@@ -116,31 +126,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: { encodedLen: result.length },
     };
+    step += 1;
+    const decoded = encoded
+        .map((pair) => pair.slice(-1).repeat(Number(pair.slice(0, -1))))
+        .join("");
+    yield {
+        stepNumber: step,
+        entities: makeCells(text),
+        edges: [],
+        description: `Decoded back to "${decoded}" (matches input: ${decoded === text}).`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { encodedLen: result.length, matches: decoded === text },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(text),
+        edges: [],
+        description: `Done: ${text.length} characters compressed to ${result.length}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { encodedLen: result.length },
+    };
 }
 
 /** The Run-Length Encoding module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Run-length encoding compresses data by replacing consecutive runs of the same symbol with a count-and-character pair. The string \"aaabbbc\" becomes \"3a3b1c\". It is simple and very effective on data with long runs, such as simple graphics, but it can enlarge data with few adjacent repeats.",
-        "invariants": [
+        intuition:
+            'Run-length encoding compresses data by replacing consecutive runs of the same symbol with a count-and-character pair. The string "aaabbbc" becomes "3a3b1c". It is simple and very effective on data with long runs, such as simple graphics, but it can enlarge data with few adjacent repeats.',
+        invariants: [
             "Each emitted pair represents a maximal run of one character.",
             "Runs are processed left to right and never overlap.",
-            "Repeating each character its recorded count reconstructs the input exactly."
+            "Repeating each character its recorded count reconstructs the input exactly.",
         ],
-        "correctness": "Every character belongs to exactly one maximal run, so emitting a count and character for each run and decoding by repeating the character that many times rebuilds each run in order and hence the whole string. The demo reports the input versus output length.",
-        "complexityRationale": "Encoding scans each character a constant number of times to find run ends, O(n), and decoding writes each output character once, also O(n). The output takes O(n) space in the worst case when there is no compression.",
-        "uses": [
+        correctness:
+            "Every character belongs to exactly one maximal run, so emitting a count and character for each run and decoding by repeating the character that many times rebuilds each run in order and hence the whole string. The demo reports the input versus output length.",
+        complexityRationale:
+            "Encoding scans each character a constant number of times to find run ends, O(n), and decoding writes each output character once, also O(n). The output takes O(n) space in the worst case when there is no compression.",
+        uses: [
             "Bitmap and fax image compression (CCITT Group 3 and 4)",
             "Compressing simple graphics and icons",
             "Run detection in sensor and log data",
-            "A preprocessing stage in gzip, bzip2 and video codecs"
+            "A preprocessing stage in gzip, bzip2 and video codecs",
         ],
-        "references": [
+        references: [
             "Golomb, Run-Length Encodings, IEEE Transactions on Information Theory, 1966",
-            "Sayood, Introduction to Data Compression, Chapter 3"
+            "Sayood, Introduction to Data Compression, Chapter 3",
         ],
-        "workedExample": "The text \"aaabbbcddd\" has runs aaa, bbb, c and ddd, encoded as 3a3b1c3d, shrinking ten characters to eight. Decoding expands each count-character pair back into its run and recovers \"aaabbbcddd\" exactly."
+        workedExample:
+            'The text "aaabbbcddd" has runs aaa, bbb, c and ddd, encoded as 3a3b1c3d, shrinking ten characters to eight. Decoding expands each count-character pair back into its run and recovers "aaabbbcddd" exactly.',
     },
     id: "run-length-encoding",
     name: "Run-Length Encoding",
@@ -151,10 +187,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize scanning of input text characters",
-        "count length of each run of equal characters",
-        "emit count plus character for every run",
-        "append encoding to the growing output",
-        "track output length versus input length",
+        "count the length of each run of equal characters",
+        "emit the count plus character for every run",
+        "append the encoding to the growing output; track output length versus input length",
         "verify decoding reproduces the input",
         "done: compressed string with size comparison",
     ],

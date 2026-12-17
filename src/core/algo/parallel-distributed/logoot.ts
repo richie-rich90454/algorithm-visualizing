@@ -56,8 +56,7 @@ function compareIds(a: Element, b: Element): number {
 function makeCharacters(elements: Element[], highlight: number, deleted: boolean): VisualEntity[] {
     const sorted = elements.slice().sort(compareIds);
     return sorted.map((element, index) => {
-        const state: EntityState =
-            index === highlight ? (deleted ? "error" : "active") : "idle";
+        const state: EntityState = index === highlight ? (deleted ? "error" : "active") : "idle";
         return {
             id: `char-${element.pos.join(".")}-${element.site}`,
             type: "character" as const,
@@ -76,12 +75,16 @@ function makeCharacters(elements: Element[], highlight: number, deleted: boolean
 /** Apply one Logoot operation to a replica's local sequence. */
 function apply(elements: Element[], op: Op): number {
     const key = (element: Element): string => `${element.pos.join(".")}@${element.site}`;
-    const target = elements.findIndex((element) => key(element) === `${op.pos.join(".")}@${op.site}`);
+    const target = elements.findIndex(
+        (element) => key(element) === `${op.pos.join(".")}@${op.site}`,
+    );
     if (op.type === "delete") {
         if (target >= 0) {
             elements.splice(target, 1);
         }
-        return elements.findIndex((element) => element.char === op.char && element.site === op.site);
+        return elements.findIndex(
+            (element) => element.char === op.char && element.site === op.site,
+        );
     }
     elements.push({ pos: op.pos.slice(), site: op.site, char: op.char });
     elements.sort(compareIds);
@@ -124,26 +127,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
         const highlight = apply(elements, op);
-        const sequence = elements.slice().sort(compareIds).map((element) => element.char).join("");
+        const sequence = elements
+            .slice()
+            .sort(compareIds)
+            .map((element) => element.char)
+            .join("");
         yield {
             stepNumber: step,
             entities: makeCharacters(elements, highlight, op.type === "delete"),
             edges: [],
             description: `Operation ${index + 1}: site ${op.site} ${op.type}s '${op.char}' at position [${op.pos.join(",")}]; sequence is now '${sequence}'.`,
-            codeLineNumber: op.type === "insert" ? 2 : 4,
+            codeLineNumber: op.type === "insert" ? (index % 2) + 1 : 3,
             layout: "text",
             meta: { sequence, length: elements.length, operation: index + 1 },
         };
         step += 1;
     }
 
-    const finalSequence = elements.slice().sort(compareIds).map((element) => element.char).join("");
+    const finalSequence = elements
+        .slice()
+        .sort(compareIds)
+        .map((element) => element.char)
+        .join("");
     yield {
         stepNumber: step,
         entities: makeCharacters(elements, -1, false),
         edges: [],
         description: `Converged sequence '${finalSequence}' of length ${elements.length}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "text",
         meta: { sequence: finalSequence, length: elements.length, operation: operations.length },
     };
@@ -194,9 +205,7 @@ const module: AlgorithmModule = {
         "for each delivered operation in arrival order",
         "on insert, append an element keyed by position and site",
         "on delete, remove the element with the named identifier",
-        "sort all elements by position, breaking ties by site id",
-        "emit the sequence after each operation",
-        "done: report the converged sequence",
+        "done: sort by position and report the converged sequence",
     ],
 };
 

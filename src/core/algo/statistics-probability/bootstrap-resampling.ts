@@ -61,14 +61,19 @@ function makeBars(means: number[], current: number, done: boolean): VisualEntity
 
 /** The bootstrap generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { data?: number[]; resamples?: number; seed?: number; alpha?: number } | null) ?? {};
-    const data = Array.isArray(task.data) && task.data.length > 0
-        ? task.data.map((value) => Number(value)).filter((value) => Number.isFinite(value))
-        : [2, 4, 4, 4, 5, 5, 7, 9];
+    const task =
+        (input as { data?: number[]; resamples?: number; seed?: number; alpha?: number } | null) ??
+        {};
+    const data =
+        Array.isArray(task.data) && task.data.length > 0
+            ? task.data.map((value) => Number(value)).filter((value) => Number.isFinite(value))
+            : [2, 4, 4, 4, 5, 5, 7, 9];
     const n = Math.max(1, data.length);
     const b = Math.min(500, Math.max(2, Math.floor(Number(task.resamples ?? 200)) || 200));
     const seed = Math.floor(Number(task.seed ?? 42)) || 42;
-    const alpha = Number.isFinite(Number(task.alpha)) ? Math.min(0.5, Math.max(0.01, Number(task.alpha))) : 0.05;
+    const alpha = Number.isFinite(Number(task.alpha))
+        ? Math.min(0.5, Math.max(0.01, Number(task.alpha)))
+        : 0.05;
     const rng = makeRng(seed);
 
     const dataMin = Math.min(...data);
@@ -82,7 +87,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Bootstrapping ${b} resamples of size ${n} from ${n} observations; sample mean ${sampleMean.toFixed(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, b, seed, alpha, data: [...data], sampleMean, dataMin, dataMax, means: [], resampleIndicesFlat: [], sampleSize: n, ciLower: 0, ciUpper: 0, currentMean: 0 },
+        meta: {
+            n,
+            b,
+            seed,
+            alpha,
+            data: [...data],
+            sampleMean,
+            dataMin,
+            dataMax,
+            means: [],
+            resampleIndicesFlat: [],
+            sampleSize: n,
+            ciLower: 0,
+            ciUpper: 0,
+            currentMean: 0,
+        },
     };
 
     const means: number[] = [];
@@ -102,27 +122,84 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(means, resample, false),
             edges: [],
             description: `Resample ${resample + 1} of ${b}: mean ${mean.toFixed(4)} from ${n} draws with replacement.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + (resample % 2),
             layout: "array",
-            meta: { n, b, seed, alpha, data: [...data], sampleMean, dataMin, dataMax, means: [...means], resampleIndicesFlat: [...indicesFlat], sampleSize: n, ciLower: 0, ciUpper: 0, currentMean: mean },
+            meta: {
+                n,
+                b,
+                seed,
+                alpha,
+                data: [...data],
+                sampleMean,
+                dataMin,
+                dataMax,
+                means: [...means],
+                resampleIndicesFlat: [...indicesFlat],
+                sampleSize: n,
+                ciLower: 0,
+                ciUpper: 0,
+                currentMean: mean,
+            },
         };
         step += 1;
     }
 
     const sorted = [...means].sort((x, y) => x - y);
     const lowerIndex = Math.min(sorted.length - 1, Math.floor((alpha / 2) * sorted.length));
-    const upperIndex = Math.max(0, Math.min(sorted.length - 1, Math.ceil((1 - alpha / 2) * sorted.length) - 1));
+    const upperIndex = Math.max(
+        0,
+        Math.min(sorted.length - 1, Math.ceil((1 - alpha / 2) * sorted.length) - 1),
+    );
     const ciLower = sorted[lowerIndex] ?? 0;
     const ciUpper = sorted[upperIndex] ?? 0;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(sorted, -1, false),
+        edges: [],
+        description: `Sorted the ${b} resample means: median ${(sorted[Math.floor(sorted.length / 2)] ?? 0).toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            n,
+            b,
+            seed,
+            alpha,
+            data: [...data],
+            sampleMean,
+            dataMin,
+            dataMax,
+            means: [...sorted],
+            resampleIndicesFlat: [...indicesFlat],
+            sampleSize: n,
+            ciLower: 0,
+            ciUpper: 0,
+            currentMean: sorted[Math.floor(sorted.length / 2)] ?? 0,
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(means, -1, true),
         edges: [],
         description: `Bootstrap complete: ${b} means from ${dataMin} to ${dataMax} in the data; ${(1 - alpha) * 100} percent percentile interval is [${ciLower.toFixed(3)}, ${ciUpper.toFixed(3)}].`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { n, b, seed, alpha, data: [...data], sampleMean, dataMin, dataMax, means: [...means], resampleIndicesFlat: [...indicesFlat], sampleSize: n, ciLower, ciUpper, currentMean: means[means.length - 1] ?? 0 },
+        meta: {
+            n,
+            b,
+            seed,
+            alpha,
+            data: [...data],
+            sampleMean,
+            dataMin,
+            dataMax,
+            means: [...means],
+            resampleIndicesFlat: [...indicesFlat],
+            sampleSize: n,
+            ciLower,
+            ciUpper,
+            currentMean: means[means.length - 1] ?? 0,
+        },
     };
 }
 
@@ -161,11 +238,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "record the observed data and its sample mean",
-        "for each of B bootstrap replicates",
-        "draw n observations from the data with replacement",
+        "for each replicate draw n observations from the data with replacement",
         "compute and store the mean of this resample",
         "sort the stored means from smallest to largest",
-        "read the alpha/2 and one-minus-alpha/2 quantiles; then report the bootstrap percentile confidence interval",
+        "read the quantiles and report the bootstrap percentile confidence interval",
     ],
 };
 

@@ -49,7 +49,10 @@ describe("Madgwick attitude filter", () => {
         const magnitude = Math.hypot(gyro[0]!, gyro[1]!, gyro[2]!);
         const angle = magnitude * dt * steps;
         const axis = gyro.map((value) => value / magnitude);
-        const expected: Q = [Math.cos(angle / 2), ...axis.map((value) => value * Math.sin(angle / 2))] as Q;
+        const expected: Q = [
+            Math.cos(angle / 2),
+            ...axis.map((value) => value * Math.sin(angle / 2)),
+        ] as Q;
 
         const agreement = Math.abs(dot(final, expected));
         expect(agreement).toBeGreaterThan(0.999);
@@ -63,11 +66,22 @@ describe("Madgwick attitude filter", () => {
         const final = frames.at(-1)!.meta["quaternion"] as Q;
         const predicted = gravity(final);
         const norm = Math.hypot(predicted[0], predicted[1], predicted[2]);
-        expect(dot(predicted.map((value) => value / norm), target)).toBeGreaterThan(0.999);
+        expect(
+            dot(
+                predicted.map((value) => value / norm),
+                target,
+            ),
+        ).toBeGreaterThan(0.999);
     });
 
     it("leaves the identity fixed when the measurement already matches", () => {
-        const frames = collect({ gyro: [0, 0, 0], accel: [0, 0, 1], beta: 0.5, dt: 0.01, steps: 20 });
+        const frames = collect({
+            gyro: [0, 0, 0],
+            accel: [0, 0, 1],
+            beta: 0.5,
+            dt: 0.01,
+            steps: 20,
+        });
         expect(frames.at(-1)!.meta["quaternion"]).toEqual([1, 0, 0, 0]);
     });
 

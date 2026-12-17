@@ -98,7 +98,9 @@ function oracleScore(pose: Pose): number {
         if (!cell) continue;
         const dx = qx - cell.mean.x;
         const dy = qy - cell.mean.y;
-        total += Math.exp(-0.5 * (cell.inv[0] * dx * dx + 2 * cell.inv[1] * dx * dy + cell.inv[2] * dy * dy));
+        total += Math.exp(
+            -0.5 * (cell.inv[0] * dx * dx + 2 * cell.inv[1] * dx * dy + cell.inv[2] * dy * dy),
+        );
     }
     return total;
 }

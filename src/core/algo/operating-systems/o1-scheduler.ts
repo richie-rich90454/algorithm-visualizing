@@ -80,7 +80,8 @@ function makeCells(
 ): VisualEntity[] {
     return processes.map((process, index) => {
         const left = remaining[process.id] ?? 0;
-        const state: EntityState = left === 0 ? "sorted" : process.id === running ? "comparing" : "idle";
+        const state: EntityState =
+            left === 0 ? "sorted" : process.id === running ? "comparing" : "idle";
         return {
             id: `proc-${index}`,
             type: "cell" as const,
@@ -91,14 +92,22 @@ function makeCells(
             y: 0,
             width: 0,
             height: 0,
-            metadata: { row: 0, col: index, priority: process.priority, remaining: left, done: left === 0 },
+            metadata: {
+                row: 0,
+                col: index,
+                priority: process.priority,
+                remaining: left,
+                done: left === 0,
+            },
         };
     });
 }
 
 /** Serialize Gantt segments for metadata. */
 function segmentStrings(segments: Segment[]): string[] {
-    return segments.map((segment) => `${segment.id}:${segment.start}-${segment.end}@p${segment.priority}`);
+    return segments.map(
+        (segment) => `${segment.id}:${segment.start}-${segment.end}@p${segment.priority}`,
+    );
 }
 
 /** The O(1) scheduler generator. */
@@ -118,7 +127,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         remaining[process.id] = process.burst;
     }
 
-    const frame = (codeLineNumber: number, description: string, running: string | null): VisualFrame => ({
+    const frame = (
+        codeLineNumber: number,
+        description: string,
+        running: string | null,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(processes, remaining, running),
         edges: [],
@@ -146,11 +159,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(1, `Enqueue ${processes.length} process(es); bitmap ${bitmap.toString(2)}.`, null);
 
     let guard = 0;
-    const limit = processes.reduce((sum, process) => sum + process.burst, 0) + processes.length * 4 + 8;
+    const limit =
+        processes.reduce((sum, process) => sum + process.burst, 0) + processes.length * 4 + 8;
     while (Object.values(remaining).some((left) => left > 0) && guard < limit) {
         guard += 1;
         const leftTotal = Object.values(remaining).reduce((sum, left) => sum + left, 0);
-        yield frame(2, `${leftTotal} unit(s) of runnable work remain; inspect the active set.`, null);
+        yield frame(
+            2,
+            `${leftTotal} unit(s) of runnable work remain; inspect the active set.`,
+            null,
+        );
         if (bitmap === 0) {
             for (let level = 0; level < levels; level += 1) {
                 active[level] = expired[level] ?? [];
@@ -162,7 +180,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     bitmap |= 1 << level;
                 }
             }
-            yield frame(7, `Active set empty; swap with expired. New bitmap ${bitmap.toString(2)}.`, null);
+            yield frame(
+                6,
+                `Active set empty; swap with expired. New bitmap ${bitmap.toString(2)}.`,
+                null,
+            );
             continue;
         }
         const priority = 31 - Math.clz32(bitmap);
@@ -181,16 +203,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(4, `Run ${id} from ${start} to ${time} (${slice} unit(s)).`, id);
         if ((remaining[id] ?? 0) > 0) {
             expired[priority]?.push(id);
-            yield frame(5, `${id} still needs ${remaining[id]}; move to expired priority ${priority}.`, id);
+            yield frame(
+                5,
+                `${id} still needs ${remaining[id]}; move to expired priority ${priority}.`,
+                id,
+            );
         } else {
             completion[id] = time;
             completionOrder.push(id);
-            yield frame(6, `${id} finished at time ${time}.`, id);
+            yield frame(5, `${id} finished at time ${time}.`, id);
         }
     }
 
     yield frame(
-        8,
+        7,
         `Done at time ${time}. Completion order ${completionOrder.join(" -> ") || "empty"}.`,
         null,
     );
@@ -219,8 +245,7 @@ const module: AlgorithmModule = {
         "while some process is runnable",
         "select the highest non-empty priority in the active set",
         "run the head process for its time slice",
-        "if it still needs time, move it to its expired queue",
-        "otherwise it has finished",
+        "if it still needs time move it to its expired queue, otherwise it has finished",
         "when the active set is empty, swap it with the expired set",
         "done: report completion order and times",
     ],

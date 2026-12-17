@@ -29,7 +29,7 @@ import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 
 /** Deterministic linear congruential uniform generator in (0, 1). */
 function makeUniform(seed: number): () => number {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return () => {
         state = (Math.imul(1664525, state) + 1013904223) >>> 0;
         return (state + 0.5) / 4294967296;
@@ -55,8 +55,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { data?: number[]; draws?: number; seed?: number } | null) ?? {};
     const data = task.data ?? [2, 4, 4, 4, 5, 5, 7, 9];
     const n = data.length;
-    const draws = typeof task.draws === "number" ? Math.max(1, Math.min(20000, Math.floor(task.draws))) : 2000;
-    const seed = typeof task.seed === "number" ? (task.seed >>> 0) : 4242;
+    const draws =
+        typeof task.draws === "number"
+            ? Math.max(1, Math.min(20000, Math.floor(task.draws)))
+            : 2000;
+    const seed = typeof task.seed === "number" ? task.seed >>> 0 : 4242;
     const uniform = makeUniform(seed);
     const sum = data.reduce((a, b) => a + b, 0);
     const analyticMean = n > 0 ? sum / n : 0;
@@ -71,9 +74,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Preparing ${draws} Bayesian bootstrap draws over ${n} observations.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, draws, data, weights: new Array<number>(n).fill(1 / Math.max(1, n)), runningMean: analyticMean, analyticMean, analyticVariance, simulatedMean: 0, simulatedVariance: 0, complete: false },
+        meta: {
+            n,
+            draws,
+            data,
+            weights: new Array<number>(n).fill(1 / Math.max(1, n)),
+            runningMean: analyticMean,
+            analyticMean,
+            analyticVariance,
+            simulatedMean: 0,
+            simulatedVariance: 0,
+            complete: false,
+        },
     };
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(new Array<number>(n).fill(1 / Math.max(1, n))),
+        edges: [],
+        description: `Sample mean ${analyticMean.toFixed(4)}, sample variance (denominator n) ${sampleVarianceN.toFixed(4)}; exact posterior variance ${analyticVariance.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            draws,
+            data,
+            weights: new Array<number>(n).fill(1 / Math.max(1, n)),
+            runningMean: analyticMean,
+            analyticMean,
+            analyticVariance,
+            simulatedMean: 0,
+            simulatedVariance: 0,
+            complete: false,
+        },
+    };
+    step += 1;
+    let drawFrame = 0;
     let statSum = 0;
     let statSq = 0;
     let weights = new Array<number>(n).fill(1 / Math.max(1, n));
@@ -97,11 +133,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(weights),
                 edges: [],
                 description: `Draw ${d + 1}: weighted mean ${statistic.toFixed(4)}, running posterior mean ${simulatedMean.toFixed(4)}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 2 + (drawFrame % 2),
                 layout: "array",
-                meta: { n, draws, data, weights: [...weights], runningMean: simulatedMean, analyticMean, analyticVariance, simulatedMean, simulatedVariance: Math.max(0, statSq / (d + 1) - simulatedMean * simulatedMean), complete: false },
+                meta: {
+                    n,
+                    draws,
+                    data,
+                    weights: [...weights],
+                    runningMean: simulatedMean,
+                    analyticMean,
+                    analyticVariance,
+                    simulatedMean,
+                    simulatedVariance: Math.max(
+                        0,
+                        statSq / (d + 1) - simulatedMean * simulatedMean,
+                    ),
+                    complete: false,
+                },
             };
             step += 1;
+            drawFrame += 1;
         }
     }
 
@@ -112,9 +163,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(weights),
         edges: [],
         description: `Posterior complete: simulated mean ${simulatedMean.toFixed(4)} versus exact ${analyticMean.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { n, draws, data, weights, runningMean: simulatedMean, analyticMean, analyticVariance, simulatedMean, simulatedVariance, complete: true },
+        meta: {
+            n,
+            draws,
+            data,
+            weights,
+            runningMean: simulatedMean,
+            analyticMean,
+            analyticVariance,
+            simulatedMean,
+            simulatedVariance,
+            complete: true,
+        },
     };
 }
 
@@ -153,12 +215,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the observed data, number of draws, and random seed",
         "compute the sample mean and the sample variance with denominator n",
-        "for each draw generate n independent unit exponential variables",
-        "normalize them by their sum to obtain Dirichlet weights",
+        "for each draw generate n unit exponentials and normalize them to Dirichlet weights",
         "form the weighted mean and accumulate its running moments",
-        "set the exact posterior mean to the sample mean",
-        "set the exact posterior variance to sample variance divided by n + 1",
-        "done: report simulated and exact posterior moments",
+        "set the exact posterior mean and variance, then report both",
     ],
 };
 

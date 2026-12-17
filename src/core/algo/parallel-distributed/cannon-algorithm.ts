@@ -67,12 +67,15 @@ function matmul(x: Matrix, y: Matrix): Matrix {
 
 function addInto(acc: Matrix, add: Matrix): void {
     for (let i = 0; i < acc.length; i += 1) {
-        for (let j = 0; j < (acc[i]?.length ?? 0); j += 1) acc[i]![j] = (acc[i]![j] ?? 0) + (add[i]?.[j] ?? 0);
+        for (let j = 0; j < (acc[i]?.length ?? 0); j += 1)
+            acc[i]![j] = (acc[i]![j] ?? 0) + (add[i]?.[j] ?? 0);
     }
 }
 
 function getBlock(m: Matrix, bs: number, bi: number, bj: number): Matrix {
-    return Array.from({ length: bs }, (_, r) => Array.from({ length: bs }, (_, c) => m[bi * bs + r]?.[bj * bs + c] ?? 0));
+    return Array.from({ length: bs }, (_, r) =>
+        Array.from({ length: bs }, (_, c) => m[bi * bs + r]?.[bj * bs + c] ?? 0),
+    );
 }
 
 function assemble(blocks: Matrix[][], q: number, bs: number): Matrix {
@@ -120,9 +123,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const q = Math.max(1, Math.min(n, Math.floor(task.grid ?? 2)));
     const bs = Math.floor(n / q);
     const dim = q * bs;
-    const blocksA: Matrix[][] = Array.from({ length: q }, () => Array.from({ length: q }, () => [] as Matrix));
-    const blocksB: Matrix[][] = Array.from({ length: q }, () => Array.from({ length: q }, () => [] as Matrix));
-    const blocksC: Matrix[][] = Array.from({ length: q }, () => Array.from({ length: q }, () => Array.from({ length: bs }, () => Array.from({ length: bs }, () => 0))));
+    const blocksA: Matrix[][] = Array.from({ length: q }, () =>
+        Array.from({ length: q }, () => [] as Matrix),
+    );
+    const blocksB: Matrix[][] = Array.from({ length: q }, () =>
+        Array.from({ length: q }, () => [] as Matrix),
+    );
+    const blocksC: Matrix[][] = Array.from({ length: q }, () =>
+        Array.from({ length: q }, () =>
+            Array.from({ length: bs }, () => Array.from({ length: bs }, () => 0)),
+        ),
+    );
 
     for (let i = 0; i < q; i += 1) {
         for (let j = 0; j < q; j += 1) {
@@ -188,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(blocksC, q, hot, s),
             edges: [],
             description: desc,
-            codeLineNumber: 3,
+            codeLineNumber: s === 0 ? 2 : 3,
             layout: "grid",
             meta: meta(s + 1, hot, desc),
         };
@@ -209,7 +220,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(blocksC, q, "", q),
         edges: [],
         description: done,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...meta(q, "", done), result: result.flat() },
     };
@@ -250,12 +261,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "split A and B into q by q square blocks",
         "skew A left by row index and B up by column index",
-        "for each of q shift steps do",
-        "multiply the resident A and B blocks into C",
+        "for each of q shift steps multiply resident blocks into C",
         "shift every A block left and every B block up",
-        "after q shifts each C block is complete",
-        "assemble the blocks into the product matrix",
-        "done: report the full product",
+        "done: after q shifts assemble C and report the product",
     ],
 };
 

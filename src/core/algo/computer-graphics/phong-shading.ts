@@ -124,17 +124,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rows,
             cols,
             light,
-            intensity: intensity.map((line) => line.map((v) => (v === null ? null : Number(v.toFixed(6))))),
+            intensity: intensity.map((line) =>
+                line.map((v) => (v === null ? null : Number(v.toFixed(6)))),
+            ),
             ...meta,
         },
     });
 
-    yield emit("Set the light direction, the view vector, and the material coefficients.", 0, new Map(), {
-        ambient: 0.1,
-        diffuse: 0.7,
-        specular: 0.5,
-        shininess: 32,
-    });
+    yield emit(
+        "Set the light direction, the view vector, and the material coefficients.",
+        0,
+        new Map(),
+        {
+            ambient: 0.1,
+            diffuse: 0.7,
+            specular: 0.5,
+            shininess: 32,
+        },
+    );
 
     for (let row = 0; row < rows; row += 1) {
         const shading: Array<Shading | null> = [];
@@ -165,7 +172,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { row, normals: shading.filter(Boolean).length },
         );
 
-        const diffuse = shading.filter(Boolean).map((s) => Number((s as Shading).diffuse.toFixed(4)));
+        const diffuse = shading
+            .filter(Boolean)
+            .map((s) => Number((s as Shading).diffuse.toFixed(4)));
         yield emit(
             `Diffuse = kd · max(N·L, 0) on row ${row}: [${diffuse.join(", ")}].`,
             3,
@@ -173,18 +182,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { row, diffuse },
         );
 
-        const specular = shading.filter(Boolean).map((s) => Number((s as Shading).specular.toFixed(4)));
+        const specular = shading
+            .filter(Boolean)
+            .map((s) => Number((s as Shading).specular.toFixed(4)));
         yield emit(
             `Specular = ks · max(R·V, 0)^32 on row ${row}: [${specular.join(", ")}].`,
-            4,
+            3,
             rowStates,
             { row, specular },
         );
 
-        const sums = shading.filter(Boolean).map((s) => Number((s as Shading).intensity.toFixed(4)));
+        const sums = shading
+            .filter(Boolean)
+            .map((s) => Number((s as Shading).intensity.toFixed(4)));
         yield emit(
             `Ambient + diffuse + specular on row ${row}: [${sums.join(", ")}].`,
-            5,
+            4,
             rowStates,
             { row, sums },
         );
@@ -195,14 +208,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield emit(
             `Clamp to [0, 1] and store row ${row}.`,
-            6,
-            new Map(Array.from({ length: cols }, (_, col) => [`${row},${col}`, "sorted" as EntityState])),
+            4,
+            new Map(
+                Array.from({ length: cols }, (_, col) => [
+                    `${row},${col}`,
+                    "sorted" as EntityState,
+                ]),
+            ),
             { row },
         );
     }
 
     const total = intensity.reduce((sum, line) => sum + line.filter((v) => v !== null).length, 0);
-    yield emit(`Shading complete – ${total} pixels on the sphere.`, 7, new Map(), { total });
+    yield emit(`Shading complete – ${total} pixels on the sphere.`, 5, new Map(), { total });
 }
 
 const module: AlgorithmModule = {
@@ -217,10 +235,8 @@ const module: AlgorithmModule = {
         "set the light, view, and material parameters",
         "for each pixel covering the surface",
         "interpolate and normalize the surface normal",
-        "compute the diffuse term from N·L",
-        "compute the specular term from R·V",
-        "sum ambient, diffuse, and specular",
-        "clamp the intensity and store it",
+        "compute the diffuse term from N dot L and the specular term from R dot V",
+        "sum ambient, diffuse, and specular; clamp the intensity and store it",
         "return the shaded image",
     ],
     education: {

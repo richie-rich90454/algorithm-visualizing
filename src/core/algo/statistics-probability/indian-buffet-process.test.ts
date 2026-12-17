@@ -72,7 +72,9 @@ describe("Indian Buffet Process", () => {
             const users = finalMatrix.reduce((total, row) => total + (row[col] ?? 0), 0);
             expect(users).toBeGreaterThanOrEqual(1);
         }
-        const firstCustomer = frames.find((frame) => frame.meta["newDishes"] !== undefined && frame.meta["customers"] === 1);
+        const firstCustomer = frames.find(
+            (frame) => frame.meta["newDishes"] !== undefined && frame.meta["customers"] === 1,
+        );
         expect(firstCustomer).toBeDefined();
         const firstMatrix = matrixOf(firstCustomer!);
         expect(firstMatrix.length).toBe(1);
@@ -84,7 +86,10 @@ describe("Indian Buffet Process", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
-        expect(Number(final?.["expectedDishes"])).toBeCloseTo(input.alpha * harmonic(input.customers), 12);
+        expect(Number(final?.["expectedDishes"])).toBeCloseTo(
+            input.alpha * harmonic(input.customers),
+            12,
+        );
         let state = 12345;
         const rng = (): number => {
             state = (Math.imul(1664525, state) + 1013904223) >>> 0;

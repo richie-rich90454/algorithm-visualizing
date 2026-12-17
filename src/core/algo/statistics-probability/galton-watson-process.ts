@@ -84,20 +84,31 @@ function makeBars(populations: number[], active: number): VisualEntity[] {
 
 /** The Galton-Watson generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { offspring?: number[]; generations?: number; seed?: number; maxPopulation?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            offspring?: number[];
+            generations?: number;
+            seed?: number;
+            maxPopulation?: number;
+        } | null) ?? {};
     const raw =
         Array.isArray(task.offspring) && task.offspring.length > 0
-            ? task.offspring.filter((value): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0)
+            ? task.offspring.filter(
+                  (value): value is number =>
+                      typeof value === "number" && Number.isFinite(value) && value >= 0,
+              )
             : [0.3, 0.4, 0.2, 0.1];
     const mass = raw.reduce((acc, value) => acc + value, 0);
     const pmf = mass > 0 ? raw.map((value) => value / mass) : [1];
     const generations =
-        typeof task.generations === "number" ? Math.max(1, Math.min(12, Math.floor(task.generations))) : 7;
+        typeof task.generations === "number"
+            ? Math.max(1, Math.min(12, Math.floor(task.generations)))
+            : 7;
     const seed = typeof task.seed === "number" && Number.isFinite(task.seed) ? task.seed : 11;
     const maxPopulation =
-        typeof task.maxPopulation === "number" ? Math.max(1, Math.min(5000, Math.floor(task.maxPopulation))) : 400;
+        typeof task.maxPopulation === "number"
+            ? Math.max(1, Math.min(5000, Math.floor(task.maxPopulation)))
+            : 400;
     const mean = pmf.reduce((acc, probability, k) => acc + probability * k, 0);
 
     const rng = makeRng(seed);
@@ -125,7 +136,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Generation ${generation}: ${previous} individuals reproduce.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { generation, population: previous, expected: Math.pow(mean, generation - 1), mean, extinctionProbability: 0 },
+            meta: {
+                generation,
+                population: previous,
+                expected: Math.pow(mean, generation - 1),
+                mean,
+                extinctionProbability: 0,
+            },
         };
         step += 1;
 
@@ -146,7 +163,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Draw ${previous} offspring counts for generation ${generation}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { generation, population: next, drawn: previous, expected: Math.pow(mean, generation - 1), mean, extinctionProbability: 0, capped },
+            meta: {
+                generation,
+                population: next,
+                drawn: previous,
+                expected: Math.pow(mean, generation - 1),
+                mean,
+                extinctionProbability: 0,
+                capped,
+            },
         };
         step += 1;
 
@@ -156,9 +181,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(populations, generation),
             edges: [],
             description: `Generation ${generation} has population ${next}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { generation, population: next, expected: Math.pow(mean, generation), mean, extinctionProbability: 0, capped },
+            meta: {
+                generation,
+                population: next,
+                expected: Math.pow(mean, generation),
+                mean,
+                extinctionProbability: 0,
+                capped,
+            },
         };
         step += 1;
 
@@ -167,9 +199,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(populations, generation),
             edges: [],
             description: `Expected size is ${Math.pow(mean, generation).toFixed(3)}; realized size is ${next}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { generation, population: next, expected: Math.pow(mean, generation), mean, extinctionProbability: 0, capped },
+            meta: {
+                generation,
+                population: next,
+                expected: Math.pow(mean, generation),
+                mean,
+                extinctionProbability: 0,
+                capped,
+            },
         };
         step += 1;
 
@@ -181,9 +220,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 next === 0
                     ? `Extinction check: the population died out at generation ${generation}.`
                     : `Extinction check: ${next} individuals remain, so continue.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { generation, population: next, expected: Math.pow(mean, generation), mean, extinctionProbability: 0, extinct: next === 0 },
+            meta: {
+                generation,
+                population: next,
+                expected: Math.pow(mean, generation),
+                mean,
+                extinctionProbability: 0,
+                extinct: next === 0,
+            },
         };
         step += 1;
 
@@ -200,13 +246,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(populations, populations.length - 1),
             edges: [],
             description: `Fixed-point iteration ${iteration + 1}: q = g(q) = ${q.toFixed(6)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { generation: populations.length - 1, population: populations[populations.length - 1] ?? 0, expected: Math.pow(mean, populations.length - 1), mean, extinctionProbability: q },
+            meta: {
+                generation: populations.length - 1,
+                population: populations[populations.length - 1] ?? 0,
+                expected: Math.pow(mean, populations.length - 1),
+                mean,
+                extinctionProbability: q,
+            },
         };
         step += 1;
     }
-    for (let iteration = 0; iteration < 500 && Math.abs(generating(pmf, q) - q) > 1e-13; iteration += 1) {
+    for (
+        let iteration = 0;
+        iteration < 500 && Math.abs(generating(pmf, q) - q) > 1e-13;
+        iteration += 1
+    ) {
         q = generating(pmf, q);
     }
 
@@ -215,7 +271,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(populations, populations.length - 1),
         edges: [],
         description: `Done after ${populations.length - 1} generations: population ${populations[populations.length - 1] ?? 0}, mean offspring ${mean.toFixed(3)}, extinction probability ${q.toFixed(6)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             generation: populations.length - 1,
@@ -265,9 +321,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize generation 0 with one individual and the offspring distribution",
         "for each generation until the cap",
-        "draw an offspring count for every living individual",
         "sum them to get the next population",
-        "record the population and the expected size m^n",
         "iterate q = g(q) to estimate the extinction probability",
         "check whether the population died out and stop if so",
         "done: report the generation sizes and the extinction probability",

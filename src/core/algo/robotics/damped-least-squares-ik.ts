@@ -36,7 +36,14 @@
  *     iteration number.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Task {
     lengths: number[];
@@ -69,9 +76,10 @@ function normalize(input: unknown): Task {
               .slice(0, 2)
         : [...DEFAULT_TASK.lengths];
     while (lengths.length < 2) lengths.push(DEFAULT_TASK.lengths[lengths.length] as number);
-    const target = Array.isArray(task.target) && task.target.length >= 2
-        ? ([Number(task.target[0]) || 0, Number(task.target[1]) || 0] as [number, number])
-        : ([...DEFAULT_TASK.target] as [number, number]);
+    const target =
+        Array.isArray(task.target) && task.target.length >= 2
+            ? ([Number(task.target[0]) || 0, Number(task.target[1]) || 0] as [number, number])
+            : ([...DEFAULT_TASK.target] as [number, number]);
     const initial = Array.isArray(task.initial)
         ? Array.from({ length: 2 }, (_entry, i) => {
               const value = Number(task.initial?.[i]);
@@ -86,7 +94,10 @@ function normalize(input: unknown): Task {
         initial,
         damping: number(task.damping, DEFAULT_TASK.damping, 0.01, 100),
         step: number(task.step, DEFAULT_TASK.step, 0.05, 1),
-        iterations: Math.max(1, Math.min(40, Math.floor(number(task.iterations, DEFAULT_TASK.iterations, 1, 40)))),
+        iterations: Math.max(
+            1,
+            Math.min(40, Math.floor(number(task.iterations, DEFAULT_TASK.iterations, 1, 40))),
+        ),
         tolerance: number(task.tolerance, DEFAULT_TASK.tolerance, 0.001, 50),
     };
 }
@@ -99,7 +110,15 @@ function wrap(angle: number): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const { lengths, target, initial, damping, step: alpha, iterations, tolerance } = normalize(input);
+    const {
+        lengths,
+        target,
+        initial,
+        damping,
+        step: alpha,
+        iterations,
+        tolerance,
+    } = normalize(input);
     const [l1, l2] = lengths as [number, number];
     const q: number[] = initial.map((degrees) => wrap((degrees * Math.PI) / 180));
     const trajectory: Array<{ q: number[]; error: number }> = [];
@@ -113,24 +132,96 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         l1 * Math.sin(q[0] as number) + l2 * Math.sin((q[0] as number) + (q[1] as number)),
     ];
     const degrees = (): number[] => q.map((angle) => Number(((angle * 180) / Math.PI).toFixed(4)));
-    const screen = (x: number, y: number): { x: number; y: number } => ({ x: BASE.x + x, y: BASE.y - y });
+    const screen = (x: number, y: number): { x: number; y: number } => ({
+        x: BASE.x + x,
+        y: BASE.y - y,
+    });
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const [ex, ey] = forward();
         const joint1 = screen(l1 * Math.cos(q[0] as number), l1 * Math.sin(q[0] as number));
         const end = screen(ex, ey);
         const goal = screen(target[0], target[1]);
         const entities: VisualEntity[] = [
-            { id: "base", type: "node", label: "base", value: [0, 0], state: "idle", x: BASE.x, y: BASE.y, width: 0, height: 0, metadata: { kind: "base" } },
-            { id: "joint-1", type: "node", label: "j1", value: [joint1.x, joint1.y], state: "sorted", x: joint1.x, y: joint1.y, width: 0, height: 0, metadata: { kind: "joint", index: 0 } },
-            { id: "end", type: "node", label: "end", value: [end.x, end.y], state: "comparing", x: end.x, y: end.y, width: 0, height: 0, metadata: { kind: "end-effector" } },
-            { id: "target", type: "node", label: "target", value: [goal.x, goal.y], state: "pivot", x: goal.x, y: goal.y, width: 0, height: 0, metadata: { kind: "target" } },
+            {
+                id: "base",
+                type: "node",
+                label: "base",
+                value: [0, 0],
+                state: "idle",
+                x: BASE.x,
+                y: BASE.y,
+                width: 0,
+                height: 0,
+                metadata: { kind: "base" },
+            },
+            {
+                id: "joint-1",
+                type: "node",
+                label: "j1",
+                value: [joint1.x, joint1.y],
+                state: "sorted",
+                x: joint1.x,
+                y: joint1.y,
+                width: 0,
+                height: 0,
+                metadata: { kind: "joint", index: 0 },
+            },
+            {
+                id: "end",
+                type: "node",
+                label: "end",
+                value: [end.x, end.y],
+                state: "comparing",
+                x: end.x,
+                y: end.y,
+                width: 0,
+                height: 0,
+                metadata: { kind: "end-effector" },
+            },
+            {
+                id: "target",
+                type: "node",
+                label: "target",
+                value: [goal.x, goal.y],
+                state: "pivot",
+                x: goal.x,
+                y: goal.y,
+                width: 0,
+                height: 0,
+                metadata: { kind: "target" },
+            },
         ];
         const errorNorm = Math.hypot(target[0] - ex, target[1] - ey);
         const edges: VisualEdge[] = [
-            { id: "link-1", sourceId: "base", targetId: "joint-1", label: String(l1), state: "path", directed: true },
-            { id: "link-2", sourceId: "joint-1", targetId: "end", label: String(l2), state: "path", directed: true },
-            { id: "error", sourceId: "end", targetId: "target", label: errorNorm.toFixed(2), state: "comparing", directed: false },
+            {
+                id: "link-1",
+                sourceId: "base",
+                targetId: "joint-1",
+                label: String(l1),
+                state: "path",
+                directed: true,
+            },
+            {
+                id: "link-2",
+                sourceId: "joint-1",
+                targetId: "end",
+                label: String(l2),
+                state: "path",
+                directed: true,
+            },
+            {
+                id: "error",
+                sourceId: "end",
+                targetId: "target",
+                label: errorNorm.toFixed(2),
+                state: "comparing",
+                directed: false,
+            },
         ];
         return {
             stepNumber: step++,
@@ -160,7 +251,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Read links ${l1}, ${l2}, target (${target[0]}, ${target[1]}), initial angles (${initial.join(", ")}) degrees.`,
         0,
     );
-    yield frame(`Use damping ${damping}, step ${alpha}, at most ${iterations} iteration(s), tolerance ${tolerance}.`, 1);
+    yield frame(
+        `Use damping ${damping}, step ${alpha}, at most ${iterations} iteration(s), tolerance ${tolerance}.`,
+        1,
+    );
 
     let converged = false;
     for (let t = 0; t < iterations; t += 1) {
@@ -170,13 +264,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const errorNorm = Math.hypot(errorVector[0], errorVector[1]);
         if (errorNorm <= tolerance) {
             converged = true;
-            yield frame(`Error ${errorNorm.toFixed(3)} is within the tolerance ${tolerance}; stop.`, 2);
+            yield frame(
+                `Error ${errorNorm.toFixed(3)} is within the tolerance ${tolerance}; stop.`,
+                2,
+            );
             break;
         }
-        yield frame(`Iteration ${t}: error ${errorNorm.toFixed(3)} is above the tolerance; continue.`, 2);
+        yield frame(
+            `Iteration ${t}: error ${errorNorm.toFixed(3)} is above the tolerance; continue.`,
+            2,
+        );
 
-        yield frame(`Forward kinematics gives the end effector (${ex.toFixed(3)}, ${ey.toFixed(3)}).`, 3);
-        yield frame(`Error e = (${errorVector[0].toFixed(3)}, ${errorVector[1].toFixed(3)}).`, 4);
+        yield frame(
+            `Forward kinematics gives the end effector (${ex.toFixed(3)}, ${ey.toFixed(3)}).`,
+            2,
+        );
+        yield frame(`Error e = (${errorVector[0].toFixed(3)}, ${errorVector[1].toFixed(3)}).`, 2);
 
         const s1 = Math.sin(q[0] as number);
         const c1 = Math.cos(q[0] as number);
@@ -186,7 +289,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             [-l1 * s1 - l2 * s12, -l2 * s12],
             [l1 * c1 + l2 * c12, l2 * c12],
         ];
-        yield frame(`Jacobian J = [${J[0]!.map((v) => v.toFixed(3)).join(", ")}; ${J[1]!.map((v) => v.toFixed(3)).join(", ")}].`, 5);
+        yield frame(
+            `Jacobian J = [${J[0]!.map((v) => v.toFixed(3)).join(", ")}; ${J[1]!.map((v) => v.toFixed(3)).join(", ")}].`,
+            3,
+        );
 
         const a = J[0]![0]! * J[0]![0]! + J[0]![1]! * J[0]![1]! + damping * damping;
         const b = J[0]![0]! * J[1]![0]! + J[0]![1]! * J[1]![1]!;
@@ -196,11 +302,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             (d * errorVector[0] - b * errorVector[1]) / det,
             (-b * errorVector[0] + a * errorVector[1]) / det,
         ];
-        dq = [
-            J[0]![0]! * w[0] + J[1]![0]! * w[1],
-            J[0]![1]! * w[0] + J[1]![1]! * w[1],
-        ];
-        yield frame(`Solve (J J^T + ${(damping * damping).toFixed(3)} I) w = e and set dq = J^T w = (${((dq[0] * 180) / Math.PI).toFixed(3)}, ${((dq[1] * 180) / Math.PI).toFixed(3)}) degrees.`, 6);
+        dq = [J[0]![0]! * w[0] + J[1]![0]! * w[1], J[0]![1]! * w[0] + J[1]![1]! * w[1]];
+        yield frame(
+            `Solve (J J^T + ${(damping * damping).toFixed(3)} I) w = e and set dq = J^T w = (${((dq[0] * 180) / Math.PI).toFixed(3)}, ${((dq[1] * 180) / Math.PI).toFixed(3)}) degrees.`,
+            4,
+        );
 
         q[0] = wrap((q[0] as number) + alpha * (dq[0] as number));
         q[1] = wrap((q[1] as number) + alpha * (dq[1] as number));
@@ -209,7 +315,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         trajectory.push({ q: [...q], error: nextError });
         yield frame(
             `Update q to (${degrees().join(", ")}) degrees; the error is now ${nextError.toFixed(3)}.`,
-            7,
+            5,
             { nextError: Number(nextError.toFixed(6)) },
         );
         converged = nextError <= tolerance;
@@ -220,7 +326,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalError = Math.hypot(target[0] - ex, target[1] - ey);
     yield frame(
         `Done: q = (${degrees().join(", ")}) degrees, end effector (${ex.toFixed(3)}, ${ey.toFixed(3)}), final error ${finalError.toFixed(3)}.`,
-        8,
+        6,
         { converged, finalError: Number(finalError.toFixed(6)) },
     );
 }
@@ -244,9 +350,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the link lengths, the target, and the initial joint angles",
         "set the damping, the step size, the iteration cap, and the tolerance",
-        "repeat until the error is small or the cap is reached",
-        "  compute the end-effector position by forward kinematics",
-        "  error <- target - position",
+        "repeat until the error is small or the cap is reached;   compute the end-effector position by forward kinematics;   error <- target - position",
         "  build the Jacobian J of the end effector",
         "  dq <- J^T (J J^T + lambda^2 I)^-1 error",
         "  q <- wrap(q + alpha dq) and record the new error",

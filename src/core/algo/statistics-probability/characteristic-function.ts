@@ -78,9 +78,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? [...task.probabilities]
         : [0.4, 0.6];
     const probabilitySum = rawProbabilities.reduce((a, b) => a + b, 0);
-    const probabilities = probabilitySum === 0
-        ? rawProbabilities.map(() => 1 / rawProbabilities.length)
-        : rawProbabilities.map((p) => p / probabilitySum);
+    const probabilities =
+        probabilitySum === 0
+            ? rawProbabilities.map(() => 1 / rawProbabilities.length)
+            : rawProbabilities.map((p) => p / probabilitySum);
     const tMin = typeof task.tMin === "number" ? task.tMin : -3;
     const tMax = typeof task.tMax === "number" ? task.tMax : 3;
     const steps = Math.max(2, Math.floor(task.steps ?? 9));
@@ -96,7 +97,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating phi(t) for ${values.length} outcome(s) over ${steps} grid points.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { steps, ts, real: [] as number[], imaginary: [] as number[], magnitude: [] as number[], mean },
+        meta: {
+            steps,
+            ts,
+            real: [] as number[],
+            imaginary: [] as number[],
+            magnitude: [] as number[],
+            mean,
+        },
     };
     let step = 1;
 
@@ -125,19 +133,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(ts, shownReal, shownImaginary, i, false),
             edges: [],
             description: `At t=${t.toFixed(3)}: Re phi=${re.toFixed(6)}, Im phi=${im.toFixed(6)}, modulus ${Math.hypot(re, im).toFixed(6)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1 + (i % 3),
             layout: "array",
-            meta: { steps, ts, real: [...real], imaginary: [...imaginary], magnitude: [...magnitude], mean },
+            meta: {
+                steps,
+                ts,
+                real: [...real],
+                imaginary: [...imaginary],
+                magnitude: [...magnitude],
+                mean,
+            },
         };
         step += 1;
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(ts, real, imaginary, -1, false),
+        edges: [],
+        description: `Check: phi(0)=${real[0]?.toFixed(6)} equals one and the largest modulus ${Math.max(...magnitude).toFixed(6)} stays within the unit disk.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { steps, ts, real, imaginary, magnitude, mean, modulusBound: Math.max(...magnitude) },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(ts, real, imaginary, -1, true),
         edges: [],
         description: `phi(0)=${real[0]?.toFixed(6)} and the largest modulus is ${Math.max(...magnitude).toFixed(6)}, never above one.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: { steps, ts, real, imaginary, magnitude, mean, modulusBound: Math.max(...magnitude) },
     };
@@ -185,10 +209,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the outcomes, their probabilities, and the t grid",
         "normalize the probabilities so they sum to one",
-        "for each grid point start a real and an imaginary accumulator at zero",
-        "add probability times cosine of t times x to the real part",
-        "add probability times sine of t times x to the imaginary part",
-        "store the pair as the complex value phi at that t",
+        "for each t add p cos(t x) to the real part and p sin(t x) to the imaginary part",
+        "store phi(t) and its modulus",
         "check that phi at zero is one and the modulus never exceeds one",
         "done: report the real and imaginary curve over t",
     ],

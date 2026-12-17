@@ -74,7 +74,10 @@ function makeCells(txs: Tx[], active: number): VisualFrame["entities"] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { epsilon?: number; transactions?: TxSpec[] } | null) ?? {};
     const eps = Math.max(0.5, Math.min(20, Number(task.epsilon) || 2));
-    const specs = Array.isArray(task.transactions) && task.transactions.length > 0 ? task.transactions : defaultSpecs;
+    const specs =
+        Array.isArray(task.transactions) && task.transactions.length > 0
+            ? task.transactions
+            : defaultSpecs;
     const txs: Tx[] = specs.map((spec) => {
         const start = Math.max(0, Number(spec.start) || 0);
         const commit = start + Math.max(0, Number(spec.duration) || 0);
@@ -85,7 +88,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     let step = 0;
-    const frame = (description: string, codeLineNumber: number, active: number, checks = 0, violations = 0): VisualFrame => ({
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        active: number,
+        checks = 0,
+        violations = 0,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(txs, active),
         edges: [],
@@ -120,12 +129,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         yield frame(
             `Transaction ${i} commits at ${tx.commit} and takes timestamp ${Math.round(tx.stamp * 100) / 100} from TT.now().latest().`,
-            3,
+            2,
             i,
         );
         yield frame(
             `Transaction ${i} waits until TT.after(${Math.round(tx.stamp * 100) / 100}) holds; it becomes visible at real time ${Math.round(tx.visible * 100) / 100}.`,
-            4,
+            3,
             i,
         );
     }
@@ -144,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield frame(
         `Checked ${checks} ordered transaction pair(s); ${violations} violation(s). Commit wait preserves external consistency.`,
-        6,
+        4,
         -1,
         checks,
         violations,
@@ -185,13 +194,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "let epsilon bound the clock uncertainty at every replica",
-        "when transaction T starts, record its real start time",
-        "at commit time c, set stamp to TT.now().latest()",
+        "when transaction T starts, record its real start time; at commit time c, set stamp to TT.now().latest()",
         "wait until TT.after(stamp), then make T visible",
-        "visibility occurs at c plus two times epsilon",
-        "for every pair where T1 is visible before T2 starts",
-        "assert stamp of T1 is less than stamp of T2",
-        "done: report the number of pairs verified and violations",
+        "visibility occurs at c plus two times epsilon; for every pair where T1 is visible before T2 starts",
+        "assert stamp of T1 is less than stamp of T2; done: report the number of pairs verified and violations",
     ],
 };
 

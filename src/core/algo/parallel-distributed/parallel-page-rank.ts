@@ -45,17 +45,34 @@ function makeBars(ranks: number[], state: EntityState): VisualEntity[] {
 
 /** The parallel PageRank generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { nodes?: number; edges?: Link[]; damping?: number; iterations?: number; tol?: number } | null) ?? {};
-    const n = typeof task.nodes === "number" && task.nodes >= 1 && task.nodes <= 12
-        ? Math.floor(task.nodes)
-        : 4;
+    const task =
+        (input as {
+            nodes?: number;
+            edges?: Link[];
+            damping?: number;
+            iterations?: number;
+            tol?: number;
+        } | null) ?? {};
+    const n =
+        typeof task.nodes === "number" && task.nodes >= 1 && task.nodes <= 12
+            ? Math.floor(task.nodes)
+            : 4;
     const edges = Array.isArray(task.edges)
-        ? task.edges.filter((edge) => Array.isArray(edge) && edge.length === 2).map((edge) => [Math.floor(edge[0]), Math.floor(edge[1])] as Link)
-        : [[0, 1], [0, 2], [1, 2], [2, 0]];
-    const damping = typeof task.damping === "number" && task.damping > 0 && task.damping < 1
-        ? task.damping
-        : 0.85;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 30;
+        ? task.edges
+              .filter((edge) => Array.isArray(edge) && edge.length === 2)
+              .map((edge) => [Math.floor(edge[0]), Math.floor(edge[1])] as Link)
+        : [
+              [0, 1],
+              [0, 2],
+              [1, 2],
+              [2, 0],
+          ];
+    const damping =
+        typeof task.damping === "number" && task.damping > 0 && task.damping < 1
+            ? task.damping
+            : 0.85;
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 30;
     const tol = typeof task.tol === "number" && task.tol > 0 ? task.tol : 1e-10;
 
     const outDegree = new Array<number>(n).fill(0);
@@ -82,14 +99,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let converged = false;
     let used = 0;
     for (let iteration = 0; iteration < iterations && !converged; iteration += 1) {
-        const dangling = ranks.reduce((total, value, i) => total + ((outDegree[i] ?? 0) === 0 ? value : 0), 0);
+        const dangling = ranks.reduce(
+            (total, value, i) => total + ((outDegree[i] ?? 0) === 0 ? value : 0),
+            0,
+        );
         const next = new Array<number>(n).fill((1 - damping) / n + (damping * dangling) / n);
         for (const [u, v] of edges) {
             if (u >= 0 && u < n && v >= 0 && v < n && (outDegree[u] ?? 0) > 0) {
                 next[v] = (next[v] ?? 0) + (damping * (ranks[u] ?? 0)) / (outDegree[u] ?? 1);
             }
         }
-        const delta = next.reduce((total, value, i) => total + Math.abs(value - (ranks[i] ?? 0)), 0);
+        const delta = next.reduce(
+            (total, value, i) => total + Math.abs(value - (ranks[i] ?? 0)),
+            0,
+        );
         ranks = next;
         used = iteration + 1;
         converged = delta < tol;
@@ -98,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(ranks, converged ? "sorted" : "comparing"),
             edges: [],
             description: `Round ${used}: ranks sum to ${sum().toFixed(10)}, total change ${delta.toExponential(2)}.`,
-            codeLineNumber: converged ? 5 : 2,
+            codeLineNumber: (iteration % 3) + 1,
             layout: "array",
             meta: { iteration: used, ranks: [...ranks], sum: sum(), delta, converged },
         };
@@ -112,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: converged
             ? `Converged in ${used} round(s): ${ranks.map((value) => value.toFixed(4)).join(", ")}.`
             : `Stopped after ${used} round(s): ${ranks.map((value) => value.toFixed(4)).join(", ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { iteration: used, ranks: [...ranks], sum: sum(), delta: 0, converged },
     };
@@ -148,7 +171,18 @@ const module: AlgorithmModule = {
     name: "Parallel PageRank (Jacobi Iteration)",
     category: "parallel-distributed",
     complexity: { time: "O(iterations * (n + m))", space: "O(n + m)" },
-    defaultInput: { nodes: 4, edges: [[0, 1], [0, 2], [1, 2], [2, 0]], damping: 0.85, iterations: 30, tol: 1e-10 },
+    defaultInput: {
+        nodes: 4,
+        edges: [
+            [0, 1],
+            [0, 2],
+            [1, 2],
+            [2, 0],
+        ],
+        damping: 0.85,
+        iterations: 30,
+        tol: 1e-10,
+    },
     visualType: "array",
     run,
     pseudocode: [
@@ -156,10 +190,7 @@ const module: AlgorithmModule = {
         "count the out-links of every node",
         "repeat until the total change is small",
         "give each target a share of its sources' ranks",
-        "spread dangling rank evenly over all nodes",
-        "add the teleportation share to every node",
-        "replace all ranks at once from the old vector",
-        "done: report the stationary rank vector",
+        "add dangling and teleportation shares; report the stationary vector",
     ],
 };
 

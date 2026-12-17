@@ -29,7 +29,14 @@ function lastMeta(value: unknown = mod.defaultInput): Record<string, unknown> {
 }
 
 /** Independent RK4 integration of x'' = omega^2 (x - p) over one interval. */
-function rk4(x: number, v: number, p: number, omega: number, dt: number, substeps = 64): [number, number] {
+function rk4(
+    x: number,
+    v: number,
+    p: number,
+    omega: number,
+    dt: number,
+    substeps = 64,
+): [number, number] {
     const h = dt / substeps;
     const accel = (pos: number): number => omega * omega * (pos - p);
     for (let index = 0; index < substeps; index += 1) {
@@ -55,7 +62,13 @@ describe("Capture Point (LIPM)", () => {
         const vs = meta["velocityHistory"] as number[];
         expect(meta["stepMarks"]).toEqual([]);
         for (let index = 0; index + 1 < xs.length; index += 1) {
-            const [expectedX, expectedV] = rk4(xs[index] as number, vs[index] as number, 0, input.omega, input.dt);
+            const [expectedX, expectedV] = rk4(
+                xs[index] as number,
+                vs[index] as number,
+                0,
+                input.omega,
+                input.dt,
+            );
             expect(Math.abs((xs[index + 1] as number) - expectedX)).toBeLessThan(1e-6);
             expect(Math.abs((vs[index + 1] as number) - expectedV)).toBeLessThan(1e-6);
         }
@@ -68,7 +81,10 @@ describe("Capture Point (LIPM)", () => {
         const omega = input.omega;
         const factor = Math.exp(omega * input.dt);
         for (let index = 0; index + 1 < captures.length; index += 1) {
-            expect(captures[index + 1] as number).toBeCloseTo((captures[index] as number) * factor, 5);
+            expect(captures[index + 1] as number).toBeCloseTo(
+                (captures[index] as number) * factor,
+                5,
+            );
         }
     });
 
@@ -79,7 +95,9 @@ describe("Capture Point (LIPM)", () => {
         const feet = meta["footHistory"] as number[];
         expect(marks.length).toBeGreaterThan(0);
         for (const index of marks) {
-            expect(Math.abs((captures[index + 1] as number) - (feet[index] as number))).toBeGreaterThan(input.halfSupport);
+            expect(
+                Math.abs((captures[index + 1] as number) - (feet[index] as number)),
+            ).toBeGreaterThan(input.halfSupport);
             expect(feet[index + 1] as number).toBeCloseTo(captures[index + 1] as number, 9);
         }
         expect(meta["balanced"]).toBe(true);

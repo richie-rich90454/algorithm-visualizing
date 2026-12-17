@@ -48,17 +48,13 @@ function medianOfSorted(sorted: number[]): number {
         return 0;
     }
     const mid = Math.floor(n / 2);
-    return n % 2 === 1
-        ? (sorted[mid] ?? 0)
-        : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
+    return n % 2 === 1 ? (sorted[mid] ?? 0) : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
 }
 
 /** Compute the median, the deviations, then the median of those deviations. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const raw = Array.isArray(task.values)
-        ? task.values.map(Number)
-        : [1, 2, 2, 3, 4, 7, 9, 100];
+    const raw = Array.isArray(task.values) ? task.values.map(Number) : [1, 2, 2, 3, 4, 7, 9, 100];
 
     let step = 0;
     yield {
@@ -131,9 +127,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalStates = new Map<number, EntityState>();
     const mid = Math.floor(sortedDeviations.length / 2);
     for (let i = 0; i < sortedDeviations.length; i += 1) {
-        finalStates.set(i, i === mid || (sortedDeviations.length % 2 === 0 && i === mid - 1)
-            ? "highlight"
-            : "sorted");
+        finalStates.set(
+            i,
+            i === mid || (sortedDeviations.length % 2 === 0 && i === mid - 1)
+                ? "highlight"
+                : "sorted",
+        );
     }
     yield {
         stepNumber: step,
@@ -185,8 +184,6 @@ const module: AlgorithmModule = {
         "highlight the value or values that determine m",
         "compute each absolute deviation from m",
         "sort the deviations and take their median",
-        "multiply by 1.4826 for a normal-consistent scale",
-        "done: report the median absolute deviation",
     ],
 };
 

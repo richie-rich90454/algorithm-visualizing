@@ -18,7 +18,9 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.description.length).toBeGreaterThan(0);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
-        expect(Number.isFinite(Number(frame.meta["mean"])) || frame.meta["mean"] === undefined).toBe(true);
+        expect(
+            Number.isFinite(Number(frame.meta["mean"])) || frame.meta["mean"] === undefined,
+        ).toBe(true);
         if (frame.meta["variance"] !== undefined) {
             expect(Number(frame.meta["variance"])).toBeGreaterThan(0);
         }
@@ -34,7 +36,12 @@ function bruteForce(observations: number[], scales: number[], family: "laplace" 
         const scale = Math.max(1e-6, scales[index] ?? 1);
         density = density.map((value, position) => {
             const delta = (x[position] ?? 0) - observation;
-            return value * (family === "gaussian" ? Math.exp(-0.5 * (delta / scale) ** 2) : Math.exp(-Math.abs(delta) / scale));
+            return (
+                value *
+                (family === "gaussian"
+                    ? Math.exp(-0.5 * (delta / scale) ** 2)
+                    : Math.exp(-Math.abs(delta) / scale))
+            );
         });
     });
     let mass = 0;
@@ -45,8 +52,17 @@ function bruteForce(observations: number[], scales: number[], family: "laplace" 
     let second = 0;
     for (let i = 0; i + 1 < points; i += 1) {
         const width = (x[i + 1] ?? 0) - (x[i] ?? 0);
-        mean += (0.5 * ((density[i] ?? 0) * (x[i] ?? 0) + (density[i + 1] ?? 0) * (x[i + 1] ?? 0)) * width) / mass;
-        second += (0.5 * ((density[i] ?? 0) * (x[i] ?? 0) ** 2 + (density[i + 1] ?? 0) * (x[i + 1] ?? 0) ** 2) * width) / mass;
+        mean +=
+            (0.5 *
+                ((density[i] ?? 0) * (x[i] ?? 0) + (density[i + 1] ?? 0) * (x[i + 1] ?? 0)) *
+                width) /
+            mass;
+        second +=
+            (0.5 *
+                ((density[i] ?? 0) * (x[i] ?? 0) ** 2 +
+                    (density[i + 1] ?? 0) * (x[i + 1] ?? 0) ** 2) *
+                width) /
+            mass;
     }
     return { mean, variance: second - mean * mean };
 }
@@ -55,10 +71,21 @@ describe("Expectation Propagation", () => {
     it("reproduces the exact posterior for Gaussian likelihoods", () => {
         const observations = [1.0, -0.8];
         const scales = [0.7, 0.5];
-        const frames = [...mod.run({ observations, scales, family: "gaussian", iterations: 8, gridPoints: 401 })];
+        const frames = [
+            ...mod.run({
+                observations,
+                scales,
+                family: "gaussian",
+                iterations: 8,
+                gridPoints: 401,
+            }),
+        ];
         checkFrames(frames);
         const precision = 1 + scales.reduce((total, scale) => total + 1 / (scale * scale), 0);
-        const naturalMean = observations.reduce((total, value, index) => total + value / ((scales[index] ?? 1) ** 2), 0);
+        const naturalMean = observations.reduce(
+            (total, value, index) => total + value / (scales[index] ?? 1) ** 2,
+            0,
+        );
         const final = frames[frames.length - 1]?.meta;
         expect(Number(final?.["mean"])).toBeCloseTo(naturalMean / precision, 1);
         expect(Number(final?.["variance"])).toBeCloseTo(1 / precision, 1);

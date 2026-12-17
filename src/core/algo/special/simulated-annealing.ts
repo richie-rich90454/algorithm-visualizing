@@ -101,6 +101,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const nextE = energy(nextX);
         const delta = nextE - currentE;
 
+        yield {
+            stepNumber: step,
+            entities: makeCells(energies.length ? energies : [nextE], iter),
+            edges: [],
+            description: `Proposed x=${nextX.toFixed(2)} with energy change delta=${delta.toFixed(2)}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { best: bestE, T, iter },
+        };
+        step += 1;
+
         // Accept if better, or probabilistically if worse (hot = likely).
         const accepted = delta < 0 || rand() < Math.exp(-delta / Math.max(T, 0.1));
         if (accepted) {
@@ -109,8 +120,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (energy(x) < bestE) {
             bestE = energy(x);
             bestX = x;
+            energies.push(currentE);
+            yield {
+                stepNumber: step,
+                entities: makeCells(energies, iter),
+                edges: [],
+                description: `New best energy ${bestE.toFixed(2)} at x=${bestX.toFixed(2)}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: { best: bestE, bestX, T, iter },
+            };
+            step += 1;
+        } else {
+            energies.push(currentE);
         }
-        energies.push(currentE);
 
         yield {
             stepNumber: step,
@@ -128,14 +151,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         T *= 0.9; // cool down
+        if (iter === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(energies),
+                edges: [],
+                description: `Temperature cooled to T=${T.toFixed(1)}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { best: bestE, T },
+            };
+            step += 1;
+        }
     }
 
     yield {
         stepNumber: step,
         entities: makeCells(energies),
+        description: `Converged as T approaches zero; best energy = ${bestE.toFixed(2)} at x=${bestX.toFixed(2)}.`,
         edges: [],
-        description: `Best energy found = ${bestE.toFixed(2)} at x=${bestX.toFixed(2)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { best: bestE, bestX },
     };
@@ -143,27 +178,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Simulated Annealing module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Simulated annealing is a probabilistic optimizer inspired by slowly cooling metal. It explores by proposing random neighboring solutions and always accepting improvements, while accepting worse moves with probability exp(-delta/T), where delta is the energy increase and T is a temperature that decreases over time. Hot early stages escape local minima; cold late stages refine the best solution.",
-        "invariants": [
+        intuition:
+            "Simulated annealing is a probabilistic optimizer inspired by slowly cooling metal. It explores by proposing random neighboring solutions and always accepting improvements, while accepting worse moves with probability exp(-delta/T), where delta is the energy increase and T is a temperature that decreases over time. Hot early stages escape local minima; cold late stages refine the best solution.",
+        invariants: [
             "Improving moves are always accepted.",
             "Worse moves are accepted with probability in (0,1) that shrinks as T falls.",
-            "The all-time best energy and position are remembered and never worsen."
+            "The all-time best energy and position are remembered and never worsen.",
         ],
-        "correctness": "Simulated annealing is a metaheuristic without a general optimality guarantee. Theoretically, cooling slowly enough makes the chain converge to the global optimum, while practical geometric cooling is faster but only approximate. Keeping the best-found solution guarantees the reported answer is at least as good as any state visited.",
-        "complexityRationale": "Each iteration proposes one neighbor, evaluates its energy and makes a random comparison, constant work, so t iterations cost O(t). Only the current point, best point and a few scalars are stored, O(1) space.",
-        "uses": [
+        correctness:
+            "Simulated annealing is a metaheuristic without a general optimality guarantee. Theoretically, cooling slowly enough makes the chain converge to the global optimum, while practical geometric cooling is faster but only approximate. Keeping the best-found solution guarantees the reported answer is at least as good as any state visited.",
+        complexityRationale:
+            "Each iteration proposes one neighbor, evaluates its energy and makes a random comparison, constant work, so t iterations cost O(t). Only the current point, best point and a few scalars are stored, O(1) space.",
+        uses: [
             "Combinatorial optimization such as traveling salesman and scheduling",
             "VLSI placement and routing",
             "Protein folding and image reconstruction",
-            "Hyperparameter search and engineering layout optimization"
+            "Hyperparameter search and engineering layout optimization",
         ],
-        "references": [
+        references: [
             "Kirkpatrick, Gelatt and Vecchi, Optimization by Simulated Annealing, Science, 1983",
-            "Cerny, Thermodynamical Approach to the Traveling Salesman Problem, Journal of Optimization Theory and Applications, 1985"
+            "Cerny, Thermodynamical Approach to the Traveling Salesman Problem, Journal of Optimization Theory and Applications, 1985",
         ],
-        "workedExample": "Minimize energy(x)=(x-5)^2+3sin(2x) from a random point with T=10. A proposal raising energy by delta=2 is accepted with probability exp(-2/10) about 0.82 when hot, letting the search escape a shallow well. After 15 iterations with T multiplied by 0.9 each step, the best energy found is reported near the global basin."
+        workedExample:
+            "Minimize energy(x)=(x-5)^2+3sin(2x) from a random point with T=10. A proposal raising energy by delta=2 is accepted with probability exp(-2/10) about 0.82 when hot, letting the search escape a shallow well. After 15 iterations with T multiplied by 0.9 each step, the best energy found is reported near the global basin.",
     },
     id: "simulated-annealing",
     name: "Simulated Annealing",
@@ -173,13 +211,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "initialize random point with high temperature T",
+        "initialize a random point with high temperature T",
         "propose a neighboring move with energy delta",
         "accept improvements always and others by chance",
         "cool temperature by schedule each iteration",
         "remember best energy and position seen",
-        "track convergence as T approaches zero",
-        "done: best energy and position reported",
+        "track convergence as T approaches zero; done: best energy and position reported",
     ],
 };
 

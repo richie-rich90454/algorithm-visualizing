@@ -31,7 +31,13 @@ interface CircularInput {
     angles?: number[];
 }
 
-function makeNodes(angles: number[], meanCos: number, meanSin: number, current: number, done: boolean): VisualEntity[] {
+function makeNodes(
+    angles: number[],
+    meanCos: number,
+    meanSin: number,
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     const nodes: VisualEntity[] = angles.map((angle, index) => {
         let state: EntityState = "idle";
         if (done) {
@@ -86,7 +92,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const circularStd = Math.sqrt(-2 * Math.log(clamped));
     let step = 0;
 
-    const frame = (current: number, done: boolean, description: string, codeLineNumber: number): VisualFrame => ({
+    const frame = (
+        current: number,
+        done: boolean,
+        description: string,
+        codeLineNumber: number,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeNodes(angles, meanCos, meanSin, current, done),
         edges: [],
@@ -108,11 +119,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = 0; i < n; i += 1) {
-        yield frame(i, false, `Angle ${i} = ${(angles[i] ?? 0).toFixed(4)} radians added to the running resultant.`, 2);
+        yield frame(
+            i,
+            false,
+            `Angle ${i} = ${(angles[i] ?? 0).toFixed(4)} radians added to the running resultant.`,
+            1,
+        );
         step += 1;
     }
 
-    yield frame(-1, true, `Mean resultant length R = ${resultantLength.toFixed(4)}; circular variance 1 - R = ${variance.toFixed(4)}.`, 5);
+    yield frame(
+        -1,
+        false,
+        `Mean resultant vector (${meanCos.toFixed(4)}, ${meanSin.toFixed(4)}); R = ${resultantLength.toFixed(4)}.`,
+        2,
+    );
+    step += 1;
+    yield frame(
+        -1,
+        false,
+        `Circular variance 1 - R = ${variance.toFixed(4)}; mean direction ${meanAngle.toFixed(4)} radians.`,
+        3,
+    );
+    step += 1;
+
+    yield frame(
+        -1,
+        true,
+        `Mean resultant length R = ${resultantLength.toFixed(4)}; circular variance 1 - R = ${variance.toFixed(4)}.`,
+        4,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -150,8 +186,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the list of angles in radians",
         "sum the cosine and the sine of every angle",
-        "divide both sums by the count to get the mean resultant vector",
-        "set R to the length of the mean resultant",
+        "divide both sums by the count to get the mean resultant vector and set R to its length",
         "set circular variance to one minus R",
         "set the mean direction to the angle of the resultant; then report R, variance, mean direction, and circular standard deviation",
     ],

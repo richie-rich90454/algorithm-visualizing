@@ -40,8 +40,10 @@ interface State {
 
 /** Merge two states: keep the larger timestamp, or union values on a tie. */
 function merge(left: State, right: State): State {
-    if (left.timestamp > right.timestamp) return { timestamp: left.timestamp, values: [...left.values] };
-    if (right.timestamp > left.timestamp) return { timestamp: right.timestamp, values: [...right.values] };
+    if (left.timestamp > right.timestamp)
+        return { timestamp: left.timestamp, values: [...left.values] };
+    if (right.timestamp > left.timestamp)
+        return { timestamp: right.timestamp, values: [...right.values] };
     const values = [...new Set([...left.values, ...right.values])].sort((a, b) => a - b);
     return { timestamp: left.timestamp, values };
 }
@@ -52,15 +54,13 @@ function makeCells(states: State[], active: number, done: boolean): VisualEntity
         type: "cell" as const,
         label: state.values.length === 0 ? "-" : state.values.join(","),
         value: state.values.slice(),
-        state: (
-            done
-                ? "sorted"
-                : index === active
-                  ? "comparing"
-                  : state.values.length === 0
-                    ? "idle"
-                    : "visited"
-        ) as EntityState,
+        state: (done
+            ? "sorted"
+            : index === active
+              ? "comparing"
+              : state.values.length === 0
+                ? "idle"
+                : "visited") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -72,13 +72,19 @@ function makeCells(states: State[], active: number, done: boolean): VisualEntity
 /** The multi-value register generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MvInput | null) ?? {};
-    const replicas = typeof task.replicas === "number" && task.replicas >= 1 ? Math.floor(task.replicas) : 3;
+    const replicas =
+        typeof task.replicas === "number" && task.replicas >= 1 ? Math.floor(task.replicas) : 3;
     const writes: Array<{ replica: number; value: number }> =
         Array.isArray(task.writes) && task.writes.length > 0
             ? task.writes
-                  .filter((w): w is { replica: number; value: number } =>
-                      !!w && typeof w.replica === "number" && typeof w.value === "number")
-                  .map((w) => ({ replica: ((Math.floor(w.replica) % replicas) + replicas) % replicas, value: w.value }))
+                  .filter(
+                      (w): w is { replica: number; value: number } =>
+                          !!w && typeof w.replica === "number" && typeof w.value === "number",
+                  )
+                  .map((w) => ({
+                      replica: ((Math.floor(w.replica) % replicas) + replicas) % replicas,
+                      value: w.value,
+                  }))
             : [
                   { replica: 0, value: 7 },
                   { replica: 1, value: 7 },
@@ -107,9 +113,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(states, write.replica, false),
             edges: [],
             description: `Replica ${write.replica} assigns ${write.value} at timestamp ${clock}, replacing its set.`,
-            codeLineNumber: 2,
+            codeLineNumber: step <= 2 ? 1 : 2,
             layout: "grid",
-            meta: { rows: 1, cols: replicas, timestamp: clock, values: [write.value], converged: false, active: write.replica },
+            meta: {
+                rows: 1,
+                cols: replicas,
+                timestamp: clock,
+                values: [write.value],
+                converged: false,
+                active: write.replica,
+            },
         };
     }
 
@@ -125,9 +138,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(states, target, false),
                 edges: [],
                 description: `Merge replicas ${index} and ${target}; equal timestamps keep both values.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "grid",
-                meta: { rows: 1, cols: replicas, timestamp: joined.timestamp, values: view, converged: false, round: round + 1 },
+                meta: {
+                    rows: 1,
+                    cols: replicas,
+                    timestamp: joined.timestamp,
+                    values: view,
+                    converged: false,
+                    round: round + 1,
+                },
             };
         }
     }
@@ -141,9 +161,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(states, -1, true),
         edges: [],
         description: `Converged to timestamp ${final.timestamp} with value set [${final.values.join(", ")}].`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: 1, cols: replicas, timestamp: final.timestamp, values: final.values.slice(), converged: true },
+        meta: {
+            rows: 1,
+            cols: replicas,
+            timestamp: final.timestamp,
+            values: final.values.slice(),
+            converged: true,
+        },
     };
 }
 
@@ -192,11 +218,8 @@ const module: AlgorithmModule = {
         "initialize every replica to an empty state",
         "on assign increment the logical clock at the writer",
         "replace its state with the value tagged by that clock",
-        "for each pair of replicas in an anti-entropy pass",
-        "keep the state with the greater timestamp",
-        "when timestamps tie, union and sort their value sets",
-        "read returns the values at the maximum timestamp",
-        "done: report the converged value set",
+        "for each pair of replicas in a pass keep the greater timestamp",
+        "on ties union the value sets; report the converged set",
     ],
 };
 

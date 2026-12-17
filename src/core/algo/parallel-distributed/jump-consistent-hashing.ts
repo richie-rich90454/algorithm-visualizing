@@ -37,7 +37,11 @@ const MULTIPLIER = 2862933555777941757n;
 const TWO31 = 2147483648n;
 
 /** The jump hash chain for one key, using exact 64-bit arithmetic. */
-function jumpChain(key: number, buckets: number, seed: number): { bucket: number; visited: number[] } {
+function jumpChain(
+    key: number,
+    buckets: number,
+    seed: number,
+): { bucket: number; visited: number[] } {
     let state = BigInt.asUintN(64, BigInt(Math.trunc(key)) ^ BigInt(Math.trunc(seed)));
     let b = -1n;
     let j = 0n;
@@ -58,13 +62,11 @@ function makeBars(buckets: number, chosen: number, visited: number[]): VisualEnt
         type: "bar" as const,
         label: String(index),
         value: index,
-        state: (
-            index === chosen
-                ? "sorted"
-                : visited.includes(index)
-                  ? "comparing"
-                  : "idle"
-        ) as EntityState,
+        state: (index === chosen
+            ? "sorted"
+            : visited.includes(index)
+              ? "comparing"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -76,7 +78,8 @@ function makeBars(buckets: number, chosen: number, visited: number[]): VisualEnt
 /** The jump consistent hashing generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as JumpInput | null) ?? {};
-    const buckets = typeof task.buckets === "number" && task.buckets >= 1 ? Math.floor(task.buckets) : 8;
+    const buckets =
+        typeof task.buckets === "number" && task.buckets >= 1 ? Math.floor(task.buckets) : 8;
     const seed = typeof task.seed === "number" ? Math.trunc(task.seed) : 0;
     const keys: number[] =
         Array.isArray(task.keys) && task.keys.length > 0
@@ -94,14 +97,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { buckets, seed, key: 0, bucket: -1, jumps: 0, done: false },
     };
 
-    for (const key of keys) {
+    for (const [keyIndex, key] of keys.entries()) {
         const { bucket, visited } = jumpChain(key, buckets, seed);
         yield {
             stepNumber: step++,
             entities: makeBars(buckets, bucket, visited),
             edges: [],
             description: `Key ${key}: ${visited.length} jump(s) through ${visited.join(" -> ")}; bucket ${bucket} chosen.`,
-            codeLineNumber: 2,
+            codeLineNumber: (keyIndex % 3) + 1,
             layout: "array",
             meta: { buckets, seed, key, bucket, jumps: visited.length, visited, done: false },
         };
@@ -116,7 +119,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Mapped all ${keys.length} key(s); the last key landed in bucket ${finalBucket}.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { buckets, seed, key: last, bucket: finalBucket, jumps: jumpChain(last, buckets, seed).visited.length, done: true },
+        meta: {
+            buckets,
+            seed,
+            key: last,
+            bucket: finalBucket,
+            jumps: jumpChain(last, buckets, seed).visited.length,
+            done: true,
+        },
     };
 }
 
@@ -158,11 +168,8 @@ const module: AlgorithmModule = {
         "initialize the pseudo-random state from the key and seed",
         "set the current bucket to minus one and the jump target to zero",
         "while the jump target is below the bucket count",
-        "set the current bucket to the jump target",
-        "advance the pseudo-random state with a 64-bit multiply",
-        "compute the next jump target from the state",
-        "return the current bucket once the target reaches the count",
-        "done: report the bucket for every key",
+        "advance the state and compute the next jump target",
+        "done: return the current bucket for every key",
     ],
 };
 
