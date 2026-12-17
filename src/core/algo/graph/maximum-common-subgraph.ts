@@ -173,6 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
     yield snap(`Pruned ${prunes} branch(es) that could not beat the best size.`, 3, { prunes });
+    step += 1;
 
     // Replay the recorded improvements as frames.
     for (const text of pending) {

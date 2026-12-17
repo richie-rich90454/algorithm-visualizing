@@ -77,7 +77,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { iterations?: number; seed?: number } | null) ?? {};
     const iterations =
         typeof task.iterations === "number" && task.iterations > 0
-            ? Math.floor(task.iterations)
+            ? Math.min(300, Math.floor(task.iterations))
             : 60;
     const seed = typeof task.seed === "number" ? task.seed : 7;
     const random = makeRandom(seed);

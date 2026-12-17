@@ -125,19 +125,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         typeof task.depthLimit === "number" && task.depthLimit >= 0
             ? Math.floor(task.depthLimit)
             : n >= 2
-                ? 2 * Math.floor(Math.log2(n))
-                : 0;
+              ? 2 * Math.floor(Math.log2(n))
+              : 0;
     let step = 0;
     let comparisons = 0;
     let iterations = 0;
     let usedFallback = false;
 
-    const emit = (desc: string, line: number, states: Map<number, EntityState>, extra: Extra = {}): VisualFrame => ({
+    const emit = (
+        desc: string,
+        line: number,
+        states: Map<number, EntityState>,
+        extra: Extra = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(arr, states),
         edges: [],
         description: desc,
-        codeLineNumber: Math.min(line, 8),
+        codeLineNumber: Math.min(line, 5),
         layout: "array",
         meta: { k, comparisons, iterations, depthLimit: limit, fallback: usedFallback, ...extra },
     });
@@ -150,7 +155,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (n === 0) {
-        yield emit("Empty array has no k-th value; nothing to select.", 8, new Map(), { answer: null });
+        yield emit("Empty array has no k-th value; nothing to select.", 5, new Map(), {
+            answer: null,
+        });
         return;
     }
 
@@ -200,7 +207,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         if (store === k - 1) {
             answerIndex = store;
-            yield emit(`Pivot sits at rank ${k}; the k-th value is ${arr[store]}.`, 2, new Map([[store, "sorted"]]), { answer: arr[store] });
+            yield emit(
+                `Pivot sits at rank ${k}; the k-th value is ${arr[store]}.`,
+                2,
+                new Map([[store, "sorted"]]),
+                { answer: arr[store] },
+            );
             step += 1;
             break;
         }

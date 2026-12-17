@@ -116,6 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         3,
         { triangles: total },
     );
+    step += 1;
     yield snap(`Total triangles: ${total}.`, 4, { triangles: total });
 }
 

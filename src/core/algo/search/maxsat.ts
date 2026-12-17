@@ -120,7 +120,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const clause of clauses) {
         for (const literal of clause) inferred = Math.max(inferred, Math.abs(literal));
     }
-    const n = typeof task.numVariables === "number" ? task.numVariables : Math.max(4, inferred);
+    const n = Math.max(
+        0,
+        Math.min(
+            10,
+            Math.floor(
+                typeof task.numVariables === "number" ? task.numVariables : Math.max(4, inferred),
+            ),
+        ),
+    );
 
     const assignment: Array<boolean | null> = new Array(n).fill(null);
     let best = -1;

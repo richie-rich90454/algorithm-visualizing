@@ -91,7 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(matrix),
         edges: [],
-        description: `Hunting the ${k}-th smallest in a ${matrix.length} by ${(matrix[0] as number[]).length} row- and column-sorted matrix.`,
+        description: `Hunting the ${k}-th smallest in a ${matrix.length} by ${matrix[0]?.length ?? 0} row- and column-sorted matrix.`,
         codeLineNumber: 0,
         layout: "grid",
         meta: { comparisons, k },

@@ -22,7 +22,11 @@ interface Vertex {
     degree: number;
 }
 
-function makeEntities(count: number, degrees: number[], states: Map<number, EntityState>): VisualEntity[] {
+function makeEntities(
+    count: number,
+    degrees: number[],
+    states: Map<number, EntityState>,
+): VisualEntity[] {
     if (count === 0) {
         return [
             {
@@ -93,17 +97,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return result;
     };
 
-    yield frame(new Map(), "Testing whether the degree sequence can be realized by a simple graph.", 0, new Set());
+    yield frame(
+        new Map(),
+        "Testing whether the degree sequence can be realized by a simple graph.",
+        0,
+        new Set(),
+    );
     if (vertices.some((vertex) => vertex.degree < 0)) {
         realizable = "no";
-        yield frame(new Map(), "A negative target degree proves the sequence is not realizable.", 4, new Set());
+        yield frame(
+            new Map(),
+            "A negative target degree proves the sequence is not realizable.",
+            4,
+            new Set(),
+        );
         return;
     }
 
     while (vertices.some((vertex) => vertex.degree > 0)) {
         vertices = [...vertices].sort((a, b) => b.degree - a.degree || a.id - b.id);
+        yield frame(
+            new Map(),
+            `Sorted targets: ${vertices.map((v) => v.degree).join(",")}.`,
+            1,
+            new Set(),
+        );
         const current = vertices[0] as Vertex;
         const demand = current.degree;
+        yield frame(
+            new Map([[current.id, "highlight"]]),
+            `Take vertex ${current.id} with target ${demand}.`,
+            2,
+            new Set(),
+        );
+        yield frame(
+            new Map([[current.id, "highlight"]]),
+            `${vertices.length - 1} other vertex(es) remain for ${demand} needed neighbor(s).`,
+            3,
+            new Set(),
+        );
         if (demand > vertices.length - 1) {
             realizable = "no";
             yield frame(
@@ -150,17 +182,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             states,
             `Connected vertex ${current.id} to ${demand} highest-degree neighbor(s); targets lowered.`,
-            3,
+            4,
+            activeEdges,
+        );
+        yield frame(
+            states,
+            `Remove the satisfied vertex ${current.id} from the working set.`,
+            5,
             activeEdges,
         );
     }
 
     realizable = "yes";
-    const doneStates = new Map<number, EntityState>(original.map((_, index) => [index, "sorted" as EntityState]));
+    const doneStates = new Map<number, EntityState>(
+        original.map((_, index) => [index, "sorted" as EntityState]),
+    );
     yield frame(
         doneStates,
         `Realization found with ${edges.length} edges matching the target degrees.`,
-        5,
+        6,
         new Set(),
     );
 }

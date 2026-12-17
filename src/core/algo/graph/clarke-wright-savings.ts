@@ -31,7 +31,10 @@ function distance(a: [number, number], b: [number, number]): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<RoutingInput> | null) ?? {};
-    const depot = task.depot ?? [0, 0];
+    const depot: [number, number] = [
+        typeof task.depot?.[0] === "number" ? task.depot[0] : 0,
+        typeof task.depot?.[1] === "number" ? task.depot[1] : 0,
+    ];
     const customers = task.customers ?? [
         [1, 0],
         [2, 1],

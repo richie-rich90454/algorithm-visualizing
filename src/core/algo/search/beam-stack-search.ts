@@ -91,7 +91,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const start = task.start ?? "A";
     const target = task.target ?? "I";
-    const beamWidth = typeof task.beamWidth === "number" ? Math.max(1, Math.floor(task.beamWidth)) : 2;
+    const beamWidth =
+        typeof task.beamWidth === "number" ? Math.max(1, Math.floor(task.beamWidth)) : 2;
 
     let step = 0;
 
@@ -107,9 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
-    const nodes = Array.from(
-        new Set([...edges.flatMap((e) => [e.u, e.v]), start, target]),
-    ).sort();
+    const nodes = Array.from(new Set([...edges.flatMap((e) => [e.u, e.v]), start, target])).sort();
     const adjacency = new Map<string, AdjEntry[]>();
     for (const node of nodes) {
         adjacency.set(node, []);
@@ -214,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const seen = new Set<string>([start]);
     let expansions = 0;
 
-    while (stack.length > 0 && expansions < 2000) {
+    while (stack.length > 0 && step < 4000) {
         const frontier = stack.pop() as Entry[];
         if (frontier.length === 0) {
             continue;

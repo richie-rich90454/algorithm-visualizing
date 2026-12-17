@@ -174,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             middle,
             middle,
             "Done: no root is claimed without a sign change.",
-            8,
+            1,
             3,
             {
                 converged: false,

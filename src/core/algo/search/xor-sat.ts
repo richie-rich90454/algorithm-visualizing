@@ -73,15 +73,16 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { variables?: number; equations?: Equation[] } | null) ?? {};
     const equations = Array.isArray(task.equations) ? (task.equations as Equation[]) : null;
-    const n = typeof task.variables === "number" ? task.variables : 4;
-    const defaultEquations: Equation[] =
-        equations ??
-        [
-            { coefficients: [1, 1, 0, 1], rhs: 1 },
-            { coefficients: [0, 1, 1, 0], rhs: 0 },
-            { coefficients: [1, 0, 1, 1], rhs: 1 },
-            { coefficients: [1, 1, 1, 0], rhs: 0 },
-        ];
+    const n = Math.max(
+        0,
+        Math.min(64, Math.floor(typeof task.variables === "number" ? task.variables : 4)),
+    );
+    const defaultEquations: Equation[] = equations ?? [
+        { coefficients: [1, 1, 0, 1], rhs: 1 },
+        { coefficients: [0, 1, 1, 0], rhs: 0 },
+        { coefficients: [1, 0, 1, 1], rhs: 1 },
+        { coefficients: [1, 1, 1, 0], rhs: 0 },
+    ];
     const m = defaultEquations.length;
 
     const matrix: number[][] = defaultEquations.map((equation) => {
@@ -236,7 +237,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const assignStates = new Map<string, EntityState>();
     if (solution !== null) {
-        for (let r = 0; r < rank; r += 1) assignStates.set(`cell-${r}-${pivotColumns[r]}`, "sorted");
+        for (let r = 0; r < rank; r += 1)
+            assignStates.set(`cell-${r}-${pivotColumns[r]}`, "sorted");
     }
     yield {
         stepNumber: step,

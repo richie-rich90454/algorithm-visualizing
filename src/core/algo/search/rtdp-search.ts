@@ -62,8 +62,23 @@ type RtdpEvent =
     | { kind: "start"; values: number[] }
     | { kind: "trial"; trial: number; values: number[] }
     | { kind: "evaluate"; state: number; qValues: number[]; values: number[] }
-    | { kind: "backup"; state: number; action: number; q: number; oldValue: number; newValue: number; values: number[] }
-    | { kind: "sample"; state: number; action: number; next: number; probability: number; values: number[] }
+    | {
+          kind: "backup";
+          state: number;
+          action: number;
+          q: number;
+          oldValue: number;
+          newValue: number;
+          values: number[];
+      }
+    | {
+          kind: "sample";
+          state: number;
+          action: number;
+          next: number;
+          probability: number;
+          values: number[];
+      }
     | { kind: "goal"; trial: number; steps: number; reached: boolean; values: number[] }
     | { kind: "converged"; trial: number; values: number[] }
     | { kind: "done"; startValue: number; policy: number[]; values: number[] };
@@ -111,7 +126,10 @@ const defaultProblem: MdpProblem = {
  */
 export function solveRtdp(problem: MdpProblem): RtdpSolution {
     const stateCount = problem.stateNames.length;
-    const values = Array.from({ length: stateCount }, (_, index) => problem.heuristic?.[index] ?? 0);
+    const values = Array.from(
+        { length: stateCount },
+        (_, index) => problem.heuristic?.[index] ?? 0,
+    );
     values[problem.goal] = 0;
 
     let seed = problem.seed ?? 12345;
@@ -123,7 +141,8 @@ export function solveRtdp(problem: MdpProblem): RtdpSolution {
     const qOf = (state: number, actionIndex: number): number => {
         const action = (problem.actions[state] as MdpAction[])[actionIndex] as MdpAction;
         return action.outcomes.reduce(
-            (sum, outcome) => sum + outcome.probability * (outcome.cost + (values[outcome.state] as number)),
+            (sum, outcome) =>
+                sum + outcome.probability * (outcome.cost + (values[outcome.state] as number)),
             0,
         );
     };
@@ -176,7 +195,12 @@ export function solveRtdp(problem: MdpProblem): RtdpSolution {
             const oldValue = values[state] as number;
             values[state] = q;
             if (display) {
-                events.push({ kind: "evaluate", state, qValues: [...qValues], values: [...values] });
+                events.push({
+                    kind: "evaluate",
+                    state,
+                    qValues: [...qValues],
+                    values: [...values],
+                });
                 events.push({
                     kind: "backup",
                     state,
@@ -201,14 +225,27 @@ export function solveRtdp(problem: MdpProblem): RtdpSolution {
                 roll -= outcome.probability;
             }
             if (display) {
-                events.push({ kind: "sample", state, action: actionIndex, next, probability, values: [...values] });
+                events.push({
+                    kind: "sample",
+                    state,
+                    action: actionIndex,
+                    next,
+                    probability,
+                    values: [...values],
+                });
             }
             state = next;
             steps += 1;
         }
 
         if (display) {
-            events.push({ kind: "goal", trial, steps, reached: state === problem.goal, values: [...values] });
+            events.push({
+                kind: "goal",
+                trial,
+                steps,
+                reached: state === problem.goal,
+                values: [...values],
+            });
         }
         if (residual() < epsilon) {
             converged = true;
@@ -218,13 +255,24 @@ export function solveRtdp(problem: MdpProblem): RtdpSolution {
     }
 
     const policy = Array.from({ length: stateCount }, (_, state) =>
-        state === problem.goal || (problem.actions[state] ?? []).length === 0 ? -1 : bestAction(state),
+        state === problem.goal || (problem.actions[state] ?? []).length === 0
+            ? -1
+            : bestAction(state),
     );
-    events.push({ kind: "done", startValue: values[problem.start] as number, policy, values: [...values] });
+    events.push({
+        kind: "done",
+        startValue: values[problem.start] as number,
+        policy,
+        values: [...values],
+    });
     return { values, policy, converged, trialsUsed, events };
 }
 
-function makeEntities(problem: MdpProblem, values: number[], states: Map<number, EntityState>): VisualEntity[] {
+function makeEntities(
+    problem: MdpProblem,
+    values: number[],
+    states: Map<number, EntityState>,
+): VisualEntity[] {
     return problem.stateNames.map((name, index) => ({
         id: `state-${index}`,
         type: "node" as const,
@@ -259,10 +307,21 @@ function makeEdges(problem: MdpProblem): VisualEdge[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const problem =
-        input && typeof input === "object" && Array.isArray((input as MdpProblem).stateNames)
-            ? (input as MdpProblem)
-            : defaultProblem;
+    const raw = input as MdpProblem | null;
+    const valid =
+        !!raw &&
+        typeof raw === "object" &&
+        Array.isArray(raw.stateNames) &&
+        raw.stateNames.length > 1 &&
+        Array.isArray(raw.actions) &&
+        raw.actions.length === raw.stateNames.length &&
+        Number.isInteger(raw.start) &&
+        raw.start >= 0 &&
+        raw.start < raw.stateNames.length &&
+        Number.isInteger(raw.goal) &&
+        raw.goal >= 0 &&
+        raw.goal < raw.stateNames.length;
+    const problem = valid ? (raw as MdpProblem) : defaultProblem;
     const solution = solveRtdp(problem);
     const edges = makeEdges(problem);
     let stepNumber = 0;
@@ -281,7 +340,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber: line,
             layout: "graph",
-            meta: { converged: solution.converged, startValue: solution.values[problem.start], ...extra },
+            meta: {
+                converged: solution.converged,
+                startValue: solution.values[problem.start],
+                ...extra,
+            },
         };
         stepNumber += 1;
         return frame;
@@ -289,13 +352,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const event of solution.events) {
         if (event.kind === "start") {
-            yield emit(event.values, new Map(), "Start from the heuristic values, with the goal fixed at 0.", 0, {
-                trials: solution.trialsUsed,
-            });
+            yield emit(
+                event.values,
+                new Map(),
+                "Start from the heuristic values, with the goal fixed at 0.",
+                0,
+                {
+                    trials: solution.trialsUsed,
+                },
+            );
         } else if (event.kind === "trial") {
-            yield emit(event.values, new Map([[problem.start, "comparing"]]), `Trial ${event.trial}: begin at the start state.`, 1, {
-                trial: event.trial,
-            });
+            yield emit(
+                event.values,
+                new Map([[problem.start, "comparing"]]),
+                `Trial ${event.trial}: begin at the start state.`,
+                1,
+                {
+                    trial: event.trial,
+                },
+            );
         } else if (event.kind === "evaluate") {
             yield emit(
                 event.values,

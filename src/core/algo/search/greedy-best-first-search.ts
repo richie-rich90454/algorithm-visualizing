@@ -103,6 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 layout: "graph",
                 meta: { expansions, start, goal },
             };
+            step += 1;
             break;
         }
         yield {

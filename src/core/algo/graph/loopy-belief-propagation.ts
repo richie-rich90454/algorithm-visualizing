@@ -51,7 +51,7 @@ type Pair = [number, number];
 
 function normalizePair(pair: Pair): Pair {
     const total = pair[0] + pair[1];
-    return total > 0 ? [pair[0] / total, pair[1] / total] : [0.5, 0.5];
+    return Number.isFinite(total) && total > 0 ? [pair[0] / total, pair[1] / total] : [0.5, 0.5];
 }
 
 /** Turn the input into a symmetric, sorted adjacency list. */
@@ -87,8 +87,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } | null) ?? {};
     const adjacency = normalize(input);
     const labels = Object.keys(adjacency);
-    const fields = task.fields ?? DEFAULT_FIELDS;
-    const coupling = Number(task.coupling ?? 0.7);
+    const clampNum = (v: number, lo: number, hi: number): number =>
+        Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : 0));
+    const fields = Object.fromEntries(
+        Object.entries(task.fields ?? DEFAULT_FIELDS).map(([k, v]) => [
+            k,
+            clampNum(Number(v), -5, 5),
+        ]),
+    );
+    const coupling = clampNum(Number(task.coupling ?? 0.7), -5, 5);
     const iterations = Math.max(1, Math.min(100, Math.floor(task.iterations ?? 8)));
     const damping = Math.max(0, Math.min(1, Number(task.damping ?? 0.5)));
     const tolerance = Math.max(0, Number(task.tolerance ?? 1e-6));

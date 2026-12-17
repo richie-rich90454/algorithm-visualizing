@@ -30,7 +30,15 @@
 import type { AlgorithmModule, EntityState, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
-const COLOR_STATES: EntityState[] = ["sorted", "active", "pivot", "visited", "highlight", "comparing", "path"];
+const COLOR_STATES: EntityState[] = [
+    "sorted",
+    "active",
+    "pivot",
+    "visited",
+    "highlight",
+    "comparing",
+    "path",
+];
 
 function combinations(n: number, k: number): number[][] {
     const out: number[][] = [];
@@ -52,8 +60,11 @@ function combinations(n: number, k: number): number[][] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; k?: number } | null) ?? {};
-    const n = Math.max(2, typeof task.n === "number" ? Math.floor(task.n) : 5);
-    const k = Math.max(1, Math.min(typeof task.k === "number" ? Math.floor(task.k) : 2, Math.floor(n / 2)));
+    const n = Math.max(2, Math.min(6, typeof task.n === "number" ? Math.floor(task.n) : 5));
+    const k = Math.max(
+        1,
+        Math.min(typeof task.k === "number" ? Math.floor(task.k) : 2, Math.floor(n / 2)),
+    );
 
     const subsets = combinations(n, k);
     const labels = subsets.map((subset) => subset.map((x) => x + 1).join(""));
@@ -94,11 +105,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const node of nodes) {
             const index = labels.indexOf(String(node.value));
             const c = color.get(index);
-            node.state = c === undefined ? "unvisited" : (COLOR_STATES[(c - 1) % COLOR_STATES.length] ?? "sorted");
+            node.state =
+                c === undefined
+                    ? "unvisited"
+                    : (COLOR_STATES[(c - 1) % COLOR_STATES.length] ?? "sorted");
         }
     };
 
-    const snap = (description: string, line: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         paint();
         const frame: VisualFrame = {
             stepNumber: step,
@@ -126,29 +144,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const node = byId.get(`node-${labels[i]}`);
         if (node) node.state = "visited";
         for (const other of nodes) if (other.id !== node?.id) other.state = "unvisited";
-        yield snap(`Add vertex ${labels[i]} for the subset {${(subsets[i] as number[]).map((x) => x + 1).join(",")}}.`, 0, {
-            revealed,
-        });
+        yield snap(
+            `Add vertex ${labels[i]} for the subset {${(subsets[i] as number[]).map((x) => x + 1).join(",")}}.`,
+            0,
+            {
+                revealed,
+            },
+        );
     }
 
     for (let e = 0; e < edges.length; e += 1) {
         edgeRevealed = e + 1;
         const edge = edges[e] as VisualEdge;
         edge.state = "active";
-        yield snap(`Disjoint subsets ${edge.sourceId.slice(5)} and ${edge.targetId.slice(5)} are joined.`, 1);
+        yield snap(
+            `Disjoint subsets ${edge.sourceId.slice(5)} and ${edge.targetId.slice(5)} are joined.`,
+            1,
+        );
         edge.state = "idle";
     }
 
-    yield snap(
-        `Lovász's theorem predicts at least ${lovaszBound} colors for KG(${n},${k}).`,
-        2,
-    );
+    yield snap(`Lovász's theorem predicts at least ${lovaszBound} colors for KG(${n},${k}).`, 2);
 
     if (subsets.length === 0) {
         yield snap("KG(n,k) has no vertices.", 7, { chromaticNumber: 0 });
         return;
     }
 
+    let clashesShown = 0;
     function* search(index: number): Generator<VisualFrame, boolean, unknown> {
         if (index === subsets.length) {
             solvedWith = colorsTried;
@@ -158,7 +181,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let c = 1; c <= colorsTried; c += 1) {
             const clash = (neighbors[index] ?? []).find((j) => color.get(j) === c);
             if (clash !== undefined) {
-                yield snap(`${labels[index]} cannot take color ${c}: disjoint neighbor ${labels[clash]} has it.`, 4);
+                if (clashesShown < 1200) {
+                    clashesShown += 1;
+                    yield snap(
+                        `${labels[index]} cannot take color ${c}: disjoint neighbor ${labels[clash]} has it.`,
+                        4,
+                    );
+                }
                 continue;
             }
             color.set(index, c);

@@ -130,6 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 meta: { comparisons, target, foundIndex: mid },
             };
             foundIndex = mid;
+            step += 1;
             break;
         }
 

@@ -24,7 +24,14 @@
  *   - The target is GREEN (sorted).
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Task {
     width?: number;
@@ -39,11 +46,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const width = Math.max(1, Math.floor(task.width ?? DEFAULT_TASK.width ?? 4));
     const height = Math.max(1, Math.floor(task.height ?? DEFAULT_TASK.height ?? 4));
-    const clamp = (pair: [number, number] | undefined, fallback: [number, number]): [number, number] => {
+    const wrap = (value: number, size: number): number => {
+        const v = Math.floor(value);
+        return Number.isFinite(v) ? ((v % size) + size) % size : 0;
+    };
+    const clamp = (
+        pair: [number, number] | undefined,
+        fallback: [number, number],
+    ): [number, number] => {
         const raw = Array.isArray(pair) ? pair : fallback;
-        const x = ((Math.floor(Number(raw[0])) % width) + width) % width;
-        const y = ((Math.floor(Number(raw[1])) % height) + height) % height;
-        return [x, y];
+        return [wrap(Number(raw[0]), width), wrap(Number(raw[1]), height)];
     };
     const source = clamp(task.source, DEFAULT_TASK.source as [number, number]);
     const target = clamp(task.target, DEFAULT_TASK.target as [number, number]);
@@ -103,7 +115,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const route: Array<[number, number]> = [source];
     let [cx, cy] = source;
     let wraps = 0;
-    const steps: Array<{ axis: "x" | "y"; from: [number, number]; to: [number, number]; wrapped: boolean }> = [];
+    const steps: Array<{
+        axis: "x" | "y";
+        from: [number, number];
+        to: [number, number];
+        wrapped: boolean;
+    }> = [];
     while (cx !== target[0] || cy !== target[1]) {
         const dx = (target[0] - cx + width) % width;
         const dy = (target[1] - cy + height) % height;
@@ -150,7 +167,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         const visualEdges = edges.map((edge) => ({
             ...edge,
-            state: routeEdges.has(edge.id.replace(/^edge-/, "")) ? ("path" as EntityState) : ("idle" as EntityState),
+            state: routeEdges.has(edge.id.replace(/^edge-/, ""))
+                ? ("path" as EntityState)
+                : ("idle" as EntityState),
         }));
         return {
             stepNumber: step++,
@@ -187,17 +206,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         const dx = (target[0] - position[0] + width) % width;
         const dy = (target[1] - position[1] + height) % height;
-        yield snap(`Offsets: dx = ${dx}, dy = ${dy} (signed shortest: ${Math.min(dx, width - dx)} on x, ${Math.min(dy, height - dy)} on y).`, 2, position, {
-            dx,
-            dy,
-        });
-        const direction = move.axis === "x"
-            ? move.to[0] === (position[0] + 1) % width
-                ? "clockwise"
-                : "counterclockwise"
-            : move.to[1] === (position[1] + 1) % height
-                ? "clockwise"
-                : "counterclockwise";
+        yield snap(
+            `Offsets: dx = ${dx}, dy = ${dy} (signed shortest: ${Math.min(dx, width - dx)} on x, ${Math.min(dy, height - dy)} on y).`,
+            2,
+            position,
+            {
+                dx,
+                dy,
+            },
+        );
+        const direction =
+            move.axis === "x"
+                ? move.to[0] === (position[0] + 1) % width
+                    ? "clockwise"
+                    : "counterclockwise"
+                : move.to[1] === (position[1] + 1) % height
+                  ? "clockwise"
+                  : "counterclockwise";
         yield snap(
             `Move along ${move.axis} ${direction}${move.wrapped ? ", wrapping around the torus" : ""}.`,
             3,
@@ -205,11 +230,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { axis: move.axis, wrapped: move.wrapped },
         );
         position = move.to;
-        yield snap(
-            `Hop to (${position[0]},${position[1]}).`,
-            move.axis === "x" ? 4 : 5,
-            position,
-        );
+        yield snap(`Hop to (${position[0]},${position[1]}).`, move.axis === "x" ? 4 : 5, position);
     }
 
     yield {
@@ -220,7 +241,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         entities: nodes.map((node) => {
             const [x, y] = [Number(node.metadata["x"]), Number(node.metadata["y"])];
-            return { ...node, state: x === target[0] && y === target[1] ? ("sorted" as EntityState) : ("visited" as EntityState) };
+            return {
+                ...node,
+                state:
+                    x === target[0] && y === target[1]
+                        ? ("sorted" as EntityState)
+                        : ("visited" as EntityState),
+            };
         }),
     };
 }

@@ -126,9 +126,15 @@ function project(relation: Relation, variable: number): Relation {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { numVariables?: number; colors?: number; edges?: Array<[number, number]> } | null) ??
-        {};
-    const n = typeof task.numVariables === "number" ? task.numVariables : 4;
+        (input as {
+            numVariables?: number;
+            colors?: number;
+            edges?: Array<[number, number]>;
+        } | null) ?? {};
+    const n = Math.max(
+        0,
+        Math.min(64, Math.floor(typeof task.numVariables === "number" ? task.numVariables : 4)),
+    );
     const colors = typeof task.colors === "number" ? task.colors : 3;
     const edges = Array.isArray(task.edges)
         ? (task.edges as Array<[number, number]>)
@@ -240,7 +246,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(n, colors, assignment, satisfiable ? new Map() : new Map([[0, "error"]])),
+        entities: makeCells(
+            n,
+            colors,
+            assignment,
+            satisfiable ? new Map() : new Map([[0, "error"]]),
+        ),
         edges: [],
         description: satisfiable
             ? "No bucket projected to an empty relation - a solution exists."

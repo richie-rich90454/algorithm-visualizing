@@ -183,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 current,
                 lowSize: low.length,
                 highSize: high.length,
-                median: medians.length > 0 ? (medians[medians.length - 1] as number) : Number.NaN,
+                ...(medians.length > 0 ? { median: medians[medians.length - 1] as number } : {}),
                 ...extra,
             },
         };

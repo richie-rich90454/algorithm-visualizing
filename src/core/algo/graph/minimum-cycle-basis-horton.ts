@@ -41,25 +41,40 @@ interface Candidate {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { vertices?: Array<string | number>; edges?: Array<[string | number, string | number]> } | null) ?? {};
+    const task =
+        (input as {
+            vertices?: Array<string | number>;
+            edges?: Array<[string | number, string | number]>;
+        } | null) ?? {};
     const vertices = (task.vertices ?? [0, 1, 2, 3, 4, 5]).map((v) => Number(v));
-    const incoming = (task.edges ?? [
-        [0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3], [0, 3],
-    ]).map(([a, b]) => [Number(a), Number(b)] as [number, number]);
+    const incoming = (
+        task.edges ?? [
+            [0, 1],
+            [1, 2],
+            [2, 0],
+            [2, 3],
+            [3, 4],
+            [4, 5],
+            [5, 3],
+            [0, 3],
+        ]
+    ).map(([a, b]) => [Number(a), Number(b)] as [number, number]);
 
     const indexOf = new Map<number, number>();
     vertices.forEach((v, i) => indexOf.set(v, i));
+    const edges = incoming.filter(([a, b]) => indexOf.has(a) && indexOf.has(b));
     const n = vertices.length;
-    const m = incoming.length;
-    const endA = incoming.map(([a]) => indexOf.get(a) as number);
-    const endB = incoming.map(([, b]) => indexOf.get(b) as number);
+    const m = edges.length;
+    const endA = edges.map(([a]) => indexOf.get(a) as number);
+    const endB = edges.map(([, b]) => indexOf.get(b) as number);
     const adjacency: number[][] = Array.from({ length: n }, () => []);
     for (let e = 0; e < m; e += 1) {
         adjacency[endA[e] as number]?.push(e);
         adjacency[endB[e] as number]?.push(e);
     }
 
-    const otherEnd = (edge: number, node: number): number => (endA[edge] === node ? (endB[edge] as number) : (endA[edge] as number));
+    const otherEnd = (edge: number, node: number): number =>
+        endA[edge] === node ? (endB[edge] as number) : (endA[edge] as number);
 
     const shortestPaths = (source: number): { dist: number[]; parent: number[] } => {
         const dist = new Array<number>(n).fill(Infinity);
@@ -105,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const pu = pathMask(source, u, dist, parent);
             const pv = pathMask(source, v, dist, parent);
-            const mask = (pu ^ pv) ^ (1n << BigInt(edge));
+            const mask = pu ^ pv ^ (1n << BigInt(edge));
             if (mask === 0n) {
                 continue;
             }
@@ -171,7 +186,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sourceId: `node-${a}`,
             targetId: `node-${b}`,
             label: "",
-            state: acceptedEdges.has(e) ? ("path" as const) : viewing.includes(e) ? ("comparing" as const) : ("idle" as const),
+            state: acceptedEdges.has(e)
+                ? ("path" as const)
+                : viewing.includes(e)
+                  ? ("comparing" as const)
+                  : ("idle" as const),
             directed: false,
         }));
         return {
@@ -262,7 +281,16 @@ const module: AlgorithmModule = {
     complexity: { time: "O(V E + E^3 / w)", space: "O(E^2 / w)" },
     defaultInput: {
         vertices: [0, 1, 2, 3, 4, 5],
-        edges: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3], [0, 3]],
+        edges: [
+            [0, 1],
+            [1, 2],
+            [2, 0],
+            [2, 3],
+            [3, 4],
+            [4, 5],
+            [5, 3],
+            [0, 3],
+        ],
     },
     visualType: "graph",
     run,

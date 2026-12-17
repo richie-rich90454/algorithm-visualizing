@@ -28,7 +28,14 @@
  *   - Edges follow the descent; meta lists every held latch.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface BNode {
     id: string;
@@ -71,11 +78,16 @@ function normalize(input: unknown): { tree: BNode[]; key: number; write: boolean
     const raw = Array.isArray(task.tree) && task.tree.length > 0 ? task.tree : DEFAULT_TREE;
     const tree = cloneTree(
         raw
-            .filter((node): node is BNode => !!node && typeof node.id === "string" && Array.isArray(node.keys))
+            .filter(
+                (node): node is BNode =>
+                    !!node && typeof node.id === "string" && Array.isArray(node.keys),
+            )
             .map((node) => ({
                 id: node.id,
                 keys: node.keys.map(Number).filter((value) => Number.isFinite(value)),
-                ...(Array.isArray(node.children) ? { children: node.children.filter((id) => typeof id === "string") } : {}),
+                ...(Array.isArray(node.children)
+                    ? { children: node.children.filter((id) => typeof id === "string") }
+                    : {}),
                 ...(node.leaf ? { leaf: true } : {}),
             }))
             .slice(0, 8),
@@ -96,7 +108,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nodes = new Map<string, BNode>(tree.map((node) => [node.id, node]));
     const childOf = new Set<string>();
     for (const node of nodes.values()) for (const child of node.children ?? []) childOf.add(child);
-    const rootId = [...nodes.keys()].find((id) => !childOf.has(id)) ?? ([...nodes.keys()][0] as string);
+    const rootId =
+        [...nodes.keys()].find((id) => !childOf.has(id)) ?? ([...nodes.keys()][0] as string);
 
     const held = new Map<string, Mode>();
     const traversed: string[] = [];
@@ -107,7 +120,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let split = false;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (const node of nodes.values()) {
             const mode = held.get(node.id);
@@ -187,7 +204,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(`Key ${key} falls in child slot ${index}, so the child is ${child}.`, 4);
         latch(child, mode);
         yield frame(`Latch child ${child} (${mode}) while still holding ${current}.`, 5);
-        const childNode = nodes.get(child) as BNode;
+        const childNode = nodes.get(child);
+        if (!childNode) {
+            yield frame(`Child ${child} is missing from the tree; the descent cannot continue.`, 4);
+            break;
+        }
         const safe = !write || childNode.keys.length < MAX_KEYS;
         if (!write || safe) {
             releaseAncestors(child);
@@ -207,7 +228,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             leaf.keys.push(key);
             leaf.keys.sort((a, b) => a - b);
             inserted = true;
-            yield frame(`Insert ${key} into leaf ${leaf.id}; it has room.`, 8, { inserted: true, split: false });
+            yield frame(`Insert ${key} into leaf ${leaf.id}; it has room.`, 8, {
+                inserted: true,
+                split: false,
+            });
         } else {
             const all = [...leaf.keys, key].sort((a, b) => a - b);
             const middle = Math.floor(all.length / 2);
@@ -215,7 +239,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const rightId = `${leaf.id}b`;
             nodes.set(rightId, { id: rightId, keys: all.slice(middle), leaf: true });
             const parent = [...nodes.values()].find((node) => node.children?.includes(leaf.id));
-            const promote = (all[middle] as number);
+            const promote = all[middle] as number;
             if (parent) {
                 const at = parent.children?.indexOf(leaf.id) ?? 0;
                 parent.keys.splice(at, 0, promote);
@@ -223,16 +247,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             inserted = true;
             split = true;
-            yield frame(`Leaf ${leaf.id} is full: split into ${leaf.id} and ${rightId}, promote ${promote}.`, 8, {
-                inserted: true,
-                split: true,
-                promoted: promote,
-            });
+            yield frame(
+                `Leaf ${leaf.id} is full: split into ${leaf.id} and ${rightId}, promote ${promote}.`,
+                8,
+                {
+                    inserted: true,
+                    split: true,
+                    promoted: promote,
+                },
+            );
         }
     } else {
-        yield frame(`Read the leaf ${leaf.id}; the key ${key} is ${leaf.keys.includes(key) ? "present" : "absent"}.`, 8, {
-            found: leaf.keys.includes(key),
-        });
+        yield frame(
+            `Read the leaf ${leaf.id}; the key ${key} is ${leaf.keys.includes(key) ? "present" : "absent"}.`,
+            8,
+            {
+                found: leaf.keys.includes(key),
+            },
+        );
     }
 
     for (const id of [...held.keys()]) unlatch(id);
