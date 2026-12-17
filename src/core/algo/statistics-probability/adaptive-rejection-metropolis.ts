@@ -156,7 +156,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const target = Math.max(1, typeof task.samples === "number" ? Math.floor(task.samples) : 80);
     const seed = typeof task.seed === "number" ? task.seed : 21;
     const rng = makeRng(seed);
-    const support = [...(task.initialSupport ?? [-2, 0, 2])].sort((a, b) => a - b);
+    const initialSupport = task.initialSupport ?? [-2, 0, 2];
+    const support = [...(initialSupport.length > 0 ? initialSupport : [-2, 0, 2])].sort(
+        (a, b) => a - b,
+    );
 
     const samples: number[] = [];
     let accepted = 0;

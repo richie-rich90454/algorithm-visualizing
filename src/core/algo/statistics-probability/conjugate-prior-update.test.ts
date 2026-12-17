@@ -8,7 +8,7 @@ import mod from "./conjugate-prior-update";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], m: number, samples: number): void {
-    expect(frames.length).toBe(m + 2);
+    expect(frames.length).toBe(3 * m + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -34,7 +34,7 @@ describe("conjugate prior update", () => {
             } else {
                 failures += 1;
             }
-            const meta = frames[i + 1]?.meta;
+            const meta = frames[3 + 3 * i]?.meta;
             expect(Number(meta?.["posteriorAlpha"])).toBe(2 + successes);
             expect(Number(meta?.["posteriorBeta"])).toBe(2 + failures);
             expect(Number(meta?.["successes"])).toBe(successes);
@@ -80,7 +80,7 @@ describe("conjugate prior update", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(9);
+        expect(count).toBe(24);
         expect(generator.next().done).toBe(true);
     });
 });

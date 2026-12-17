@@ -72,7 +72,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const horizon = Number.isFinite(Number(task.horizon)) ? Math.max(1, Number(task.horizon)) : 10;
     const seed = Math.floor(Number(task.seed ?? 11)) || 11;
     const rng = makeRng(seed);
-    const maxDraws = 5000;
+    // shortcut: cap thinning draws so a huge intensity cannot blow the frame budget
+    const maxDraws = 400;
 
     const events: number[] = [];
     let t = 0;

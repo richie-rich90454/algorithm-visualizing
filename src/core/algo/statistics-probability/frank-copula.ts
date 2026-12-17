@@ -120,7 +120,8 @@ function makeCells(
 /** The Frank copula generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { theta?: number; points?: number } | null) ?? {};
-    const theta = typeof task.theta === "number" ? task.theta : 2;
+    // shortcut: clamp theta to the numerically stable Frank range
+    const theta = typeof task.theta === "number" ? Math.max(-30, Math.min(30, task.theta)) : 2;
     const m = Math.min(9, Math.max(3, Math.floor(Number(task.points ?? 5)) || 5));
     const us = Array.from({ length: m }, (_, i) => i / (m - 1));
     const vs = Array.from({ length: m }, (_, i) => i / (m - 1));

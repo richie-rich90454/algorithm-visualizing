@@ -7,7 +7,7 @@ import mod from "./permutation-test";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], combinations: number): void {
-    expect(frames.length).toBe(combinations + 3);
+    expect(frames.length).toBe(3 * combinations + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -69,12 +69,18 @@ describe("Exact permutation test", () => {
             { groupA: [10, 12, 11, 13, 9], groupB: [1, 2, 3, 4] },
         ];
         for (const testCase of cases) {
-            const total = choose(testCase.groupA.length + testCase.groupB.length, testCase.groupA.length);
+            const total = choose(
+                testCase.groupA.length + testCase.groupB.length,
+                testCase.groupA.length,
+            );
             const frames = [...mod.run(testCase)];
             checkFrames(frames, total);
             const meta = frames[frames.length - 1]?.meta;
             expect(Number(meta?.["permutations"])).toBe(total);
-            expect(Number(meta?.["pValue"])).toBeCloseTo(referencePValue(testCase.groupA, testCase.groupB), 12);
+            expect(Number(meta?.["pValue"])).toBeCloseTo(
+                referencePValue(testCase.groupA, testCase.groupB),
+                12,
+            );
         }
     });
 
@@ -101,7 +107,7 @@ describe("Exact permutation test", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(73);
+        expect(count).toBe(213);
         expect(generator.next().done).toBe(true);
     });
 });

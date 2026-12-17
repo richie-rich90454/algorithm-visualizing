@@ -55,9 +55,12 @@ function makeCells(
             }
             const source = row === 0 ? p : row === 1 ? q : m;
             const c = contributions[col];
-            const label = row === 3
-                ? c === null || c === undefined ? "-" : c.toFixed(3)
-                : (source[col] ?? 0).toFixed(3);
+            const label =
+                row === 3
+                    ? c === null || c === undefined
+                        ? "-"
+                        : c.toFixed(3)
+                    : (source[col] ?? 0).toFixed(3);
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
@@ -78,8 +81,14 @@ function makeCells(
 /** The Jensen-Shannon divergence generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const p = Array.isArray(task.p) && task.p.length > 0 ? task.p.map(Number) : [0.5, 0.25, 0.25, 0];
-    const q = Array.isArray(task.q) && task.q.length === p.length ? task.q.map(Number) : [0.1, 0.1, 0.4, 0.4];
+    const p =
+        Array.isArray(task.p) && task.p.length > 0
+            ? task.p.map((v) => Math.max(0, Number(v) || 0))
+            : [0.5, 0.25, 0.25, 0];
+    const q =
+        Array.isArray(task.q) && task.q.length === p.length
+            ? task.q.map((v) => Math.max(0, Number(v) || 0))
+            : [0.1, 0.1, 0.4, 0.4];
     const m = p.map((value, i) => 0.5 * (value + (q[i] ?? 0)));
     const contributions: Array<number | null> = p.map(() => null);
 

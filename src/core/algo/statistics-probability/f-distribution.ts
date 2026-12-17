@@ -89,8 +89,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             maxX?: number;
             samples?: number;
         } | null) ?? {};
-    const d1 = typeof task.d1 === "number" ? task.d1 : 2;
-    const d2 = typeof task.d2 === "number" ? task.d2 : 4;
+    const d1 = typeof task.d1 === "number" && task.d1 > 0 ? task.d1 : 2;
+    const d2 = typeof task.d2 === "number" && task.d2 > 0 ? task.d2 : 4;
     const minX = typeof task.minX === "number" && task.minX > 0 ? task.minX : 0.05;
     const maxX = typeof task.maxX === "number" && task.maxX > minX ? task.maxX : 8;
     const samples =

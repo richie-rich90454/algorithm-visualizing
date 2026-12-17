@@ -89,7 +89,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const trials = typeof task.trials === "number" ? Math.max(1, task.trials) : 100;
     const confidence = typeof task.confidence === "number" ? task.confidence : 0.95;
 
-    const phat = successes / trials;
+    const phat = Math.min(1, Math.max(0, successes / trials));
     const se = Math.sqrt((phat * (1 - phat)) / trials);
     const z = inverseNormal((1 + confidence) / 2);
     const margin = z * se;

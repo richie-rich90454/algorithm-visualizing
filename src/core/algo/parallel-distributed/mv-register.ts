@@ -72,8 +72,11 @@ function makeCells(states: State[], active: number, done: boolean): VisualEntity
 /** The multi-value register generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MvInput | null) ?? {};
+    // shortcut: cap replicas so a huge count cannot blow the frame budget
     const replicas =
-        typeof task.replicas === "number" && task.replicas >= 1 ? Math.floor(task.replicas) : 3;
+        typeof task.replicas === "number" && task.replicas >= 1
+            ? Math.min(10, Math.floor(task.replicas))
+            : 3;
     const writes: Array<{ replica: number; value: number }> =
         Array.isArray(task.writes) && task.writes.length > 0
             ? task.writes

@@ -202,20 +202,23 @@ function makeEntities(
 /** The Mardia test generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MardiaInput | null) ?? {};
-    const data: number[][] = task.data ?? [
-        [2, 3],
-        [3, 2],
-        [4, 5],
-        [5, 4],
-        [6, 7],
-        [7, 6],
-        [3, 8],
-        [8, 3],
-        [5, 5],
-        [9, 9],
-        [1, 2],
-        [4, 4],
-    ];
+    const data: number[][] =
+        Array.isArray(task.data) && task.data.length > 0
+            ? task.data
+            : [
+                  [2, 3],
+                  [3, 2],
+                  [4, 5],
+                  [5, 4],
+                  [6, 7],
+                  [7, 6],
+                  [3, 8],
+                  [8, 3],
+                  [5, 5],
+                  [9, 9],
+                  [1, 2],
+                  [4, 4],
+              ];
     const n = data.length;
     const p = data[0]?.length ?? 0;
 

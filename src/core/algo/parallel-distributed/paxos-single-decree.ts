@@ -68,9 +68,10 @@ function makeCells(
 /** The single-decree Paxos generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { acceptorCount?: number; ballots?: Ballot[] } | null) ?? {};
+    // shortcut: cap acceptors so a huge count cannot blow the frame budget
     const count =
         typeof task.acceptorCount === "number" && task.acceptorCount >= 3
-            ? Math.floor(task.acceptorCount)
+            ? Math.min(9, Math.floor(task.acceptorCount))
             : 5;
     const ballots: Ballot[] =
         Array.isArray(task.ballots) && task.ballots.length > 0
@@ -308,10 +309,7 @@ const module: AlgorithmModule = {
             "The consensus core of production systems such as Raft and Multi-Paxos",
             "A teaching model for safety under message loss and process failure",
         ],
-        references: [
-            "Lamport, The Part-Time Parliament, 1998",
-            "Lamport, Paxos Made Simple, 2001",
-        ],
+        references: ["Lamport, The Part-Time Parliament, 1998", "Lamport, Paxos Made Simple, 2001"],
         workedExample:
             "With five acceptors, ballot 1 proposes 42 and a majority accepts, so 42 is chosen. Ballot 2 proposes 99, but the prepare phase learns that a majority already accepted 42 at ballot 1, so it must also propose 42. The chosen value never changes.",
     },

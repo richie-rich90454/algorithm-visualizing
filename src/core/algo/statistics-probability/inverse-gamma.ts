@@ -47,7 +47,7 @@ function logGamma(z: number): number {
 }
 
 function makeUniform(seed: number): () => number {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return () => {
         state = (Math.imul(1664525, state) + 1013904223) >>> 0;
         return (state + 0.5) / 4294967296;
@@ -70,21 +70,35 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { alpha?: number; beta?: number; points?: number; samples?: number; seed?: number } | null) ?? {};
+    const task =
+        (input as {
+            alpha?: number;
+            beta?: number;
+            points?: number;
+            samples?: number;
+            seed?: number;
+        } | null) ?? {};
     const alpha = typeof task.alpha === "number" && task.alpha > 0 ? task.alpha : 3;
     const beta = typeof task.beta === "number" && task.beta > 0 ? task.beta : 2;
-    const points = typeof task.points === "number" ? Math.max(5, Math.min(500, Math.floor(task.points))) : 80;
-    const samples = typeof task.samples === "number" ? Math.max(1, Math.min(20000, Math.floor(task.samples))) : 3000;
-    const seed = typeof task.seed === "number" ? (task.seed >>> 0) : 424242;
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(500, Math.floor(task.points))) : 80;
+    const samples =
+        typeof task.samples === "number"
+            ? Math.max(1, Math.min(20000, Math.floor(task.samples)))
+            : 3000;
+    const seed = typeof task.seed === "number" ? task.seed >>> 0 : 424242;
 
     const lower = beta / 60;
     const upper = beta * 60;
     const logLower = Math.log(lower);
     const logUpper = Math.log(upper);
-    const xs = Array.from({ length: points + 1 }, (_, i) => Math.exp(logLower + ((logUpper - logLower) * i) / points));
+    const xs = Array.from({ length: points + 1 }, (_, i) =>
+        Math.exp(logLower + ((logUpper - logLower) * i) / points),
+    );
 
     const logConstant = alpha * Math.log(beta) - logGamma(alpha);
-    const pdfAt = (x: number): number => Math.exp(logConstant + (-alpha - 1) * Math.log(x) - beta / x);
+    const pdfAt = (x: number): number =>
+        Math.exp(logConstant + (-alpha - 1) * Math.log(x) - beta / x);
     const mean = alpha > 1 ? beta / (alpha - 1) : null;
     const variance = alpha > 2 ? (beta * beta) / ((alpha - 1) * (alpha - 1) * (alpha - 2)) : null;
     const mode = beta / (alpha + 1);
@@ -100,15 +114,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating the inverse gamma density with shape ${alpha} and scale ${beta}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { alpha, beta, points, samples, xs, pdf: [], cdf: [], quantiles: [], mean, variance, mode, sampleMean: 0, complete: false },
+        meta: {
+            alpha,
+            beta,
+            points,
+            samples,
+            xs,
+            pdf: [],
+            cdf: [],
+            quantiles: [],
+            mean,
+            variance,
+            mode,
+            sampleMean: 0,
+            complete: false,
+        },
     };
     let step = 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Build a log-spaced grid from ${lower.toFixed(4)} to ${upper.toFixed(4)} with ${points + 1} points.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            alpha,
+            beta,
+            points,
+            samples,
+            xs,
+            pdf: [],
+            cdf: [],
+            quantiles: [],
+            mean,
+            variance,
+            mode,
+            sampleMean: 0,
+            complete: false,
+        },
+    };
+    step += 1;
 
     for (let i = 0; i < xs.length; i += 1) {
         const x = xs[i] as number;
         const density = pdfAt(x);
         if (i > 0) {
-            area += ((pdf[i - 1] as number + density) / 2) * (x - (xs[i - 1] as number));
+            area += (((pdf[i - 1] as number) + density) / 2) * (x - (xs[i - 1] as number));
         }
         pdf.push(density);
         cdf.push(area);
@@ -119,13 +172,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `At x = ${x.toFixed(4)}: density ${density.toFixed(5)}, cumulative ${area.toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { alpha, beta, points, samples, xs, pdf: [...pdf], cdf: [...cdf], quantiles: [], mean, variance, mode, sampleMean: 0, complete: false },
+            meta: {
+                alpha,
+                beta,
+                points,
+                samples,
+                xs,
+                pdf: [...pdf],
+                cdf: [...cdf],
+                quantiles: [],
+                mean,
+                variance,
+                mode,
+                sampleMean: 0,
+                complete: false,
+            },
         };
         step += 1;
     }
 
     const total = area || 1;
     const normalized = cdf.map((value) => value / total);
+    yield {
+        stepNumber: step,
+        entities: makeBars(pdf, points + 1, false),
+        edges: [],
+        description: `Trapezoid area ${area.toFixed(5)}; normalize the cumulative curve by dividing by the total.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            alpha,
+            beta,
+            points,
+            samples,
+            xs,
+            pdf,
+            cdf: normalized,
+            quantiles: [],
+            mean,
+            variance,
+            mode,
+            sampleMean: 0,
+            complete: false,
+        },
+    };
+    step += 1;
     const quantile = (p: number): number => {
         for (let i = 1; i < normalized.length; i += 1) {
             if ((normalized[i] as number) >= p) {
@@ -138,6 +229,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return upper;
     };
     const quantiles = [0.1, 0.5, 0.9].map(quantile);
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(pdf, points + 1, false),
+        edges: [],
+        description: `Invert the cumulative curve at 0.1, 0.5, and 0.9: quantiles ${quantiles.map((value) => value.toFixed(4)).join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            alpha,
+            beta,
+            points,
+            samples,
+            xs,
+            pdf,
+            cdf: normalized,
+            quantiles,
+            mean,
+            variance,
+            mode,
+            sampleMean: 0,
+            complete: false,
+        },
+    };
+    step += 1;
 
     const uniform = makeUniform(seed);
     let sum = 0;
@@ -164,7 +280,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Inverse gamma curve complete: mean ${mean === null ? "undefined" : mean.toFixed(4)}, median ${quantiles[1]?.toFixed(4)}.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { alpha, beta, points, samples, xs, pdf, cdf: normalized, quantiles, mean, variance, mode, sampleMean, complete: true },
+        meta: {
+            alpha,
+            beta,
+            points,
+            samples,
+            xs,
+            pdf,
+            cdf: normalized,
+            quantiles,
+            mean,
+            variance,
+            mode,
+            sampleMean,
+            complete: true,
+        },
     };
 }
 

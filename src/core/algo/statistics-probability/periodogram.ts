@@ -43,10 +43,16 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { signal?: number[]; maxFrequency?: number } | null) ?? {};
-    const signal = task.signal ?? Array.from({ length: 32 }, (_, t) => Math.cos((2 * Math.PI * 5 * t) / 32));
+    const signal =
+        Array.isArray(task.signal) && task.signal.length > 0
+            ? task.signal
+            : Array.from({ length: 32 }, (_, t) => Math.cos((2 * Math.PI * 5 * t) / 32));
     const n = signal.length;
     const limit = Math.floor(n / 2);
-    const maxFrequency = typeof task.maxFrequency === "number" ? Math.max(1, Math.min(limit, Math.floor(task.maxFrequency))) : limit;
+    const maxFrequency =
+        typeof task.maxFrequency === "number"
+            ? Math.max(1, Math.min(limit, Math.floor(task.maxFrequency)))
+            : limit;
     const frequencies = Array.from({ length: maxFrequency + 1 }, (_, k) => k / n);
 
     yield {
@@ -56,7 +62,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Estimating the periodogram of ${n} samples over ${maxFrequency + 1} frequencies.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, maxFrequency, frequencies, power: [], dominant: 0, totalPower: 0, complete: false },
+        meta: {
+            n,
+            maxFrequency,
+            frequencies,
+            power: [],
+            dominant: 0,
+            totalPower: 0,
+            complete: false,
+        },
     };
     let step = 1;
     const power: number[] = [];
@@ -73,12 +87,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         power.push(value);
         yield {
             stepNumber: step,
-            entities: makeBars([...power, ...new Array<number>(maxFrequency - k).fill(0)], k, false),
+            entities: makeBars(
+                [...power, ...new Array<number>(maxFrequency - k).fill(0)],
+                k,
+                false,
+            ),
             edges: [],
             description: `Frequency ${k}/${n}: periodogram power ${value.toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { n, maxFrequency, frequencies, power: [...power], dominant: 0, totalPower: 0, complete: false },
+            meta: {
+                n,
+                maxFrequency,
+                frequencies,
+                power: [...power],
+                dominant: 0,
+                totalPower: 0,
+                complete: false,
+            },
         };
         step += 1;
     }
@@ -128,7 +154,9 @@ const module: AlgorithmModule = {
     name: "Periodogram Spectral Estimate",
     category: "statistics-probability",
     complexity: { time: "O(n * maxFrequency)", space: "O(maxFrequency)" },
-    defaultInput: { signal: Array.from({ length: 32 }, (_, t) => Math.cos((2 * Math.PI * 5 * t) / 32)) },
+    defaultInput: {
+        signal: Array.from({ length: 32 }, (_, t) => Math.cos((2 * Math.PI * 5 * t) / 32)),
+    },
     visualType: "array",
     run,
     pseudocode: [

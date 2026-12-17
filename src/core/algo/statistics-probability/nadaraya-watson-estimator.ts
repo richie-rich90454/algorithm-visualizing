@@ -43,17 +43,33 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { xs?: number[]; ys?: number[]; bandwidth?: number; queryPoints?: number } | null) ?? {};
-    const inputXs: number[] = Array.isArray(task.xs) ? task.xs.filter((value) => Number.isFinite(value)) : [0, 1, 2, 3, 4];
-    const inputYs: number[] = Array.isArray(task.ys) ? task.ys.filter((value) => Number.isFinite(value)) : [0, 1, 4, 9, 16];
+    const task =
+        (input as {
+            xs?: number[];
+            ys?: number[];
+            bandwidth?: number;
+            queryPoints?: number;
+        } | null) ?? {};
+    const inputXs: number[] = Array.isArray(task.xs)
+        ? task.xs.filter((value) => Number.isFinite(value))
+        : [0, 1, 2, 3, 4];
+    const inputYs: number[] = Array.isArray(task.ys)
+        ? task.ys.filter((value) => Number.isFinite(value))
+        : [0, 1, 4, 9, 16];
     const n = Math.min(inputXs.length, inputYs.length);
     const xs = inputXs.slice(0, n);
     const ys = inputYs.slice(0, n);
     const bandwidth = typeof task.bandwidth === "number" && task.bandwidth > 0 ? task.bandwidth : 1;
-    const queryPoints = typeof task.queryPoints === "number" ? Math.max(2, Math.min(200, Math.floor(task.queryPoints))) : 20;
+    const queryPoints =
+        typeof task.queryPoints === "number"
+            ? Math.max(2, Math.min(200, Math.floor(task.queryPoints)))
+            : 20;
     const minX = xs.length > 0 ? Math.min(...xs) : 0;
     const maxX = xs.length > 0 ? Math.max(...xs) : 1;
-    const grid = Array.from({ length: queryPoints + 1 }, (_, i) => minX + ((maxX - minX) * i) / queryPoints);
+    const grid = Array.from(
+        { length: queryPoints + 1 },
+        (_, i) => minX + ((maxX - minX) * i) / queryPoints,
+    );
 
     const predict = (x: number): number => {
         if (n === 0) return 0;
@@ -64,6 +80,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const weight = Math.exp(-0.5 * u * u);
             weightSum += weight;
             weightedValues += weight * (ys[i] as number);
+        }
+        if (weightSum === 0) {
+            let nearest = 0;
+            let bestDistance = Infinity;
+            for (let i = 0; i < n; i += 1) {
+                const distance = Math.abs(x - (xs[i] as number));
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    nearest = i;
+                }
+            }
+            return ys[nearest] ?? 0;
         }
         return weightedValues / weightSum;
     };
@@ -86,12 +114,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         predictions.push(prediction);
         yield {
             stepNumber: step,
-            entities: makeBars([...predictions, ...new Array<number>(queryPoints - i).fill(0)], i, false),
+            entities: makeBars(
+                [...predictions, ...new Array<number>(queryPoints - i).fill(0)],
+                i,
+                false,
+            ),
             edges: [],
             description: `At x = ${(grid[i] as number).toFixed(3)}: fitted value ${prediction.toFixed(4)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { xs, ys, n, bandwidth, queryPoints, grid, predictions: [...predictions], complete: false },
+            meta: {
+                xs,
+                ys,
+                n,
+                bandwidth,
+                queryPoints,
+                grid,
+                predictions: [...predictions],
+                complete: false,
+            },
         };
         step += 1;
     }

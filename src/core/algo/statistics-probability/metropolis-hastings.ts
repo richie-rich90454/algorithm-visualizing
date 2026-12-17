@@ -92,6 +92,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeNodes(samples),
+        edges: [],
+        description: `Run ${steps} iterations of propose, accept or reject.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { seed, steps, accepted: 0, acceptanceRate: 0, mean: 0, current: 0 },
+    };
+    step += 1;
+
     for (let iteration = 1; iteration <= steps; iteration += 1) {
         const proposal = current + (2 * rng() - 1) * width;
         const proposalDensity = target(proposal);
@@ -104,6 +115,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             acceptedCount += 1;
         }
         push(current, accepted);
+        yield {
+            stepNumber: step,
+            entities: makeNodes(samples),
+            edges: [],
+            description: `Iteration ${iteration}: propose a symmetric random-walk move to ${proposal.toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: {
+                seed,
+                steps,
+                accepted: acceptedCount,
+                acceptanceRate: acceptedCount / iteration,
+                mean: sum / samples.length,
+                current,
+                proposal,
+            },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: makeNodes(samples),

@@ -75,7 +75,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             samples?: number;
             seed?: number;
         } | null) ?? {};
-    const alpha = Number(task.alpha) > 0 ? Number(task.alpha) : 2;
+    // shortcut: clamp the shape so pow/exp stay finite for extreme values
+    const alpha = Number(task.alpha) > 0 ? Math.min(20, Number(task.alpha)) : 2;
     const scale = Number(task.scale) > 0 ? Number(task.scale) : 1.2;
     const location = Number.isFinite(Number(task.location)) ? Number(task.location) : 0;
     const xMax = Number(task.xMax) > location + 0.01 ? Number(task.xMax) : location + 8 * scale;

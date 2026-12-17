@@ -99,6 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `${trials} independent trials → false-positive chance ≤ 1/2^${trials}.`,
         3,
     );
+    step += 1;
     yield frame(
         [0, 0],
         [0, 0],

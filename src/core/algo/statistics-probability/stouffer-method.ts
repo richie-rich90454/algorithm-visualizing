@@ -85,7 +85,9 @@ function makeBars(scores: number[], active: number, done: boolean): VisualEntity
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { pValues?: number[]; weights?: number[] } | null) ?? {};
-    const pValues: number[] = Array.isArray(task.pValues) ? task.pValues.slice() : [0.03, 0.2, 0.005];
+    const pValues: number[] = Array.isArray(task.pValues)
+        ? task.pValues.slice()
+        : [0.03, 0.2, 0.005];
     const weights: number[] =
         Array.isArray(task.weights) && task.weights.length === pValues.length
             ? task.weights.slice()
@@ -105,11 +107,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
 
     for (let i = 0; i < k; i += 1) {
+        const normalScore = inverseNormal(pValues[i] ?? 0.5);
         yield {
             stepNumber: step,
             entities: makeBars(scores, i, false),
             edges: [],
-            description: `Study ${i + 1} has p = ${(pValues[i] ?? 0.5).toFixed(4)}; its weighted normal score is ${(scores[i] ?? 0).toFixed(4)}.`,
+            description: `Study ${i + 1}: p = ${(pValues[i] ?? 0.5).toFixed(4)} converts to the standard normal score ${normalScore.toFixed(4)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { k, Z: 0, combinedP: 0.5 },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(scores, i, false),
+            edges: [],
+            description: `Study ${i + 1} weight ${(weights[i] ?? 1).toFixed(3)} gives the weighted score ${(scores[i] ?? 0).toFixed(4)}.`,
             codeLineNumber: 2,
             layout: "array",
             meta: { k, Z: 0, combinedP: 0.5 },
@@ -125,7 +138,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(scores, -1, true),
         edges: [],
-        description: `Weighted score sum is ${sumScores.toFixed(4)}; divisor is ${denominator.toFixed(4)}.`,
+        description: `Sum the weighted scores: ${sumScores.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { k, Z: 0, combinedP: 0.5, sumScores },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(scores, -1, true),
+        edges: [],
+        description: `Divide by the square root of the summed squared weights: ${sumScores.toFixed(4)} / ${denominator.toFixed(4)}.`,
         codeLineNumber: 4,
         layout: "array",
         meta: { k, Z, combinedP: 0.5, sumScores, denominator },
@@ -133,6 +157,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const combinedP = 1 - normalCdf(Z);
+    yield {
+        stepNumber: step,
+        entities: makeBars(scores, -1, true),
+        edges: [],
+        description: `Combined Z ${Z.toFixed(4)} maps to the one sided p value ${combinedP.toFixed(6)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { k, Z, combinedP },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: makeBars(scores, -1, true),

@@ -18,6 +18,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? (cfg.leaves as string[]).slice(0, 8)
             : ["a", "b", "c", "d"];
     while (leaves.length % 2 === 1) leaves.push(leaves[leaves.length - 1] ?? "");
+    while (leaves.length < 4) leaves.push(leaves[leaves.length - 1] ?? "");
     const prove = Math.max(0, Math.min(leaves.length - 1, cfg.prove ?? 2));
     const lh = leaves.map((l) => h(l));
     const l0 = h(lh[0] + lh[1]);

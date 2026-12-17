@@ -67,7 +67,8 @@ function solve(A: Matrix, b: number[]): number[] {
     for (let col = 0; col < n; col += 1) {
         let pivot = col;
         for (let r = col + 1; r < n; r += 1) {
-            if (Math.abs(aug[r]?.[col] as number) > Math.abs(aug[pivot]?.[col] as number)) pivot = r;
+            if (Math.abs(aug[r]?.[col] as number) > Math.abs(aug[pivot]?.[col] as number))
+                pivot = r;
         }
         const temp = aug[col];
         aug[col] = aug[pivot] as number[];
@@ -78,7 +79,8 @@ function solve(A: Matrix, b: number[]): number[] {
             if (r === col) continue;
             const factor = aug[r]?.[col] as number;
             if (factor === 0) continue;
-            for (let c = col; c <= n; c += 1) aug[r]![c] = (aug[r]![c] as number) - factor * (aug[col]![c] as number);
+            for (let c = col; c <= n; c += 1)
+                aug[r]![c] = (aug[r]![c] as number) - factor * (aug[col]![c] as number);
         }
     }
     return aug.map((row) => row[n] as number);
@@ -102,15 +104,21 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { alpha?: number[]; T?: number[][]; points?: number } | null) ?? {};
     const rawAlpha = task.alpha ?? [1, 0];
-    const T = task.T ?? [
-        [-1, 1],
-        [0, -2],
-    ];
-    const alphaSum = rawAlpha.reduce((a, b) => a + Math.max(0, b), 0) || 1;
-    const alpha = rawAlpha.map((a) => Math.max(0, a) / alphaSum);
+    const T =
+        Array.isArray(task.T) && task.T.length > 0
+            ? task.T
+            : [
+                  [-1, 1],
+                  [0, -2],
+              ];
     const m = T.length;
+    const positiveAlpha = Array.from({ length: m }, (_, i) => Math.max(0, rawAlpha[i] ?? 0));
+    const alphaSum = positiveAlpha.reduce((a, b) => a + b, 0) || 1;
+    const alpha = positiveAlpha.map((a) => a / alphaSum);
     const theta = Math.max(...T.map((row) => -Math.min(...row))) * (1 + 1e-9);
-    const transition: Matrix = T.map((row, i) => row.map((value, j) => (i === j ? 1 : 0) + value / theta));
+    const transition: Matrix = T.map((row, i) =>
+        row.map((value, j) => (i === j ? 1 : 0) + value / theta),
+    );
 
     const negT: Matrix = T.map((row) => row.map((value) => -value));
     const ones = new Array<number>(m).fill(1);
@@ -118,7 +126,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let meanAbsorption = 0;
     for (let i = 0; i < m; i += 1) meanAbsorption += (alpha[i] as number) * (solved[i] as number);
 
-    const points = typeof task.points === "number" ? Math.max(5, Math.min(200, Math.floor(task.points))) : 60;
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(200, Math.floor(task.points))) : 60;
     const xMax = meanAbsorption * 6 + 1;
     const xs = Array.from({ length: points + 1 }, (_, i) => (xMax * i) / points);
 
@@ -188,7 +197,14 @@ const module: AlgorithmModule = {
     name: "Phase-Type Distribution (Uniformization)",
     category: "statistics-probability",
     complexity: { time: "O(points * terms * m^2 + m^3)", space: "O(points + m^2)" },
-    defaultInput: { alpha: [1, 0], T: [[-1, 1], [0, -2]], points: 60 },
+    defaultInput: {
+        alpha: [1, 0],
+        T: [
+            [-1, 1],
+            [0, -2],
+        ],
+        points: 60,
+    },
     visualType: "array",
     run,
     pseudocode: [

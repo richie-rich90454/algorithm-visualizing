@@ -77,7 +77,14 @@ function makeCells(
         for (let c = 0; c < cols; c += 1) {
             const gap = interarrivals[c];
             const epoch = epochs[c];
-            const value = r === 0 ? (gap !== undefined ? gap : epoch !== undefined ? epoch : 0) : (mass[c] ?? 0);
+            const value =
+                r === 0
+                    ? gap !== undefined
+                        ? gap
+                        : epoch !== undefined
+                          ? epoch
+                          : 0
+                    : (mass[c] ?? 0);
             let state: EntityState = "idle";
             if (done) {
                 state = "sorted";
@@ -86,11 +93,12 @@ function makeCells(
             } else if (r === 0 && c < activeCol) {
                 state = "visited";
             }
-            const label = r === 0
-                ? gap !== undefined
-                    ? `gap=${gap}`
-                    : `S=${epoch ?? 0}`
-                : `u=${value.toFixed(3)}`;
+            const label =
+                r === 0
+                    ? gap !== undefined
+                        ? `gap=${gap}`
+                        : `S=${epoch ?? 0}`
+                    : `u=${value.toFixed(3)}`;
             cells.push({
                 id: `cell-${r}-${c}`,
                 type: "cell",
@@ -109,10 +117,12 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { interarrivals?: number[]; pmf?: number[]; horizon?: number } | null) ?? {};
-    const rawGaps = Array.isArray(task.interarrivals) && task.interarrivals.length > 0
-        ? task.interarrivals
-        : [1, 2, 1, 3, 2, 1];
+    const task =
+        (input as { interarrivals?: number[]; pmf?: number[]; horizon?: number } | null) ?? {};
+    const rawGaps =
+        Array.isArray(task.interarrivals) && task.interarrivals.length > 0
+            ? task.interarrivals
+            : [1, 2, 1, 3, 2, 1];
     const interarrivals = rawGaps.map((v) => Math.max(1, Math.floor(Number(v) || 1)));
     const rawPmf = Array.isArray(task.pmf) && task.pmf.length > 1 ? task.pmf : [0, 0.5, 0.3, 0.2];
     const pmfSum = rawPmf.reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
@@ -145,14 +155,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(interarrivals, epochs, mass, cols, 0, i, false),
             edges: [],
             description: `Renewal ${i + 1} occurs at time ${t}; N(${t}) = ${countRenewals(epochs, t)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: 2, cols, epochs, counting, mass: [], horizon, renewal: i, time: t, count: countRenewals(epochs, t) },
+            meta: {
+                rows: 2,
+                cols,
+                epochs,
+                counting,
+                mass: [],
+                horizon,
+                renewal: i,
+                time: t,
+                count: countRenewals(epochs, t),
+            },
         };
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(interarrivals, epochs, mass, cols, 1, 0, false),
+        edges: [],
+        description: `Set the renewal mass at time zero to u(0) = ${(mass[0] ?? 1).toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols,
+            epochs,
+            counting,
+            mass: mass.slice(0, 1),
+            horizon,
+            time: 0,
+            massValue: mass[0] ?? 1,
+        },
+    };
+    step += 1;
+
     for (let t = 0; t <= horizon; t += 1) {
+        if (t > 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(interarrivals, epochs, mass, cols, 1, t, false),
+                edges: [],
+                description: `u(${t}) = sum over k of f(k) u(${t} - k) = ${(mass[t] ?? 0).toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { rows: 2, cols, epochs, counting, mass: mass.slice(0, t), horizon, time: t },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeCells(interarrivals, epochs, mass, cols, 1, t, false),
@@ -160,7 +212,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Renewal equation: u(${t}) = ${(mass[t] ?? 0).toFixed(4)} from the interarrival distribution.`,
             codeLineNumber: 4,
             layout: "grid",
-            meta: { rows: 2, cols, epochs, counting, mass: mass.slice(0, t + 1), horizon, time: t, massValue: mass[t] ?? 0 },
+            meta: {
+                rows: 2,
+                cols,
+                epochs,
+                counting,
+                mass: mass.slice(0, t + 1),
+                horizon,
+                time: t,
+                massValue: mass[t] ?? 0,
+            },
         };
         step += 1;
     }
@@ -169,7 +230,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(interarrivals, epochs, mass, cols, -1, -1, true),
         edges: [],
-        description: `${epochs.length} renewals by time ${epochs[epochs.length -1] ?? 0}; u(${horizon}) = ${(mass[horizon] ?? 0).toFixed(4)}.`,
+        description: `${epochs.length} renewals by time ${epochs[epochs.length - 1] ?? 0}; u(${horizon}) = ${(mass[horizon] ?? 0).toFixed(4)}.`,
         codeLineNumber: 5,
         layout: "grid",
         meta: { rows: 2, cols, epochs, counting, mass, horizon, done: true },

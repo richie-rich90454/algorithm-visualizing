@@ -89,7 +89,9 @@ export function ricianMean(nu: number, sigma: number): number {
     const s2 = sigma * sigma;
     const t = (nu * nu) / (4 * s2);
     const u = (nu * nu) / (2 * s2);
-    return sigma * Math.sqrt(Math.PI / 2) * Math.exp(-t) * ((1 + u) * besselI0(t) + u * besselI1(t));
+    return (
+        sigma * Math.sqrt(Math.PI / 2) * Math.exp(-t) * ((1 + u) * besselI0(t) + u * besselI1(t))
+    );
 }
 
 /** Variance of the Rice distribution. */
@@ -109,7 +111,11 @@ function makeCells(
     const entities: VisualEntity[] = [];
     for (let i = 0; i < xs.length; i += 1) {
         const values = [xs[i] ?? 0, pdfs[i] ?? 0, cdfs[i] ?? 0];
-        const labels = [(xs[i] ?? 0).toFixed(3), (pdfs[i] ?? 0).toFixed(5), (cdfs[i] ?? 0).toFixed(5)];
+        const labels = [
+            (xs[i] ?? 0).toFixed(3),
+            (pdfs[i] ?? 0).toFixed(5),
+            (cdfs[i] ?? 0).toFixed(5),
+        ];
         for (let col = 0; col < 3; col += 1) {
             entities.push({
                 id: `cell-${i}-${col}`,
@@ -131,7 +137,8 @@ function makeCells(
 /** The Rice distribution generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { nu?: number; sigma?: number; points?: number } | null) ?? {};
-    const nu = typeof task.nu === "number" && task.nu >= 0 ? task.nu : 1;
+    // shortcut: clamp the noncentrality so the Bessel series stays representable
+    const nu = typeof task.nu === "number" && task.nu >= 0 ? Math.min(15, task.nu) : 1;
     const sigma = typeof task.sigma === "number" && task.sigma > 0 ? task.sigma : 1;
     const m = Math.min(50, Math.max(3, Math.floor(Number(task.points ?? 11)) || 11));
     const xmax = Math.max(1e-6, nu + 5 * sigma);

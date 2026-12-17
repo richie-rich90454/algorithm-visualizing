@@ -77,8 +77,16 @@ function shade(normal: [number, number, number], light: [number, number, number]
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PhongInput | null) ?? {};
-    const size = Math.max(2, Math.floor(task.size ?? 8));
-    const light = normalize((task.light ?? [-0.5, 0.6, 0.8]) as [number, number, number]);
+    const size = Math.max(2, Math.min(32, Math.floor(task.size ?? 8)));
+    const lightInput =
+        Array.isArray(task.light) && task.light.length === 3 ? task.light : [-0.5, 0.6, 0.8];
+    const light = normalize(
+        lightInput.map((v) => (Number.isFinite(Number(v)) ? Number(v) : 0)) as [
+            number,
+            number,
+            number,
+        ],
+    );
     const rows = size;
     const cols = size;
     const intensity: Array<Array<number | null>> = Array.from({ length: rows }, () =>

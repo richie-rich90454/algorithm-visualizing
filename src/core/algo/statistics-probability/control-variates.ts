@@ -64,9 +64,10 @@ function makeCells(
 /** The control-variates generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const uniforms = Array.isArray(task.uniforms) && task.uniforms.length > 1
-        ? task.uniforms.map(Number)
-        : [0.08, 0.19, 0.31, 0.44, 0.56, 0.69, 0.82, 0.94];
+    const uniforms =
+        Array.isArray(task.uniforms) && task.uniforms.length > 1
+            ? task.uniforms.map((v) => Math.min(1, Math.max(0, Number(v) || 0)))
+            : [0.08, 0.19, 0.31, 0.44, 0.56, 0.69, 0.82, 0.94];
     const controlMean = typeof task.controlMean === "number" ? task.controlMean : 0.5;
     const rows = uniforms.map((u) => ({ u, target: Math.exp(u), control: u }));
     let completed = 0;

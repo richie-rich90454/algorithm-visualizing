@@ -87,6 +87,11 @@ const DEFAULT_SCENE: Scene = {
 
 function normalizeScene(input: unknown): Scene {
     const task = (input as Partial<Scene> | null) ?? {};
+    const vec3 = (value: unknown, fallback: Vec3): Vec3 => {
+        const array = Array.isArray(value) ? value : [];
+        const parsed = [Number(array[0]), Number(array[1]), Number(array[2])] as Vec3;
+        return parsed.every((v) => Number.isFinite(v)) ? parsed : fallback;
+    };
     const rawSpheres =
         Array.isArray(task.spheres) && task.spheres.length > 0
             ? task.spheres
@@ -104,9 +109,9 @@ function normalizeScene(input: unknown): Scene {
     return {
         width: Math.max(2, Math.min(12, Math.floor(Number(task.width ?? DEFAULT_SCENE.width)))),
         height: Math.max(2, Math.min(10, Math.floor(Number(task.height ?? DEFAULT_SCENE.height)))),
-        eye: task.eye ?? DEFAULT_SCENE.eye,
-        target: task.target ?? DEFAULT_SCENE.target,
-        light: task.light ?? DEFAULT_SCENE.light,
+        eye: vec3(task.eye, DEFAULT_SCENE.eye),
+        target: vec3(task.target, DEFAULT_SCENE.target),
+        light: vec3(task.light, DEFAULT_SCENE.light),
         planeY: Number.isFinite(task.planeY) ? Number(task.planeY) : DEFAULT_SCENE.planeY,
         planeAlbedo: Number.isFinite(task.planeAlbedo)
             ? Number(task.planeAlbedo)

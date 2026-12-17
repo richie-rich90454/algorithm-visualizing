@@ -219,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             g0 += chain;
             g1 += chain * xs[i]!;
         }
-        gradient = [g0 / n, g1 / n];
+        gradient = n > 0 ? [g0 / n, g1 / n] : [0, 0];
         yield {
             stepNumber: step,
             entities: makeBars(xs, ys, mus, true, false),

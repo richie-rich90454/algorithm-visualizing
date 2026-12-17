@@ -167,15 +167,30 @@ function buildSystem(poses: Pose[], edges: Edge[], lambda: number): NormalSystem
     for (const edge of edges) {
         const r = residual(poses, edge);
         const w = r.weight;
-        const aiTai: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-        const aiTaj: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-        const ajTaj: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+        const aiTai: number[][] = [
+            [0, 0, 0],
+            [0, 0, 0],
+            [0, 0, 0],
+        ];
+        const aiTaj: number[][] = [
+            [0, 0, 0],
+            [0, 0, 0],
+            [0, 0, 0],
+        ];
+        const ajTaj: number[][] = [
+            [0, 0, 0],
+            [0, 0, 0],
+            [0, 0, 0],
+        ];
         for (let a = 0; a < 3; a += 1) {
             for (let bIdx = 0; bIdx < 3; bIdx += 1) {
                 for (let k = 0; k < 3; k += 1) {
-                    (aiTai[a] as number[])[bIdx] += (r.ai[k]?.[a] ?? 0) * (r.ai[k]?.[bIdx] ?? 0) * w;
-                    (aiTaj[a] as number[])[bIdx] += (r.ai[k]?.[a] ?? 0) * (r.aj[k]?.[bIdx] ?? 0) * w;
-                    (ajTaj[a] as number[])[bIdx] += (r.aj[k]?.[a] ?? 0) * (r.aj[k]?.[bIdx] ?? 0) * w;
+                    (aiTai[a] as number[])[bIdx] +=
+                        (r.ai[k]?.[a] ?? 0) * (r.ai[k]?.[bIdx] ?? 0) * w;
+                    (aiTaj[a] as number[])[bIdx] +=
+                        (r.ai[k]?.[a] ?? 0) * (r.aj[k]?.[bIdx] ?? 0) * w;
+                    (ajTaj[a] as number[])[bIdx] +=
+                        (r.aj[k]?.[a] ?? 0) * (r.aj[k]?.[bIdx] ?? 0) * w;
                 }
             }
         }
@@ -183,20 +198,25 @@ function buildSystem(poses: Pose[], edges: Edge[], lambda: number): NormalSystem
         addBlock(edge.from * 3, edge.to * 3, aiTaj, 1);
         for (let a = 0; a < 3; a += 1) {
             for (let bIdx = 0; bIdx < 3; bIdx += 1) {
-                (fullH[edge.to * 3 + a] as number[])[edge.from * 3 + bIdx] += (aiTaj[bIdx]?.[a] ?? 0);
+                (fullH[edge.to * 3 + a] as number[])[edge.from * 3 + bIdx] += aiTaj[bIdx]?.[a] ?? 0;
             }
         }
         addBlock(edge.to * 3, edge.to * 3, ajTaj, 1);
         for (let a = 0; a < 3; a += 1) {
             for (let k = 0; k < 3; k += 1) {
-                fullB[edge.from * 3 + a] = (fullB[edge.from * 3 + a] ?? 0) + w * (r.ai[k]?.[a] ?? 0) * (r.e[k] ?? 0);
-                fullB[edge.to * 3 + a] = (fullB[edge.to * 3 + a] ?? 0) + w * (r.aj[k]?.[a] ?? 0) * (r.e[k] ?? 0);
+                fullB[edge.from * 3 + a] =
+                    (fullB[edge.from * 3 + a] ?? 0) + w * (r.ai[k]?.[a] ?? 0) * (r.e[k] ?? 0);
+                fullB[edge.to * 3 + a] =
+                    (fullB[edge.to * 3 + a] ?? 0) + w * (r.aj[k]?.[a] ?? 0) * (r.e[k] ?? 0);
             }
         }
     }
     const m = Math.max(0, n - 3);
     const h: number[][] = Array.from({ length: m }, (_, row) =>
-        Array.from({ length: m }, (_, col) => (fullH[row + 3]?.[col + 3] ?? 0) + (row === col ? lambda : 0)),
+        Array.from(
+            { length: m },
+            (_, col) => (fullH[row + 3]?.[col + 3] ?? 0) + (row === col ? lambda : 0),
+        ),
     );
     return { h, b: fullB.slice(3) };
 }
@@ -212,13 +232,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { x: 224, y: 366, theta: 2.45 },
         ],
     );
-    const edges: Edge[] = task.edges ?? [
-        { from: 0, to: 1, dx: 80, dy: -60, dtheta: 0.5, weight: 1 },
-        { from: 1, to: 2, dx: 83.78, dy: -34.37, dtheta: 0.5, weight: 1 },
-        { from: 2, to: 3, dx: 99.74, dy: -7.26, dtheta: 0.6, weight: 1 },
-        { from: 3, to: 4, dx: 43.19, dy: 108.79, dtheta: 0.8, weight: 1 },
-        { from: 4, to: 0, dx: 41.2, dy: 132.67, dtheta: -2.4, weight: 2 },
-    ];
+    const edges: Edge[] = (
+        task.edges ?? [
+            { from: 0, to: 1, dx: 80, dy: -60, dtheta: 0.5, weight: 1 },
+            { from: 1, to: 2, dx: 83.78, dy: -34.37, dtheta: 0.5, weight: 1 },
+            { from: 2, to: 3, dx: 99.74, dy: -7.26, dtheta: 0.6, weight: 1 },
+            { from: 3, to: 4, dx: 43.19, dy: 108.79, dtheta: 0.8, weight: 1 },
+            { from: 4, to: 0, dx: 41.2, dy: 132.67, dtheta: -2.4, weight: 2 },
+        ]
+    ).filter((e) => e.from >= 0 && e.from < initial.length && e.to >= 0 && e.to < initial.length);
     const iterations = Math.max(1, Math.min(20, Math.floor(task.iterations ?? 8)));
     let poses = clonePoses(initial);
     let step = 0;
@@ -275,7 +297,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const baseCost = totalCost(poses, edges);
         const residuals = edges.map((edge) => residual(poses, edge));
         const residualNorm = Math.sqrt(
-            residuals.reduce((sum, r) => sum + r.weight * (r.e[0] ** 2 + r.e[1] ** 2 + r.e[2] ** 2), 0),
+            residuals.reduce(
+                (sum, r) => sum + r.weight * (r.e[0] ** 2 + r.e[1] ** 2 + r.e[2] ** 2),
+                0,
+            ),
         );
         yield snap(
             `Iteration ${iter}: residual norm is ${residualNorm.toFixed(3)} at cost ${baseCost.toFixed(2)}.`,
@@ -295,7 +320,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             step += 1;
 
-            const solution = solveLinear(h, b.map((v) => -v));
+            const solution = solveLinear(
+                h,
+                b.map((v) => -v),
+            );
             const delta = [0, 0, 0, ...solution];
             const deltaNorm = Math.sqrt(delta.reduce((sum, v) => sum + v * v, 0));
             const candidate = poses.map((p, i) => ({
@@ -330,11 +358,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const finalCost = totalCost(poses, edges);
-    yield snap(
-        `Done: the optimized poses have chi-square cost ${finalCost.toFixed(3)}.`,
-        5,
-        { finalCost, iterations },
-    );
+    yield snap(`Done: the optimized poses have chi-square cost ${finalCost.toFixed(3)}.`, 5, {
+        finalCost,
+        iterations,
+    });
 }
 
 const module: AlgorithmModule = {

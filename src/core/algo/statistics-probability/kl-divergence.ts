@@ -57,7 +57,8 @@ function makeCells(
                 value = q[col] ?? 0;
             } else {
                 const c = contributions[col];
-                label = c === null || c === undefined ? "-" : Number.isFinite(c) ? c.toFixed(3) : "inf";
+                label =
+                    c === null || c === undefined ? "-" : Number.isFinite(c) ? c.toFixed(3) : "inf";
                 value = c ?? 0;
             }
             entities.push({
@@ -80,8 +81,14 @@ function makeCells(
 /** The KL-divergence generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { p?: number[]; q?: number[] } | null) ?? {};
-    const p = Array.isArray(task.p) && task.p.length > 0 ? task.p.map(Number) : [0.5, 0.25, 0.25];
-    const q = Array.isArray(task.q) && task.q.length === p.length ? task.q.map(Number) : [1 / 3, 1 / 3, 1 / 3];
+    const p =
+        Array.isArray(task.p) && task.p.length > 0
+            ? task.p.map((v) => Math.max(0, Number(v) || 0))
+            : [0.5, 0.25, 0.25];
+    const q =
+        Array.isArray(task.q) && task.q.length === p.length
+            ? task.q.map((v) => Math.max(0, Number(v) || 0))
+            : [1 / 3, 1 / 3, 1 / 3];
     const contributions: Array<number | null> = p.map(() => null);
 
     const summary = (done: boolean, value: number) => ({

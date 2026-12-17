@@ -29,8 +29,8 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 /** Log Gamma via the Lanczos approximation. */
 function logGamma(z: number): number {
     const coefficients = [
-        76.18009172947146, -86.50532032941677, 24.01409824083091,
-        -1.231739572450155, 0.001208650973866179, -0.000005395239384953,
+        76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,
+        0.001208650973866179, -0.000005395239384953,
     ];
     let x = z;
     let y = z;
@@ -81,7 +81,13 @@ function makeBars(grid: number[], density: number[], phase: string): VisualEntit
 
 /** The Beta-Binomial conjugate update generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { alpha?: number; beta?: number; observations?: number[]; samples?: number } | null) ?? {};
+    const task =
+        (input as {
+            alpha?: number;
+            beta?: number;
+            observations?: number[];
+            samples?: number;
+        } | null) ?? {};
     const priorAlpha = Math.max(1, Math.floor(Number(task.alpha ?? 2)) || 2);
     const priorBeta = Math.max(1, Math.floor(Number(task.beta ?? 2)) || 2);
     const observations = Array.isArray(task.observations)
@@ -129,8 +135,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(grid, priorPdf, "setup"),
+        edges: [],
+        description: `Tabulate the Beta(${priorAlpha}, ${priorBeta}) prior density on ${samples} grid points.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: buildMeta("setup"),
+    };
+    step += 1;
+
     for (let i = 0; i < observations.length; i += 1) {
         const observation = observations[i] ?? 0;
+        yield {
+            stepNumber: step,
+            entities: makeBars(grid, posteriorPdf, "observe"),
+            edges: [],
+            description: `Observation ${i + 1} is ${observation === 1 ? "a success" : "a failure"}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: buildMeta("observe"),
+        };
+        step += 1;
         if (observation === 1) {
             alpha += 1;
             successes += 1;
@@ -138,13 +165,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             beta += 1;
             failures += 1;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(grid, posteriorPdf, "update"),
+            edges: [],
+            description: `Add one to ${observation === 1 ? "alpha" : "beta"}: the posterior parameters are now Beta(${alpha}, ${beta}).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: buildMeta("update"),
+        };
+        step += 1;
         posteriorPdf = grid.map((p) => betaPdf(p, alpha, beta));
         yield {
             stepNumber: step,
             entities: makeBars(grid, posteriorPdf, "update"),
             edges: [],
-            description: `Observation ${i + 1} was ${observation === 1 ? "a success" : "a failure"}; the posterior is now Beta(${alpha}, ${beta}).`,
-            codeLineNumber: 2,
+            description: `Recompute the Beta(${alpha}, ${beta}) posterior density on the grid.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: buildMeta("update"),
         };

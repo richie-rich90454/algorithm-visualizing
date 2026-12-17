@@ -68,8 +68,11 @@ function makeCells(
 /** The last-writer-wins register generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { replicas?: number; updates?: Update[] } | null) ?? {};
+    // shortcut: cap replicas so a huge count cannot blow the frame budget
     const replicas =
-        typeof task.replicas === "number" && task.replicas >= 1 ? Math.floor(task.replicas) : 3;
+        typeof task.replicas === "number" && task.replicas >= 1
+            ? Math.min(10, Math.floor(task.replicas))
+            : 3;
     const updates: Update[] =
         Array.isArray(task.updates) && task.updates.length > 0
             ? task.updates
