@@ -76,14 +76,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<FlowInput> | null) ?? {};
     const source = task.source ?? "S";
     const sink = task.sink ?? "T";
-    const arcs: Arc[] = (task.edges ?? [
-        { u: "S", v: "A", capacity: 5, flow: 3 },
-        { u: "S", v: "B", capacity: 4, flow: 2 },
-        { u: "A", v: "B", capacity: 2, flow: 1 },
-        { u: "A", v: "T", capacity: 4, flow: 2 },
-        { u: "B", v: "T", capacity: 5, flow: 3 },
-        { u: "B", v: "A", capacity: 1, flow: 0 },
-    ]).map((arc) => ({ ...arc }));
+    const arcs: Arc[] = (
+        task.edges ?? [
+            { u: "S", v: "A", capacity: 5, flow: 3 },
+            { u: "S", v: "B", capacity: 4, flow: 2 },
+            { u: "A", v: "B", capacity: 2, flow: 1 },
+            { u: "A", v: "T", capacity: 4, flow: 2 },
+            { u: "B", v: "T", capacity: 5, flow: 3 },
+            { u: "B", v: "A", capacity: 1, flow: 0 },
+        ]
+    ).map((arc) => ({ ...arc }));
 
     const nodes = [...new Set(arcs.flatMap((arc) => [arc.u, arc.v]))];
     const flow = new Map<string, number>();
@@ -146,6 +148,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield frame(new Set(), `Decomposing a flow of value ${totalFlow} into paths and cycles.`, 0);
+    yield frame(new Set(), "Copy the supplied flow into a residual flow map.", 1);
+    yield frame(new Set(), "While a source-to-sink path of positive flow exists, find one.", 2);
 
     while (true) {
         const path = findFlowPath(nodes, flow, source, sink);
@@ -158,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 new Set(path),
                 `Peeled an ${amount}-unit source-to-sink path through ${path.length} arc(s).`,
-                2,
+                3,
             );
             continue;
         }
@@ -177,9 +181,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             flow.set(key, (flow.get(key) as number) - amount);
         }
         pieces.push({ kind: "cycle", edges: cycle, amount });
-        yield frame(new Set(cycle), `Peeled an ${amount}-unit directed cycle through ${cycle.length} arc(s).`, 4);
+        yield frame(
+            new Set(cycle),
+            `Peeled an ${amount}-unit directed cycle through ${cycle.length} arc(s).`,
+            4,
+        );
     }
 
+    yield frame(
+        new Set(),
+        pieces.some((piece) => piece.kind === "cycle")
+            ? "No source-to-sink path remains; a directed cycle of positive flow was found and peeled."
+            : "No source-to-sink path remains; the residual flow has no directed cycle either.",
+        4,
+    );
+    yield frame(new Set(), "No positive flow remains in the residual map.", 5);
     yield frame(new Set(), `Flow decomposed into ${pieces.length} path or cycle piece(s).`, 6);
 }
 

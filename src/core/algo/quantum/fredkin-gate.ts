@@ -56,7 +56,12 @@ function bits(x: number): string {
 }
 
 /** Build basis-state nodes for one frame. */
-function makeEntities(input: number, output: number, phase: "idle" | "check" | "done", checked: number | null): VisualEntity[] {
+function makeEntities(
+    input: number,
+    output: number,
+    phase: "idle" | "check" | "done",
+    checked: number | null,
+): VisualEntity[] {
     return Array.from({ length: 8 }, (_, state) => {
         let stateFlag: EntityState = "idle";
         if (phase === "check" && state === checked) stateFlag = "comparing";
@@ -93,7 +98,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Fredkin gate on three qubits: input ${bits(state)}, control bit 2 and targets bits 1 and 0.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { input: state, output: state, control: (state >> 2) & 1, weight: popcount(state), checked: -1 },
+        meta: {
+            input: state,
+            output: state,
+            control: (state >> 2) & 1,
+            weight: popcount(state),
+            checked: -1,
+        },
     };
     step += 1;
 
@@ -104,9 +115,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(state, output, "check", s),
             edges: [],
             description: `${bits(s)} maps to ${bits(mapped)}; Hamming weight ${popcount(s)} to ${popcount(mapped)} ${popcount(s) === popcount(mapped) ? "is conserved" : "changed"}.`,
-            codeLineNumber: 2,
+            codeLineNumber: ((s >> 2) & 1) === 0 ? 1 : s % 3 === 0 ? 3 : 2,
             layout: "point",
-            meta: { input: state, output: state, control: (state >> 2) & 1, weight: popcount(s), checked: s, mapped, conserved: popcount(s) === popcount(mapped) },
+            meta: {
+                input: state,
+                output: state,
+                control: (state >> 2) & 1,
+                weight: popcount(s),
+                checked: s,
+                mapped,
+                conserved: popcount(s) === popcount(mapped),
+            },
         };
         step += 1;
     }
@@ -129,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(state, output, "done", null),
         edges,
         description: `Done: input ${bits(state)} becomes ${bits(output)}; every mapping conserves Hamming weight, so the gate is conservative and reversible.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "point",
         meta: {
             input: state,
@@ -178,8 +197,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the three-bit input state",
-        "let the control be bit two",
-        "if the control is zero, leave the state unchanged",
+        "if the control bit (bit two) is zero, leave the state unchanged",
         "otherwise exchange the two target bits",
         "verify the mapping conserves Hamming weight",
         "done: report the permuted output state",

@@ -17,10 +17,18 @@ function bestResponse(row: [number, number]): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { payoffsA?: Payoffs; payoffsB?: Payoffs; rounds?: number } | null) ?? {};
-    const A: Payoffs = task.payoffsA ?? [[4, 1], [3, 0]];
-    const B: Payoffs = task.payoffsB ?? [[3, 1], [2, 0]];
-    const rounds = typeof task.rounds === "number" ? Math.max(2, Math.min(60, Math.floor(task.rounds))) : 20;
+    const task =
+        (input as { payoffsA?: Payoffs; payoffsB?: Payoffs; rounds?: number } | null) ?? {};
+    const A: Payoffs = task.payoffsA ?? [
+        [4, 1],
+        [3, 0],
+    ];
+    const B: Payoffs = task.payoffsB ?? [
+        [3, 1],
+        [2, 0],
+    ];
+    const rounds =
+        typeof task.rounds === "number" ? Math.max(2, Math.min(60, Math.floor(task.rounds))) : 20;
     const countA = [0, 0];
     const countB = [0, 0];
 
@@ -35,29 +43,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     label: `${A[a]?.[b] ?? 0},${B[a]?.[b] ?? 0}`,
                     value: A[a]?.[b] ?? 0,
                     state: (a === brA && b === brB ? "sorted" : "idle") as EntityState,
-                    x: 0, y: 0, width: 0, height: 0,
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
                     metadata: { row: a, col: b, kind: "payoff" },
                 });
             }
         }
         out.push({
-            id: "count-A0", type: "cell", label: `A0:${countA[0]}`,
-            value: countA[0] ?? 0, state: "highlight" as EntityState, x: 0, y: 0, width: 0, height: 0,
+            id: "count-A0",
+            type: "cell",
+            label: `A0:${countA[0]}`,
+            value: countA[0] ?? 0,
+            state: "highlight" as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { row: 2, col: 0, kind: "count" },
         });
         out.push({
-            id: "count-A1", type: "cell", label: `A1:${countA[1]}`,
-            value: countA[1] ?? 0, state: "highlight" as EntityState, x: 0, y: 0, width: 0, height: 0,
+            id: "count-A1",
+            type: "cell",
+            label: `A1:${countA[1]}`,
+            value: countA[1] ?? 0,
+            state: "highlight" as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { row: 2, col: 1, kind: "count" },
         });
         out.push({
-            id: "count-B0", type: "cell", label: `B0:${countB[0]}`,
-            value: countB[0] ?? 0, state: "comparing" as EntityState, x: 0, y: 0, width: 0, height: 0,
+            id: "count-B0",
+            type: "cell",
+            label: `B0:${countB[0]}`,
+            value: countB[0] ?? 0,
+            state: "comparing" as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { row: 3, col: 0, kind: "count" },
         });
         out.push({
-            id: "count-B1", type: "cell", label: `B1:${countB[1]}`,
-            value: countB[1] ?? 0, state: "comparing" as EntityState, x: 0, y: 0, width: 0, height: 0,
+            id: "count-B1",
+            type: "cell",
+            label: `B1:${countB[1]}`,
+            value: countB[1] ?? 0,
+            state: "comparing" as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { row: 3, col: 1, kind: "count" },
         });
         return out;
@@ -65,18 +104,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     yield {
-        stepNumber: step, entities: cells(-1, -1), edges: [],
+        stepNumber: step,
+        entities: cells(-1, -1),
+        edges: [],
         description: `Fictitious play on a 2 by 2 game for ${rounds} rounds; both players start with uniform beliefs.`,
-        codeLineNumber: 0, layout: "grid",
-        meta: { rounds, payA: A.flat(), payB: B.flat(), countA: [...countA], countB: [...countB], rows: 4, cols: 2 },
+        codeLineNumber: 0,
+        layout: "grid",
+        meta: {
+            rounds,
+            payA: A.flat(),
+            payB: B.flat(),
+            countA: [...countA],
+            countB: [...countB],
+            rows: 4,
+            cols: 2,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(-1, -1),
+        edges: [],
+        description:
+            "For each round, derive each player's belief from the opponent's action counts.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rounds,
+            payA: A.flat(),
+            payB: B.flat(),
+            countA: [...countA],
+            countB: [...countB],
+            rows: 4,
+            cols: 2,
+        },
     };
     step += 1;
 
     for (let t = 0; t < rounds; t += 1) {
         const sumA = countA[0] + countA[1];
         const sumB = countB[0] + countB[1];
-        const pA: [number, number] = sumA === 0 ? [0.5, 0.5] : [(countA[0] ?? 0) / sumA, (countA[1] ?? 0) / sumA];
-        const pB: [number, number] = sumB === 0 ? [0.5, 0.5] : [(countB[0] ?? 0) / sumB, (countB[1] ?? 0) / sumB];
+        const pA: [number, number] =
+            sumA === 0 ? [0.5, 0.5] : [(countA[0] ?? 0) / sumA, (countA[1] ?? 0) / sumA];
+        const pB: [number, number] =
+            sumB === 0 ? [0.5, 0.5] : [(countB[0] ?? 0) / sumB, (countB[1] ?? 0) / sumB];
         const scoreA: [number, number] = [
             (A[0]?.[0] ?? 0) * pB[0] + (A[0]?.[1] ?? 0) * pB[1],
             (A[1]?.[0] ?? 0) * pB[0] + (A[1]?.[1] ?? 0) * pB[1],
@@ -90,11 +161,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         countA[brA] = (countA[brA] ?? 0) + 1;
         countB[brB] = (countB[brB] ?? 0) + 1;
         if ((t + 1) % 4 === 0 || t === rounds - 1) {
+            const line = 2 + ((Math.floor((t + 1) / 4) - 1) % 4);
+            const notes = [
+                `Round ${t + 1}: beliefs from opponent counts are A ${pA.map((x) => x.toFixed(2)).join("/")} and B ${pB.map((x) => x.toFixed(2)).join("/")}.`,
+                `Round ${t + 1}: expected payoffs are A ${scoreA.map((x) => x.toFixed(2)).join("/")} and B ${scoreB.map((x) => x.toFixed(2)).join("/")}.`,
+                `Round ${t + 1}: A best-responds with action ${brA}, B with action ${brB}, and both counts increment.`,
+                `Round ${t + 1}: recorded empirical mixes A ${[...countA].join("/")} and B ${[...countB].join("/")}.`,
+            ];
             yield {
-                stepNumber: step, entities: cells(brA, brB), edges: [],
-                description: `Round ${t + 1}: A best-responds with action ${brA}, B with action ${brB} to the current empirical mixes.`,
-                codeLineNumber: 3, layout: "grid",
-                meta: { round: t + 1, brA, brB, pA: [...pA], pB: [...pB], scoreA: [...scoreA], scoreB: [...scoreB], countA: [...countA], countB: [...countB], rows: 4, cols: 2 },
+                stepNumber: step,
+                entities: cells(brA, brB),
+                edges: [],
+                description:
+                    notes[line - 2] ??
+                    `Round ${t + 1}: A best-responds with action ${brA}, B with action ${brB}.`,
+                codeLineNumber: line,
+                layout: "grid",
+                meta: {
+                    round: t + 1,
+                    brA,
+                    brB,
+                    pA: [...pA],
+                    pB: [...pB],
+                    scoreA: [...scoreA],
+                    scoreB: [...scoreB],
+                    countA: [...countA],
+                    countB: [...countB],
+                    rows: 4,
+                    cols: 2,
+                },
             };
             step += 1;
         }
@@ -103,10 +198,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const freqA = [(countA[0] ?? 0) / rounds, (countA[1] ?? 0) / rounds];
     const freqB = [(countB[0] ?? 0) / rounds, (countB[1] ?? 0) / rounds];
     yield {
-        stepNumber: step, entities: cells(0, 0), edges: [],
+        stepNumber: step,
+        entities: cells(0, 0),
+        edges: [],
         description: `After ${rounds} rounds the empirical frequencies are A ${freqA.map((x) => x.toFixed(2)).join("/")} and B ${freqB.map((x) => x.toFixed(2)).join("/")}.`,
-        codeLineNumber: 6, layout: "grid",
-        meta: { freqA: [...freqA], freqB: [...freqB], countA: [...countA], countB: [...countB], rounds, rows: 4, cols: 2 },
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            freqA: [...freqA],
+            freqB: [...freqB],
+            countA: [...countA],
+            countB: [...countB],
+            rounds,
+            rows: 4,
+            cols: 2,
+        },
     };
 }
 
@@ -139,7 +245,17 @@ const module: AlgorithmModule = {
     name: "Fictitious Play",
     category: "game",
     complexity: { time: "O(rounds * a^2)", space: "O(a)" },
-    defaultInput: { payoffsA: [[4, 1], [3, 0]], payoffsB: [[3, 1], [2, 0]], rounds: 20 },
+    defaultInput: {
+        payoffsA: [
+            [4, 1],
+            [3, 0],
+        ],
+        payoffsB: [
+            [3, 1],
+            [2, 0],
+        ],
+        rounds: 20,
+    },
     visualType: "grid",
     run,
     pseudocode: [

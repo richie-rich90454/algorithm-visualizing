@@ -29,20 +29,21 @@ const PAYOFF = [
 const PRIOR = [0.5, 0.5];
 const TRUTH = PAYOFF.map((row) => PRIOR[0]! * row[0]! + PRIOR[1]! * row[1]!);
 
-function entities(
-    visits: number[][],
-    totals: number[][],
-    hot: string,
-): VisualEntity[] {
-    const out: VisualEntity[] = [{
-        id: "root",
-        type: "node" as const,
-        label: "Determinization MCTS",
-        value: visits.flat().reduce((a, b) => a + b, 0),
-        state: "idle",
-        x: 0, y: 0, width: 0, height: 0,
-        metadata: { parentId: "root" },
-    }];
+function entities(visits: number[][], totals: number[][], hot: string): VisualEntity[] {
+    const out: VisualEntity[] = [
+        {
+            id: "root",
+            type: "node" as const,
+            label: "Determinization MCTS",
+            value: visits.flat().reduce((a, b) => a + b, 0),
+            state: "idle",
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { parentId: "root" },
+        },
+    ];
     for (let h = 0; h < 2; h += 1) {
         out.push({
             id: `state-${h}`,
@@ -50,7 +51,10 @@ function entities(
             label: `world ${h}`,
             value: visits[h]!.reduce((a, b) => a + b, 0),
             state: "highlight",
-            x: 0, y: 0, width: 0, height: 0,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { parentId: "root" },
         });
         for (let a = 0; a < NAMES.length; a += 1) {
@@ -60,8 +64,15 @@ function entities(
                 type: "node" as const,
                 label: `${NAMES[a]} ${totals[h]![a]!.toFixed(1)}/${visits[h]![a] ?? 0}`,
                 value: visits[h]![a] ?? 0,
-                state: (id === hot ? "comparing" : (visits[h]![a] ?? 0) > 0 ? "sorted" : "unvisited") as EntityState,
-                x: 0, y: 0, width: 0, height: 0,
+                state: (id === hot
+                    ? "comparing"
+                    : (visits[h]![a] ?? 0) > 0
+                      ? "sorted"
+                      : "unvisited") as EntityState,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
                 metadata: { parentId: `state-${h}`, visits: visits[h]![a] ?? 0 },
             });
         }
@@ -74,8 +85,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sims = Math.max(4, Math.min(600, Math.floor(Number(task.sims ?? 160) || 160)));
     const rand = lcg(Number.isFinite(task.seed) ? Number(task.seed) : 777);
     const c = 1.4;
-    const visits = [[0, 0, 0], [0, 0, 0]];
-    const totals = [[0, 0, 0], [0, 0, 0]];
+    const visits = [
+        [0, 0, 0],
+        [0, 0, 0],
+    ];
+    const totals = [
+        [0, 0, 0],
+        [0, 0, 0],
+    ];
     let step = 0;
 
     yield {
@@ -89,6 +106,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const period = Math.max(1, Math.floor(sims / 6));
+    yield {
+        stepNumber: step++,
+        entities: entities(visits, totals, ""),
+        edges: [],
+        description:
+            "Each iteration samples a hidden world from the prior before selecting an action.",
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { sims, truth: [...TRUTH], worlds: 2 },
+    };
     for (let s = 0; s < sims; s += 1) {
         const h = rand() < PRIOR[0]! ? 0 : 1;
         let chosen = visits[h]!.findIndex((v) => v === 0);
@@ -96,9 +123,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const total = visits[h]!.reduce((a, b) => a + b, 0);
             let best = -Infinity;
             for (let a = 0; a < NAMES.length; a += 1) {
-                const score = totals[h]![a]! / visits[h]![a]! +
+                const score =
+                    totals[h]![a]! / visits[h]![a]! +
                     c * Math.sqrt(Math.log(total) / visits[h]![a]!);
-                if (score > best) { best = score; chosen = a; }
+                if (score > best) {
+                    best = score;
+                    chosen = a;
+                }
             }
         }
         const reward = PAYOFF[chosen]![h]! + (rand() - 0.5);
@@ -106,17 +137,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         totals[h]![chosen] = (totals[h]![chosen] ?? 0) + reward;
 
         if ((s + 1) % period === 0 || s === sims - 1) {
+            const phase = (Math.floor((s + 1) / period) - 1) % 2;
+            const v = visits[h]![chosen] ?? 0;
+            const mean = v > 0 ? (totals[h]![chosen] ?? 0) / v : 0;
             yield {
                 stepNumber: step++,
                 entities: entities(visits, totals, `act-${h}-${chosen}`),
                 edges: [],
-                description: `Iteration ${s + 1}: sampled world ${h}, updated action ${NAMES[chosen]} in that world's tree.`,
-                codeLineNumber: 2,
+                description:
+                    phase === 0
+                        ? `Iteration ${s + 1}: sampled world ${h} and selected action ${NAMES[chosen]} by UCT in that world's tree.`
+                        : `Iteration ${s + 1}: observed the reward and backed it up to action ${NAMES[chosen]} in world ${h} (visits ${v}, mean ${mean.toFixed(3)}).`,
+                codeLineNumber: phase === 0 ? 2 : 3,
                 layout: "tree",
-                meta: { sims: s + 1, visits: visits.map((v) => [...v]) },
+                meta: { sims: s + 1, visits: visits.map((x) => [...x]) },
             };
         }
     }
+
+    yield {
+        stepNumber: step++,
+        entities: entities(visits, totals, ""),
+        edges: [],
+        description: `Simulation budget of ${sims} iterations is exhausted; both trees are complete.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { sims, visits: visits.map((x) => [...x]) },
+    };
 
     const aggregate = [0, 0, 0];
     for (let a = 0; a < NAMES.length; a += 1) {
@@ -137,7 +184,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Aggregating both determinizations recommends action ${NAMES[best]} as the most visited overall.`,
         codeLineNumber: 5,
         layout: "tree",
-        meta: { best: NAMES[best], winner: NAMES[best], aggregate, visits: visits.map((v) => [...v]) },
+        meta: {
+            best: NAMES[best],
+            winner: NAMES[best],
+            aggregate,
+            visits: visits.map((v) => [...v]),
+        },
     };
 }
 

@@ -28,10 +28,7 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 const INV_SQRT2 = Math.SQRT1_2;
 
 /** Build amplitude bars from a two-element state vector. */
-function makeBars(
-    amplitudes: number[],
-    state: EntityState = "idle",
-): VisualEntity[] {
+function makeBars(amplitudes: number[], state: EntityState = "idle"): VisualEntity[] {
     return amplitudes.map((amplitude, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -48,10 +45,7 @@ function makeBars(
 
 /** Apply the Hadamard matrix to a two-element real state vector. */
 function hadamard(state: number[]): number[] {
-    return [
-        (state[0]! + state[1]!) * INV_SQRT2,
-        (state[0]! - state[1]!) * INV_SQRT2,
-    ];
+    return [(state[0]! + state[1]!) * INV_SQRT2, (state[0]! - state[1]!) * INV_SQRT2];
 }
 
 /** The Hadamard gate generator: apply the gate twice to show it is self-inverse. */

@@ -12,7 +12,10 @@
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function solve(ballots: number[][], m: number): { pairwise: number[][]; winner: number; cycle: number[]; majority: number } {
+function solve(
+    ballots: number[][],
+    m: number,
+): { pairwise: number[][]; winner: number; cycle: number[]; majority: number } {
     const pairwise = Array.from({ length: m }, () => new Array<number>(m).fill(0));
     const pos = ballots.map((ballot) => {
         const p = new Map<number, number>();
@@ -25,7 +28,8 @@ function solve(ballots: number[][], m: number): { pairwise: number[][]; winner: 
             for (const p of pos) {
                 const pi = p.get(i);
                 const pj = p.get(j);
-                if (pi !== undefined && pj !== undefined && pi < pj) pairwise[i]![j] = (pairwise[i]![j] ?? 0) + 1;
+                if (pi !== undefined && pj !== undefined && pi < pj)
+                    pairwise[i]![j] = (pairwise[i]![j] ?? 0) + 1;
             }
         }
     }
@@ -45,11 +49,19 @@ function solve(ballots: number[][], m: number): { pairwise: number[][]; winner: 
 
     let cycle: number[] = [];
     if (winner < 0) {
-        const beats = (x: number, y: number): boolean => (pairwise[x]![y] ?? 0) > (pairwise[y]![x] ?? 0);
+        const beats = (x: number, y: number): boolean =>
+            (pairwise[x]![y] ?? 0) > (pairwise[y]![x] ?? 0);
         outer: for (let i = 0; i < m; i += 1) {
             for (let j = 0; j < m; j += 1) {
                 for (let k = 0; k < m; k += 1) {
-                    if (i !== j && j !== k && k !== i && beats(i, j) && beats(j, k) && beats(k, i)) {
+                    if (
+                        i !== j &&
+                        j !== k &&
+                        k !== i &&
+                        beats(i, j) &&
+                        beats(j, k) &&
+                        beats(k, i)
+                    ) {
                         cycle = [i, j, k];
                         break outer;
                     }
@@ -62,12 +74,22 @@ function solve(ballots: number[][], m: number): { pairwise: number[][]; winner: 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { ballots?: number[][]; candidates?: number } | null) ?? {};
-    const supplied = Array.isArray(task.ballots) && task.ballots.length >= 1
-        ? task.ballots.map((b) => (Array.isArray(b) ? b.filter((x) => Number.isInteger(x)) : []))
-        : [[0, 1, 2], [0, 2, 1], [1, 0, 2]];
+    const supplied =
+        Array.isArray(task.ballots) && task.ballots.length >= 1
+            ? task.ballots.map((b) =>
+                  Array.isArray(b) ? b.filter((x) => Number.isInteger(x)) : [],
+              )
+            : [
+                  [0, 1, 2],
+                  [0, 2, 1],
+                  [1, 0, 2],
+              ];
     let maxSeen = -1;
     for (const ballot of supplied) for (const c of ballot) maxSeen = Math.max(maxSeen, c);
-    const m = Math.max(2, typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1);
+    const m = Math.max(
+        2,
+        typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1,
+    );
     const result = solve(supplied, m);
 
     const grid = (focus: number): VisualEntity[] => {
@@ -78,14 +100,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 let state: EntityState = "idle";
                 if (i === j) state = "idle";
                 else if (focus === i) state = "comparing";
-                else if (result.winner === i || (result.cycle.includes(i) && result.cycle.includes(j))) state = "sorted";
+                else if (
+                    result.winner === i ||
+                    (result.cycle.includes(i) && result.cycle.includes(j))
+                )
+                    state = "sorted";
                 out.push({
                     id: `cell-${i}-${j}`,
                     type: "cell",
                     label: i === j ? "-" : String(count),
                     value: count,
                     state,
-                    x: 0, y: 0, width: 0, height: 0,
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
                     metadata: { row: i, col: j, rowCandidate: i, colCandidate: j, count },
                 });
             }
@@ -101,12 +130,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Condorcet analysis of ${supplied.length} ballots over ${m} candidates; building the head to head matrix.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: m, cols: m, candidates: m, ballots: supplied.length, majority: result.majority, winner: result.winner, cycle: [...result.cycle], pairwise: result.pairwise.flat() },
+        meta: {
+            rows: m,
+            cols: m,
+            candidates: m,
+            ballots: supplied.length,
+            majority: result.majority,
+            winner: result.winner,
+            cycle: [...result.cycle],
+            pairwise: result.pairwise.flat(),
+        },
     };
     step += 1;
-
+    yield {
+        stepNumber: step,
+        entities: grid(-1),
+        edges: [],
+        description: "Start from an all-zero pairwise win matrix.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: m,
+            cols: m,
+            candidates: m,
+            ballots: supplied.length,
+            majority: result.majority,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: grid(-1),
+        edges: [],
+        description:
+            "For each ordered pair of candidates, count the ballots preferring the first over the second.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: m,
+            cols: m,
+            candidates: m,
+            ballots: supplied.length,
+            majority: result.majority,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: grid(-1),
+        edges: [],
+        description: `The majority threshold is ${result.majority}: a row entry above it is a strict head-to-head win.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: m, cols: m, candidates: m, majority: result.majority },
+    };
+    step += 1;
     for (let i = 0; i < m; i += 1) {
-        const beats = Array.from({ length: m }, (_, j) => j).filter((j) => j !== i && (result.pairwise[i]?.[j] ?? 0) > result.majority);
+        const beats = Array.from({ length: m }, (_, j) => j).filter(
+            (j) => j !== i && (result.pairwise[i]?.[j] ?? 0) > result.majority,
+        );
         yield {
             stepNumber: step,
             entities: grid(i),
@@ -114,7 +196,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Candidate ${i} defeats ${beats.length} of ${m - 1} opponents by a strict majority of ${result.majority}.`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { rows: m, cols: m, candidate: i, defeats: beats, majority: result.majority, winner: result.winner, pairwise: result.pairwise.flat() },
+            meta: {
+                rows: m,
+                cols: m,
+                candidate: i,
+                defeats: beats,
+                majority: result.majority,
+                winner: result.winner,
+                pairwise: result.pairwise.flat(),
+            },
         };
         step += 1;
     }
@@ -123,14 +213,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: grid(-1),
         edges: [],
-        description: result.winner >= 0
-            ? `Candidate ${result.winner} beats every opponent and is the Condorcet winner.`
-            : `No candidate beats all others; the majority cycle is ${result.cycle.length ? result.cycle.join(" beats ") + " beats " + result.cycle[0] : "unresolved"}.`,
+        description:
+            result.winner >= 0
+                ? `Candidate ${result.winner} beats every opponent, so no cycle search is needed.`
+                : `No candidate beats all others; search for a three-candidate majority cycle${result.cycle.length ? `: ${result.cycle.join(" beats ")}` : ""}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: m,
+            cols: m,
+            winner: result.winner,
+            cycle: [...result.cycle],
+            majority: result.majority,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: grid(-1),
+        edges: [],
+        description:
+            result.winner >= 0
+                ? `Candidate ${result.winner} beats every opponent and is the Condorcet winner.`
+                : `No candidate beats all others; the majority cycle is ${result.cycle.length ? result.cycle.join(" beats ") + " beats " + result.cycle[0] : "unresolved"}.`,
         codeLineNumber: 6,
         layout: "grid",
         meta: {
-            rows: m, cols: m, winner: result.winner, cycle: [...result.cycle], majority: result.majority,
-            pairwise: result.pairwise.flat(), candidates: m,
+            rows: m,
+            cols: m,
+            winner: result.winner,
+            cycle: [...result.cycle],
+            majority: result.majority,
+            pairwise: result.pairwise.flat(),
+            candidates: m,
         },
     };
 }
@@ -164,7 +280,14 @@ const module: AlgorithmModule = {
     name: "Condorcet Method",
     category: "game",
     complexity: { time: "O(v * m^2)", space: "O(m^2)" },
-    defaultInput: { ballots: [[0, 1, 2], [0, 2, 1], [1, 0, 2]], candidates: 3 },
+    defaultInput: {
+        ballots: [
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 0, 2],
+        ],
+        candidates: 3,
+    },
     visualType: "grid",
     run,
     pseudocode: [

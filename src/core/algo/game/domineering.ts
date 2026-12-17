@@ -87,6 +87,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { size: 4, player: "Left" },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: domCells(used, null),
+        edges: [],
+        description:
+            "Placement rule: Left may play only vertical dominoes, Right only horizontal ones.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { size: 4, rule: "orientation", player: "Left" },
+    };
+    step += 1;
     const replay = new Map<string, string>();
     for (let i = 0; i < line.length; i += 1) {
         const entry = line[i];
@@ -100,12 +111,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: domCells(new Map(replay), entry.dom),
             edges: [],
             description: `${entry.who === "V" ? "Left" : "Right"} places ${entry.who === "V" ? "vertical V" : "horizontal H"} domino covering cells ${entry.dom[0]} and ${entry.dom[1]}.`,
-            codeLineNumber: 2,
+            codeLineNumber: i % 2 === 0 ? 2 : 3,
             layout: "grid",
             meta: { size: 4, domino: i + 1, who: entry.who, cells: entry.dom },
         };
         step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: domCells(used, null),
+        edges: [],
+        description:
+            "No two empty horizontal neighbors remain for Right, so the placement loop stops.",
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { size: 4, stop: "no-horizontal-moves" },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: domCells(used, null),
@@ -119,26 +141,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Domineering is a partisan game on a checkerboard. Left may place only vertical dominoes and Right only horizontal ones, and the player who cannot place loses. Each placement blocks cells for the opponent and splits the board into independent regions evaluated as a sum of combinatorial games.",
-        "invariants": [
+        intuition:
+            "Domineering is a partisan game on a checkerboard. Left may place only vertical dominoes and Right only horizontal ones, and the player who cannot place loses. Each placement blocks cells for the opponent and splits the board into independent regions evaluated as a sum of combinatorial games.",
+        invariants: [
             "Left places only vertical dominoes and Right only horizontal dominoes.",
             "A placed domino occupies two adjacent empty cells and blocks further overlap.",
-            "The game ends when the player to move has no legal placement of their orientation."
+            "The game ends when the player to move has no legal placement of their orientation.",
         ],
-        "correctness": "Every move is a legal placement of the player's orientation, and the game is finite because each domino consumes two cells. Regions cut off by placements are independent, so their game values add; the illustrated line strands the player whose needed orientation no longer fits, which determines the winner.",
-        "complexityRationale": "The demo walks one placement line on a size by size board in O(n^2) time and O(n^2) space. Full Domineering solving is exponential in the board area.",
-        "uses": [
+        correctness:
+            "Every move is a legal placement of the player's orientation, and the game is finite because each domino consumes two cells. Regions cut off by placements are independent, so their game values add; the illustrated line strands the player whose needed orientation no longer fits, which determines the winner.",
+        complexityRationale:
+            "The demo walks one placement line on a size by size board in O(n^2) time and O(n^2) space. Full Domineering solving is exponential in the board area.",
+        uses: [
             "A canonical example of a hot partisan game",
             "Studying temperature and mean in combinatorial game theory",
-            "Visualizing how orientation constraints create advantages"
+            "Visualizing how orientation constraints create advantages",
         ],
-        "references": [
+        references: [
             "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
-            "Conway, On Numbers and Games"
+            "Conway, On Numbers and Games",
         ],
-        "workedExample": "On a 4x4 board Left places vertical dominoes and Right places horizontal ones along the illustrated line. After the sequence, every remaining free cell has its horizontal neighbor taken, so Right has no legal horizontal placement and loses while Left made the last move."
+        workedExample:
+            "On a 4x4 board Left places vertical dominoes and Right places horizontal ones along the illustrated line. After the sequence, every remaining free cell has its horizontal neighbor taken, so Right has no legal horizontal placement and loses while Left made the last move.",
     },
     id: "domineering",
     name: "Domineering",

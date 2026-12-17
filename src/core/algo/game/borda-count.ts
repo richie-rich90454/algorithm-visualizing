@@ -33,12 +33,22 @@ function tally(ballots: number[][], m: number): Election {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { ballots?: number[][]; candidates?: number } | null) ?? {};
-    const supplied = Array.isArray(task.ballots) && task.ballots.length >= 1
-        ? task.ballots.map((b) => (Array.isArray(b) ? b.filter((x) => Number.isInteger(x)) : []))
-        : [[0, 1, 2], [0, 2, 1], [1, 0, 2]];
+    const supplied =
+        Array.isArray(task.ballots) && task.ballots.length >= 1
+            ? task.ballots.map((b) =>
+                  Array.isArray(b) ? b.filter((x) => Number.isInteger(x)) : [],
+              )
+            : [
+                  [0, 1, 2],
+                  [0, 2, 1],
+                  [1, 0, 2],
+              ];
     let maxSeen = -1;
     for (const ballot of supplied) for (const c of ballot) maxSeen = Math.max(maxSeen, c);
-    const m = Math.max(2, typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1);
+    const m = Math.max(
+        2,
+        typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1,
+    );
     const election = tally(supplied, m);
     const rows = election.ballots.length + 1;
     const cols = m;
@@ -55,8 +65,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "cell",
                     label: String(points),
                     value: points,
-                    state: (v === uptoVoter ? "comparing" : points > 0 ? "visited" : "idle") as EntityState,
-                    x: 0, y: 0, width: 0, height: 0,
+                    state: (v === uptoVoter
+                        ? "comparing"
+                        : points > 0
+                          ? "visited"
+                          : "idle") as EntityState,
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
                     metadata: { row: v, col: c, voter: v, candidate: c, points },
                 });
             }
@@ -68,8 +85,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 label: String(election.scores[c] ?? 0),
                 value: election.scores[c] ?? 0,
                 state: (election.winners.includes(c) ? "sorted" : "idle") as EntityState,
-                x: 0, y: 0, width: 0, height: 0,
-                metadata: { row: election.ballots.length, col: c, candidate: c, total: election.scores[c] ?? 0 },
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: {
+                    row: election.ballots.length,
+                    col: c,
+                    candidate: c,
+                    total: election.scores[c] ?? 0,
+                },
             });
         }
         return out;
@@ -83,7 +108,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Borda count over ${m} candidates and ${election.ballots.length} ballots; each lower-ranked opponent earns one point.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows, cols, candidates: m, ballots: election.ballots.map((b) => b.join(",")), scores: [...election.scores], winners: [...election.winners] },
+        meta: {
+            rows,
+            cols,
+            candidates: m,
+            ballots: election.ballots.map((b) => b.join(",")),
+            scores: [...election.scores],
+            winners: [...election.winners],
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: grid(-1),
+        edges: [],
+        description: `Every candidate starts with a Borda score of zero across the ${m} columns.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows, cols, candidates: m, scores: [...election.scores] },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: grid(-1),
+        edges: [],
+        description: "For each ballot, find the position of every candidate in that ranking.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows, cols, candidates: m },
     };
     step += 1;
 
@@ -96,10 +148,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Ballot ${v} ranks [${ballot.join(",")}], awarding ${ballot.length - 1} points to first place down to zero for last.`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { rows, cols, voter: v, ballot: [...ballot], scores: [...election.scores], candidates: m },
+            meta: {
+                rows,
+                cols,
+                voter: v,
+                ballot: [...ballot],
+                scores: [...election.scores],
+                candidates: m,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: grid(-1),
+        edges: [],
+        description: `All ballot points are added to the running scores ${election.scores.join("/")}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows, cols, scores: [...election.scores], candidates: m },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: grid(-1),
+        edges: [],
+        description: `The largest total score is ${Math.max(...election.scores)}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows, cols, scores: [...election.scores], max: Math.max(...election.scores) },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -109,8 +189,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 6,
         layout: "grid",
         meta: {
-            rows, cols, scores: [...election.scores], winners: [...election.winners],
-            candidates: m, ballots: election.ballots.map((b) => b.join(",")),
+            rows,
+            cols,
+            scores: [...election.scores],
+            winners: [...election.winners],
+            candidates: m,
+            ballots: election.ballots.map((b) => b.join(",")),
         },
     };
 }
@@ -144,7 +228,14 @@ const module: AlgorithmModule = {
     name: "Borda Count",
     category: "game",
     complexity: { time: "O(v * m)", space: "O(v * m)" },
-    defaultInput: { ballots: [[0, 1, 2], [0, 2, 1], [1, 0, 2]], candidates: 3 },
+    defaultInput: {
+        ballots: [
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 0, 2],
+        ],
+        candidates: 3,
+    },
     visualType: "grid",
     run,
     pseudocode: [

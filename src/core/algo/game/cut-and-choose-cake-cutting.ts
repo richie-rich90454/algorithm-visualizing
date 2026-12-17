@@ -41,8 +41,14 @@ function findCut(points: number[], k: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { alice?: number[]; bob?: number[] } | null) ?? {};
-    const rawAlice = Array.isArray(task.alice) && task.alice.length >= 2 && task.alice.length <= 10 ? task.alice : [10, 30, 40, 20];
-    const rawBob = Array.isArray(task.bob) && task.bob.length === rawAlice.length ? task.bob : [30, 20, 10, 40];
+    const rawAlice =
+        Array.isArray(task.alice) && task.alice.length >= 2 && task.alice.length <= 10
+            ? task.alice
+            : [10, 30, 40, 20];
+    const rawBob =
+        Array.isArray(task.bob) && task.bob.length === rawAlice.length
+            ? task.bob
+            : [30, 20, 10, 40];
     const k = rawAlice.length;
     const alice = normalize(rawAlice, k);
     const bob = normalize(rawBob, k);
@@ -67,16 +73,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 label: `A${i} ${(alice[i] ?? 0).toFixed(0)}`,
                 value: alice[i] ?? 0,
                 state: (showCut && cover > 0 && cover < 1 ? "comparing" : "idle") as EntityState,
-                x: 0, y: 0, width: 0, height: 0,
-                metadata: { party: "alice", segment: i, points: alice[i] ?? 0, fractionLeft: cover },
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: {
+                    party: "alice",
+                    segment: i,
+                    points: alice[i] ?? 0,
+                    fractionLeft: cover,
+                },
             });
             out.push({
                 id: `bob-${i}`,
                 type: "bar",
                 label: `B${i} ${(bob[i] ?? 0).toFixed(0)}`,
                 value: bob[i] ?? 0,
-                state: (chosen === "left" ? (cover > 0 ? "sorted" : "idle") : (cover < 1 ? "sorted" : "idle")) as EntityState,
-                x: 0, y: 0, width: 0, height: 0,
+                state: (chosen === "left"
+                    ? cover > 0
+                        ? "sorted"
+                        : "idle"
+                    : cover < 1
+                      ? "sorted"
+                      : "idle") as EntityState,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
                 metadata: { party: "bob", segment: i, points: bob[i] ?? 0, fractionLeft: cover },
             });
         }
@@ -94,6 +117,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { segments: k, alice: [...alice], bob: [...bob], cut: -1 },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: bars(false),
+        edges: [],
+        description:
+            "Alice walks the cake from left to right, accumulating her own segment values.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { segments: k, alice: [...alice], bob: [...bob], cut: -1 },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: bars(true),
+        edges: [],
+        description: "Interpolate the cut position where Alice's accumulator reaches 50 points.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { segments: k, alice: [...alice], bob: [...bob], cut },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -102,7 +146,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Alice cuts at ${cut.toFixed(3)} where her cumulative value reaches ${leftAlice.toFixed(1)} points, exactly half the cake.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { segments: k, cut, leftAlice, rightAlice, leftBob, rightBob, alice: [...alice], bob: [...bob] },
+        meta: {
+            segments: k,
+            cut,
+            leftAlice,
+            rightAlice,
+            leftBob,
+            rightBob,
+            alice: [...alice],
+            bob: [...bob],
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: bars(true),
+        edges: [],
+        description: `Bob evaluates the left piece at ${leftBob.toFixed(1)} and the right at ${rightBob.toFixed(1)} points.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { segments: k, cut, leftBob, rightBob, alice: [...alice], bob: [...bob] },
     };
     step += 1;
 
@@ -125,9 +188,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 6,
         layout: "array",
         meta: {
-            segments: k, alice: [...alice], bob: [...bob], cut, chosen,
-            aliceValue, bobValue, aliceOther, bobOther,
-            leftAlice, rightAlice, leftBob, rightBob,
+            segments: k,
+            alice: [...alice],
+            bob: [...bob],
+            cut,
+            chosen,
+            aliceValue,
+            bobValue,
+            aliceOther,
+            bobOther,
+            leftAlice,
+            rightAlice,
+            leftBob,
+            rightBob,
             envyFree: aliceValue >= aliceOther - 1e-9 && bobValue >= bobOther - 1e-9,
         },
     };

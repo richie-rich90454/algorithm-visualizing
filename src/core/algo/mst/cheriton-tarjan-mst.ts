@@ -76,7 +76,10 @@ class EdgeHeap {
                 if (left < this.data.length && this.less(left, smallest)) smallest = left;
                 if (right < this.data.length && this.less(right, smallest)) smallest = right;
                 if (smallest === parent) break;
-                [this.data[parent], this.data[smallest]] = [this.data[smallest]!, this.data[parent]!];
+                [this.data[parent], this.data[smallest]] = [
+                    this.data[smallest]!,
+                    this.data[parent]!,
+                ];
                 parent = smallest;
             }
         }
@@ -119,8 +122,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { vertices?: string[]; edges?: Edge[] } | null) ?? {};
     const vertices = task.vertices ?? ["A", "B", "C", "D", "E", "F"];
     const edges: Edge[] = task.edges ?? [
-        ["A", "B", 4], ["A", "C", 2], ["B", "C", 1], ["B", "D", 5],
-        ["C", "D", 8], ["C", "E", 10], ["D", "E", 2], ["D", "F", 6], ["E", "F", 3],
+        ["A", "B", 4],
+        ["A", "C", 2],
+        ["B", "C", 1],
+        ["B", "D", 5],
+        ["C", "D", 8],
+        ["C", "E", 10],
+        ["D", "E", 2],
+        ["D", "F", 6],
+        ["E", "F", 3],
     ];
 
     const nodes = makeGraphNodes(vertices);
@@ -139,7 +149,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const n of nodes) n.state = "unvisited";
         for (const e of visualEdges) e.state = "idle";
     };
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean>): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: visualEdges.map((e) => ({ ...e })),
@@ -167,8 +181,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { cost: 0, accepted: 0, components: comps.size },
     );
     step += 1;
-
-    /** Peek at the cheapest heap edge leaving a component, discarding stale entries. */
+    yield snap(
+        "For each component, peek at the cheapest edge leaving it, discarding stale internal edges.",
+        1,
+        { cost: 0, accepted: 0, components: comps.size },
+    );
+    step += 1;
     const cheapestLeaving = (comp: Component): number | undefined => {
         const stale: number[] = [];
         let found: number | undefined;
@@ -190,7 +208,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let weight = 0;
 
     while (comps.size > 1) {
-        let pick: { edge: number; compId: string; from: string; to: string; w: number } | null = null;
+        let pick: { edge: number; compId: string; from: string; to: string; w: number } | null =
+            null;
         for (const comp of comps.values()) {
             const index = cheapestLeaving(comp);
             if (index === undefined) continue;
@@ -203,9 +222,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (!pick) break;
 
+        yield snap(
+            `Select the globally cheapest leaving edge: ${pick.from}-${pick.to} of weight ${pick.w}.`,
+            2,
+            { cost: weight, accepted: chosen.length, components: comps.size },
+        );
+        step += 1;
+
         const compA = comps.get(pick.compId) as Component;
         const compB = comps.get(owner.get(pick.to) as string) as Component;
         if (!compA || !compB || compA.id === compB.id) break;
+
+        yield snap(
+            `The endpoints of that edge belong to components ${compA.id} and ${compB.id}.`,
+            4,
+            { cost: weight, accepted: chosen.length, components: comps.size },
+        );
+        step += 1;
 
         compA.heap.meld(compB.heap);
         const mergedVertices = new Set([...compA.vertices, ...compB.vertices]);
@@ -233,6 +266,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { cost: weight, accepted: chosen.length, components: comps.size },
         );
         step += 1;
+        yield snap(`Repeat with ${comps.size} component(s) remaining until only one is left.`, 5, {
+            cost: weight,
+            accepted: chosen.length,
+            components: comps.size,
+        });
+        step += 1;
     }
 
     clear();
@@ -240,11 +279,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const e = visualEdges[index];
         if (e) e.state = "path";
     }
-    yield snap(
-        `Spanning tree complete with weight ${weight} and ${chosen.length} edge(s).`,
-        6,
-        { cost: weight, optimal: kruskal(vertices, edges), accepted: chosen.length, components: comps.size },
-    );
+    yield snap(`Spanning tree complete with weight ${weight} and ${chosen.length} edge(s).`, 6, {
+        cost: weight,
+        optimal: kruskal(vertices, edges),
+        accepted: chosen.length,
+        components: comps.size,
+    });
 }
 
 const module: AlgorithmModule = {
@@ -279,8 +319,15 @@ const module: AlgorithmModule = {
     defaultInput: {
         vertices: ["A", "B", "C", "D", "E", "F"],
         edges: [
-            ["A", "B", 4], ["A", "C", 2], ["B", "C", 1], ["B", "D", 5],
-            ["C", "D", 8], ["C", "E", 10], ["D", "E", 2], ["D", "F", 6], ["E", "F", 3],
+            ["A", "B", 4],
+            ["A", "C", 2],
+            ["B", "C", 1],
+            ["B", "D", 5],
+            ["C", "D", 8],
+            ["C", "E", 10],
+            ["D", "E", 2],
+            ["D", "F", 6],
+            ["E", "F", 3],
         ],
     },
     visualType: "graph",

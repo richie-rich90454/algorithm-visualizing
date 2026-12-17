@@ -18,7 +18,10 @@ interface Round {
     dropped: number[];
 }
 
-function simulate(valuations: number[], increment: number): { winner: number; price: number; rounds: Round[] } {
+function simulate(
+    valuations: number[],
+    increment: number,
+): { winner: number; price: number; rounds: Round[] } {
     const maxVal = Math.max(...valuations);
     let active = valuations.map((_, i) => i);
     let price = 0;
@@ -50,9 +53,12 @@ function simulate(valuations: number[], increment: number): { winner: number; pr
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { valuations?: number[]; increment?: number } | null) ?? {};
-    const valuations = Array.isArray(task.valuations) && task.valuations.length >= 2
-        ? task.valuations.map((v) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, v) : 0))
-        : [10, 7, 5];
+    const valuations =
+        Array.isArray(task.valuations) && task.valuations.length >= 2
+            ? task.valuations.map((v) =>
+                  typeof v === "number" && Number.isFinite(v) ? Math.max(0, v) : 0,
+              )
+            : [10, 7, 5];
     const increment = typeof task.increment === "number" && task.increment > 0 ? task.increment : 1;
     const result = simulate(valuations, increment);
 
@@ -67,8 +73,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 label: `B${i} val ${v}${i === result.winner ? " WINS" : ""}`,
                 value: v,
                 state,
-                x: 0, y: 0, width: 0, height: 0,
-                metadata: { bidder: i, valuation: v, price, active: active.includes(i), dropped: dropped.includes(i) },
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: {
+                    bidder: i,
+                    valuation: v,
+                    price,
+                    active: active.includes(i),
+                    dropped: dropped.includes(i),
+                },
             };
         });
 
@@ -80,21 +95,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `English auction with ${valuations.length} bidders and increment ${increment}; the price starts at zero and rises.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { valuations: [...valuations], increment, bidders: valuations.length, price: 0, winner: result.winner },
+        meta: {
+            valuations: [...valuations],
+            increment,
+            bidders: valuations.length,
+            price: 0,
+            winner: result.winner,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: bars(result.rounds[0]?.active ?? [], [], 0),
+        edges: [],
+        description: "Start the asking price at zero with every bidder active.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            valuations: [...valuations],
+            increment,
+            bidders: valuations.length,
+            price: 0,
+            winner: result.winner,
+        },
     };
     step += 1;
 
+    let round = 0;
     for (const r of result.rounds.slice(1)) {
+        const award = r.active.length === 1;
+        const line = round % 3;
+        const notes = [
+            `Raise the price by ${increment} to ${r.price.toFixed(2)}.`,
+            r.dropped.length
+                ? `Bidder(s) ${r.dropped.join(",")} drop out below ${r.price.toFixed(2)}; ${r.active.length} remain.`
+                : `No bidder drops below ${r.price.toFixed(2)}; ${r.active.length} remain.`,
+            `Continue while more than one bidder remains (${r.active.length} active).`,
+        ];
+        round += 1;
         yield {
             stepNumber: step,
             entities: bars(r.active, r.dropped, r.price),
             edges: [],
-            description: r.active.length === 1
+            description: award
                 ? `At price ${r.price.toFixed(2)} only bidder ${r.active[0]} remains and wins the item.`
-                : `At price ${r.price.toFixed(2)} bidder(s) ${r.dropped.join(",")} drop out; ${r.active.length} bidders remain.`,
-            codeLineNumber: 3,
+                : (notes[line] ?? ""),
+            codeLineNumber: award ? 5 : 2 + line,
             layout: "array",
-            meta: { price: r.price, active: [...r.active], dropped: [...r.dropped], valuations: [...valuations], winner: result.winner },
+            meta: {
+                price: r.price,
+                active: [...r.active],
+                dropped: [...r.dropped],
+                valuations: [...valuations],
+                winner: result.winner,
+            },
         };
         step += 1;
     }
@@ -108,8 +162,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 6,
         layout: "array",
         meta: {
-            winner: result.winner, price: result.price, payoff, valuations: [...valuations],
-            pricePath: result.rounds.map((r) => r.price), increment,
+            winner: result.winner,
+            price: result.price,
+            payoff,
+            valuations: [...valuations],
+            pricePath: result.rounds.map((r) => r.price),
+            increment,
         },
     };
 }

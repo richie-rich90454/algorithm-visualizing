@@ -33,16 +33,31 @@ const EXPECTED = PAYOFF.map((r) => PRIOR[0]! * r[0]! + PRIOR[1]! * r[1]!);
 function entities(mean: number[], target: number): VisualEntity[] {
     return [
         {
-            id: "root", type: "node" as const, label: "External Sampling MCTS",
-            value: 0, state: "idle", x: 0, y: 0, width: 0, height: 0,
+            id: "root",
+            type: "node" as const,
+            label: "External Sampling MCTS",
+            value: 0,
+            state: "idle",
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { parentId: "root" },
         },
         ...NAMES.map((name, i) => ({
-            id: `action-${name}`, type: "node" as const,
+            id: `action-${name}`,
+            type: "node" as const,
             label: `${name} ${mean[i]!.toFixed(2)}${i === target ? " *" : ""}`,
             value: mean[i] ?? 0,
-            state: (i === target ? "comparing" : (mean[i] ?? 0) > 4 ? "sorted" : "unvisited") as EntityState,
-            x: 0, y: 0, width: 0, height: 0,
+            state: (i === target
+                ? "comparing"
+                : (mean[i] ?? 0) > 4
+                  ? "sorted"
+                  : "unvisited") as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { parentId: "root", target: i === target },
         })),
     ];
@@ -67,6 +82,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const period = Math.max(1, Math.floor(rounds / 6));
+    yield {
+        stepNumber: step++,
+        entities: entities([0, 0, 0], -1),
+        edges: [],
+        description: "Each round chooses a target action in rotation.",
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { rounds, expected: [...EXPECTED] },
+    };
+    let sample = 0;
     for (let t = 0; t < rounds; t += 1) {
         const target = t % NAMES.length;
         for (let a = 0; a < NAMES.length; a += 1) {
@@ -83,17 +108,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if ((t + 1) % period === 0 || t === rounds - 1) {
             const mean = visits.map((v, i) => totals[i]! / Math.max(1, v));
+            const line = 2 + (sample % 3);
+            sample += 1;
             yield {
                 stepNumber: step++,
                 entities: entities(mean, target),
                 edges: [],
-                description: `Round ${t + 1}: target ${NAMES[target]} evaluated exactly; other actions sampled. Values ${mean.map((m) => m.toFixed(2)).join("/")}.`,
-                codeLineNumber: 2,
+                description:
+                    line === 2
+                        ? `Round ${t + 1}: target ${NAMES[target]} evaluated exactly across every chance outcome; values ${mean.map((m) => m.toFixed(2)).join("/")}.`
+                        : line === 3
+                          ? `Round ${t + 1}: one chance outcome sampled for every other action; values ${mean.map((m) => m.toFixed(2)).join("/")}.`
+                          : `Round ${t + 1}: observed rewards accumulated for all actions; values ${mean.map((m) => m.toFixed(2)).join("/")}.`,
+                codeLineNumber: line,
                 layout: "tree",
                 meta: { rounds: t + 1, mean: [...mean] },
             };
         }
     }
+
+    yield {
+        stepNumber: step++,
+        entities: entities(
+            visits.map((v, i) => totals[i]! / Math.max(1, v)),
+            -1,
+        ),
+        edges: [],
+        description: `Round budget of ${rounds} exhausted.`,
+        codeLineNumber: 5,
+        layout: "tree",
+        meta: { rounds, visits: [...visits] },
+    };
 
     const mean = visits.map((v, i) => totals[i]! / Math.max(1, v));
     let best = 0;
@@ -107,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `External sampling recommends ${NAMES[best]} with estimated value ${mean[best]!.toFixed(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "tree",
         meta: { mean, best: NAMES[best], winner: NAMES[best] },
     };

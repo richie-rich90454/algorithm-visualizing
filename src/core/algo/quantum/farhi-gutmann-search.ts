@@ -46,7 +46,10 @@ function setup(N: number, gamma: number): Evolution {
 }
 
 /** Exact probability amplitudes in the {marked, unmarked} basis at time t. */
-function evolve(ev: Evolution, t: number): { pw: number; pr: number; re0: number; im0: number; re1: number; im1: number } {
+function evolve(
+    ev: Evolution,
+    t: number,
+): { pw: number; pr: number; re0: number; im0: number; re1: number; im1: number } {
     const d = (ev.a - ev.c) / 2;
     const cos = Math.cos(ev.delta * t);
     const sin = Math.sin(ev.delta * t) / ev.delta;
@@ -60,7 +63,12 @@ function evolve(ev: Evolution, t: number): { pw: number; pr: number; re0: number
 }
 
 /** Brute-force full-graph reference: Taylor series exp(-i H t) applied to the uniform state. */
-export function bruteMarkedProbability(N: number, gamma: number, t: number, marked: number): number {
+export function bruteMarkedProbability(
+    N: number,
+    gamma: number,
+    t: number,
+    marked: number,
+): number {
     const inv = 1 / Math.sqrt(N);
     let re = new Array<number>(N).fill(inv);
     let im = new Array<number>(N).fill(0);
@@ -110,7 +118,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     let N = Math.round(Number(task.vertices ?? 16));
     N = Math.min(64, Math.max(4, Number.isFinite(N) ? N : 16));
-    const gamma = Number.isFinite(task.gamma) && Number(task.gamma)! > 0 ? Number(task.gamma) : 1 / N;
+    const gamma =
+        Number.isFinite(task.gamma) && Number(task.gamma)! > 0 ? Number(task.gamma) : 1 / N;
     const samples = Math.min(60, Math.max(3, Math.floor(Number(task.samples ?? 17)) || 17));
     const ev = setup(N, gamma);
     const tStar = Math.PI / (2 * ev.delta);
@@ -145,26 +154,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "array",
         meta: metaFor(-1, false),
     };
+    yield {
+        stepNumber: 1,
+        entities: makeBars(pMarked, -1),
+        edges: [],
+        description: `Build the two-level Hamiltonian in the marked/unmarked basis for K_${N}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: metaFor(-1, false),
+    };
+    yield {
+        stepNumber: 2,
+        entities: makeBars(pMarked, -1),
+        edges: [],
+        description: `The spectral gap delta = ${ev.delta.toFixed(5)} sets the ideal search time t* = ${tStar.toFixed(3)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: metaFor(-1, false),
+    };
+    yield {
+        stepNumber: 3,
+        entities: makeBars(pMarked, -1),
+        edges: [],
+        description: `Prepare the uniform superposition over all ${N} vertices.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: metaFor(-1, false),
+    };
 
     for (let i = 0; i < times.length; i += 1) {
         const a = amps[i]!;
         yield {
-            stepNumber: i + 1,
+            stepNumber: i + 4,
             entities: makeBars(pMarked, i),
             edges: [],
             description: `Time ${times[i]!.toFixed(3)}: marked probability ${a.pw.toFixed(5)}, unmarked probability ${a.pr.toFixed(5)}, total ${(a.pw + a.pr).toFixed(6)}.`,
-            codeLineNumber: i === 0 ? 2 : 3,
+            codeLineNumber: 4 + (i % 3),
             layout: "array",
             meta: metaFor(i, false),
         };
     }
 
     yield {
-        stepNumber: times.length + 1,
+        stepNumber: times.length + 4,
         entities: makeBars(pMarked, -1),
         edges: [],
         description: `Peak marked probability ${pMarked[best]!.toFixed(5)} occurs near t = ${times[best]!.toFixed(3)}; the ideal search time is ${tStar.toFixed(3)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "array",
         meta: metaFor(-1, true),
     };

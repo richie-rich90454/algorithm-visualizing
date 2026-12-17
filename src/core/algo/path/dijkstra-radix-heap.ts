@@ -144,6 +144,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { cost: -1, settled: 0 },
     );
     step += 1;
+    yield snap(`Insert the source ${start} with key zero into the radix heap.`, 1, {
+        cost: -1,
+        settled: 0,
+    });
+    step += 1;
+    yield snap("Extract the item with the smallest key from the lowest non-empty bucket.", 2, {
+        cost: -1,
+        settled: 0,
+    });
+    step += 1;
+    yield snap(
+        "If an extracted key differs from its stored distance, discard the stale entry.",
+        3,
+        { cost: -1, settled: 0 },
+    );
+    step += 1;
 
     let settled = 0;
     for (let guard = 0; heap.size > 0 && guard < 2000; guard += 1) {
@@ -172,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield snap(
             `Settle ${item.label} at distance ${item.key}; ${relaxed.length} neighbor label(s) lowered and pushed into the radix heap.`,
-            relaxed.length > 0 ? 3 : 2,
+            settled % 2 === 0 ? 4 : 5,
             { cost: Number.isFinite(dist.get(target)) ? Number(dist.get(target)) : -1, settled },
         );
         step += 1;
@@ -201,11 +217,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const cost = dist.get(target) ?? Infinity;
+    yield snap("Bucket zero is empty, so the heap rebuckets around the new minimum key.", 6, {
+        cost: Number.isFinite(cost) ? cost : -1,
+        settled,
+    });
+    step += 1;
+    yield snap("The heap is empty, so the repeat loop ends.", 7, {
+        cost: Number.isFinite(cost) ? cost : -1,
+        settled,
+    });
+    step += 1;
     yield snap(
         Number.isFinite(cost)
             ? `All buckets drained. Shortest route ${path.join(" -> ")} costs ${cost}.`
             : `All buckets drained. ${target} is unreachable from ${start}.`,
-        6,
+        8,
         {
             cost: Number.isFinite(cost) ? cost : -1,
             optimal: Number.isFinite(cost) ? cost : -1,

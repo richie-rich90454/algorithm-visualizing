@@ -108,19 +108,22 @@ function scoreFor(ballots: number[][], m: number, c: number): number {
 function solve(ballots: number[][], m: number): DodgsonResult {
     const scores = Array.from({ length: m }, (_, c) => scoreFor(ballots, m, c));
     const best = Math.min(...scores);
-    const winners = scores.map((score, index) => (score === best ? index : -1)).filter((i) => i >= 0);
+    const winners = scores
+        .map((score, index) => (score === best ? index : -1))
+        .filter((i) => i >= 0);
     return { scores, winners, best };
 }
 
 function bars(scores: number[], focus: number, winners: number[], done: boolean): VisualEntity[] {
     return scores.map((score, index) => {
-        const state: EntityState = done && winners.includes(index)
-            ? "sorted"
-            : index === focus
-              ? "active"
-              : done
-                ? "idle"
-                : "visited";
+        const state: EntityState =
+            done && winners.includes(index)
+                ? "sorted"
+                : index === focus
+                  ? "active"
+                  : done
+                    ? "idle"
+                    : "visited";
         return {
             id: `bar-${index}`,
             type: "bar" as const,
@@ -142,14 +145,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? task.ballots
               .filter((b) => Array.isArray(b))
               .map((b) => b.filter((x) => Number.isInteger(x) && x >= 0))
-        : [[0, 1, 2], [1, 2, 0], [2, 0, 1]];
+        : [
+              [0, 1, 2],
+              [1, 2, 0],
+              [2, 0, 1],
+          ];
     let maxSeen = -1;
     for (const ballot of ballots) {
         for (const c of ballot) {
             maxSeen = Math.max(maxSeen, c);
         }
     }
-    const m = Math.max(2, Math.min(5, typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1));
+    const m = Math.max(
+        2,
+        Math.min(
+            5,
+            typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1,
+        ),
+    );
     const result = solve(ballots, m);
 
     let step = 0;
@@ -163,17 +176,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { candidates: m, ballots: ballots.length, scores: new Array<number>(m).fill(0) },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: bars(new Array<number>(m).fill(0), -1, [], false),
+        edges: [],
+        description: "For each candidate, compute its Dodgson score independently.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { candidates: m, ballots: ballots.length, scores: new Array<number>(m).fill(0) },
+    };
+
     for (let c = 0; c < m; c += 1) {
+        const line = 2 + (c % 3);
+        const descriptions = [
+            `Candidate ${c}: find its position on every ballot.`,
+            `Candidate ${c}: try moving it up by k adjacent swaps, for each k.`,
+            `Candidate ${c}: count ballots where each opponent is now beaten.`,
+        ];
         yield {
             stepNumber: step++,
             entities: bars(result.scores, c, [], false),
             edges: [],
-            description: `Candidate ${c} needs ${result.scores[c]} adjacent swap(s) to beat every opponent in a majority.`,
-            codeLineNumber: 4,
+            description:
+                c % 3 === 2
+                    ? `Candidate ${c} needs ${result.scores[c]} adjacent swap(s) to beat every opponent in a majority.`
+                    : (descriptions[line - 2] ?? ""),
+            codeLineNumber: line,
             layout: "array",
             meta: { candidates: m, focus: c, score: result.scores[c], scores: [...result.scores] },
         };
     }
+
+    yield {
+        stepNumber: step++,
+        entities: bars(result.scores, -1, [], false),
+        edges: [],
+        description: `Keep each candidate's smallest total cost that still gives a majority over every opponent.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { candidates: m, scores: [...result.scores], best: result.best },
+    };
 
     yield {
         stepNumber: step,
@@ -182,7 +224,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The smallest swap cost is ${result.best}; winner${result.winners.length > 1 ? "s" : ""}: ${result.winners.join(", ")}.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { candidates: m, scores: [...result.scores], winners: [...result.winners], best: result.best },
+        meta: {
+            candidates: m,
+            scores: [...result.scores],
+            winners: [...result.winners],
+            best: result.best,
+        },
     };
 }
 
@@ -215,7 +262,14 @@ const module: AlgorithmModule = {
     name: "Dodgson's Method",
     category: "game",
     complexity: { time: "O(v * m * prod(pos_i + 1))", space: "O(m + v)" },
-    defaultInput: { ballots: [[0, 1, 2], [1, 2, 0], [2, 0, 1]], candidates: 3 },
+    defaultInput: {
+        ballots: [
+            [0, 1, 2],
+            [1, 2, 0],
+            [2, 0, 1],
+        ],
+        candidates: 3,
+    },
     visualType: "array",
     run,
     pseudocode: [

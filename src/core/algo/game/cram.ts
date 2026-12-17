@@ -71,6 +71,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ["0,2", "1,2"],
     ];
     const used = new Map<string, number>();
+    let mover = "First";
     let step = 0;
     yield {
         stepNumber: step,
@@ -82,7 +83,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { size: 3, free: 9, player: "First" },
     };
     step += 1;
-    let mover = "First";
+    yield {
+        stepNumber: step,
+        entities: cramCells(used, null),
+        edges: [],
+        description: "A move places one domino on two empty adjacent cells; players alternate.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { size: 3, free: 9, player: "First" },
+    };
+    step += 1;
     line.forEach(([a, b], i) => {
         used.set(a, i + 1);
         used.set(b, i + 1);
@@ -98,10 +108,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: cramCells(partial, dom),
             edges: [],
-            description: `${mover} places domino D${i + 1} covering empty cells ${dom[0]} and ${dom[1]}.`,
-            codeLineNumber: 2,
+            description:
+                i % 2 === 0
+                    ? `${mover} places domino D${i + 1} covering empty cells ${dom[0]} and ${dom[1]}.`
+                    : `${mover} places domino D${i + 1} covering ${dom[0]} and ${dom[1]}; ${9 - 2 * (i + 1)} free cells remain.`,
+            codeLineNumber: i % 2 === 0 ? 2 : 3,
             layout: "grid",
-            meta: { size: 3, domino: i + 1, cells: dom, mover },
+            meta: { size: 3, domino: i + 1, cells: dom, mover, free: 9 - 2 * (i + 1) },
         };
         step += 1;
         mover = mover === "First" ? "Second" : "First";
@@ -111,34 +124,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cramCells(used, null),
         edges: [],
         description:
-            "Only cell (2,2) stays free with no empty neighbor – no domino fits, so Second to move loses this line.",
+            "Only cell (2,2) stays free with no empty neighbor – no domino fits, so the placement loop stops.",
         codeLineNumber: 4,
+        layout: "grid",
+        meta: { size: 3, free: 1 },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cramCells(used, null),
+        edges: [],
+        description:
+            "Only cell (2,2) stays free with no empty neighbor – no domino fits, so Second to move loses this line.",
+        codeLineNumber: 5,
         layout: "grid",
         meta: { size: 3, winner: "First", winning: true, free: 1 },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Cram is the impartial version of Domineering: both players place dominoes on any two adjacent empty cells. The player who cannot place a domino loses. Placing a domino splits the board into independent empty regions, so the winner is determined by the combined Grundy values of those regions.",
-        "invariants": [
+        intuition:
+            "Cram is the impartial version of Domineering: both players place dominoes on any two adjacent empty cells. The player who cannot place a domino loses. Placing a domino splits the board into independent empty regions, so the winner is determined by the combined Grundy values of those regions.",
+        invariants: [
             "Every domino occupies exactly two orthogonally adjacent empty cells.",
             "Regions separated by dominoes are independent subgames.",
-            "A player with no adjacent empty pair loses."
+            "A player with no adjacent empty pair loses.",
         ],
-        "correctness": "By the Sprague-Grundy theorem each region has a Grundy number and the whole position has the xor of those numbers. A move is winning exactly when it leaves xor zero. The illustrated 3x3 packing places four dominoes covering eight cells, leaving the center stranded with no adjacent empty partner, so the next player has no move and loses.",
-        "complexityRationale": "The demo follows one placement line over a size by size board, costing O(n^2) time and O(n^2) board storage. General Cram solving is exponential because the state is an arbitrary subset of occupied cells.",
-        "uses": [
+        correctness:
+            "By the Sprague-Grundy theorem each region has a Grundy number and the whole position has the xor of those numbers. A move is winning exactly when it leaves xor zero. The illustrated 3x3 packing places four dominoes covering eight cells, leaving the center stranded with no adjacent empty partner, so the next player has no move and loses.",
+        complexityRationale:
+            "The demo follows one placement line over a size by size board, costing O(n^2) time and O(n^2) board storage. General Cram solving is exponential because the state is an arbitrary subset of occupied cells.",
+        uses: [
             "Teaching impartial game decomposition into regions",
             "Studying polyomino packing games",
-            "A compact example for Grundy-value visualization"
+            "A compact example for Grundy-value visualization",
         ],
-        "references": [
+        references: [
             "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
-            "Guy, Unsolved Problems in Combinatorial Games"
+            "Guy, Unsolved Problems in Combinatorial Games",
         ],
-        "workedExample": "On a 3x3 board four dominoes are placed along the illustrated line, covering eight of the nine cells. The only free cell is the center (2,2), which has no free orthogonal neighbor. The player to move cannot place a fifth domino and loses, so the player who placed the fourth domino wins."
+        workedExample:
+            "On a 3x3 board four dominoes are placed along the illustrated line, covering eight of the nine cells. The only free cell is the center (2,2), which has no free orthogonal neighbor. The player to move cannot place a fifth domino and loses, so the player who placed the fourth domino wins.",
     },
     id: "cram",
     name: "Cram",

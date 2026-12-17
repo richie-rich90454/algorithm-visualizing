@@ -115,6 +115,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return `${m}->${w} rejected (she prefers ${cur})`;
     };
     let guard = 0;
+    yield FR(
+        step++,
+        N([...d.men, ...d.women]),
+        ME(show, new Map(), true),
+        "Each free proposer applies to the next choice on its preference list.",
+        1,
+    );
     while (free.length > 0 && guard++ < 10) {
         const m = free.shift() as string;
         const msg = tryMarry(m);

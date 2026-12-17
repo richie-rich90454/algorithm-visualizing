@@ -95,6 +95,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { boxes: 2, drawn: 0, claimed: [], player: "First" },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: dotsCells(drawn, null, claimed),
+        edges: [],
+        description: "A move draws one undrawn edge between two adjacent dots.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { boxes: 2, drawn: 0, claimed: [], player: "First" },
+    };
+    step += 1;
     for (const { edge, who } of line) {
         drawn.add(edge);
         let took: string | null = null;
@@ -124,6 +134,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: dotsCells(drawn, null, claimed),
         edges: [],
+        description:
+            "When an edge completes a box's fourth side the player claims it and moves again.",
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            boxes: 2,
+            claimed: [...claimed.entries()].map(([b, o]) => `${b}:${o}`),
+            drawn: drawn.size,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: dotsCells(drawn, null, claimed),
+        edges: [],
+        description: `Score after the five-edge opening line: First ${[...claimed.values()].filter((w) => w === "First").length}, Second ${[...claimed.values()].filter((w) => w === "Second").length}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            boxes: 2,
+            claimed: [...claimed.entries()].map(([b, o]) => `${b}:${o}`),
+            drawn: drawn.size,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: dotsCells(drawn, null, claimed),
+        edges: [],
         description: `First leads ${[...claimed.values()].filter((w) => w === "First").length}-${[...claimed.values()].filter((w) => w === "Second").length} on claimed boxes after ${drawn.size} drawn edges; three boxes remain open.`,
         codeLineNumber: 5,
         layout: "grid",
@@ -137,26 +176,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Dots and Boxes is played by drawing edges between dots. Completing the fourth side of a box claims it and earns another move. The strategy splits into an opening of avoiding third sides and an endgame of chain battles where players trade runs of boxes.",
-        "invariants": [
+        intuition:
+            "Dots and Boxes is played by drawing edges between dots. Completing the fourth side of a box claims it and earns another move. The strategy splits into an opening of avoiding third sides and an endgame of chain battles where players trade runs of boxes.",
+        invariants: [
             "An edge may be drawn only once.",
             "A player who completes a box claims it and moves again.",
-            "The game ends when every edge is drawn and the higher box count wins."
+            "The game ends when every edge is drawn and the higher box count wins.",
         ],
-        "correctness": "Each drawn edge is a legal move and box claims follow the fourth-side rule, so the replay is a valid game. The extra-move rule is implemented faithfully, which means the final score and winner match the rules. The illustrated opening shows the chain of forced moves that gives the first player a box.",
-        "complexityRationale": "Following a drawn line over e edges costs O(e) time and O(e) space for edge and claim state. Solving arbitrary positions is exponential in the number of boxes.",
-        "uses": [
+        correctness:
+            "Each drawn edge is a legal move and box claims follow the fourth-side rule, so the replay is a valid game. The extra-move rule is implemented faithfully, which means the final score and winner match the rules. The illustrated opening shows the chain of forced moves that gives the first player a box.",
+        complexityRationale:
+            "Following a drawn line over e edges costs O(e) time and O(e) space for edge and claim state. Solving arbitrary positions is exponential in the number of boxes.",
+        uses: [
             "A familiar game for teaching chain rules and zugzwang",
             "Endgame analysis in combinatorial game theory",
-            "An approachable example of a game with repeated moves"
+            "An approachable example of a game with repeated moves",
         ],
-        "references": [
+        references: [
             "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
-            "Sicherman, The Game of Dots and Boxes (research literature)"
+            "Sicherman, The Game of Dots and Boxes (research literature)",
         ],
-        "workedExample": "On a 2x2 dot lattice there are 12 edges. After five edge draws along the illustrated line, the first player completes the fourth side of box (0,0) and claims it, earning another move. The scoreboard records one box for the first player at that point."
+        workedExample:
+            "On a 2x2 dot lattice there are 12 edges. After five edge draws along the illustrated line, the first player completes the fourth side of box (0,0) and claims it, earning another move. The scoreboard records one box for the first player at that point.",
     },
     id: "dots-and-boxes",
     name: "Dots and Boxes",

@@ -221,6 +221,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const stages = Math.min(6, result.subsetCount);
+    yield snap(
+        "For each terminal subset, split it into two disjoint smaller subsets before merging.",
+        2,
+        { cost: -1, subsets: result.subsetCount, accepted: 0 },
+    );
+    step += 1;
     for (let i = 1; i <= stages; i += 1) {
         clear();
         const marked = terminals.slice(0, Math.min(terminals.length, 1 + (i % terminals.length)));
@@ -229,8 +235,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (n) n.state = "comparing";
         }
         yield snap(
-            `DP subset stage ${i} of ${stages}: merge disjoint terminal subsets at a vertex, then relax attachment points along shortest paths.`,
-            3,
+            i % 2 === 1
+                ? `DP subset stage ${i} of ${stages}: merge disjoint terminal subsets at a vertex and keep the cheapest.`
+                : `DP subset stage ${i} of ${stages}: relax the subset's attachment point across shortest paths.`,
+            i % 2 === 1 ? 3 : 4,
             { cost: -1, subsets: result.subsetCount, accepted: i },
         );
         step += 1;
@@ -246,11 +254,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const e = visualEdges[index];
         if (e) e.state = "path";
     }
+    yield snap("Take the minimum over all vertices for the full terminal set.", 5, {
+        cost: Number.isFinite(result.cost) ? result.cost : -1,
+        subsets: result.subsetCount,
+        accepted: chosen.length,
+    });
+    step += 1;
+    yield snap(
+        `Backtrack through the split and move choices to list ${chosen.length} tree edge(s).`,
+        6,
+        {
+            cost: Number.isFinite(result.cost) ? result.cost : -1,
+            subsets: result.subsetCount,
+            accepted: chosen.length,
+        },
+    );
+    step += 1;
     yield snap(
         Number.isFinite(result.cost)
             ? `Optimal Steiner tree weight ${result.cost} using ${chosen.length} edge(s); the highlighted edges connect every terminal.`
             : "No subgraph connects all terminals.",
-        6,
+        7,
         {
             cost: Number.isFinite(result.cost) ? result.cost : -1,
             optimal: Number.isFinite(result.cost) ? result.cost : -1,

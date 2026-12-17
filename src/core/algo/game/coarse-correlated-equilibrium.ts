@@ -27,14 +27,21 @@
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function maxSwapRegret(payoff: number[][], dist: number[], n: number, m: number, rowPlayer: boolean): number {
+function maxSwapRegret(
+    payoff: number[][],
+    dist: number[],
+    n: number,
+    m: number,
+    rowPlayer: boolean,
+): number {
     let worst = -Infinity;
     if (rowPlayer) {
         for (let i = 0; i < n; i += 1) {
             for (let alt = 0; alt < n; alt += 1) {
                 let gain = 0;
                 for (let j = 0; j < m; j += 1) {
-                    gain += (dist[i * m + j] ?? 0) * ((payoff[alt]?.[j] ?? 0) - (payoff[i]?.[j] ?? 0));
+                    gain +=
+                        (dist[i * m + j] ?? 0) * ((payoff[alt]?.[j] ?? 0) - (payoff[i]?.[j] ?? 0));
                 }
                 worst = Math.max(worst, gain);
             }
@@ -44,7 +51,8 @@ function maxSwapRegret(payoff: number[][], dist: number[], n: number, m: number,
             for (let alt = 0; alt < m; alt += 1) {
                 let gain = 0;
                 for (let i = 0; i < n; i += 1) {
-                    gain += (dist[i * m + j] ?? 0) * ((payoff[i]?.[alt] ?? 0) - (payoff[i]?.[j] ?? 0));
+                    gain +=
+                        (dist[i * m + j] ?? 0) * ((payoff[i]?.[alt] ?? 0) - (payoff[i]?.[j] ?? 0));
                 }
                 worst = Math.max(worst, gain);
             }
@@ -54,11 +62,25 @@ function maxSwapRegret(payoff: number[][], dist: number[], n: number, m: number,
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { payoffA?: number[][]; payoffB?: number[][]; iterations?: number; seed?: number } | null
-    ) ?? {};
-    const payoffA = (task.payoffA ?? [[3, 0], [0, 2]]).map((row) => row.slice());
-    const payoffB = (task.payoffB ?? [[1, 0], [0, 3]]).map((row) => row.slice());
+    const task =
+        (input as {
+            payoffA?: number[][];
+            payoffB?: number[][];
+            iterations?: number;
+            seed?: number;
+        } | null) ?? {};
+    const payoffA = (
+        task.payoffA ?? [
+            [3, 0],
+            [0, 2],
+        ]
+    ).map((row) => row.slice());
+    const payoffB = (
+        task.payoffB ?? [
+            [1, 0],
+            [0, 3],
+        ]
+    ).map((row) => row.slice());
     const n = payoffA.length;
     const m = n > 0 ? (payoffA[0]?.length ?? 0) : 0;
     const iterations = Math.max(200, Math.min(200000, Math.floor(task.iterations ?? 30000)));
@@ -142,25 +164,72 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const sampleEvery = Math.max(1, Math.floor(iterations / 60));
-    yield snap("Begin regret matching; every action starts with zero regret.", 0,
-        new Array<number>(n * m).fill(0), 0, regretA, regretB, false);
+    yield snap(
+        "Begin regret matching; every action starts with zero regret.",
+        0,
+        new Array<number>(n * m).fill(0),
+        0,
+        regretA,
+        regretB,
+        false,
+    );
+    yield snap(
+        "Run rounds up to the iteration budget, sampling and updating regrets each round.",
+        1,
+        new Array<number>(n * m).fill(0),
+        0,
+        regretA,
+        regretB,
+        false,
+    );
 
     for (let t = 0; t < iterations; t += 1) {
         const a = choose(regretA);
         const b = choose(regretB);
         for (let alt = 0; alt < n; alt += 1) {
-            regretA[alt] = (regretA[alt] as number) + ((payoffA[alt]?.[b] ?? 0) - (payoffA[a]?.[b] ?? 0));
+            regretA[alt] =
+                (regretA[alt] as number) + ((payoffA[alt]?.[b] ?? 0) - (payoffA[a]?.[b] ?? 0));
         }
         for (let alt = 0; alt < m; alt += 1) {
-            regretB[alt] = (regretB[alt] as number) + ((payoffB[a]?.[alt] ?? 0) - (payoffB[a]?.[b] ?? 0));
+            regretB[alt] =
+                (regretB[alt] as number) + ((payoffB[a]?.[alt] ?? 0) - (payoffB[a]?.[b] ?? 0));
         }
         counts[a * m + b] = (counts[a * m + b] as number) + 1;
 
         if ((t + 1) % sampleEvery === 0) {
             const dist = counts.map((c) => c / (t + 1));
+            if (t + 1 === sampleEvery) {
+                yield snap(
+                    `Round ${t + 1}: sample each player's action from positive regret, uniformly if all regrets are zero.`,
+                    2,
+                    dist,
+                    t + 1,
+                    regretA,
+                    regretB,
+                    false,
+                );
+                yield snap(
+                    `Round ${t + 1}: add each unchosen action's payoff difference to its regret.`,
+                    3,
+                    dist,
+                    t + 1,
+                    regretA,
+                    regretB,
+                    false,
+                );
+                yield snap(
+                    `Round ${t + 1}: increment the joint counter of the played action profile.`,
+                    4,
+                    dist,
+                    t + 1,
+                    regretA,
+                    regretB,
+                    false,
+                );
+            }
             yield snap(
                 `Round ${t + 1}: sampled joint frequencies; regrets guide the next actions.`,
-                4,
+                5,
                 dist,
                 t + 1,
                 regretA,
@@ -174,6 +243,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const swap = Math.max(
         maxSwapRegret(payoffA, dist, n, m, true),
         maxSwapRegret(payoffB, dist, n, m, false),
+    );
+    yield snap(
+        `Divide the joint counters by ${iterations} rounds to get the final distribution.`,
+        6,
+        dist,
+        iterations,
+        regretA,
+        regretB,
+        true,
     );
     yield snap(
         `Converged after ${iterations} rounds; largest profitable swap is ${swap.toFixed(4)}.`,
@@ -216,8 +294,14 @@ const module: AlgorithmModule = {
     category: "game",
     complexity: { time: "O(T * (na * nb))", space: "O(na * nb + na + nb)" },
     defaultInput: {
-        payoffA: [[3, 0], [0, 2]],
-        payoffB: [[1, 0], [0, 3]],
+        payoffA: [
+            [3, 0],
+            [0, 2],
+        ],
+        payoffB: [
+            [1, 0],
+            [0, 3],
+        ],
         iterations: 30000,
         seed: 12345,
     },
