@@ -86,7 +86,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const center = teacherLogits.map(() => centerValue);
     const target = teacherProbs(teacherLogits, center, tauT);
 
-    const studentBefore = softmax(studentLogits);
+    const studentProbs = (logits: number[]): number[] =>
+        softmax(logits.map((value) => value / tauS));
+    const studentBefore = studentProbs(studentLogits);
     const lossBefore = dinoLoss(target, studentBefore);
     const studentLogitsBefore = [...studentLogits];
 
@@ -150,18 +152,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const grad = studentBefore.map((value, i) => (value - (target[i] ?? 0)) / tauS);
     let rate = lr;
     let candidate = studentLogits.map((value, i) => value - rate * (grad[i] ?? 0));
-    let candidateLoss = dinoLoss(target, softmax(candidate));
+    let candidateLoss = dinoLoss(target, studentProbs(candidate));
     let halvings = 0;
     while (candidateLoss >= lossBefore && rate > 1e-12 && halvings < 60) {
         rate /= 2;
         halvings += 1;
         candidate = studentLogits.map((value, i) => value - rate * (grad[i] ?? 0));
-        candidateLoss = dinoLoss(target, softmax(candidate));
+        candidateLoss = dinoLoss(target, studentProbs(candidate));
     }
     if (candidateLoss < lossBefore) {
         studentLogits = candidate;
     }
-    const studentAfter = softmax(studentLogits);
+    const studentAfter = studentProbs(studentLogits);
     const lossAfter = dinoLoss(target, studentAfter);
 
     yield {

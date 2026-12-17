@@ -115,7 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let lastN = -1;
     for (let i = 0; i < features.length; i += 1) {
         const feature = features[i]!;
-        const n = feature.padded.length - 2;
+        const n = feature.padded.length;
         const inner = feature.padded.slice(1, -1);
         if (n !== lastN) {
             lastN = n;

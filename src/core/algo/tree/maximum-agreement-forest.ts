@@ -162,12 +162,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (p1 === null) roots += 1;
             if (p1 !== p2) return id;
         }
-        return roots === 1 ? null : component[0] ?? null;
+        return roots === 1 ? null : (component[0] ?? null);
     };
 
     let best = ids.length;
     let bestCuts: string[] = [...cuttable];
-    const total = 1 << cuttable.length;
+    // shortcut: exact MAF is exponential, so the explored cut subsets are capped
+    const MAX_SUBSETS = 1 << 16;
+    const total = cuttable.length >= 31 ? MAX_SUBSETS : Math.min(1 << cuttable.length, MAX_SUBSETS);
+    const exhaustive = cuttable.length < 31 && 1 << cuttable.length <= MAX_SUBSETS;
     const frameLimit = 40;
 
     for (let mask = 0; mask < total; mask += 1) {
@@ -245,11 +248,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const node of nodes) node.state = "sorted";
     yield snap(
-        `Done – the maximum agreement forest has ${best} component(s), so rSPR distance is ${best - 1}.`,
+        exhaustive
+            ? `Done – the maximum agreement forest has ${best} component(s), so rSPR distance is ${best - 1}.`
+            : `Done – the search cap was hit; the best agreement forest found has ${best} component(s), so rSPR distance is at most ${best - 1}.`,
         5,
         new Set(bestCuts),
         new Map(ids.map((id) => [id, "sorted" as EntityState])),
-        { maf: best, cuts: bestCuts.length, cutEdges: bestCuts.join(",") },
+        { maf: best, cuts: bestCuts.length, cutEdges: bestCuts.join(","), exhaustive },
     );
 }
 

@@ -58,7 +58,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     const postorder: string[] = [];
+    const visited = new Set<string>();
     const visit = (id: string): void => {
+        if (visited.has(id)) return;
+        visited.add(id);
         for (const kid of children.get(id) ?? []) visit(kid);
         postorder.push(id);
     };
@@ -99,7 +102,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             id: `node-${id}`,
             type: "node" as const,
             label: id,
-            value: mg.has(id) ? mg.get(id)?.toString() ?? "" : "",
+            value: mg.has(id) ? (mg.get(id)?.toString() ?? "") : "",
             state: state.get(id) ?? "idle",
             x: 0,
             y: 0,
@@ -107,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             height: 0,
             metadata: {
                 parentId: parentMap.get(id) ?? "root",
-                mg: mg.has(id) ? mg.get(id)?.toString() ?? "" : "?",
+                mg: mg.has(id) ? (mg.get(id)?.toString() ?? "") : "?",
             },
         }));
 
@@ -167,13 +170,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
         } else {
             const childValues = kids.map((kid) => mg.get(kid) ?? 1n);
-            const indices = childValues.map((value) =>
-                value > 100000n ? 100000 : Number(value),
-            );
+            const indices = childValues.map((value) => (value > 100000n ? 100000 : Number(value)));
             const usedPrimes = indices.map((index) => primeAt(index));
             yield emit(
                 `Children of ${id} map to primes: ${kids
-                    .map((kid, i) => `${kid}=${childValues[i]?.toString() ?? "1"}→p${indices[i] ?? 1}=${usedPrimes[i] ?? 2}`)
+                    .map(
+                        (kid, i) =>
+                            `${kid}=${childValues[i]?.toString() ?? "1"}→p${indices[i] ?? 1}=${usedPrimes[i] ?? 2}`,
+                    )
                     .join(", ")}.`,
                 4,
                 {
@@ -187,11 +191,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let product = 1n;
             for (const prime of usedPrimes) product *= BigInt(prime);
             mg.set(id, product);
-            yield emit(
-                `Multiply ${usedPrimes.join(" × ")} = ${product.toString()} for ${id}.`,
-                5,
-                { node: id, mg: product.toString() },
-            );
+            yield emit(`Multiply ${usedPrimes.join(" × ")} = ${product.toString()} for ${id}.`, 5, {
+                node: id,
+                mg: product.toString(),
+            });
             step += 1;
         }
         state.set(id, "visited");
