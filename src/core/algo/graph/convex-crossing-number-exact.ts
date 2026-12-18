@@ -218,10 +218,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: nodes.map((node) => ({ ...node, state: "unvisited" as EntityState })),
             edges: edges.map((edge) => ({ ...edge, state: "idle" as EntityState })),
-            description: `Input has ${n} vertices; the exact circular-order search is capped at ${MAX_VERTICES}.`,
+            description: `Input has ${n} vertices; the exact circular-order search is capped at ${MAX_VERTICES}, so the crossing number is undecided.`,
             codeLineNumber: 6,
             layout: "graph",
-            meta: { crossings: -1, bestOrder: [], capped: true },
+            meta: { crossings: null, bestOrder: [], capped: true },
         });
         for (const frame of frames) {
             yield frame;

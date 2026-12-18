@@ -108,6 +108,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nodes = makeGraphNodes(labels);
     const edges = makeGraphEdges(symmetric);
 
+    const MAX_VERTICES = 12;
+    if (n > MAX_VERTICES) {
+        yield {
+            stepNumber: 0,
+            entities: nodes.map((node) => ({ ...node })),
+            edges: edges.map((edge) => ({ ...edge })),
+            description: `Input has ${n} vertices; the minimax game tree is capped at ${MAX_VERTICES}, so the winner is undecided.`,
+            codeLineNumber: 0,
+            layout: "graph",
+            meta: { winner: "undecided", capped: true, vertices: n, colors: k },
+        };
+        return;
+    }
+
     const monoEdge = (coloring: number[]): [number, number] | null => {
         for (const [u, v] of edgePairs) {
             const cu = coloring[u] ?? -1;

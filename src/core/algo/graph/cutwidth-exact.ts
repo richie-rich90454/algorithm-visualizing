@@ -149,9 +149,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (n > MAX_VERTICES) {
         yield snapshot(
             new Map(),
-            `Input has ${n} vertices; the exact 2^n subset dynamic program is capped at ${MAX_VERTICES}.`,
+            `Input has ${n} vertices; the exact 2^n subset dynamic program is capped at ${MAX_VERTICES}, so the cutwidth is undecided.`,
             5,
-            { cutwidth: -1, order: [], capped: true },
+            { cutwidth: "undecided", order: [], capped: true },
         );
         return;
     }

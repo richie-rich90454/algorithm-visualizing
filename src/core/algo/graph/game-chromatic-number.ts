@@ -207,6 +207,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield initial;
     step += 1;
 
+    const MAX_VERTICES = 10;
+    if (n > MAX_VERTICES) {
+        yield snapshot(
+            start,
+            -1,
+            `Input has ${n} vertices; the exact minimax is capped at ${MAX_VERTICES}, so the game chromatic number is undecided.`,
+            0,
+            { capped: true, gameChromaticNumber: null },
+        );
+        return;
+    }
+
     const maxColors = Math.max(1, n);
     let winningK = maxColors;
     for (let k = 1; k <= maxColors; k += 1) {

@@ -76,7 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DomaticInput | null) ?? {};
     const adjacency = normalize(task.graph ?? DEFAULT_GRAPH);
     const allLabels = Object.keys(adjacency);
-    const labels = allLabels.slice(0, MAX_VERTICES);
+    const labels = allLabels;
     const n = labels.length;
     const nodes = makeGraphNodes(labels);
     const index = new Map(labels.map((label, i) => [label, i]));
@@ -159,6 +159,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     yield emit("Read the graph and start an empty partition.", 0, meta());
+
+    if (allLabels.length > MAX_VERTICES) {
+        yield emit(
+            `Input has ${allLabels.length} vertices; the exact partition search is capped at ${MAX_VERTICES}, so the domatic number is undecided.`,
+            0,
+            meta({ best: null, capped: true }),
+        );
+        return;
+    }
 
     const canStillDominate = (v: number): boolean => {
         for (let b = 0; b < blocks.length; b += 1) {

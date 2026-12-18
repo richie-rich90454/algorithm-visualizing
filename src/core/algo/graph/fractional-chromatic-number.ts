@@ -114,6 +114,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     );
 
+    const MAX_VERTICES = 18;
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exact simplex over all 2^V subsets is capped at ${MAX_VERTICES}, so the fractional chromatic number is undecided.`,
+            0,
+            new Array<number>(n).fill(0),
+            { capped: true, value: null },
+            true,
+        );
+        return;
+    }
+
     const maximalSets: number[] = [];
     for (let mask = 0; mask < 1 << n; mask += 1) {
         let independent = true;

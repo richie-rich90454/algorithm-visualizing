@@ -132,15 +132,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const snap = (
         description: string,
         line: number,
-        dir: Map<string, Dir>,
+        dir: Map<string, Dir> | null,
         focus: [string, string] | null,
         bad: boolean,
     ): VisualFrame => {
+        const orientation = dir ?? new Map<string, Dir>();
         const focusKey = focus ? key(focus[0], focus[1]) : "";
         const entities: VisualEntity[] = nodes.map((node) => {
             const label = node.label;
             const touching = pairs.some(
-                ([lo, hi]) => (lo === label || hi === label) && dir.has(key(lo, hi)),
+                ([lo, hi]) => (lo === label || hi === label) && orientation.has(key(lo, hi)),
             );
             const isFocus = focus ? focus[0] === label || focus[1] === label : false;
             return {
@@ -150,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         const edges: VisualEdge[] = pairs.map(([lo, hi]) => {
             const k = key(lo, hi);
-            const o = dir.get(k);
+            const o = orientation.get(k);
             const isFocus = k === focusKey;
             let state: VisualEdge["state"];
             if (isFocus && o === undefined) {
@@ -181,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: line,
             layout: "graph",
             meta: {
-                oriented: dir.size,
+                oriented: orientation.size,
                 edges: pairs.length,
                 comparable: found,
             },
@@ -252,12 +253,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const MAX_EDGES = 20;
     if (pairs.length > MAX_EDGES) {
-        yield snap(
-            `Input has ${pairs.length} edges; the backtracking orientation search is capped at ${MAX_EDGES}.`,
+        const capped = snap(
+            `Input has ${pairs.length} edges; the backtracking orientation search is capped at ${MAX_EDGES}, so comparability is undecided.`,
             0,
+            null,
             null,
             false,
         );
+        capped.meta.comparable = "undecided";
+        capped.meta.capped = true;
+        yield capped;
         return;
     }
     yield* search(new Map());

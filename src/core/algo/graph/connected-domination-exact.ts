@@ -148,6 +148,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let best = n + 1;
     let bestMask = -1;
+
+    const MAX_VERTICES = 14;
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exact 2^V subset search is capped at ${MAX_VERTICES}, so the connected domination number is undecided.`,
+            0,
+            0,
+            -1,
+            { best: null, capped: true, vertices: n },
+        );
+        return;
+    }
+
     yield snap(
         `Connected domination of ${n} vertex(s): find the smallest dominating set that stays connected.`,
         0,

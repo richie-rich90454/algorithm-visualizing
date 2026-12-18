@@ -144,6 +144,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
     );
 
+    const MAX_EDGES = 20;
+    if (edges.length > MAX_EDGES) {
+        const capped = frame(
+            new Map(),
+            new Set(),
+            `Input has ${edges.length} edges; the exact enumeration is capped at ${MAX_EDGES}, so the decomposition is undecided.`,
+            0,
+        );
+        capped.meta.D = null;
+        capped.meta.A = null;
+        capped.meta.C = null;
+        capped.meta.capped = true;
+        yield capped;
+        return;
+    }
+
     yield frame(
         new Map(),
         new Set(),

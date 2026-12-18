@@ -211,6 +211,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const MAX_VERTICES = 16;
+    if (vertices.length > MAX_VERTICES) {
+        const capped = snap(
+            `Input has ${vertices.length} vertices; the exact branching search is capped at ${MAX_VERTICES}, so the minimum set is undecided.`,
+            0,
+            [],
+            [],
+        );
+        capped.meta.bestSize = "undecided";
+        capped.meta.capped = true;
+        yield { ...capped, stepNumber: step };
+        return;
+    }
+
     solve(new Set<string>(), new Set<string>());
 
     for (const shot of snapshots) {

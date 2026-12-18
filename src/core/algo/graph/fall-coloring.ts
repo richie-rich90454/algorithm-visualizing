@@ -201,6 +201,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: edges.length,
     });
 
+    const MAX_VERTICES = 12;
+    if (n > MAX_VERTICES) {
+        yield snapshot(
+            `Input has ${n} vertices; the exhaustive fall-coloring search is capped at ${MAX_VERTICES}, so the fall chromatic number is undecided.`,
+            0,
+            { optimal: "undecided", capped: true },
+        );
+        return;
+    }
+
     for (let k = 1; k <= n; k += 1) {
         colors.fill(0);
         yield snapshot(`Try k = ${k} colors.`, 1, { trying: k });

@@ -126,8 +126,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
     ].sort();
     const labels = vertices.length > 0 ? vertices : ["A"];
-    const n = Math.min(8, labels.length);
-    const active = labels.slice(0, n);
+    const MAX_VERTICES = 8;
+    const n = labels.length;
+    const active = labels;
     const nodes: VisualEntity[] = makeGraphNodes(active);
     const neighborList = undirectedNeighbors(adjacency, active);
     const closed = neighborList.map((list, v) => [v, ...list].sort((a, b) => a - b));
@@ -167,6 +168,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "graph",
         meta: { copNumber, ...meta },
     });
+
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exact game-graph attractor is capped at ${MAX_VERTICES}, so the cop number is undecided.`,
+            0,
+            { copNumber: null, capped: true, vertices: n },
+        );
+        return;
+    }
 
     for (let k = 1; k <= n && copNumber === 0; k += 1) {
         yield snap(`Try ${k} cop(s).`, 0, { k, phase: "start" });

@@ -118,11 +118,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const MAX_VERTICES = 16;
     if (vertices.length > MAX_VERTICES) {
         const capped = snap(
-            `Input has ${vertices.length} vertices; the exhaustive clique enumeration is capped at ${MAX_VERTICES}.`,
+            `Input has ${vertices.length} vertices; the exhaustive clique enumeration is capped at ${MAX_VERTICES}, so the counts are undecided.`,
             0,
             [],
         );
-        yield { ...capped, stepNumber: step };
+        yield {
+            ...capped,
+            stepNumber: step,
+            meta: { ...capped.meta, totalCliques: null, maximumSize: null, capped: true },
+        };
         return;
     }
 

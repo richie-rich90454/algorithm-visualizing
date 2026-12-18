@@ -87,8 +87,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         const visualEdges: VisualEdge[] = [];
         if (timeIndex >= 0) {
+            const time = times[timeIndex] as number;
             edges.forEach((e, i) => {
-                if (e.start <= timeIndex && timeIndex <= e.end) {
+                if (e.start <= time && time <= e.end) {
                     visualEdges.push({
                         id: `timed-edge-${i}`,
                         sourceId: `node-${e.u}`,
@@ -151,9 +152,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         addRange(node * 2 + 1, mid + 1, R, qL, qR, edgeIdx);
     };
     edges.forEach((e, i) => {
-        const a = Math.max(0, Math.min(T - 1, e.start));
-        const b = Math.max(0, Math.min(T - 1, e.end));
-        if (a <= b) {
+        // Query times are sorted; an edge is active at every index whose time lies in [start, end].
+        const a = times.findIndex((t) => t >= e.start);
+        let b = -1;
+        for (let t = 0; t < T; t += 1) if ((times[t] as number) <= e.end) b = t;
+        if (a >= 0 && b >= a) {
             addRange(1, 0, T - 1, a, b, i);
         }
     });
@@ -232,7 +235,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     componentsAt.forEach((components, t) => {
         push(
-            `Time ${times[t]}: ${edges.filter((e) => e.start <= t && t <= e.end).length} active edge(s), components recorded.`,
+            `Time ${times[t]}: ${edges.filter((e) => e.start <= (times[t] as number) && (times[t] as number) <= e.end).length} active edge(s), components recorded.`,
             5,
             t,
             components,

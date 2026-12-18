@@ -91,6 +91,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let answer = 0;
     let witness: number[] = [];
 
+    if (n > 10) {
+        yield snap(
+            `Input has ${n} vertices; the exact eternal-domination fixpoint is capped at 10, so the number is undecided.`,
+            0,
+            { guards: "undecided", capped: true },
+        );
+        return;
+    }
+
     for (let k = 1; k <= n && answer === 0; k += 1) {
         reset();
         yield snap(`Try k = ${k} guard(s).`, 0, { guards: k });

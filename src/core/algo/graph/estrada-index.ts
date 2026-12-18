@@ -219,10 +219,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     const estrada = terms.reduce((sum, value) => sum + value, 0);
-    yield snapshot(`The Estrada index is ${estrada.toFixed(6)}.`, 7, {
-        estrada: Number(estrada.toFixed(6)),
-        rotations,
-    });
+    yield snapshot(
+        converged
+            ? `The Estrada index is ${estrada.toFixed(6)}.`
+            : `Approximate Estrada index ${estrada.toFixed(6)} (rotation budget exhausted, not converged).`,
+        7,
+        {
+            estrada: Number(estrada.toFixed(6)),
+            rotations,
+            converged,
+            undecided: !converged,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
