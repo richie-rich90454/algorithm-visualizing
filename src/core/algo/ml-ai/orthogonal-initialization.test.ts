@@ -85,6 +85,7 @@ describe("Orthogonal initialization", () => {
             Array.from({ length: 2 }, (_v, j) => flat[i * 2 + j] ?? 0),
         );
         expect(gramError(grid, 1.5)).toBeLessThan(1e-9);
+        expect(Number(final?.["error"])).toBeLessThan(1e-9);
         expect(final?.["cols"]).toBe(2);
     });
 

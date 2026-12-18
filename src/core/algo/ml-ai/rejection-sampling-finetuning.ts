@@ -90,7 +90,9 @@ export function sftStep(
             distribution[target] += 1 / Math.max(1, targets.length);
         }
     }
-    const next = probs.map((p, i) => p + learningRate * ((distribution[i] ?? 0) - p));
+    const next = logits.map(
+        (z, i) => z + learningRate * ((distribution[i] ?? 0) - (probs[i] ?? 0)),
+    );
     let loss = 0;
     for (const target of targets) {
         loss += -Math.log(Math.max(1e-12, probs[target] ?? 1e-12));

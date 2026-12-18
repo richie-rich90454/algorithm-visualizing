@@ -68,7 +68,8 @@ function orthogonalityError(q: Matrix, gain: number): number {
     for (let a = 0; a < cols; a += 1) {
         for (let b = 0; b < cols; b += 1) {
             let prod = 0;
-            for (let i = 0; i < q.length; i += 1) prod += (q[i]?.[a] ?? 0) * (q[i]?.[b] ?? 0);
+            for (let i = 0; i < q.length; i += 1)
+                prod += gain * (q[i]?.[a] ?? 0) * gain * (q[i]?.[b] ?? 0);
             const expected = a === b ? gain * gain : 0;
             worst = Math.max(worst, Math.abs(prod - expected));
         }

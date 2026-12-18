@@ -85,7 +85,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const gradient = 2 * (previous.w - target);
         yield {
             stepNumber: frameNo++,
-            entities: makeCurve(trace, Math.min(trace.length, frameNo)),
+            entities: makeCurve(trace, count),
             edges: [],
             description: `Step ${count - 1}: begin from w = ${previous.w.toFixed(4)} with velocity ${previous.velocity.toFixed(4)}.`,
             codeLineNumber: 1,
@@ -102,7 +102,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         yield {
             stepNumber: frameNo++,
-            entities: makeCurve(trace, Math.min(trace.length, frameNo)),
+            entities: makeCurve(trace, count),
             edges: [],
             description: `Step ${count - 1}: gradient of the loss at w is ${gradient.toFixed(4)}.`,
             codeLineNumber: 2,
@@ -118,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         yield {
             stepNumber: frameNo++,
-            entities: makeCurve(trace, Math.min(trace.length, frameNo)),
+            entities: makeCurve(trace, count),
             edges: [],
             description: `Step ${count - 1}: velocity = momentum * v + gradient = ${current?.velocity.toFixed(4)}.`,
             codeLineNumber: 3,
@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         yield {
             stepNumber: frameNo++,
-            entities: makeCurve(trace, Math.min(trace.length, frameNo)),
+            entities: makeCurve(trace, count),
             edges: [],
             description: `Step ${count - 1}: moved w to ${current?.w.toFixed(4)} (loss ${current?.loss.toFixed(4)}).`,
             codeLineNumber: 4,
@@ -153,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (count === trace.length) {
             yield {
                 stepNumber: frameNo++,
-                entities: makeCurve(trace, Math.min(trace.length, frameNo)),
+                entities: makeCurve(trace, count),
                 edges: [],
                 description: `After ${steps} step(s), w = ${w.toFixed(4)} and loss = ${current?.loss.toFixed(4)}.`,
                 codeLineNumber: 5,

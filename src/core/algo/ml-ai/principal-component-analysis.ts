@@ -73,7 +73,9 @@ function powerStep(matrix: number[][], vector: number[]): number[] {
     );
     const norm = Math.hypot(next[0] ?? 0, next[1] ?? 0);
     if (norm < 1e-12) {
-        return vector.slice();
+        // The start direction lies in the null space; the dominant direction
+        // is orthogonal to it for a symmetric scatter matrix.
+        return [-(vector[1] ?? 0), vector[0] ?? 0];
     }
     return [(next[0] ?? 0) / norm, (next[1] ?? 0) / norm];
 }

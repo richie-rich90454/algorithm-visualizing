@@ -94,6 +94,17 @@ describe("Principal Component Analysis", () => {
         }
     });
 
+    it("finds the vertical component when the data has no horizontal variance", () => {
+        const points: Point[] = [
+            [0, 0],
+            [0, 1],
+            [0, 2],
+        ];
+        const final = [...mod.run({ points, iterations: 10 })].pop()?.meta;
+        expect(Number(final?.["variance"])).toBeCloseTo(1, 6);
+        expect(Math.abs((final?.["vector"] as number[])[1] ?? 0)).toBeCloseTo(1, 6);
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
