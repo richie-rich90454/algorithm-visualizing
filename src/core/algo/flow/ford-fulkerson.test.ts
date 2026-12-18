@@ -22,4 +22,9 @@ describe("FordFulkerson", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds the hand-checked max flow 5 (source out-capacity = sink in-capacity)", () => {
+        const frames = [...fordFulkerson.run(fordFulkerson.defaultInput)];
+        expect(frames.at(-1)!.meta?.flow).toBe(5);
+    });
 });

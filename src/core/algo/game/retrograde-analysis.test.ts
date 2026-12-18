@@ -18,4 +18,12 @@ describe("RetrogradeAnalysis", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("labels the chain S0 LOSS, S1 WIN, S2 LOSS with second winning", () => {
+        const frames = [...retrogradeAnalysis.run(retrogradeAnalysis.defaultInput)];
+        const last = frames.at(-1)!;
+        expect(last.meta).toMatchObject({ S0: "LOSS", S1: "WIN", S2: "LOSS", winner: "second" });
+        expect(frames[2]!.meta?.S1).toBe("WIN");
+        expect(frames[3]!.meta?.S0).toBe("LOSS");
+    });
 });

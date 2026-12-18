@@ -22,4 +22,12 @@ describe("BellmanFord", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports the hand-computed A→F distance 4 via A-B-C-E-F", () => {
+        const frames = [...bellmanFord.run(bellmanFord.defaultInput)];
+        const last = frames.at(-1)!;
+        expect(last.meta?.distance).toBe(4);
+        expect(last.meta?.path).toBe("A→B→C→E→F");
+        expect(last.meta?.negativeCycle).toBe(false);
+    });
 });

@@ -18,4 +18,12 @@ describe("GreenHackenbushStalk", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("treats a 5-stalk as a winning Nim heap and an empty stalk as losing", () => {
+        const won = [...greenHackenbushStalk.run(greenHackenbushStalk.defaultInput)];
+        expect(won.at(-1)!.meta?.winner).toBe("First");
+        expect(won.at(-1)!.meta?.heap).toBe(0);
+        const empty = [...greenHackenbushStalk.run({ edges: 0 })];
+        expect(empty.at(-1)!.meta?.winning).toBe(false);
+    });
 });

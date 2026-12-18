@@ -22,4 +22,9 @@ describe("Dinic", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("computes the hand-checked max flow 5 (source cut equals sink cut)", () => {
+        const frames = [...dinic.run(dinic.defaultInput)];
+        expect(frames.at(-1)!.meta?.flow).toBe(5);
+    });
 });

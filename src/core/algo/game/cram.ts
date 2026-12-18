@@ -135,10 +135,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cramCells(used, null),
         edges: [],
         description:
-            "Only cell (2,2) stays free with no empty neighbor – no domino fits, so Second to move loses this line.",
+            "Only cell (2,2) stays free with no empty neighbor – no domino fits, so First to move loses this line.",
         codeLineNumber: 5,
         layout: "grid",
-        meta: { size: 3, winner: "First", winning: true, free: 1 },
+        meta: { size: 3, winner: "Second", winning: true, free: 1 },
     };
 }
 
@@ -180,7 +180,7 @@ const module: AlgorithmModule = {
         "place dominoes D1 through D4 along the illustrated legal line",
         "highlight each new domino and count the remaining free cells",
         "stop when only isolated cell (2,2) stays free with no fit",
-        "winner is First, since Second to move has no domino placement",
+        "winner is Second, since First to move has no domino placement",
     ],
 };
 

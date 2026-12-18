@@ -18,4 +18,11 @@ describe("Kayles", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches the known Kayles values G(8)=1 and winning move [3,4]", () => {
+        const frames = [...kayles.run(kayles.defaultInput)];
+        expect(frames[0]!.meta?.grundy).toBe(1);
+        const win = frames.find((f) => Array.isArray(f.meta?.move))!;
+        expect(win.meta?.move).toEqual([3, 4]);
+    });
 });

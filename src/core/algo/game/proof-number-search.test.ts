@@ -18,4 +18,13 @@ describe("ProofNumberSearch", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("derives root pn=0 from the winning leaf and proves a first-player win", () => {
+        const frames = [...proofNumberSearch.run(proofNumberSearch.defaultInput)];
+        const last = frames.at(-1)!;
+        expect(last.meta?.root).toEqual([0, 999]);
+        expect(last.meta?.winner).toBe("first");
+        const andFrame = frames[2]!;
+        expect(andFrame.meta?.andA).toEqual([999, 0]);
+    });
 });

@@ -94,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     let mover = "First";
-    while (y !== 0 && step < 12) {
+    while (y !== 0 && step < 60) {
         const quo = Math.floor(x / y);
         const rem = x % y;
         // Winning choice: jump (when quo >= 2) or the reply that loses; else forced.

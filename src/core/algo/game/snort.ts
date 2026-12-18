@@ -82,11 +82,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     // ponytail: one illustrative legal line; full Snort theory when analysis input exists.
-    const line: Array<[number, string]> = [
+    const canClaim = (at: number, who: string, cells: string[]): boolean => {
+        const enemy = who === "L" ? "R" : "L";
+        return (
+            cells[at] === "" &&
+            (at === 0 || cells[at - 1] !== enemy) &&
+            (at === size - 1 || cells[at + 1] !== enemy)
+        );
+    };
+    const line: Array<[number, string]> = [];
+    const temp = [...board];
+    let turn = "L";
+    for (const [at, who] of [
         [0, "L"],
         [size - 1, "R"],
         [1, "L"],
-    ];
+    ] as Array<[number, string]>) {
+        if (who !== turn || !canClaim(at, who, temp)) continue;
+        temp[at] = who;
+        line.push([at, who]);
+        turn = turn === "L" ? "R" : "L";
+    }
+    if (line.length === 0) line.push([0, "L"]);
+    const nextPlayer = line.length % 2 === 0 ? "Left" : "Right";
+    const winner = nextPlayer === "Left" ? "Right" : "Left";
     for (const [at, who] of line) {
         board[at] = who;
         yield {
@@ -100,36 +119,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+    const fenced = board.findIndex((v) => v === "");
+    const neighbor =
+        fenced < 0 ? -1 : board[fenced - 1] ? fenced - 1 : board[fenced + 1] ? fenced + 1 : -1;
     yield {
         stepNumber: step,
-        entities: snortCells(board, 1),
+        entities: snortCells(board, neighbor),
         edges: [],
         description:
-            "The claims fence cell 2: it is adjacent to Left at 1, so Right may not claim it.",
+            fenced < 0
+                ? "No free cell remains on the strip."
+                : `The claims fence cell ${fenced}: it is adjacent to ${board[neighbor] === "L" ? "Left" : "Right"} at ${neighbor}, so the opponent may not claim it.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { size, fenced: 2, adjacentTo: 1 },
+        meta: { size, fenced, adjacentTo: neighbor },
     };
     step += 1;
     yield {
         stepNumber: step,
         entities: snortCells(board),
         edges: [],
-        description:
-            "Every free cell touches an enemy claim, so Right has no legal claim left and the line stops.",
+        description: `Every free cell touches an enemy claim, so ${nextPlayer} has no legal claim left and the line stops.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { size, winner: "Left", winning: true },
+        meta: { size, winner, winning: true },
     };
     step += 1;
     yield {
         stepNumber: step,
         entities: snortCells(board),
         edges: [],
-        description: "Left wins this Snort line by fencing Right out of every remaining cell.",
+        description: `${winner} wins this Snort line by fencing ${nextPlayer} out of every remaining cell.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { size, winner: "Left", winning: true },
+        meta: { size, winner, winning: true },
     };
 }
 
