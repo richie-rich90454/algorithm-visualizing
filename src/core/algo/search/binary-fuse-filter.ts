@@ -195,6 +195,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    if (peelStack.length !== keys.length) {
+        yield build(
+            new Array<number>(size).fill(0),
+            new Map(),
+            "Construction failed: the peel stalled, so membership is undecided.",
+            6,
+            { failed: true },
+        );
+        return;
+    }
+
     // Frame 0: the empty structure.
     yield build(
         new Array<number>(size).fill(0),

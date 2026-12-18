@@ -264,6 +264,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 t =
                     (fa / (fb - fa)) * (fc / (fb - fc)) +
                     ((c - a) / (b - a)) * (fa / (fc - fa)) * (fb / (fc - fb));
+                if (!Number.isFinite(t)) t = 0.5;
                 yield emit(
                     a,
                     b,

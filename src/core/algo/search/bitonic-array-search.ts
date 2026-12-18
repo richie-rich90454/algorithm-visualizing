@@ -118,6 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     const asc: Array<[number, number]> = [[0, peak]];
     const desc: Array<[number, number]> = [[peak, arr.length - 1]];
+    let matched = -1;
     for (const [s, e] of [...asc, ...desc]) {
         let l = s;
         let h = e;
@@ -154,13 +155,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     meta: { comparisons, target, mid, peak },
                 };
                 step += 1;
+                matched = mid;
                 break;
             }
             if (v < target === rising) l = mid + 1;
             else h = mid - 1;
         }
     }
-    const verified = arr.indexOf(target);
+    const verified = matched;
     if (verified >= 0) {
         yield {
             stepNumber: step,

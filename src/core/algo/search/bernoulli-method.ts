@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let converged = false;
     let rescaled = 0;
     let k = degree;
-    for (; k < maxSteps + degree - 1; k += 1) {
+    for (; k < maxSteps + degree; k += 1) {
         yield emit(
             windowOf(k - 1),
             new Map(),

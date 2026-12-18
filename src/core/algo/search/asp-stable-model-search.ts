@@ -106,7 +106,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const atoms = [...atomSet].sort();
     const a = atoms.length;
-    const guessCount = Math.min(2 ** a, 256);
+    const totalGuesses = Math.min(2 ** a, Number.MAX_SAFE_INTEGER);
+    const guessCount = Math.min(totalGuesses, 256);
+    const complete = guessCount >= totalGuesses;
 
     let step = 0;
     const stableModels: string[] = [];
@@ -224,10 +226,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 .flat(),
         ),
         stableModels.length > 0
-            ? `Done: stable models are ${stableModels.join(" and ")}.`
-            : "Done: the program has no stable models.",
+            ? complete
+                ? `Done: stable models are ${stableModels.join(" and ")}.`
+                : `Undecided: ${stableModels.join(" and ")} are stable, but only ${guessCount} of ${totalGuesses} guesses were checked.`
+            : complete
+              ? "Done: the program has no stable models."
+              : `Undecided: no stable model among the first ${guessCount} of ${totalGuesses} guesses.`,
         5,
-        { stableModels: [...stableModels] },
+        { stableModels: [...stableModels], complete },
     );
 }
 
