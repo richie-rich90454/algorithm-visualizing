@@ -18,4 +18,9 @@ describe("EggDrop", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("needs four drops for two eggs and ten floors", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(4);
+    });
 });

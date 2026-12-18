@@ -18,4 +18,9 @@ describe("AssignmentBitmaskDp", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds the known optimal assignment cost", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(9);
+    });
 });

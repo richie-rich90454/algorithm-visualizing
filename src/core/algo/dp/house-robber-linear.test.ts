@@ -18,4 +18,9 @@ describe("HouseRobberLinear", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("robs twelve from the linear street", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(12);
+    });
 });

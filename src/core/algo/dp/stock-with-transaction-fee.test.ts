@@ -18,4 +18,9 @@ describe("StockWithTransactionFee", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("nets eight after the transaction fees", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(8);
+    });
 });

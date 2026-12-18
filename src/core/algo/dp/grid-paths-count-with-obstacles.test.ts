@@ -18,4 +18,9 @@ describe("GridPathsWithObstacles", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds two paths around the center obstacle", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(2);
+    });
 });

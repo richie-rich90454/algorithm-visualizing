@@ -18,4 +18,9 @@ describe("DecodeWays", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("decodes 226 in three ways", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(3);
+    });
 });

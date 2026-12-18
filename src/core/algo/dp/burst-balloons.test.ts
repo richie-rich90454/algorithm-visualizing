@@ -18,4 +18,9 @@ describe("BurstBalloons", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("earns the known 167 coins for [3, 1, 5, 8]", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(167);
+    });
 });

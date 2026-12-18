@@ -18,4 +18,9 @@ describe("CoinChangeMinCoins", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("uses one coin for amount 5", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(1);
+    });
 });

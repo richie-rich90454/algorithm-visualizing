@@ -18,4 +18,9 @@ describe("WildcardMatching", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches aa against a*", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.match).toBe(true);
+    });
 });

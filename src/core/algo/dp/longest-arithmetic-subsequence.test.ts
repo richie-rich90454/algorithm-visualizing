@@ -18,4 +18,9 @@ describe("LongestArithmeticSubsequence", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds the whole array as an arithmetic subsequence", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(4);
+    });
 });

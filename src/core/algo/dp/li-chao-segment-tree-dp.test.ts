@@ -18,4 +18,9 @@ describe("LiChaoSegmentTreeDp", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("answers each query with the lower-envelope minimum", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answers).toEqual([1, 3, 3]);
+    });
 });

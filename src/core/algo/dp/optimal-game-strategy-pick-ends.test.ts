@@ -18,4 +18,9 @@ describe("OptimalGameStrategyPickEnds", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("guarantees twenty-two against optimal play", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(22);
+    });
 });

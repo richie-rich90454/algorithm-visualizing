@@ -18,4 +18,9 @@ describe("ProfilePlugDpBrokenProfile", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("counts the three domino tilings of 2x3", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(3);
+    });
 });

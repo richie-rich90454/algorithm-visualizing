@@ -18,4 +18,11 @@ describe("LongestBitonicSubsequence", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds the longest bitonic length", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(6);
+        const increasing = [...mod.run({ nums: [1, 2, 3] })];
+        expect(increasing[increasing.length - 1]?.meta.answer).toBe(3);
+    });
 });

@@ -18,4 +18,9 @@ describe("DerangementsDp", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("computes the nine derangements of four items", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(9);
+    });
 });

@@ -18,4 +18,9 @@ describe("JumpGameMinJumps", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reaches the end in two jumps", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(2);
+    });
 });

@@ -18,4 +18,9 @@ describe("HouseRobberCircular", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("robs three from the circular street", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(3);
+    });
 });

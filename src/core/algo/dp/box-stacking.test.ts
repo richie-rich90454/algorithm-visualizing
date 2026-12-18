@@ -18,4 +18,9 @@ describe("BoxStacking", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("builds the known tallest stack", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(15);
+    });
 });
