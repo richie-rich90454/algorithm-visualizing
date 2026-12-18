@@ -126,6 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 3;
     const learningRate = typeof task.learningRate === "number" ? task.learningRate : 0.5;
     const n = Math.min(logits.length, labels.length);
+    labels.length = n;
     let step = 0;
 
     yield {

@@ -64,8 +64,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0.2, -0.1, 0.05, -0.05],
     ];
     const lr = typeof task.learningRate === "number" ? task.learningRate : 0.1;
-    const beta1 = typeof task.beta1 === "number" ? task.beta1 : 0.9;
-    const beta2 = typeof task.beta2 === "number" ? task.beta2 : 0.999;
+    // Clamp below one so the bias-correction denominators stay positive.
+    const beta1 = typeof task.beta1 === "number" ? Math.min(0.9999, Math.max(0, task.beta1)) : 0.9;
+    const beta2 =
+        typeof task.beta2 === "number" ? Math.min(0.9999, Math.max(0, task.beta2)) : 0.999;
     const epsilon = typeof task.epsilon === "number" ? task.epsilon : 1e-8;
 
     const m = theta.map(() => 0);

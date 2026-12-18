@@ -53,7 +53,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const epsilon = (task.epsilon ?? [0.5, -1, 1.5]).slice();
     const n = Math.max(mu.length, sigma.length, epsilon.length);
     const at = (a: number[], i: number): number => a[i] ?? 0;
-    const z = mu.map((m, i) => m + at(sigma, i) * at(epsilon, i));
+    const z = Array.from({ length: n }, (_, i) => at(mu, i) + at(sigma, i) * at(epsilon, i));
     const state = (s: EntityState): EntityState[] => new Array<EntityState>(n).fill(s);
     let step = 0;
 

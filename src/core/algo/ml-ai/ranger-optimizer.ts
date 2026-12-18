@@ -61,8 +61,9 @@ export function rangerStep(
 ) {
     const d = params.length;
     const lr = config.lr ?? 0.01;
-    const b1 = config.beta1 ?? 0.9;
-    const b2 = config.beta2 ?? 0.9;
+    // Clamp below one so the bias correction and rhoInf stay finite.
+    const b1 = Math.min(0.9999, Math.max(0, config.beta1 ?? 0.9));
+    const b2 = Math.min(0.9999, Math.max(0, config.beta2 ?? 0.9));
     const eps = config.eps ?? 1e-8;
     const alpha = config.alpha ?? 0.5;
     const every = Math.max(1, config.lookaheadEvery ?? 5);
@@ -94,7 +95,8 @@ export function rangerStep(
     }
 
     const stepVec = mhat.map((value, i) => (rect * value) / (Math.sqrt(vhat[i] ?? 0) + eps));
-    const fast = state.slow.map((base, i) => base - lr * (stepVec[i] ?? 0));
+    // params are the fast weights; the slow copy only absorbs them on lookahead steps.
+    const fast = params.map((base, i) => base - lr * (stepVec[i] ?? 0));
     const applied = t % every === 0;
     const slow = state.slow.map((base, i) =>
         applied ? base + alpha * ((fast[i] ?? 0) - base) : base,

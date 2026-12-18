@@ -127,7 +127,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < samples.length; i += 1) {
         const accumulated = runningColor(contributions, i);
         const trans = transmittances[i] ?? 1;
-        const opacity = 1 - Math.exp(-(samples[i]?.sigma ?? 0));
+        const sample = samples[i];
+        const next = samples[i + 1];
+        const previous = samples[i - 1];
+        const delta = next
+            ? next.t - (sample?.t ?? 0)
+            : previous
+              ? (sample?.t ?? 0) - previous.t
+              : 1;
+        const opacity = 1 - Math.exp(-Math.max(0, sample?.sigma ?? 0) * Math.max(0, delta));
+        const transAfter = trans * (1 - opacity);
         yield {
             stepNumber: step,
             entities: bars(
@@ -135,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ["active", "comparing", "comparing", "comparing"],
             ),
             edges: [],
-            description: `Sample ${i}: opacity ${opacity.toFixed(3)} from density ${(samples[i]?.sigma ?? 0).toFixed(3)} and step size.`,
+            description: `Sample ${i}: opacity ${opacity.toFixed(3)} from density ${(sample?.sigma ?? 0).toFixed(3)} and step size.`,
             codeLineNumber: 2,
             layout: "array",
             meta: { phase: "opacity", opacity, color: accumulated, transmittance: trans },
@@ -144,22 +153,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const nextColor = runningColor(contributions, i + 1);
         yield {
             stepNumber: step,
-            entities: bars([...nextColor, trans], ["active", "active", "active", "comparing"]),
+            entities: bars([...nextColor, transAfter], ["active", "active", "active", "comparing"]),
             edges: [],
             description: `Sample ${i}: added transmittance times opacity times color, giving (${nextColor.map((v) => v.toFixed(2)).join(", ")}).`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { phase: "accumulate", color: nextColor, transmittance: trans },
+            meta: { phase: "accumulate", color: nextColor, transmittance: transAfter },
         };
         step += 1;
         yield {
             stepNumber: step,
-            entities: bars([...nextColor, trans], ["sorted", "sorted", "sorted", "comparing"]),
+            entities: bars([...nextColor, transAfter], ["sorted", "sorted", "sorted", "comparing"]),
             edges: [],
-            description: `Sample ${i}: transmittance now ${trans.toFixed(3)}.`,
+            description: `Sample ${i}: transmittance now ${transAfter.toFixed(3)}.`,
             codeLineNumber: 4,
             layout: "array",
-            meta: { phase: "transmittance", color: nextColor, transmittance: trans },
+            meta: { phase: "transmittance", color: nextColor, transmittance: transAfter },
         };
         step += 1;
     }

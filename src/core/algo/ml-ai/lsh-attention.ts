@@ -69,6 +69,8 @@ export function lshAttention(tokens: Vector[], buckets: number, seed: number): L
         for (let j = 0; j < n; j += 1) {
             if (keyBuckets[j] === queryBuckets[i]) allowed.push(j);
         }
+        // A query bucket can contain no keys; fall back to self so the softmax is defined.
+        if (allowed.length === 0) allowed.push(i);
         const scores = allowed.map(
             (j) => dot(queryVectors[i], keyVectors[j]) / Math.sqrt(dim || 1),
         );

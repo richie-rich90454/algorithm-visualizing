@@ -122,6 +122,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         typeof task.weightDecay === "number" && task.weightDecay >= 0 ? task.weightDecay : 0.01;
     const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 40;
     const epsilon = 1e-8;
+    // Keep the decoupled decay a contraction even for very large decay values.
+    const decayFactor = Math.max(0, 1 - learningRate * weightDecay);
 
     let w = 0;
     let b = 0;
@@ -184,7 +186,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
             step += 1;
         }
-        const decayFactor = 1 - learningRate * weightDecay;
         w *= decayFactor;
         b *= decayFactor;
         if (first) {
@@ -278,7 +279,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             mB,
             vW,
             vB,
-            decayFactor: 1 - learningRate * weightDecay,
+            decayFactor,
             initialLoss,
         },
     };
