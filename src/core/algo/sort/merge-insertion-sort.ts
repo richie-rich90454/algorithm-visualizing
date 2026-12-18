@@ -169,15 +169,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 const module: AlgorithmModule = {
     education: {
         intuition:
-            "Merge-insertion sort, also called Ford-Johnson, pairs elements, sorts the winners, then inserts the losers in a carefully chosen Jacobsthal order. That ordering makes each binary insertion as short as possible, yielding the fewest comparisons known for small inputs.",
+            "Merge-insertion sort, also called Ford-Johnson, pairs elements, sorts the winners into a main chain, then binary-inserts the losers into that chain. Each loser is no larger than its partner, so the chain is always a valid place for it. This module inserts the losers in sorted order, a simple variant of the comparison-optimal Jacobsthal ordering.",
         invariants: [
             "Paired losers are never larger than their winners, so they can be inserted into an already sorted main chain.",
             "The main chain stays sorted after each binary insertion.",
         ],
         correctness:
-            "Sorting the larger element of each pair first establishes an ordered backbone; every loser is no larger than its partner and is inserted by binary search into the backbone by Jacobsthal groups. Induction on the groups gives a fully sorted chain with near-optimal comparisons.",
+            "Sorting the larger element of each pair first establishes an ordered backbone; every loser is no larger than its partner and is inserted by binary search into the backbone, which stays sorted after each insertion. An unpaired tail element is inserted the same way. Induction on the number of insertions gives a fully sorted chain.",
         complexityRationale:
-            "Recurrence analysis of the pairing and Jacobsthal insertions gives O(n log n) comparisons with a small constant, the best known for small n. The auxiliary chains need O(n) space.",
+            "Pairing and sorting the winners costs O(n log n); binary-inserting each loser costs O(log n) per element, so O(n log n) comparisons in total. The auxiliary chains need O(n) space.",
         uses: [
             "Minimizing comparisons when comparisons are expensive",
             "Sorting small arrays in library implementations",
@@ -188,7 +188,7 @@ const module: AlgorithmModule = {
             "Knuth, The Art of Computer Programming, Vol. 3, Section 5.3.3",
         ],
         workedExample:
-            "Pair [5, 3], [1, 4], [2, 6]; winners 5, 4, 6 sort to [4, 5, 6]. Insert losers in Jacobsthal order: 3 into the lower end, then 1 to the front, then 2, ending at [1, 2, 3, 4, 5, 6].",
+            "Pair [5, 3], [1, 4], [2, 6]; winners 5, 4, 6 sort to [4, 5, 6]. Losers sorted are [1, 2, 3]; binary-inserting 1, then 2, then 3 gives [1, 2, 3, 4, 5, 6].",
     },
     id: "merge-insertion-sort",
     name: "Merge-Insertion Sort",

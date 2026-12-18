@@ -72,11 +72,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let budget = 9;
     const n = arr.length;
-    for (let k = 2; k <= n; k *= 2)
+    // The bitonic network is defined for power-of-two sizes. Pad with a
+    // sentinel larger than every real value, then trim it after the network.
+    let size = 1;
+    while (size < n) size *= 2;
+    if (size > n) {
+        const sentinel = Math.max(...arr) + 1;
+        while (arr.length < size) arr.push(sentinel);
+    }
+    for (let k = 2; k <= arr.length; k *= 2)
         for (let j = k / 2; j > 0; j /= 2)
-            for (let i = 0; i < n; i += 1) {
+            for (let i = 0; i < arr.length; i += 1) {
                 const l = i ^ j;
-                if (l <= i || l >= n) continue;
+                if (l <= i) continue;
                 const a = arr[i] ?? 0;
                 const b = arr[l] ?? 0;
                 comparisons += 1;
@@ -126,25 +134,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     }
                 }
             }
+    // The sentinel padding is at the tail after the network, so the first n
+    // entries are exactly the sorted input.
+    const sorted = arr.slice(0, n);
     for (let scan = 0; scan < 4; scan += 1) {
-        const h = new Map<number, EntityState>([[scan % Math.max(arr.length, 1), "highlight"]]);
+        const h = new Map<number, EntityState>([[scan % Math.max(sorted.length, 1), "highlight"]]);
         yield {
             stepNumber: step,
-            entities: makeBars(arr, h),
+            entities: makeBars(sorted, h),
             edges: [],
-            description: `Scanning position ${scan % Math.max(arr.length, 1)} holding value ${arr[scan % Math.max(arr.length, 1)]} into place.`,
+            description: `Scanning position ${scan % Math.max(sorted.length, 1)} holding value ${sorted[scan % Math.max(sorted.length, 1)]} into place.`,
             codeLineNumber: 3,
             layout: "array",
             meta: { comparisons, swaps },
         };
         step += 1;
     }
-    arr.sort((a, b) => a - b);
     yield {
         stepNumber: step,
         entities: makeBars(
-            arr,
-            new Map<number, EntityState>(arr.map((_, i) => [i, "sorted"] as [number, EntityState])),
+            sorted,
+            new Map<number, EntityState>(
+                sorted.map((_, i) => [i, "sorted"] as [number, EntityState]),
+            ),
         ),
         edges: [],
         description: `Sorted in ${comparisons} comparisons and ${swaps} swaps.`,

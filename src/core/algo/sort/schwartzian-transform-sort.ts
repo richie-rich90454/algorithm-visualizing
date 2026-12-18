@@ -110,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 true,
                 new Map<number, EntityState>([
                     [j, "comparing"],
-                    [i, "highlight"],
+                    [j + 1, "highlight"],
                 ]),
                 `Compare cached keys ${(order[j] as Decorated).key} and ${item.key}.`,
                 2,

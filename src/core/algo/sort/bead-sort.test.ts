@@ -28,9 +28,6 @@ describe("Bead Sort", () => {
     });
 
     it("ends with the ascending order of its input", () => {
-        // Permutations of 1..n: the level-count read-back is wrong for duplicates
-        // and for values that are not ranks (see audit report), so those cases
-        // would document a module bug rather than a test gap.
         const inputs = [
             [4, 1, 3, 2, 5],
             [5, 4, 3, 2, 1],
@@ -45,5 +42,10 @@ describe("Bead Sort", () => {
     it("sorts non-permutation inputs with duplicates and large values", () => {
         expect(finalValues([2, 2, 1, 4, 1])).toEqual([1, 1, 2, 2, 4]);
         expect(finalValues([7])).toEqual([7]);
+    });
+
+    it("preserves negative values instead of dropping them", () => {
+        expect(finalValues([-2, 5, -7, 0])).toEqual([-7, -2, 0, 5]);
+        expect(finalValues([-3])).toEqual([-3]);
     });
 });

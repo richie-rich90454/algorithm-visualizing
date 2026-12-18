@@ -71,7 +71,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     let budget = 9;
-    const mx = Math.max(...arr);
+    // The abacus needs nonnegative heights: shift by the minimum so negative
+    // values still have a pole, then shift the result back.
+    const minVal = Math.min(0, ...arr);
+    const shifted = arr.map((v) => v - minVal);
+    const mx = Math.max(...shifted);
     if (budget > 0) {
         budget -= 1;
         yield {
@@ -85,7 +89,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
-    const grid: boolean[][] = arr.map((v) => Array.from({ length: mx }, (_, i) => i < v));
+    const grid: boolean[][] = shifted.map((v) => Array.from({ length: mx }, (_, i) => i < v));
     comparisons += arr.length;
     if (budget > 0) {
         budget -= 1;
@@ -122,12 +126,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Row r (1-based, bottom-up) holds c_r = count of values >= r beads. A value
     // equal to r occurs exactly c_r - c_{r+1} times, so rebuild the multiset
     // from the differences instead of assuming the input is a permutation.
-    const sorted: number[] = new Array<number>(arr.filter((v) => v === 0).length).fill(0);
+    const sortedShifted: number[] = new Array<number>(shifted.filter((v) => v === 0).length).fill(
+        0,
+    );
     for (let level = 1; level <= levels.length; level += 1) {
         const count = levels[level - 1] ?? 0;
         const above = levels[level] ?? 0;
-        for (let i = 0; i < count - above; i += 1) sorted.push(level);
+        for (let i = 0; i < count - above; i += 1) sortedShifted.push(level);
     }
+    const sorted = sortedShifted.map((v) => v + minVal);
     for (let i = 0; i < arr.length; i += 1) {
         arr[i] = sorted[i] ?? 0;
         swaps += 1;

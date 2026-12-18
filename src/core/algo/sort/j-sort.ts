@@ -29,6 +29,7 @@ interface Grouping {
     order: number[];
     highlight: number[];
     depth: number;
+    groupCount: number;
 }
 
 function makeBars(
@@ -120,6 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             order: [...order],
             highlight: arranged.map((_, offset) => Math.max(0, position) + offset),
             depth,
+            groupCount: letters.length + (ended.length > 0 ? 1 : 0),
         };
         for (const letter of letters) {
             yield* group(groups.get(letter) ?? [], depth + 1);
@@ -135,7 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(snapshot.order, values, states),
             edges: [],
-            description: `Prefix position ${snapshot.depth}: split ${snapshot.highlight.length} keys into ${snapshot.highlight.length} ordered letter groups.`,
+            description: `Prefix position ${snapshot.depth}: split ${snapshot.highlight.length} keys into ${snapshot.groupCount} ordered groups.`,
             codeLineNumber: 1,
             layout: "array",
             meta: {
@@ -191,6 +193,7 @@ const module: AlgorithmModule = {
         intuition:
             "Imagine sorting words by walking a trie one letter at a time. J-sort splits the keys by their current character, keeps keys that already ended first, then recurses on each letter bucket with the next character. Reading the buckets left to right gives lexicographic order without ever building pointer nodes.",
         invariants: [
+            "Keys are compared as their decimal string representations, so numeric input comes out in lexicographic order, not numeric order (10 sorts before 9).",
             "At prefix position d, keys in one bucket share the same first d characters.",
             "Keys whose length is at most d always precede longer keys with that same prefix.",
             "Buckets are concatenated in ascending character order at every recursion level.",
