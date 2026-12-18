@@ -72,7 +72,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const lambda = typeof task.lambda === "number" ? task.lambda : 1.5;
     const eta = typeof task.step === "number" ? task.step : 0.2;
-    const iterations = Math.max(1, Math.floor(task.iterations ?? 10));
+    const iterations = Math.min(200, Math.max(1, Math.floor(task.iterations ?? 10)));
     const p = a[0]?.length ?? 0;
     const at = transpose(a);
     const coefficients = new Array<number>(p).fill(0);

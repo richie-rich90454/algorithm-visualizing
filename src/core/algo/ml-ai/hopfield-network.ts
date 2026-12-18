@@ -74,7 +74,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const n = patterns[0]?.length ?? 4;
     const probe: number[] =
         Array.isArray(task.probe) && task.probe.length === n ? task.probe : [1, 1, 1, -1];
-    const steps = Math.max(1, Math.floor(task.steps ?? 8));
+    const steps = Math.min(500, Math.max(1, Math.floor(task.steps ?? 8)));
     const weights = hebbianWeights(patterns);
     const state = probe.slice();
 

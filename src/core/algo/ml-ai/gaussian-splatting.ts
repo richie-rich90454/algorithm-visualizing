@@ -84,11 +84,12 @@ export function alphaBlend(splats: ProjectedSplat[]): [number, number, number] {
     let transmittance = 1;
     const result: [number, number, number] = [0, 0, 0];
     for (const splat of splats) {
-        const alpha = Math.max(0, Math.min(1, splat.opacity)) * transmittance;
+        const opacity = Math.max(0, Math.min(1, splat.opacity));
+        const alpha = opacity * transmittance;
         for (let c = 0; c < 3; c += 1) {
             result[c] += alpha * (splat.color[c] ?? 0);
         }
-        transmittance *= 1 - alpha;
+        transmittance *= 1 - opacity;
     }
     return result;
 }
@@ -266,13 +267,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     for (let i = 0; i < splats.length; i += 1) {
         const splat = splats[i]!;
-        const alpha = Math.max(0, Math.min(1, splat.opacity)) * transmittance;
+        const opacity = Math.max(0, Math.min(1, splat.opacity));
+        const alpha = opacity * transmittance;
         accumulated = [
             accumulated[0] + alpha * splat.color[0],
             accumulated[1] + alpha * splat.color[1],
             accumulated[2] + alpha * splat.color[2],
         ];
-        transmittance *= 1 - alpha;
+        transmittance *= 1 - opacity;
         yield {
             stepNumber: step,
             entities: makeCells(splats, i),

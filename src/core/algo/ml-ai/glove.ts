@@ -174,7 +174,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const window = typeof task.window === "number" ? Math.max(1, Math.floor(task.window)) : 2;
     const dim = typeof task.dim === "number" ? Math.max(1, Math.floor(task.dim)) : 2;
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 10;
+    const steps =
+        typeof task.steps === "number" ? Math.min(500, Math.max(1, Math.floor(task.steps))) : 10;
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 1;
     const seed = typeof task.seed === "number" ? task.seed : 5;

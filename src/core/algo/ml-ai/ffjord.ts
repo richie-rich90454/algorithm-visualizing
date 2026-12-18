@@ -114,9 +114,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const x0: number[] = task.x0 ?? [1, 0.5];
     const totalTime = typeof task.totalTime === "number" ? task.totalTime : 1;
-    const steps = typeof task.steps === "number" ? Math.max(1, task.steps) : 5;
+    const steps = typeof task.steps === "number" ? Math.min(200, Math.max(1, task.steps)) : 5;
     const traceSamples =
-        typeof task.traceSamples === "number" ? Math.max(1, task.traceSamples) : 256;
+        typeof task.traceSamples === "number"
+            ? Math.min(10000, Math.max(1, task.traceSamples))
+            : 256;
     const seed = typeof task.seed === "number" ? task.seed : 11;
     const { trajectory, logp, trace, logps } = ffjordFlow(
         matrix,

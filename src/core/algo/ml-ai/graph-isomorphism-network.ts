@@ -230,7 +230,7 @@ const module: AlgorithmModule = {
             "Weisfeiler and Lehman, A Reduction of a Graph to a Canonical Form, 1968",
         ],
         workedExample:
-            "For a node with feature (1,0) and two neighbors with features (0,1) and (1,1), the neighbor sum is (1,2). With eps equal to 0.1 the aggregate is (1.1, 2.1) plus the self feature, giving (2.1, 2.1). The shared MLP maps that vector through a hidden layer and ReLU to the node's updated feature.",
+            "For a node with feature (1,0) and two neighbors with features (0,1) and (1,1), the neighbor sum is (1,2). With eps equal to 0.1 the self feature becomes (1.1, 0), so the aggregate is (2.1, 2.1). The shared MLP maps that vector through a hidden layer and ReLU to the node's updated feature.",
     },
     id: "graph-isomorphism-network",
     name: "Graph Isomorphism Network",

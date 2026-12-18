@@ -86,7 +86,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             initWeights?: [number, number];
         } | null) ?? {};
     const data: number[] = task.data ?? [0, 0.2, 0.5, 1, 9.5, 10, 10.2, 10.5];
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 12;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.min(200, Math.max(1, Math.floor(task.iterations)))
+            : 12;
     const params: Params = {
         means: task.initMeans ? [task.initMeans[0] ?? 0, task.initMeans[1] ?? 1] : [1, 9],
         variances: task.initVariances

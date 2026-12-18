@@ -85,8 +85,8 @@ function bars(values: number[], state: EntityState): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GemmaInput | null) ?? {};
     const tokenId = typeof task.tokenId === "number" ? Math.floor(task.tokenId) : 3;
-    const layers = Math.max(1, Math.floor(task.layers ?? 4));
-    const dim = Math.max(1, Math.floor(task.dim ?? 4));
+    const layers = Math.min(100, Math.max(1, Math.floor(task.layers ?? 4)));
+    const dim = Math.min(64, Math.max(1, Math.floor(task.dim ?? 4)));
     const rankScale = task.rankScale ?? 1;
     const { embeddings, perLayer, output } = gemma3n(tokenId, { layers, dim, rankScale });
     let step = 0;

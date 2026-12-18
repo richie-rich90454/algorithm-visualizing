@@ -128,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               ];
     const c = Math.max(1, Math.min(points.length, Math.floor(task.clusters ?? 2)));
     const m = Math.max(1.01, task.fuzzifier ?? 2);
-    const iterations = Math.max(1, Math.floor(task.iterations ?? 6));
+    const iterations = Math.min(200, Math.max(1, Math.floor(task.iterations ?? 6)));
 
     let u = initialMemberships(points.length, c);
     let centers = updateCenters(points, u, c, m);
@@ -150,7 +150,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             iterations,
             rows: 1,
             iteration: 0,
-            objective: obj,
             objective: obj,
             centers: flatten(centers),
             memberships: flatten(u),
@@ -214,7 +213,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             iterations,
             rows: 1,
             iteration: 0,
-            objective: obj,
             objective: obj,
             distances: flatten(dist),
             centers: flatten(centers),

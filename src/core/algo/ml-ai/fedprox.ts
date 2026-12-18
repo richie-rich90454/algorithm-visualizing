@@ -97,9 +97,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.1;
     const mu = typeof task.mu === "number" && task.mu >= 0 ? task.mu : 0.05;
-    const rounds = typeof task.rounds === "number" ? Math.max(1, Math.floor(task.rounds)) : 6;
+    const rounds =
+        typeof task.rounds === "number" ? Math.min(50, Math.max(1, Math.floor(task.rounds))) : 6;
     const localSteps =
-        typeof task.localSteps === "number" ? Math.max(1, Math.floor(task.localSteps)) : 2;
+        typeof task.localSteps === "number"
+            ? Math.min(50, Math.max(1, Math.floor(task.localSteps)))
+            : 2;
 
     let weights = [...globalWeights];
     let step = 0;

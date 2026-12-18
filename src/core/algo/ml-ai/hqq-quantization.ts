@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const bits = task.bits ?? 3;
     const lambda = typeof task.lambda === "number" ? task.lambda : 0.15;
     const beta = typeof task.beta === "number" ? task.beta : 1;
-    const iterations = task.iterations ?? 3;
+    const iterations = Math.min(500, Math.max(1, Math.floor(task.iterations ?? 3)));
     const { reconstruction, errors, min, step, levels } = hqqSolve(
         weights,
         bits,

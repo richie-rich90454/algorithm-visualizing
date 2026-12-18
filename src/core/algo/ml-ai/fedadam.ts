@@ -100,7 +100,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const beta1 = typeof task.beta1 === "number" ? task.beta1 : 0.9;
     const beta2 = typeof task.beta2 === "number" ? task.beta2 : 0.999;
     const tau = typeof task.tau === "number" ? task.tau : 1e-8;
-    const rounds = typeof task.rounds === "number" ? Math.max(1, Math.floor(task.rounds)) : 5;
+    const rounds =
+        typeof task.rounds === "number" ? Math.min(50, Math.max(1, Math.floor(task.rounds))) : 5;
 
     let weights = [...globalWeights];
     let serverState = initFedAdamState(weights.length);

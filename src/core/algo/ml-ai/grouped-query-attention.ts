@@ -78,10 +78,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               ];
     const n = tokens.length;
     const dModel = tokens[0]?.length ?? 2;
-    const H = Math.max(1, typeof task.qHeads === "number" ? Math.trunc(task.qHeads) : 4);
+    const H = Math.min(
+        64,
+        Math.max(1, typeof task.qHeads === "number" ? Math.trunc(task.qHeads) : 4),
+    );
     let G = Math.max(1, typeof task.kvHeads === "number" ? Math.trunc(task.kvHeads) : 2);
     G = Math.min(G, H);
-    const dk = Math.max(1, typeof task.dk === "number" ? Math.trunc(task.dk) : 2);
+    const dk = Math.min(64, Math.max(1, typeof task.dk === "number" ? Math.trunc(task.dk) : 2));
     const seed = typeof task.seed === "number" ? Math.trunc(task.seed) : 11;
     const next = weightStream(seed);
 

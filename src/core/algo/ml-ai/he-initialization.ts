@@ -51,7 +51,7 @@ function makeBars(values: number[], bound: number, revealed: number): VisualEnti
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<HeInput> | null) ?? {};
     const fanIn = Math.max(1, Math.floor(task.fanIn ?? 4));
-    const count = Math.max(2, Math.floor(task.samples ?? 12));
+    const count = Math.min(500, Math.max(2, Math.floor(task.samples ?? 12)));
     const bound = heUniformBound(fanIn);
     const values = heSamples(fanIn, count);
     const theoreticalVariance = 2 / fanIn;

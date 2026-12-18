@@ -73,7 +73,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         target.length,
     );
     while (theta.length < target.length) theta.push(0);
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 25;
+    const steps =
+        typeof task.steps === "number" ? Math.min(500, Math.max(1, Math.floor(task.steps))) : 25;
     const lr =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.2;
     const wd = typeof task.weightDecay === "number" && task.weightDecay >= 0 ? task.weightDecay : 0;

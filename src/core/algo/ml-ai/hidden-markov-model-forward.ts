@@ -61,6 +61,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const K = pi.length;
     const T = observations.length;
 
+    if (T === 0) {
+        yield {
+            stepNumber: 0,
+            entities: [],
+            edges: [],
+            description: "No observations: the empty sequence has probability one.",
+            codeLineNumber: 0,
+            layout: "grid",
+            meta: { rows: K, cols: 0, time: -1, alpha: [], probability: 1 },
+        };
+        return;
+    }
+
     const alpha: number[][] = Array.from({ length: T }, () => Array(K).fill(0));
     for (let j = 0; j < K; j += 1) {
         alpha[0]![j] = (pi[j] ?? 0) * (B[j]?.[observations[0] ?? 0] ?? 0);

@@ -125,7 +125,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const beta = typeof task.beta === "number" && task.beta >= 0 ? task.beta : 1;
     const lambda1 = typeof task.lambda1 === "number" && task.lambda1 >= 0 ? task.lambda1 : 0;
     const lambda2 = typeof task.lambda2 === "number" && task.lambda2 >= 0 ? task.lambda2 : 0;
-    const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 40;
+    const epochs =
+        typeof task.epochs === "number" ? Math.min(500, Math.max(1, Math.floor(task.epochs))) : 40;
     const epsilon = 1e-8;
 
     let w = 0;
