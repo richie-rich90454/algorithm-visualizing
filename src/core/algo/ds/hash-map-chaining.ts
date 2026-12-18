@@ -46,7 +46,11 @@ function hashKey(key: string, buckets: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { keys?: string[]; buckets?: number; probe?: string } | null) ?? {};
     const keys = task.keys ?? ["cat", "dog", "car", "cow", "bat"];
-    const buckets = typeof task.buckets === "number" ? task.buckets : 3;
+    const requestedBuckets = typeof task.buckets === "number" ? task.buckets : 3;
+    // A bucket count below one makes the modulo NaN and the chain array invalid.
+    const buckets = Number.isFinite(requestedBuckets)
+        ? Math.max(1, Math.floor(requestedBuckets))
+        : 3;
     const probe = task.probe ?? "dog";
 
     let step = 0;

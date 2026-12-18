@@ -67,7 +67,8 @@ function solve(a: number[][], b: number[]): number[] | null {
         for (let j = i + 1; j < n; j += 1) sum -= aug[i]![j]! * x[j]!;
         x[i] = sum / aug[i]![i]!;
     }
-    return x;
+    // An overflowing matrix (huge data values) yields NaN/Infinity, not a step.
+    return x.every((value) => Number.isFinite(value)) ? x : null;
 }
 
 /** Residual and derivative for the model y = exp(a * x). */
@@ -216,20 +217,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
         }
         const candidate = a + delta;
-        const candidateCost = cost(candidate);
+        const rawCandidateCost = cost(candidate);
+        // With extreme data either value can overflow; a non-finite trial is rejected.
+        const candidateValid = Number.isFinite(candidate) && Number.isFinite(rawCandidateCost);
+        const candidateCost = candidateValid ? rawCandidateCost : currentCost;
         if (iter === 0) {
             yield {
                 stepNumber: step++,
-                entities: makeBars(residuals(candidate), true),
+                entities: makeBars(candidateValid ? residuals(candidate) : r, true),
                 edges: [],
-                description: `Candidate a = ${candidate.toFixed(6)} with cost ${candidateCost.toExponential(3)}.`,
+                description: `Candidate a = ${(candidateValid ? candidate : a).toFixed(6)} with cost ${candidateCost.toExponential(3)}.`,
                 codeLineNumber: 4,
                 layout: "array",
                 meta: {
                     xs,
                     ys,
                     aTrue,
-                    a: candidate,
+                    a: candidateValid ? candidate : a,
                     cost: candidateCost,
                     lambda,
                     params: [...params],
@@ -240,7 +244,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
         }
 
-        if (candidateCost < currentCost) {
+        if (candidateValid && rawCandidateCost < currentCost) {
             a = candidate;
             currentCost = candidateCost;
             lambda = Math.max(1e-9, lambda / 3);

@@ -45,9 +45,12 @@ interface Placement {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rows?: number; cols?: number; shipLength?: number } | null) ?? {};
-    const rows = Math.max(1, Math.min(5, Math.trunc(task.rows ?? 3)));
-    const cols = Math.max(1, Math.min(5, Math.trunc(task.cols ?? 3)));
-    const shipLength = Math.max(1, Math.min(Math.max(rows, cols), Math.trunc(task.shipLength ?? 2)));
+    const rows = Math.max(1, Math.min(4, Math.trunc(task.rows ?? 3)));
+    const cols = Math.max(1, Math.min(4, Math.trunc(task.cols ?? 3)));
+    const shipLength = Math.max(
+        1,
+        Math.min(Math.max(rows, cols), Math.trunc(task.shipLength ?? 2)),
+    );
     const cellCount = rows * cols;
     let step = 0;
 
@@ -128,7 +131,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return best;
     };
 
-    const board = (hitMask: number, missMask: number, chosen: number, density: Map<number, number>): VisualEntity[] => {
+    const board = (
+        hitMask: number,
+        missMask: number,
+        chosen: number,
+        density: Map<number, number>,
+    ): VisualEntity[] => {
         const entities: VisualEntity[] = [];
         for (let cell = 0; cell < cellCount; cell += 1) {
             const row = Math.floor(cell / cols);
@@ -187,7 +195,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(0, `${placements.length} legal placements for a ship of length ${shipLength} on ${rows}x${cols}.`, 0, 0);
+    yield frame(
+        0,
+        `${placements.length} legal placements for a ship of length ${shipLength} on ${rows}x${cols}.`,
+        0,
+        0,
+    );
     yield frame(1, "Expected extra shots from the empty belief state.", 0, 0);
     yield frame(2, `All ${placements.length} placements are consistent.`, 0, 0);
 
@@ -226,24 +239,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
         }
         const bestValue = expected(hitMask, missMask);
-        yield frame(5, `Shoot cell ${chosen}; expected ${(Math.round(bestValue * 1000) / 1000).toFixed(3)} more shots.`, hitMask, missMask, chosen, {
-            cell: chosen,
-            expected: bestValue,
-        });
+        yield frame(
+            5,
+            `Shoot cell ${chosen}; expected ${(Math.round(bestValue * 1000) / 1000).toFixed(3)} more shots.`,
+            hitMask,
+            missMask,
+            chosen,
+            {
+                cell: chosen,
+                expected: bestValue,
+            },
+        );
         shots += 1;
         const covering = list.filter((placement) => placement.cells.includes(chosen));
         const pHit = list.length === 0 ? 0 : covering.length / list.length;
         if (pHit >= 0.5) {
             hitMask |= 1 << chosen;
-            yield frame(5, `Hit at cell ${chosen}; ${consistent(hitMask, missMask).length} placements remain.`, hitMask, missMask);
+            yield frame(
+                5,
+                `Hit at cell ${chosen}; ${consistent(hitMask, missMask).length} placements remain.`,
+                hitMask,
+                missMask,
+            );
         } else {
             missMask |= 1 << chosen;
-            yield frame(5, `Miss at cell ${chosen}; ${consistent(hitMask, missMask).length} placements remain.`, hitMask, missMask);
+            yield frame(
+                5,
+                `Miss at cell ${chosen}; ${consistent(hitMask, missMask).length} placements remain.`,
+                hitMask,
+                missMask,
+            );
         }
     }
 
     const answer = rootValue;
-    yield frame(6, `Answer: optimal play needs ${(Math.round(answer * 1000) / 1000).toFixed(3)} expected shots.`, 0, 0, -1, { answer });
+    yield frame(
+        6,
+        `Answer: optimal play needs ${(Math.round(answer * 1000) / 1000).toFixed(3)} expected shots.`,
+        0,
+        0,
+        -1,
+        { answer },
+    );
 }
 
 const module: AlgorithmModule = {

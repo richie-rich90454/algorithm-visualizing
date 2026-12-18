@@ -57,8 +57,8 @@ interface EdgeInstance {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const machines = Math.max(1, Math.floor(task.machines ?? 2));
-    const jobs = Math.max(1, Math.floor(task.jobs ?? 3));
+    const machines = Math.max(1, Math.min(10, Math.floor(task.machines ?? 2)));
+    const jobs = Math.max(1, Math.min(10, Math.floor(task.jobs ?? 3)));
     const processing: number[][] = task.processing ?? [
         [2, 1, 1],
         [1, 2, 1],
@@ -130,7 +130,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "cell" as const,
                     label: count > 0 ? String(count) : real ? "0" : "·",
                     value: count,
-                    state: isMatched ? "active" : count === 0 ? "sorted" : real ? "unvisited" : "idle",
+                    state: isMatched
+                        ? "active"
+                        : count === 0
+                          ? "sorted"
+                          : real
+                            ? "unvisited"
+                            : "idle",
                     x: 0,
                     y: 0,
                     width: 0,
@@ -159,10 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame("Build a bipartite multigraph: one edge per unit of processing.", 0);
     step += 1;
 
-    yield frame(
-        `Lower bound Delta = max(machine load, job load) = ${delta}.`,
-        1,
-    );
+    yield frame(`Lower bound Delta = max(machine load, job load) = ${delta}.`, 1);
     step += 1;
 
     // Balance the multigraph by adding dummy edges between idle machine and
@@ -193,10 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     remaining = edges.map(() => true);
 
-    yield frame(
-        `Added dummy edges: every machine and job node now has degree ${delta}.`,
-        2,
-    );
+    yield frame(`Added dummy edges: every machine and job node now has degree ${delta}.`, 2);
     step += 1;
 
     for (let slot = 1; slot <= delta; slot += 1) {
@@ -266,10 +266,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame("Every edge is scheduled: the coloring is complete.", 7);
     step += 1;
 
-    yield frame(
-        `Done: makespan ${delta} equals the lower bound, so the schedule is optimal.`,
-        8,
-    );
+    yield frame(`Done: makespan ${delta} equals the lower bound, so the schedule is optimal.`, 8);
 }
 
 /** The open shop scheduling module, registered with the engine. */

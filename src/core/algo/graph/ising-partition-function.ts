@@ -183,14 +183,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const groundWeight = Math.exp(-beta * groundEnergy);
+    // beta times the energy can overflow exp, leaving Z and the ground weight
+    // both infinite; their ratio is then indeterminate rather than a probability.
+    const rawProbability = (degeneracy * groundWeight) / partition;
+    const groundProbability = Number.isFinite(rawProbability) ? rawProbability : 0;
     yield snap(
         exact
-            ? `Divide weights by Z: the ground state has probability ${((degeneracy * groundWeight) / partition).toFixed(4)}.`
-            : `Divide weights by the partial sum: the ground state has probability ${((degeneracy * groundWeight) / partition).toFixed(4)} over the first ${total} assignments.`,
+            ? `Divide weights by Z: the ground state has probability ${groundProbability.toFixed(4)}.`
+            : `Divide weights by the partial sum: the ground state has probability ${groundProbability.toFixed(4)} over the first ${total} assignments.`,
         5,
         firstSpins,
         {
-            groundProbability: (degeneracy * groundWeight) / partition,
+            groundProbability,
         },
     );
     step += 1;
@@ -217,7 +221,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             partitionFunction: partition,
             groundStateEnergy: groundEnergy,
             degeneracy,
-            groundProbability: (degeneracy * groundWeight) / partition,
+            groundProbability,
             beta,
             exact,
         },

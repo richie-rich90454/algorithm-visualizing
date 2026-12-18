@@ -119,12 +119,17 @@ type Op = ["get", number] | ["set", number, number] | ["push", number];
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; ops?: Op[] } | null) ?? {};
     const values = task.values ?? [1, 2, 3, 4, 5, 6, 7];
-    const ops: Op[] = task.ops ?? [["get", 2], ["set", 2, 30], ["push", 8], ["get", 2]];
+    const ops: Op[] = task.ops ?? [
+        ["get", 2],
+        ["set", 2, 30],
+        ["push", 8],
+        ["get", 2],
+    ];
 
     let vec: PVector = { cnt: 0, shift: BITS, root: emptyNode(), tail: [] };
     let versions = 1;
     let step = 0;
-    const gets: Array<{ index: number; value: number }> = [];
+    const gets: Array<{ index: number; value: number | null }> = [];
 
     const frame = (message: string, line: number, hot: number): VisualFrame => {
         const data = flat(vec);
@@ -133,7 +138,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "bar" as const,
             label: String(value),
             value,
-            state: (i === hot ? "comparing" : i === data.length - 1 ? "sorted" : "idle") as EntityState,
+            state: (i === hot
+                ? "comparing"
+                : i === data.length - 1
+                  ? "sorted"
+                  : "idle") as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -167,8 +176,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const op of ops) {
         if (op[0] === "get") {
             const value = get(vec, op[1]);
-            gets.push({ index: op[1], value });
-            yield frame(`get(${op[1]}) returns ${value} on the current version.`, 1, op[1]);
+            const found = Number.isFinite(value);
+            gets.push({ index: op[1], value: found ? value : null });
+            yield frame(
+                `get(${op[1]}) returns ${found ? value : "nothing (out of range)"} on the current version.`,
+                1,
+                op[1],
+            );
         } else if (op[0] === "set") {
             vec = set(vec, op[1], op[2]);
             versions += 1;
@@ -215,7 +229,12 @@ const module: AlgorithmModule = {
     complexity: { time: "O(log n) get/set, amortized O(1) push", space: "O(n) shared" },
     defaultInput: {
         values: [1, 2, 3, 4, 5, 6, 7],
-        ops: [["get", 2], ["set", 2, 30], ["push", 8], ["get", 2]],
+        ops: [
+            ["get", 2],
+            ["set", 2, 30],
+            ["push", 8],
+            ["get", 2],
+        ],
     },
     visualType: "array",
     run,

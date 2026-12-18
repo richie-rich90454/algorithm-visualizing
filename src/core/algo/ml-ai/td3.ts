@@ -65,6 +65,9 @@ function gaussian(random: () => number): number {
 const qValue = (w: number[], action: number, state: number) =>
     (w[0] ?? 0) * action + (w[1] ?? 0) * state;
 const clamp = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value));
+/** Keep a parameter finite: an overflowing update (infinite target or 0 times
+ *  infinity) would otherwise poison every later frame with NaN. */
+const finite = (value: number): number => (Number.isFinite(value) ? value : 0);
 
 function makeBars(values: number[], labels: string[], active: number): VisualEntity[] {
     return values.map((value, index) => ({
@@ -163,19 +166,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     qValue(w2Target, targetAction, nextState),
                 );
 
-        w1[0] = (w1[0] ?? 0) + criticRate * (y - q1) * action;
-        w1[1] = (w1[1] ?? 0) + criticRate * (y - q1) * state;
-        w2[0] = (w2[0] ?? 0) + criticRate * (y - q2) * action;
-        w2[1] = (w2[1] ?? 0) + criticRate * (y - q2) * state;
+        w1[0] = finite((w1[0] ?? 0) + criticRate * (y - q1) * action);
+        w1[1] = finite((w1[1] ?? 0) + criticRate * (y - q1) * state);
+        w2[0] = finite((w2[0] ?? 0) + criticRate * (y - q2) * action);
+        w2[1] = finite((w2[1] ?? 0) + criticRate * (y - q2) * state);
 
         let delayed = false;
         if (iteration % policyDelay === 0) {
-            theta += actorRate * (w1[0] ?? 0) * state;
-            w1Target[0] = tau * (w1[0] ?? 0) + (1 - tau) * (w1Target[0] ?? 0);
-            w1Target[1] = tau * (w1[1] ?? 0) + (1 - tau) * (w1Target[1] ?? 0);
-            w2Target[0] = tau * (w2[0] ?? 0) + (1 - tau) * (w2Target[0] ?? 0);
-            w2Target[1] = tau * (w2[1] ?? 0) + (1 - tau) * (w2Target[1] ?? 0);
-            thetaTarget = tau * theta + (1 - tau) * thetaTarget;
+            theta = finite(theta + actorRate * (w1[0] ?? 0) * state);
+            w1Target[0] = finite(tau * (w1[0] ?? 0) + (1 - tau) * (w1Target[0] ?? 0));
+            w1Target[1] = finite(tau * (w1[1] ?? 0) + (1 - tau) * (w1Target[1] ?? 0));
+            w2Target[0] = finite(tau * (w2[0] ?? 0) + (1 - tau) * (w2Target[0] ?? 0));
+            w2Target[1] = finite(tau * (w2[1] ?? 0) + (1 - tau) * (w2Target[1] ?? 0));
+            thetaTarget = finite(tau * theta + (1 - tau) * thetaTarget);
             delayed = true;
         }
 

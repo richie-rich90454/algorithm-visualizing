@@ -12,7 +12,7 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 const FRAME_LIMIT = 4990;
 
-function* capFrames<T>(gen: Generator<T, void, unknown>): Generator<T, void, unknown> {
+function* capFrames<T>(gen: Generator<T, void, unknown>): Generator<T, number, unknown> {
     let emitted = 0;
     for (const frame of gen) {
         if (emitted < FRAME_LIMIT) {
@@ -20,6 +20,7 @@ function* capFrames<T>(gen: Generator<T, void, unknown>): Generator<T, void, unk
             yield frame;
         }
     }
+    return emitted;
 }
 
 function makeMarks(
@@ -159,13 +160,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield* capFrames(search());
+    const shown = yield* capFrames(search());
 
     const result = best ?? [0];
     const finalStates = new Map<number, EntityState>();
     for (let i = 0; i < result.length; i += 1) finalStates.set(i, "sorted");
     yield {
-        stepNumber: Math.min(step, FRAME_LIMIT),
+        stepNumber: 1 + shown,
         entities: makeMarks(result, null, finalStates),
         edges: [],
         description: `Shortest ruler found: [${result.join(", ")}] with length ${bestLength}.`,

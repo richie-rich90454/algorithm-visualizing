@@ -35,13 +35,7 @@
  *   - The approximation can miss narrow passages; it is a roadmap heuristic.
  */
 
-import type {
-    AlgorithmModule,
-    EntityState,
-    MetaValue,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 type Cell = [number, number];
 
@@ -71,8 +65,8 @@ const key = (x: number, y: number): string => `${x},${y}`;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const raw = (input as Task | null) ?? {};
-    const width = Math.max(3, Math.floor(raw.width ?? DEFAULT_TASK.width));
-    const height = Math.max(3, Math.floor(raw.height ?? DEFAULT_TASK.height));
+    const width = Math.max(3, Math.min(40, Math.floor(raw.width ?? DEFAULT_TASK.width)));
+    const height = Math.max(3, Math.min(40, Math.floor(raw.height ?? DEFAULT_TASK.height)));
     const obstacleCells = raw.obstacles ?? DEFAULT_TASK.obstacles;
     const blocked = new Set<string>(
         obstacleCells
@@ -98,7 +92,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const start = firstFree(raw.start ?? DEFAULT_TASK.start);
     const goal = firstFree(raw.goal ?? DEFAULT_TASK.goal);
 
-    const distance: number[][] = Array.from({ length: height }, () => new Array<number>(width).fill(Infinity));
+    const distance: number[][] = Array.from({ length: height }, () =>
+        new Array<number>(width).fill(Infinity),
+    );
     const queue: Cell[] = [];
     for (let y = 0; y < height; y += 1) {
         for (let x = 0; x < width; x += 1) {
@@ -130,7 +126,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (states.has(id)) {
                     state = states.get(id) as EntityState;
                 }
-                const label = labels.get(id) ?? (obstacle ? "#" : Number.isFinite(d) ? String(d) : "·");
+                const label =
+                    labels.get(id) ?? (obstacle ? "#" : Number.isFinite(d) ? String(d) : "·");
                 entities.push({
                     id: `c-${x}-${y}`,
                     type: "cell",
@@ -166,10 +163,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const cell of blocked) {
         obstacleStates.set(cell, "error");
     }
-    yield frame(0, `Grid ${width}x${height} with ${blocked.size} obstacle cells; S and G are marked.`, obstacleStates, new Map(), {
-        start: start.join(","),
-        goal: goal.join(","),
-    });
+    yield frame(
+        0,
+        `Grid ${width}x${height} with ${blocked.size} obstacle cells; S and G are marked.`,
+        obstacleStates,
+        new Map(),
+        {
+            start: start.join(","),
+            goal: goal.join(","),
+        },
+    );
 
     yield frame(
         1,
@@ -211,7 +214,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const [x, y] of frontier) {
             states.set(key(x, y), "comparing");
         }
-        yield frame(2, `BFS layer ${layer}: ${frontier.length} cell(s) settle at distance ${layer - 1}.`, states);
+        yield frame(
+            2,
+            `BFS layer ${layer}: ${frontier.length} cell(s) settle at distance ${layer - 1}.`,
+            states,
+        );
     }
 
     const getDistance = (x: number, y: number): number =>
@@ -335,16 +342,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         addEdge(`r:${a[0]},${a[1]}`, `r:${b[0]},${b[1]}`, Math.hypot(a[0] - b[0], a[1] - b[1]));
     }
     if (startAttach.target) {
-        addEdge("S", `r:${startAttach.target[0]},${startAttach.target[1]}`, Math.hypot(
-            start[0] - startAttach.target[0],
-            start[1] - startAttach.target[1],
-        ));
+        addEdge(
+            "S",
+            `r:${startAttach.target[0]},${startAttach.target[1]}`,
+            Math.hypot(start[0] - startAttach.target[0], start[1] - startAttach.target[1]),
+        );
     }
     if (goalAttach.target) {
-        addEdge("G", `r:${goalAttach.target[0]},${goalAttach.target[1]}`, Math.hypot(
-            goal[0] - goalAttach.target[0],
-            goal[1] - goalAttach.target[1],
-        ));
+        addEdge(
+            "G",
+            `r:${goalAttach.target[0]},${goalAttach.target[1]}`,
+            Math.hypot(goal[0] - goalAttach.target[0], goal[1] - goalAttach.target[1]),
+        );
     }
 
     const best = new Map<string, number>([["S", 0]]);

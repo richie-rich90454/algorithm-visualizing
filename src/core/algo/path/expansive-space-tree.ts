@@ -69,8 +69,8 @@ function mulberry32(seed: number): () => number {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const rows = Math.max(1, Math.floor(task.rows ?? 6));
-    const cols = Math.max(1, Math.floor(task.cols ?? 6));
+    const rows = Math.max(1, Math.min(20, Math.floor(task.rows ?? 6)));
+    const cols = Math.max(1, Math.min(20, Math.floor(task.cols ?? 6)));
     const blocked = new Set(
         (
             task.blocked ?? [

@@ -199,8 +199,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { nodes?: number; rounds?: number; seed?: number; offline?: number[] } | null) ??
         {};
-    const nodes = typeof task.nodes === "number" ? Math.max(4, Math.floor(task.nodes)) : 4;
-    const rounds = typeof task.rounds === "number" ? Math.max(1, Math.floor(task.rounds)) : 4;
+    const nodes =
+        typeof task.nodes === "number" ? Math.min(10, Math.max(4, Math.floor(task.nodes))) : 4;
+    const rounds =
+        typeof task.rounds === "number" ? Math.min(12, Math.max(1, Math.floor(task.rounds))) : 4;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 3;
     const offline = Array.isArray(task.offline) ? [...task.offline] : [];
     const data = simulateNarwhalTusk(nodes, rounds, seed, offline);

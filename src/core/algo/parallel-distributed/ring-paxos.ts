@@ -76,7 +76,10 @@ function makeEdges(count: number, from: number): VisualEdge[] {
 /** Replay values being committed around a Paxos ring. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { replicas?: number; values?: number[] } | null) ?? {};
-    const replicas = typeof task.replicas === "number" ? Math.max(2, Math.floor(task.replicas)) : 4;
+    const replicas =
+        typeof task.replicas === "number"
+            ? Math.min(10, Math.max(2, Math.floor(task.replicas)))
+            : 4;
     const values: number[] = Array.isArray(task.values)
         ? task.values.map((value) => Number(value) || 0)
         : [10, 20, 30];
