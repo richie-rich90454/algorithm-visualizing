@@ -44,11 +44,16 @@ function clean(raw: InventoryInput | null | undefined): Required<InventoryInput>
     const backlog = Number.isFinite(src.backlog)
         ? Math.max(0, Math.min(8, Math.floor(Number(src.backlog))))
         : DEFAULT_INPUT.backlog;
-    const demands = Array.isArray(src.demands) && src.demands.length > 0
-        ? src.demands.slice(0, 6).map((d) =>
-            Number.isFinite(d) ? Math.max(0, Math.min(capacity + backlog, Math.floor(Number(d)))) : 0,
-        )
-        : [...DEFAULT_INPUT.demands];
+    const demands =
+        Array.isArray(src.demands) && src.demands.length > 0
+            ? src.demands
+                  .slice(0, 6)
+                  .map((d) =>
+                      Number.isFinite(d)
+                          ? Math.max(0, Math.min(capacity + backlog, Math.floor(Number(d))))
+                          : 0,
+                  )
+            : [...DEFAULT_INPUT.demands];
     const cost = (v: unknown, fallback: number): number =>
         Number.isFinite(v) ? Math.max(0, Number(v)) : fallback;
     return {
@@ -103,8 +108,8 @@ const module: AlgorithmModule = {
                         row === period && col === indexOf(level)
                             ? "active"
                             : computed && row >= period
-                                ? "sorted"
-                                : "idle";
+                              ? "sorted"
+                              : "idle";
                     entities.push({
                         id: `cell-${row}-${col}`,
                         type: "cell" as const,
@@ -134,18 +139,30 @@ const module: AlgorithmModule = {
                     start: task.start,
                     period,
                     level,
-                    optimal: values[0]?.[indexOf(task.start)] ?? INF,
+                    optimal: Number.isFinite(values[0]?.[indexOf(task.start)])
+                        ? (values[0]?.[indexOf(task.start)] ?? INF)
+                        : INF,
                     ...extra,
                 },
             };
         };
 
-        yield frame(periods, levels[0] ?? 0, `After the last period nothing remains: value is zero everywhere.`, 0);
+        yield frame(
+            periods,
+            levels[0] ?? 0,
+            `After the last period nothing remains: value is zero everywhere.`,
+            0,
+        );
 
         let next = values[periods]!;
         for (let t = periods - 1; t >= 0; t -= 1) {
             const demand = task.demands[t] ?? 0;
-            yield frame(t, levels[0] ?? 0, `Period ${t}: demand ${demand}, walk backward from the future values.`, 1);
+            yield frame(
+                t,
+                levels[0] ?? 0,
+                `Period ${t}: demand ${demand}, walk backward from the future values.`,
+                1,
+            );
             const cur = new Array<number>(count).fill(INF);
             for (const level of levels) {
                 const col = indexOf(level);
@@ -171,14 +188,19 @@ const module: AlgorithmModule = {
                 let bestOrder = 0;
                 let bestEnd = endNoOrder;
                 let bestHolding = feasibleNoOrder
-                    ? endNoOrder > 0 ? task.holding * endNoOrder : task.penalty * -endNoOrder
+                    ? endNoOrder > 0
+                        ? task.holding * endNoOrder
+                        : task.penalty * -endNoOrder
                     : 0;
                 for (let q = 1; q <= maxOrder; q += 1) {
                     const end = level + q - demand;
                     if (end < -task.backlog || end > task.capacity) continue;
                     const stockCost = end > 0 ? task.holding * end : task.penalty * -end;
                     const cost =
-                        task.fixedCost + task.unitCost * q + stockCost + (next[indexOf(end)] ?? INF);
+                        task.fixedCost +
+                        task.unitCost * q +
+                        stockCost +
+                        (next[indexOf(end)] ?? INF);
                     if (cost < bestCost) {
                         bestCost = cost;
                         bestOrder = q;
@@ -202,13 +224,11 @@ const module: AlgorithmModule = {
                 );
                 cur[col] = bestCost;
                 values[t]![col] = bestCost;
-                yield frame(
-                    t,
-                    level,
-                    `Store V[${t}][${level}] = ${bestCost}.`,
-                    5,
-                    { order: bestOrder, ending: bestEnd, cost: bestCost },
-                );
+                yield frame(t, level, `Store V[${t}][${level}] = ${bestCost}.`, 5, {
+                    order: bestOrder,
+                    ending: bestEnd,
+                    cost: bestCost,
+                });
             }
             next = cur;
         }

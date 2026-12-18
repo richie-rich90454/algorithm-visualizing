@@ -67,11 +67,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const states = Math.max(1, Math.min(6, Math.floor(task.states ?? 3)));
     const start = Math.min(states - 1, Math.max(0, Math.floor(task.start ?? 0)));
     const actions: ActionModel[] = task.actions ?? [
-        { from: 0, name: "go", to: [[1, 0.9], [0, 0.1]], reward: 0 },
+        {
+            from: 0,
+            name: "go",
+            to: [
+                [1, 0.9],
+                [0, 0.1],
+            ],
+            reward: 0,
+        },
         { from: 0, name: "wait", to: [[0, 1]], reward: 0.1 },
-        { from: 1, name: "go", to: [[2, 0.9], [1, 0.1]], reward: 0 },
+        {
+            from: 1,
+            name: "go",
+            to: [
+                [2, 0.9],
+                [1, 0.1],
+            ],
+            reward: 0,
+        },
         { from: 1, name: "wait", to: [[1, 1]], reward: 0.2 },
-        { from: 2, name: "go", to: [[0, 0.9], [2, 0.1]], reward: 2 },
+        {
+            from: 2,
+            name: "go",
+            to: [
+                [0, 0.9],
+                [2, 0.1],
+            ],
+            reward: 2,
+        },
         { from: 2, name: "wait", to: [[2, 1]], reward: 0.15 },
     ];
     const byState: ActionModel[][] = Array.from({ length: states }, () => []);
@@ -134,6 +158,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             q.push(row);
+            // A state with no outgoing action keeps its value instead of -Infinity,
+            // which would turn normalization into NaN.
+            if (!Number.isFinite(newV[s])) newV[s] = V[s] ?? 0;
         }
 
         yield {
@@ -230,11 +257,35 @@ const module: AlgorithmModule = {
         states: 3,
         start: 0,
         actions: [
-            { from: 0, name: "go", to: [[1, 0.9], [0, 0.1]], reward: 0 },
+            {
+                from: 0,
+                name: "go",
+                to: [
+                    [1, 0.9],
+                    [0, 0.1],
+                ],
+                reward: 0,
+            },
             { from: 0, name: "wait", to: [[0, 1]], reward: 0.1 },
-            { from: 1, name: "go", to: [[2, 0.9], [1, 0.1]], reward: 0 },
+            {
+                from: 1,
+                name: "go",
+                to: [
+                    [2, 0.9],
+                    [1, 0.1],
+                ],
+                reward: 0,
+            },
             { from: 1, name: "wait", to: [[1, 1]], reward: 0.2 },
-            { from: 2, name: "go", to: [[0, 0.9], [2, 0.1]], reward: 2 },
+            {
+                from: 2,
+                name: "go",
+                to: [
+                    [0, 0.9],
+                    [2, 0.1],
+                ],
+                reward: 2,
+            },
             { from: 2, name: "wait", to: [[2, 1]], reward: 0.15 },
         ],
     },

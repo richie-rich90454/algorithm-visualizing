@@ -164,8 +164,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { checkers?: number[] } | null) ?? {};
     const raw = task.checkers ?? DEFAULT_CHECKERS;
     const start = new Array<number>(6).fill(0);
+    // shortcut: the state space is C(total+5, 5), cap checkers to keep the run bounded
+    let budget = 8;
     for (let index = 0; index < 6; index += 1) {
-        start[index] = Math.max(0, Math.floor(raw[index] ?? 0));
+        const count = Math.max(0, Math.floor(raw[index] ?? 0));
+        start[index] = Math.min(count, budget);
+        budget -= start[index] ?? 0;
     }
     const total = start.reduce((sum, count) => sum + count, 0);
 

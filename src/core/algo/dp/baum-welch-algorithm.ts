@@ -172,7 +172,12 @@ function mStep(params: HMMParams, obs: number[], step: EStep): HMMParams {
     return { pi, A: nextA, B: nextB };
 }
 
-function makeCells(gamma: number[][] | null, K: number, T: number, state: EntityState): VisualEntity[] {
+function makeCells(
+    gamma: number[][] | null,
+    K: number,
+    T: number,
+    state: EntityState,
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let i = 0; i < K; i += 1) {
         for (let t = 0; t < T; t += 1) {
@@ -195,12 +200,22 @@ function makeCells(gamma: number[][] | null, K: number, T: number, state: Entity
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as Partial<HMMParams & { observations: number[]; iterations: number }> | null) ?? {};
-    const pi = Array.isArray(task.pi) ? [...task.pi] : [...DEFAULT.pi];
-    const A = Array.isArray(task.A) ? task.A.map((row) => [...row]) : DEFAULT.A.map((row) => [...row]);
-    const B = Array.isArray(task.B) ? task.B.map((row) => [...row]) : DEFAULT.B.map((row) => [...row]);
-    const observations = Array.isArray(task.observations) ? [...task.observations] : [...DEFAULT.observations];
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : DEFAULT.iterations;
+    const task =
+        (input as Partial<HMMParams & { observations: number[]; iterations: number }> | null) ?? {};
+    // Probabilities outside (0, 1] would drive the forward-backward ratios to
+    // NaN; clamp them first.
+    const probability = (value: number): number =>
+        Number.isFinite(value) && value > 0 ? Math.min(1, value) : 0;
+    const pi = (Array.isArray(task.pi) ? task.pi : DEFAULT.pi).map(probability);
+    const A = (Array.isArray(task.A) ? task.A : DEFAULT.A).map((row) => row.map(probability));
+    const B = (Array.isArray(task.B) ? task.B : DEFAULT.B).map((row) => row.map(probability));
+    const observations = Array.isArray(task.observations)
+        ? [...task.observations]
+        : [...DEFAULT.observations];
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.max(1, Math.floor(task.iterations))
+            : DEFAULT.iterations;
     const K = pi.length;
     const T = observations.length;
 
@@ -226,7 +241,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Training Baum-Welch on ${T} observation(s) with ${K} hidden state(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: K, cols: T, iteration: 0, pi: [...params.pi], A: params.A.flat(), B: params.B.flat() },
+        meta: {
+            rows: K,
+            cols: T,
+            iteration: 0,
+            pi: [...params.pi],
+            A: params.A.flat(),
+            B: params.B.flat(),
+        },
     };
     step += 1;
 

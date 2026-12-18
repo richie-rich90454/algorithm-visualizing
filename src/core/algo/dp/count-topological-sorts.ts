@@ -36,7 +36,7 @@ type Edge = [number, number];
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; edges?: Edge[] } | null) ?? {};
     // shortcut: subset DP is exponential, cap n so frame count stays bounded
-    const n = Math.min(Math.max(Math.floor(Number(task.n ?? 5)) || 0, 0), 18);
+    const n = Math.min(Math.max(Math.floor(Number(task.n ?? 5)) || 0, 0), 9);
     const rawEdges: Edge[] = task.edges ?? [
         [0, 2],
         [1, 2],

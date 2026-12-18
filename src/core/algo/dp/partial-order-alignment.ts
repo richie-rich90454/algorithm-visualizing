@@ -101,6 +101,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const order = graph.order;
     const rows = order.length;
     const cols = query.length + 1;
+    if (rows === 0) {
+        yield {
+            stepNumber: 0,
+            entities: [],
+            edges: [],
+            description: "Empty DAG: nothing to align.",
+            codeLineNumber: 0,
+            layout: "grid",
+            meta: { query, rows, cols },
+        };
+        return;
+    }
     const source = order[0] as string;
     const sink = order[order.length - 1] as string;
     const dp: number[][] = Array.from({ length: rows }, () =>

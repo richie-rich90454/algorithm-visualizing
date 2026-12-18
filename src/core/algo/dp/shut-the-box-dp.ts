@@ -79,7 +79,7 @@ function openStates(n: number, mask: number, state: EntityState): Map<number, En
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const n = Math.max(1, Math.min(9, Math.floor(task.tiles ?? 6)));
+    const n = Math.max(1, Math.min(7, Math.floor(task.tiles ?? 6)));
     // shortcut: two dice and at most nine tiles, upgrade for larger boards or one-die variants.
     const full = (1 << n) - 1;
     const sum = new Array<number>(1 << n).fill(0);

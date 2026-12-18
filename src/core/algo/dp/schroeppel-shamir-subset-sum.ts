@@ -342,6 +342,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 layout: "array",
                 meta: { n, target, ab: abEntry.sum, cd: cdEntry.sum, comparisons },
             };
+            step += 1;
             break;
         }
 

@@ -90,9 +90,15 @@ function makeCells(q: number[][], policy: number[], nS: number, nA: number): Vis
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MDPInput | null) ?? {};
-    const transitions = (
-        Array.isArray(task.transitions) ? task.transitions : DEFAULT_TRANSITIONS
-    ).slice(0, 20);
+    const transitions = (Array.isArray(task.transitions) ? task.transitions : DEFAULT_TRANSITIONS)
+        .slice(0, 20)
+        // Probabilities above 1 or below 0 make the value iteration diverge
+        // to Infinity and then NaN; clamp them to a valid range.
+        .map((matrix) =>
+            matrix.map((row) =>
+                row.map((p) => (Number.isFinite(p) ? Math.max(0, Math.min(1, p)) : 0)),
+            ),
+        );
     const rewards = (Array.isArray(task.rewards) ? task.rewards : DEFAULT_REWARDS).slice(0, 20);
     const gamma =
         typeof task.discount === "number" && Number.isFinite(task.discount)

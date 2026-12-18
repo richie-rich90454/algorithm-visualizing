@@ -170,6 +170,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     let step = 0;
 
+    if (hours === 0) {
+        yield {
+            stepNumber: 0,
+            entities: [],
+            edges: [],
+            description: "No hours to schedule: nothing to commit.",
+            codeLineNumber: 0,
+            layout: "grid",
+            meta: { masks },
+        };
+        return;
+    }
+
     const frame = (
         line: number,
         states: Map<string, EntityState>,

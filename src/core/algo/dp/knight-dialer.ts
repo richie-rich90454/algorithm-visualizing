@@ -104,7 +104,10 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { digits?: number } | null) ?? {};
     const requested = task.digits ?? 4;
-    const digits = Number.isFinite(requested) ? Math.max(0, Math.floor(requested)) : 4;
+    // shortcut: every row copies the whole table into cells, cap the length
+    const digits = Number.isFinite(requested)
+        ? Math.min(30, Math.max(0, Math.floor(requested)))
+        : 4;
     let step = 0;
 
     if (digits === 0) {
@@ -120,9 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    const dp: number[][] = Array.from({ length: digits }, () =>
-        new Array<number>(10).fill(0),
-    );
+    const dp: number[][] = Array.from({ length: digits }, () => new Array<number>(10).fill(0));
     for (let d = 0; d < 10; d += 1) {
         dp[0]![d] = 1;
     }
@@ -217,7 +218,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(dp, new Map(lastRow.map((_, d) => [`${digits - 1},${d}`, "sorted"] as [string, EntityState]))),
+        entities: makeCells(
+            dp,
+            new Map(
+                lastRow.map((_, d) => [`${digits - 1},${d}`, "sorted"] as [string, EntityState]),
+            ),
+        ),
         edges: [],
         description: `Sum the final row: ${lastRow.join(" + ")} = ${answer}.`,
         codeLineNumber: 6,
@@ -228,7 +234,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(dp, new Map(lastRow.map((_, d) => [`${digits - 1},${d}`, "sorted"] as [string, EntityState]))),
+        entities: makeCells(
+            dp,
+            new Map(
+                lastRow.map((_, d) => [`${digits - 1},${d}`, "sorted"] as [string, EntityState]),
+            ),
+        ),
         edges: [],
         description: `Answer: ${answer} distinct knight-dial sequences of length ${digits}.`,
         codeLineNumber: 7,

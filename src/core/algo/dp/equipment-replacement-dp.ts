@@ -95,7 +95,7 @@ interface ReplacementInput {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<ReplacementInput> | null) ?? {};
     const years = Number.isFinite(task.years)
-        ? Math.max(1, Math.min(50, Math.floor(task.years as number)))
+        ? Math.max(1, Math.min(20, Math.floor(task.years as number)))
         : DEFAULT_YEARS;
     const price = task.price ?? DEFAULT_PRICE;
     const operating = task.operating ?? DEFAULT_OPERATING;
