@@ -101,6 +101,14 @@ describe("Huntington-Hill Apportionment", () => {
         }
     });
 
+    it("breaks first-seat ties by population", () => {
+        const populations = [10, 100, 100];
+        for (const seats of [1, 2, 4]) {
+            const last = collect({ populations, seats }).at(-1);
+            expect(last?.meta.finalAllocation).toBe(oracle(populations, seats).join(","));
+        }
+    });
+
     it("is deterministic", () => {
         const first = JSON.stringify(collect(mod.defaultInput));
         const second = JSON.stringify(collect(mod.defaultInput));

@@ -82,7 +82,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step++,
         N([...d.men, ...d.women]),
         ME(show, new Map(), true),
-        "Gale-Shapley with men proposing: 3 rounds to stability.",
+        "Gale-Shapley with men proposing: each receiver keeps its best offer so far.",
         0,
     );
     const mp = new Map(d.men.map((m, i) => [m, d.menPref[i] ?? []]));
@@ -97,7 +97,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const pref = mp.get(m) ?? [];
         const w = pref[next.get(m) as number];
         if (w === undefined) {
-            free.push(m);
             return `${m} exhausted list`;
         }
         next.set(m, (next.get(m) as number) + 1);
@@ -114,7 +113,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         free.push(m);
         return `${m}->${w} rejected (she prefers ${cur})`;
     };
-    let guard = 0;
     yield FR(
         step++,
         N([...d.men, ...d.women]),
@@ -122,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         "Each free proposer applies to the next choice on its preference list.",
         1,
     );
-    while (free.length > 0 && guard++ < 10) {
+    while (free.length > 0) {
         const m = free.shift() as string;
         const msg = tryMarry(m);
         yield FR(
@@ -132,7 +130,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             `Proposal: ${msg}.`,
             2,
         );
-        if (step > 12) break;
     }
     let blocking = 0;
     for (const m of d.men) {

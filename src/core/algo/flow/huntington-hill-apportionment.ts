@@ -41,8 +41,11 @@ const DEFAULT_POPULATIONS = [100, 80, 60, 40];
 
 /** Priority squared numerator p^2 and denominator s·(s+1), compared exactly. */
 function beats(populationA: number, seatsA: number, populationB: number, seatsB: number): boolean {
+    if (seatsA === 0 && seatsB === 0) {
+        return populationA > populationB;
+    }
     if (seatsA === 0) {
-        return seatsB !== 0;
+        return true;
     }
     if (seatsB === 0) {
         return false;

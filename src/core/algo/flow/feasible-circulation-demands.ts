@@ -119,6 +119,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const d = input as In;
     const verts = d.vertices.map(String);
+    const demands = verts.map((_, i) => Number(d.demand?.[i]) || 0);
+    const demandTotal = demands.reduce((sum, value) => sum + value, 0);
     const list = d.edges.map((e) => ({ a: String(e[0]), b: String(e[1]), lo: e[2], hi: e[3] }));
     let step = 0;
     const show: E3[] = list.map((e) => ({ a: e.a, b: e.b, w: e.hi }));
@@ -150,13 +152,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < verts.length; i += 1) {
         const v = verts[i] as string;
         const req =
-            (d.demand[i] as number) -
+            (demands[i] ?? 0) -
             (list.filter((e) => e.b === v).reduce((s, e) => s + e.lo, 0) -
                 list.filter((e) => e.a === v).reduce((s, e) => s + e.lo, 0));
         if (req > 0) {
             res.push({ a: SS, b: v, cap: req });
             need += req;
-        } else if (req < 0) res.push({ a: v, b: TT, cap: -req });
+        } else if (req < 0) {
+            res.push({ a: v, b: TT, cap: -req });
+        }
     }
     res.push({ a: TT, b: SS, cap: 999 });
     yield FR(
@@ -182,15 +186,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Max flow ${f.value}/${need} via ${f.paths.map((p) => p.join(">")).join("; ") || "no path"}.`,
         3,
     );
-    const ok = f.value === need;
+    const ok = demandTotal === 0 && f.value === need;
     yield {
         ...FR(
             step++,
             N(verts),
             ME(show, new Map([0, 1].map((i) => [i, "sorted"] as [number, EntityState])), true),
-            ok
-                ? "Feasible circulation exists: send 1 unit 0->1 and 1 unit 1->0 (balances hold, bounds respected)."
-                : "No feasible circulation: super-source arcs cannot all saturate.",
+            demandTotal !== 0
+                ? `No feasible circulation: demands sum to ${demandTotal}, but a circulation must balance.`
+                : ok
+                  ? "Feasible circulation exists: send 1 unit 0->1 and 1 unit 1->0 (balances hold, bounds respected)."
+                  : "No feasible circulation: super-source arcs cannot all saturate.",
             4,
         ),
         meta: { feasible: ok, flow: f.value, demand: need },
@@ -198,26 +204,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A circulation with demands asks for flows on edges that respect lower and upper bounds while balancing inflow and outflow at every vertex. The trick is to send the lower bound first, compute each vertex's resulting imbalance, then add a super source and super sink and run max flow to see whether those imbalances can be corrected.",
-        "invariants": [
+        intuition:
+            "A circulation with demands asks for flows on edges that respect lower and upper bounds while balancing inflow and outflow at every vertex. The trick is to send the lower bound first, compute each vertex's resulting imbalance, then add a super source and super sink and run max flow to see whether those imbalances can be corrected.",
+        invariants: [
+            "Demand is net outflow: at every vertex outflow minus inflow must equal its demand, so demands must sum to zero.",
             "After subtracting lower bounds, each residual arc has capacity equal to its original slack.",
-            "A vertex with excess demand must receive flow from the super source, or send flow to the super sink.",
-            "A feasible circulation exists exactly when all super-source arcs are saturated."
+            "A vertex with positive excess demand gets an arc from the super source, a negative one an arc to the super sink.",
+            "A feasible circulation exists exactly when all super-source arcs are saturated.",
         ],
-        "correctness": "Subtracting lower bounds converts every edge constraint into a residual capacity plus a per-vertex imbalance. Any flow that balances these imbalances, when added back to the lower bounds, gives a feasible circulation. The super-source construction makes finding such a balancing flow a standard max-flow problem, so saturating all demand arcs is equivalent to feasibility.",
-        "complexityRationale": "The constructed network has O(V + E) arcs, and one max-flow computation costs about O(V E^2) with a basic augmenting method. Storing bounds, imbalances, and residual arcs uses O(V + E) space.",
-        "uses": [
+        correctness:
+            "Subtracting lower bounds converts every edge constraint into a residual capacity plus a per-vertex imbalance. Demands must sum to zero, since every unit of inflow is some vertex's outflow. Any flow that balances these imbalances, when added back to the lower bounds, gives a feasible circulation. The super-source construction makes finding such a balancing flow a standard max-flow problem, so saturating all demand arcs is equivalent to feasibility.",
+        complexityRationale:
+            "The constructed network has O(V + E) arcs, and one max-flow computation costs about O(V E^2) with a basic augmenting method. Storing bounds, imbalances, and residual arcs uses O(V + E) space.",
+        uses: [
             "Checking feasibility of scheduled flows with minimum requirements",
             "Lower-bounded circulation in supply networks",
-            "Modeling metabolic and traffic flow with mandatory minimums"
+            "Modeling metabolic and traffic flow with mandatory minimums",
         ],
-        "references": [
+        references: [
             "Ahuja, Magnanti, and Orlin, Network Flows, lower-bounded flows chapter",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, flow with lower bounds"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, flow with lower bounds",
         ],
-        "workedExample": "Vertices 0 and 1 have arcs 0 to 1 with lower bound 1 upper 2, and 1 to 0 with lower bound 0 upper 2, with zero net demand. Sending the lower bounds leaves vertex 0 needing 1 more out and vertex 1 needing 1 more in; the residual arc 1 to 0 cannot help, but increasing 0 to 1 to 2 and 1 to 0 to 2 balances both. A circulation of 2 on each arc is feasible."
+        workedExample:
+            "Vertices 0 and 1 have arcs 0 to 1 with lower bound 1 upper 2, and 1 to 0 with lower bound 0 upper 2, with zero net demand. Sending the lower bounds leaves vertex 0 needing 1 more out and vertex 1 needing 1 more in; the residual arc 1 to 0 cannot help, but increasing 0 to 1 to 2 and 1 to 0 to 2 balances both. A circulation of 2 on each arc is feasible.",
     },
     id: "feasible-circulation-demands",
     name: "Feasible Circulation with Demands",

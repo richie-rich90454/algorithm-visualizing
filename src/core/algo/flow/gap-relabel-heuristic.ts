@@ -63,6 +63,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const flow = new Array<number>(edgeList.length).fill(0);
     const levelCount = new Array<number>(2 * n + 2).fill(0);
     for (let v = 0; v < n; v += 1) {
+        if (v === sink) continue;
         levelCount[v === source ? n : 0] = (levelCount[v === source ? n : 0] ?? 0) + 1;
     }
     const nodes = makeFlowNodes(vertices);
@@ -222,10 +223,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if ((levelCount[oldHeight] ?? 0) === 0 && oldHeight > 0 && oldHeight < n) {
                 let lifted = 0;
                 for (let v = 0; v < n; v += 1) {
-                    if (v === source || v === sink || (height[v] ?? 0) <= oldHeight) {
+                    const hv = height[v] ?? 0;
+                    if (v === source || v === sink || hv <= oldHeight || hv >= n) {
                         continue;
                     }
-                    levelCount[height[v] ?? 0] = (levelCount[height[v] ?? 0] ?? 0) - 1;
+                    levelCount[hv] = (levelCount[hv] ?? 0) - 1;
                     height[v] = n;
                     levelCount[n] = (levelCount[n] ?? 0) + 1;
                     lifted += 1;
