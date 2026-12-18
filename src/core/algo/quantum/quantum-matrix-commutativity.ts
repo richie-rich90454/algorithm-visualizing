@@ -119,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const revealed = r * 2 + col + 1;
             yield {
                 stepNumber: step,
-                entities: makeCells(c, revealed, false),
+                entities: makeCells(c, revealed, running < 1e-12),
                 edges: [],
                 description: `Entry (${r}, ${col}) of AB minus BA is ${c[r][col].toFixed(6)}; running overlap ${running.toExponential(4)}.`,
                 codeLineNumber: r === 0 && col === 0 ? 3 : 4,

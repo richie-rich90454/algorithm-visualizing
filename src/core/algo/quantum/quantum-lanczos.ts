@@ -191,7 +191,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const energies = (task.energies ?? [0, 1, 2]).slice(0, 4);
     const n = Math.max(1, energies.length);
     const coupling = typeof task.coupling === "number" ? task.coupling : 0.3;
-    const tau = typeof task.tau === "number" ? Math.max(0.01, task.tau) : 0.25;
+    // shortcut: tau is clamped to 100 because the truncated Taylor series overflows beyond it; raise the cap if a higher-resolution exponential is needed.
+    const tau = typeof task.tau === "number" ? Math.max(0.01, Math.min(100, task.tau)) : 0.25;
     const initialSource = task.initial ?? new Array<number>(n).fill(1);
     const initial = normalize(Array.from({ length: n }, (_, i) => initialSource[i] ?? 0));
     const krylov = Math.max(1, Math.min(n, typeof task.krylov === "number" ? task.krylov : n));

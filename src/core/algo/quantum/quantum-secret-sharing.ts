@@ -95,14 +95,20 @@ function makeBars(state: Complex[], values: number[], phase: string): VisualEnti
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, basis: label(index), amplitude: magnitude, probability: values[index] ?? 0 },
+            metadata: {
+                index,
+                basis: label(index),
+                amplitude: magnitude,
+                probability: values[index] ?? 0,
+            },
         };
     });
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SharingInput | null) ?? {};
-    const theta = Number(task.theta ?? Math.PI / 3);
+    const rawTheta = Number(task.theta ?? Math.PI / 3);
+    const theta = Number.isFinite(rawTheta) ? rawTheta : Math.PI / 3;
     const zeros = new Array<Complex>(8).fill([0, 0]);
     const ghz = [...zeros];
     ghz[0] = [INV_SQRT2, 0];
@@ -131,7 +137,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeBars(ghz, ghz.map((z) => z[0] ** 2 + z[1] ** 2), "idle"),
+        entities: makeBars(
+            ghz,
+            ghz.map((z) => z[0] ** 2 + z[1] ** 2),
+            "idle",
+        ),
         edges: [],
         description: "The dealer prepares a three-qubit GHZ state shared among the parties.",
         codeLineNumber: 0,
@@ -141,7 +151,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 1,
-        entities: makeBars(encoded, encoded.map((z) => z[0] ** 2 + z[1] ** 2), "idle"),
+        entities: makeBars(
+            encoded,
+            encoded.map((z) => z[0] ** 2 + z[1] ** 2),
+            "idle",
+        ),
         edges: [],
         description: `The dealer applies a relative phase of ${theta.toFixed(3)} to the |111> branch, hiding the secret.`,
         codeLineNumber: 1,
@@ -151,9 +165,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 2,
-        entities: makeBars(measured, measured.map((z) => z[0] ** 2 + z[1] ** 2), "measure"),
+        entities: makeBars(
+            measured,
+            measured.map((z) => z[0] ** 2 + z[1] ** 2),
+            "measure",
+        ),
         edges: [],
-        description: "Each party applies a Hadamard gate to their qubit before measuring in the computational basis.",
+        description:
+            "Each party applies a Hadamard gate to their qubit before measuring in the computational basis.",
         codeLineNumber: 2,
         layout: "array",
         meta: { ...metaBase, amplitudes: measured.flatMap((z) => [z[0], z[1]]) },
@@ -166,7 +185,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Outcome probabilities ${probabilities.map((value) => value.toFixed(4)).join(", ")} depend on the secret through the parity.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { ...metaBase, amplitudes: measured.flatMap((z) => [z[0], z[1]]), probabilities: [...probabilities] },
+        meta: {
+            ...metaBase,
+            amplitudes: measured.flatMap((z) => [z[0], z[1]]),
+            probabilities: [...probabilities],
+        },
     };
 
     yield {
@@ -176,7 +199,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Even parity occurs with probability ${even.toFixed(4)}, odd parity with ${odd.toFixed(4)}; each single qubit is maximally mixed.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { ...metaBase, amplitudes: measured.flatMap((z) => [z[0], z[1]]), probabilities: [...probabilities], done: true },
+        meta: {
+            ...metaBase,
+            amplitudes: measured.flatMap((z) => [z[0], z[1]]),
+            probabilities: [...probabilities],
+            done: true,
+        },
     };
 }
 

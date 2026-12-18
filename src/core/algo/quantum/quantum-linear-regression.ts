@@ -61,13 +61,15 @@ function makeBars(values: number[], active: number, done: boolean): VisualEntity
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RegressionInput | null) ?? {};
-    const x: number[] = Array.isArray(task.x) && task.x.length > 0
-        ? task.x.map((value) => Number(value) || 0)
-        : [0, 1, 2, 3, 4];
-    const y: number[] = Array.isArray(task.y) && task.y.length === x.length
-        ? task.y.map((value) => Number(value) || 0)
-        : [1, 3, 5, 7, 9];
-    const n = Math.min(x.length, 32);
+    const x: number[] =
+        Array.isArray(task.x) && task.x.length > 0
+            ? task.x.map((value) => Number(value) || 0)
+            : [0, 1, 2, 3, 4];
+    const y: number[] =
+        Array.isArray(task.y) && task.y.length === x.length
+            ? task.y.map((value) => Number(value) || 0)
+            : [1, 3, 5, 7, 9];
+    const n = Math.min(x.length, y.length, 32);
     let step = 0;
 
     yield {
@@ -77,7 +79,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Loaded ${n} observations for a two-coefficient linear fit.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, x: x.slice(0, n), y: y.slice(0, n), gram: [], eigenvalues: [], inverses: [], projections: [], weights: [], predictions: [], done: false },
+        meta: {
+            n,
+            x: x.slice(0, n),
+            y: y.slice(0, n),
+            gram: [],
+            eigenvalues: [],
+            inverses: [],
+            projections: [],
+            weights: [],
+            predictions: [],
+            done: false,
+        },
     };
     step += 1;
 
@@ -105,7 +118,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Normal equations: Gram matrix [[${g00}, ${g01}], [${g01}, ${g11}]], target [${c0}, ${c1}].`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { n, x: x.slice(0, n), y: y.slice(0, n), gram, c, eigenvalues: [], inverses: [], projections: [], weights: [], predictions: [], done: false },
+        meta: {
+            n,
+            x: x.slice(0, n),
+            y: y.slice(0, n),
+            gram,
+            c,
+            eigenvalues: [],
+            inverses: [],
+            projections: [],
+            weights: [],
+            predictions: [],
+            done: false,
+        },
     };
     step += 1;
 
@@ -113,8 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const theta = 0.5 * Math.atan2(2 * g01, g00 - g11);
     const v1: Vec2 = [Math.cos(theta), Math.sin(theta)];
     const v2: Vec2 = [-Math.sin(theta), Math.cos(theta)];
-    const rayleigh = (v: Vec2) =>
-        g00 * v[0] * v[0] + 2 * g01 * v[0] * v[1] + g11 * v[1] * v[1];
+    const rayleigh = (v: Vec2) => g00 * v[0] * v[0] + 2 * g01 * v[0] * v[1] + g11 * v[1] * v[1];
     const lambda1 = rayleigh(v1);
     const lambda2 = rayleigh(v2);
     const eigenvalues = [lambda1, lambda2];
@@ -125,7 +149,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Eigenvalues of the Gram matrix are ${lambda1.toFixed(4)} and ${lambda2.toFixed(4)}.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { n, x: x.slice(0, n), y: y.slice(0, n), gram, c, eigenvalues, eigenvectors: [v1, v2], inverses: [], projections: [], weights: [], predictions: [], done: false },
+        meta: {
+            n,
+            x: x.slice(0, n),
+            y: y.slice(0, n),
+            gram,
+            c,
+            eigenvalues,
+            eigenvectors: [v1, v2],
+            inverses: [],
+            projections: [],
+            weights: [],
+            predictions: [],
+            done: false,
+        },
     };
     step += 1;
 
@@ -137,14 +174,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Inverse eigenvalues used by the spectral rotation: ${inverses.map((value) => value.toFixed(4)).join(", ")}.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { n, x: x.slice(0, n), y: y.slice(0, n), gram, c, eigenvalues, inverses, projections: [], weights: [], predictions: [], done: false },
+        meta: {
+            n,
+            x: x.slice(0, n),
+            y: y.slice(0, n),
+            gram,
+            c,
+            eigenvalues,
+            inverses,
+            projections: [],
+            weights: [],
+            predictions: [],
+            done: false,
+        },
     };
     step += 1;
 
-    const beta: Vec2 = [
-        c[0] * v1[0] + c[1] * v1[1],
-        c[0] * v2[0] + c[1] * v2[1],
-    ];
+    const beta: Vec2 = [c[0] * v1[0] + c[1] * v1[1], c[0] * v2[0] + c[1] * v2[1]];
     const projections = [beta[0] * inverses[0], beta[1] * inverses[1]];
     yield {
         stepNumber: step,
@@ -153,7 +199,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Projected target onto each eigenvector and applied the inverse eigenvalue scaling.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { n, x: x.slice(0, n), y: y.slice(0, n), gram, c, eigenvalues, inverses, projections: [beta[0], beta[1]], scaled: projections, weights: [], predictions: [], done: false },
+        meta: {
+            n,
+            x: x.slice(0, n),
+            y: y.slice(0, n),
+            gram,
+            c,
+            eigenvalues,
+            inverses,
+            projections: [beta[0], beta[1]],
+            scaled: projections,
+            weights: [],
+            predictions: [],
+            done: false,
+        },
     };
     step += 1;
 
@@ -168,11 +227,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Fitted coefficients: intercept ${weights[0].toFixed(6)}, slope ${weights[1].toFixed(6)}.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { n, x: x.slice(0, n), y: y.slice(0, n), gram, c, eigenvalues, inverses, projections: [beta[0], beta[1]], weights: [weights[0], weights[1]], predictions: [], done: false },
+        meta: {
+            n,
+            x: x.slice(0, n),
+            y: y.slice(0, n),
+            gram,
+            c,
+            eigenvalues,
+            inverses,
+            projections: [beta[0], beta[1]],
+            weights: [weights[0], weights[1]],
+            predictions: [],
+            done: false,
+        },
     };
     step += 1;
 
-    const predictions = Array.from({ length: n }, (_, index) => weights[0] + weights[1] * (x[index] ?? 0));
+    const predictions = Array.from(
+        { length: n },
+        (_, index) => weights[0] + weights[1] * (x[index] ?? 0),
+    );
     let residual = 0;
     for (let index = 0; index < n; index += 1) {
         residual += ((y[index] ?? 0) - (predictions[index] ?? 0)) ** 2;
@@ -184,7 +258,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Predictions match the observations with residual sum of squares ${residual.toExponential(3)}.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { n, x: x.slice(0, n), y: y.slice(0, n), gram, c, eigenvalues, inverses, projections: [beta[0], beta[1]], weights: [weights[0], weights[1]], predictions, residual, done: true },
+        meta: {
+            n,
+            x: x.slice(0, n),
+            y: y.slice(0, n),
+            gram,
+            c,
+            eigenvalues,
+            inverses,
+            projections: [beta[0], beta[1]],
+            weights: [weights[0], weights[1]],
+            predictions,
+            residual,
+            done: true,
+        },
     };
 }
 

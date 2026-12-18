@@ -82,8 +82,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pattern =
         Array.isArray(task.pattern) && task.pattern.length > 0 ? task.pattern.map(Number) : [1, 2];
     const validPositions = Math.max(0, text.length - pattern.length + 1);
-    const matches = matchPositions(text, pattern);
+    const allMatches = matchPositions(text, pattern);
     const N = Math.min(256, 2 ** Math.ceil(Math.log2(Math.max(2, validPositions))));
+    // shortcut: only the first N alignments are searched; lift the 256 cap to search longer texts.
+    const matches = allMatches.filter((index) => index < N);
     const marked = new Set(matches);
     const M = matches.length;
     const optimal = M === 0 ? 0 : Math.max(1, Math.floor((Math.PI / 4) * Math.sqrt(N / M)));

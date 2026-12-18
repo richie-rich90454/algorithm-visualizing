@@ -54,7 +54,8 @@ function parseStalk(raw: unknown): Color[] {
     for (const entry of raw) {
         const text = String(entry).toLowerCase();
         if (text === "blue" || text === "b" || text === "1" || text === "left") out.push("blue");
-        else if (text === "red" || text === "r" || text === "0" || text === "right") out.push("red");
+        else if (text === "red" || text === "r" || text === "0" || text === "right")
+            out.push("red");
     }
     return out;
 }
@@ -84,9 +85,7 @@ function simplest(left: number, right: number, bound: number): number {
     }
     candidates.sort(
         (a, b) =>
-            a.birthday - b.birthday ||
-            Math.abs(a.value) - Math.abs(b.value) ||
-            a.value - b.value,
+            a.birthday - b.birthday || Math.abs(a.value) - Math.abs(b.value) || a.value - b.value,
     );
     const best = candidates[0];
     if (best) return best.value;
@@ -116,7 +115,12 @@ function value(stalk: Color[], memo: Map<string, number>, stats: Stats, bound: n
     return result;
 }
 
-function options(stalk: Color[], memo: Map<string, number>, stats: Stats, bound: number): { left: number[]; right: number[] } {
+function options(
+    stalk: Color[],
+    memo: Map<string, number>,
+    stats: Stats,
+    bound: number,
+): { left: number[]; right: number[] } {
     const left: number[] = [];
     const right: number[] = [];
     for (let i = 0; i < stalk.length; i += 1) {
@@ -138,13 +142,18 @@ function makeBars(stalk: Color[], values: number[], known: number, done: boolean
             id: `edge-${index}`,
             type: "bar" as const,
             label: `${color === "blue" ? "B" : "R"}${index}: ${isKnown ? (values[index] ?? 0).toFixed(4) : "?"}`,
-            value: isKnown ? values[index] ?? 0 : 0,
+            value: isKnown ? (values[index] ?? 0) : 0,
             state,
             x: 0,
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, color, known: isKnown, prefixValue: isKnown ? values[index] ?? 0 : 0 },
+            metadata: {
+                index,
+                color,
+                known: isKnown,
+                prefixValue: isKnown ? (values[index] ?? 0) : 0,
+            },
         };
     });
 }
@@ -215,7 +224,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Prefix ${length}: the simplest dyadic between ${Number.isFinite(bestLeft) ? bestLeft.toFixed(3) : "-inf"} and ${Number.isFinite(bestRight) ? bestRight.toFixed(3) : "inf"} is ${prefixValue.toFixed(5)}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: meta({ bestLeft: Number.isFinite(bestLeft) ? bestLeft : -99, bestRight: Number.isFinite(bestRight) ? bestRight : 99 }),
+            meta: meta({
+                bestLeft: Number.isFinite(bestLeft) ? bestLeft : -99,
+                bestRight: Number.isFinite(bestRight) ? bestRight : 99,
+            }),
         };
         step += 1;
     }
@@ -286,7 +298,7 @@ const module: AlgorithmModule = {
             "Siegel, Combinatorial Game Theory, Chapter 2",
         ],
         workedExample:
-            "One blue edge is {0 | } = 1. Adding a red edge on top gives left options {0} and no right options, so the value is the simplest number above 0, which is 1/2. Adding another blue edge on top leaves left options 0 and 1/2 and right option 1, so the value is the simplest number between 1/2 and 1, namely 3/4.",
+            "One blue edge is {0 | } = 1. Adding a red edge on top gives left option 0 and right option 1, so the value is the simplest number between them, which is 1/2. Adding another blue edge on top leaves left options 0 and 1/2 and right option 1, so the value is the simplest number between 1/2 and 1, namely 3/4.",
     },
     id: "blue-red-hackenbush",
     name: "Blue-Red Hackenbush",

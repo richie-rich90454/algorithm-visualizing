@@ -232,7 +232,7 @@ const module: AlgorithmModule = {
             "Low and Chuang, Uniform Discrete Fourier Transforms and Tensor Networks, 2017",
         ],
         workedExample:
-            "With lambda = 0.5 and alpha = 1, cos(theta) = 0.5, so theta = pi/3. The walk matrix rotates by pi/3 and its eigenvalues are exp(plus or minus i pi/3). With three phase bits, N = 8 and the measured phase is nearest to 1/6, namely 2/8, so lambda is estimated as cos(pi/4) about 0.707, which approaches 0.5 as more bits are used.",
+            "With lambda = 0.5 and alpha = 1, cos(theta) = 0.5, so theta = pi/3. The walk matrix rotates by pi/3 and its eigenvalues are exp(plus or minus i pi/3). With three phase bits, N = 8 and the measured phase is nearest to 1/6, namely 1/8, so lambda is estimated as cos(pi/4) about 0.707, which approaches 0.5 as more bits are used.",
     },
     id: "qubitization",
     name: "Qubitization Walk Operator",

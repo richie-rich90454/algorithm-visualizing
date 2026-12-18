@@ -64,6 +64,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         else b = bestB;
         const to: [number, number] = [a, b];
         steps.push({ turn: turn + 1, mover, from, to });
+        if (to[0] === from[0] && to[1] === from[1]) continue;
         path.push(to);
         const key = `${a},${b}`;
         if (visited.has(key)) {
