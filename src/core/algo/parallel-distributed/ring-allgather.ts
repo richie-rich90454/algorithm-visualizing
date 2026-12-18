@@ -30,8 +30,9 @@ type AllGatherInput = { chunks?: number[][] };
 
 function makeCells(chunks: number[][], held: boolean[][], fresh: Set<string>): VisualEntity[] {
     const entities: VisualEntity[] = [];
-    for (let process = 0; process < chunks.length; process += 1) {
-        for (let chunk = 0; chunk < chunks.length; chunk += 1) {
+    // held is the capped process count, so the grid must match it, not the raw chunk list
+    for (let process = 0; process < held.length; process += 1) {
+        for (let chunk = 0; chunk < held.length; chunk += 1) {
             const id = `cell-${process}-${chunk}`;
             const owns = held[process]?.[chunk] ?? false;
             entities.push({

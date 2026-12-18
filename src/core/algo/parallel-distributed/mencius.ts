@@ -36,6 +36,7 @@ function makeSlotBars(
     decided: Array<string | null>,
     current: number,
     phase: Phase,
+    replicas: number,
 ): VisualEntity[] {
     return decided.map((value, index) => {
         let state: EntityState = "sorted";
@@ -54,7 +55,7 @@ function makeSlotBars(
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, owner: index % 3, skip: value === null },
+            metadata: { index, owner: index % replicas, skip: value === null },
         };
     });
 }
@@ -102,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const isSkip = command === undefined;
         yield {
             stepNumber: slot * 2 + 1,
-            entities: makeSlotBars(decided, slot, "propose"),
+            entities: makeSlotBars(decided, slot, "propose", replicas),
             edges: [],
             description: `Slot ${slot} belongs to replica ${owner}; it proposes ${isSkip ? "a skip because its queue is empty" : `command ${command?.id}`}.`,
             codeLineNumber: slot === 0 ? 1 : 2,
@@ -119,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: slot * 2 + 2,
-            entities: makeSlotBars(decided, slot, "accept"),
+            entities: makeSlotBars(decided, slot, "accept", replicas),
             edges: [],
             description: `A quorum accepts slot ${slot}; ${isSkip ? "the skip is recorded so others may advance" : `command ${command?.id} is committed`}.`,
             codeLineNumber: 3,
@@ -138,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: slot * 2 + 1,
-        entities: makeSlotBars(decided, -1, "idle"),
+        entities: makeSlotBars(decided, -1, "idle", replicas),
         edges: [],
         description: `Agreed log: ${log().join(", ") || "(empty)"} across ${slot} slot(s) with ${decided.filter((value) => value === null).length} skip(s).`,
         codeLineNumber: 4,

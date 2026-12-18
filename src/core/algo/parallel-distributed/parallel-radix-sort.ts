@@ -77,7 +77,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const values = Array.isArray(task.values)
         ? task.values.map((v) => Math.max(0, Math.trunc(Number(v) || 0)))
         : [170, 45, 75, 90, 802, 24, 2, 66];
-    const digits = typeof task.digits === "number" ? Math.max(1, Math.floor(task.digits)) : 3;
+    // cap the pass count: one pass per decimal digit is enough for the visualized key range
+    const digits =
+        typeof task.digits === "number" ? Math.min(10, Math.max(1, Math.floor(task.digits))) : 3;
     let current = [...values];
     let frame = 0;
 

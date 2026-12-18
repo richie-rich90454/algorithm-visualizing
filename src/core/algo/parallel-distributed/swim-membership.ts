@@ -122,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             suspectThreshold,
             indirectProbes,
             deadKnown,
-            aliveCount: n - 1,
+            aliveCount: failed >= 0 ? n - 1 : n,
             activeObserver: observer,
             activeTarget: target,
             statuses: table.flat(),

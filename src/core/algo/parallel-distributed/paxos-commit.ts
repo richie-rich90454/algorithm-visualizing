@@ -67,8 +67,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? task.participants.map(Boolean)
             : [true, true, true];
     const nodes = typeof task.nodes === "number" && task.nodes >= 1 ? Math.floor(task.nodes) : 5;
+    // deduplicate: a repeated failed acceptor must not be counted as two dead nodes
     const failed = Array.isArray(task.failed)
-        ? task.failed.filter((n) => typeof n === "number" && n >= 0 && n < nodes)
+        ? [...new Set(task.failed.filter((n) => Number.isInteger(n) && n >= 0 && n < nodes))]
         : [];
     const quorum = Math.floor(nodes / 2) + 1;
     const available = nodes - failed.length;
