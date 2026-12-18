@@ -74,7 +74,8 @@ function mse(a: number[], b: number[]): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as EmaInput | null) ?? {};
     const target = task.target?.length ? task.target.slice() : [1, -2, 0.5, 3];
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 24;
+    const steps =
+        typeof task.steps === "number" ? Math.min(1000, Math.max(1, Math.floor(task.steps))) : 24;
     const decay =
         typeof task.decay === "number" && task.decay > 0 && task.decay < 1 ? task.decay : 0.9;
     const amplitude =

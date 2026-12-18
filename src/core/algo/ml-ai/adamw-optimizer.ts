@@ -60,7 +60,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const beta2 = typeof task.beta2 === "number" ? task.beta2 : 0.999;
     const epsilon = typeof task.epsilon === "number" ? task.epsilon : 1e-8;
     const weightDecay = typeof task.weightDecay === "number" ? task.weightDecay : 0.1;
-    const steps = Math.max(1, typeof task.steps === "number" ? Math.trunc(task.steps) : 8);
+    const rawSteps = typeof task.steps === "number" ? Math.trunc(task.steps) : 8;
+    const steps = Math.min(1000, Math.max(1, Number.isFinite(rawSteps) ? rawSteps : 8));
 
     let m = 0;
     let v = 0;

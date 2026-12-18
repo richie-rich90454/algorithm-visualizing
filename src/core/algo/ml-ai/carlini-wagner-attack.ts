@@ -44,7 +44,8 @@ interface AttackInput {
 
 function logits(weights: number[][], bias: number[], point: number[]): number[] {
     return weights.map(
-        (row, i) => (bias[i] ?? 0) + row.reduce((sum, value, j) => sum + value * (point[j] ?? 0), 0),
+        (row, i) =>
+            (bias[i] ?? 0) + row.reduce((sum, value, j) => sum + value * (point[j] ?? 0), 0),
     );
 }
 
@@ -112,7 +113,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const c = typeof task.c === "number" ? task.c : 1;
     const kappa = typeof task.kappa === "number" ? task.kappa : 0.1;
     const lr = typeof task.lr === "number" ? task.lr : 0.2;
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.min(30, task.steps)) : 20;
+    const steps = Number.isFinite(task.steps)
+        ? Math.max(1, Math.min(30, Math.floor(task.steps as number)))
+        : 20;
 
     const w = original.map((value) => Math.atanh(Math.max(-0.999, Math.min(0.999, value))));
     const path: number[][] = [w.map((value) => Math.tanh(value))];
@@ -204,7 +207,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         const gradientX = current.map(
-            (value, i) => 2 * (value - (original[i] ?? 0)) + (penalty > 0 ? c * ((weights[competitor]?.[i] ?? 0) - (weights[target]?.[i] ?? 0)) : 0),
+            (value, i) =>
+                2 * (value - (original[i] ?? 0)) +
+                (penalty > 0
+                    ? c * ((weights[competitor]?.[i] ?? 0) - (weights[target]?.[i] ?? 0))
+                    : 0),
         );
         const gradientW = gradientX.map((value, i) => value * (1 - (current[i] ?? 0) ** 2));
         for (let i = 0; i < w.length; i += 1) w[i] = (w[i] ?? 0) - lr * (gradientW[i] ?? 0);
@@ -237,7 +244,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             done = true;
             yield {
                 stepNumber: step,
-                entities: makeEntities(original, path, new Map([[path.length - 1, "sorted"]])).entities,
+                entities: makeEntities(original, path, new Map([[path.length - 1, "sorted"]]))
+                    .entities,
                 edges: makeEntities(original, path, new Map()).edges,
                 description: `Target class ${target} now beats class ${best}: ${(zNew[target] ?? 0).toFixed(3)} versus ${(zNew[best] ?? 0).toFixed(3)}.`,
                 codeLineNumber: 6,
@@ -260,7 +268,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const zFinal = logits(weights, bias, current);
     yield {
         stepNumber: step,
-        entities: makeEntities(original, path, new Map([[path.length - 1, done ? "sorted" : "active"]])).entities,
+        entities: makeEntities(
+            original,
+            path,
+            new Map([[path.length - 1, done ? "sorted" : "active"]]),
+        ).entities,
         edges: makeEntities(original, path, new Map()).edges,
         description: `Done: x' = (${current[0]?.toFixed(4)}, ${current[1]?.toFixed(4)}), L2 distance ${distance(current, original).toFixed(4)}, logits (${zFinal.map((value) => value.toFixed(3)).join(", ")}).`,
         codeLineNumber: 7,

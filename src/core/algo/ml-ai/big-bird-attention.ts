@@ -143,10 +143,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const K: number[][] = task.keys ?? Q;
     const V: number[][] = task.values ?? Q;
     const globals =
-        typeof task.globalTokens === "number" ? Math.max(0, Math.trunc(task.globalTokens)) : 1;
-    const window = typeof task.window === "number" ? Math.max(0, Math.trunc(task.window)) : 1;
+        typeof task.globalTokens === "number"
+            ? Math.min(Q.length, Math.max(0, Math.trunc(task.globalTokens)))
+            : 1;
+    const window =
+        typeof task.window === "number"
+            ? Math.min(Q.length, Math.max(0, Math.trunc(task.window)))
+            : 1;
     const random =
-        typeof task.randomTokens === "number" ? Math.max(0, Math.trunc(task.randomTokens)) : 1;
+        typeof task.randomTokens === "number"
+            ? Math.min(Q.length, Math.max(0, Math.trunc(task.randomTokens)))
+            : 1;
     const seed = typeof task.seed === "number" ? Math.trunc(task.seed) : 3;
     const { n, d, dv, weights, output } = bigBirdAttention(Q, K, V, globals, window, random, seed);
     const flatten = (m: number[][]): number[] =>

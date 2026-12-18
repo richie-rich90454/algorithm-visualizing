@@ -54,7 +54,10 @@ function makeBars(
         return {
             id: `token-${index}`,
             type: "bar" as const,
-            label: outputs[index] !== null ? `y ${(outputs[index] as number).toFixed(2)}` : `v ${token.v.toFixed(2)}`,
+            label:
+                outputs[index] !== null
+                    ? `y ${(outputs[index] as number).toFixed(2)}`
+                    : `v ${token.v.toFixed(2)}`,
             value: token.v,
             state,
             x: 0,
@@ -83,10 +86,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { q: -0.6, k: 0.1, v: -0.9 },
         { q: 0.4, k: -0.2, v: 0.4 },
     ];
-    const radius = typeof task.radius === "number" && task.radius >= 0 ? Math.floor(task.radius) : 2;
-    const bias = Array.isArray(task.bias) && task.bias.length === 2 * radius + 1
-        ? task.bias.map(Number)
-        : Array.from({ length: 2 * radius + 1 }, (_, i) => -0.05 * Math.abs(i - radius));
+    const radius =
+        typeof task.radius === "number" && task.radius >= 0
+            ? Math.min(64, Math.floor(task.radius))
+            : 2;
+    const bias =
+        Array.isArray(task.bias) && task.bias.length === 2 * radius + 1
+            ? task.bias.map(Number)
+            : Array.from({ length: 2 * radius + 1 }, (_, i) => -0.05 * Math.abs(i - radius));
     const biasAt = (offset: number): number => bias[offset + radius] ?? 0;
     const count = tokens.length;
     const outputs: Array<number | null> = tokens.map(() => null);
@@ -117,7 +124,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         const window: number[] = [];
-        for (let tp = Math.max(0, t - radius); tp <= Math.min(count - 1, t + radius); tp += 1) window.push(tp);
+        for (let tp = Math.max(0, t - radius); tp <= Math.min(count - 1, t + radius); tp += 1)
+            window.push(tp);
         const windowSet = new Set(window);
         yield {
             stepNumber: step,
@@ -141,13 +149,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Visit key position ${tp} in the window of query ${t}.`,
                 codeLineNumber: 3,
                 layout: "array",
-                meta: { tokenCount: count, t, offset: tp - t, numerator, denominator, outputs: done(), weights: [...weights.entries()].sort((a, b) => a[0] - b[0]) },
+                meta: {
+                    tokenCount: count,
+                    t,
+                    offset: tp - t,
+                    numerator,
+                    denominator,
+                    outputs: done(),
+                    weights: [...weights.entries()].sort((a, b) => a[0] - b[0]),
+                },
             };
             step += 1;
 
             const weight = Math.exp(tokens[tp]!.k + biasAt(tp - t));
             weights.set(tp, weight);
-            const best = [...weights.entries()].reduce((acc, entry) => (entry[1] > acc[1] ? entry : acc), [-1, -Infinity] as [number, number])[0];
+            const best = [...weights.entries()].reduce(
+                (acc, entry) => (entry[1] > acc[1] ? entry : acc),
+                [-1, -Infinity] as [number, number],
+            )[0];
             yield {
                 stepNumber: step,
                 entities: makeBars(tokens, outputs, t, windowSet, best, weights),
@@ -155,7 +174,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Weight for key ${tp}: exp(k ${tokens[tp]!.k.toFixed(2)} + bias ${biasAt(tp - t).toFixed(2)}) = ${weight.toFixed(4)}.`,
                 codeLineNumber: 4,
                 layout: "array",
-                meta: { tokenCount: count, t, offset: tp - t, weight, numerator, denominator, outputs: done(), weights: [...weights.entries()].sort((a, b) => a[0] - b[0]) },
+                meta: {
+                    tokenCount: count,
+                    t,
+                    offset: tp - t,
+                    weight,
+                    numerator,
+                    denominator,
+                    outputs: done(),
+                    weights: [...weights.entries()].sort((a, b) => a[0] - b[0]),
+                },
             };
             step += 1;
 
@@ -168,7 +196,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Accumulate: numerator ${numerator.toFixed(4)}, denominator ${denominator.toFixed(4)}.`,
                 codeLineNumber: 5,
                 layout: "array",
-                meta: { tokenCount: count, t, numerator, denominator, outputs: done(), weights: [...weights.entries()].sort((a, b) => a[0] - b[0]) },
+                meta: {
+                    tokenCount: count,
+                    t,
+                    numerator,
+                    denominator,
+                    outputs: done(),
+                    weights: [...weights.entries()].sort((a, b) => a[0] - b[0]),
+                },
             };
             step += 1;
         }
@@ -181,7 +216,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Output y[${t}] = sigmoid(q) * numerator / denominator = ${(outputs[t] as number).toFixed(4)}.`,
             codeLineNumber: 6,
             layout: "array",
-            meta: { tokenCount: count, t, numerator, denominator, output: outputs[t], outputs: done(), weights: [...weights.entries()].sort((a, b) => a[0] - b[0]) },
+            meta: {
+                tokenCount: count,
+                t,
+                numerator,
+                denominator,
+                output: outputs[t],
+                outputs: done(),
+                weights: [...weights.entries()].sort((a, b) => a[0] - b[0]),
+            },
         };
         step += 1;
     }

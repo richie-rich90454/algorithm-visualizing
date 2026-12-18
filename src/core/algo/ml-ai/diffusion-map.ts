@@ -137,7 +137,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : [0, 0.2, 0.4, 1.2, 1.4, 2.0];
     const epsilon = typeof task.epsilon === "number" && task.epsilon > 0 ? task.epsilon : 0.5;
     const iterations =
-        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 12;
+        typeof task.iterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.iterations)))
+            : 12;
     const spectrum = diffusionSpectrum(points, epsilon, iterations);
     const n = points.length;
 

@@ -70,7 +70,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [6, 1],
     ];
     const labels: number[] = task.labels ?? [1, 1, 1, -1, -1, -1];
-    const rounds = Math.max(1, Math.floor(typeof task.rounds === "number" ? task.rounds : 5));
+    const rawRounds = Math.floor(typeof task.rounds === "number" ? task.rounds : 5);
+    const rounds = Math.min(1000, Math.max(1, Number.isFinite(rawRounds) ? rawRounds : 5));
     const n = Math.min(points.length, labels.length);
     const weights = new Array<number>(n).fill(1 / Math.max(1, n));
     const ensemble: Stump[] = [];

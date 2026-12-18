@@ -74,7 +74,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const alpha = typeof task.alpha === "number" ? task.alpha : 1.2;
     const beta = typeof task.beta === "number" ? task.beta : 1.1;
     const gamma = typeof task.gamma === "number" ? task.gamma : 1.15;
-    const phi = typeof task.phi === "number" ? task.phi : 1;
+    const phi = Math.min(10, Math.max(0, typeof task.phi === "number" ? task.phi : 1));
 
     const scaledDepth = Math.max(1, Math.round(baseDepth * Math.pow(alpha, phi)));
     const scaledWidth = roundToEight(baseWidth * Math.pow(beta, phi));

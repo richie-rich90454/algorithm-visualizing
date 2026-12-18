@@ -114,7 +114,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rho = typeof task.rho === "number" ? Math.min(0.9999, Math.max(0, task.rho)) : 0.9;
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.1;
-    const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 40;
+    const rawEpochs = Math.floor(typeof task.epochs === "number" ? task.epochs : 40);
+    const epochs = Math.min(1000, Math.max(1, Number.isFinite(rawEpochs) ? rawEpochs : 40));
     const epsilon = 1e-6;
 
     let w = 0;

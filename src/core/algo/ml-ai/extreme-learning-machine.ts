@@ -140,7 +140,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const targets: number[] = task.targets ?? [0, 1, 1, 0, 0.55, 0.85];
     const n = features.length;
     const d = features[0]?.length ?? 0;
-    const h = Math.max(1, typeof task.hidden === "number" ? Math.floor(task.hidden) : 4);
+    const h = Math.min(
+        64,
+        Math.max(1, typeof task.hidden === "number" ? Math.floor(task.hidden) : 4),
+    );
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 3;
     const random = mulberry32(seed);
 

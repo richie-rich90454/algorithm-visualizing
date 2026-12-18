@@ -132,7 +132,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0, 1],
         [2, -1],
     ];
-    const requestedK = typeof task.k === "number" && task.k > 0 ? Math.floor(task.k) : 3;
+    const requestedK =
+        typeof task.k === "number" && task.k > 0 ? Math.min(16, Math.floor(task.k)) : 3;
     const lambdaMax = typeof task.lambdaMax === "number" && task.lambdaMax > 0 ? task.lambdaMax : 2;
     const weights: Matrix[] = (
         task.weights && task.weights.length > 0

@@ -73,7 +73,9 @@ function sweep(
 ): number {
     let count = 0;
     hidden.forEach((h, j) => {
-        const field = visible.reduce((sum, v, i) => sum + v * (weights[i]?.[j] ?? 0), 0) + (hiddenBias[j] ?? 0);
+        const field =
+            visible.reduce((sum, v, i) => sum + v * (weights[i]?.[j] ?? 0), 0) +
+            (hiddenBias[j] ?? 0);
         if (h * field < 0) {
             hidden[j] = -h;
             count += 1;
@@ -121,7 +123,11 @@ function makeNodes(
         });
     });
     hidden.forEach((value, j) => {
-        const state: EntityState = final ? "sorted" : flipped.has(`h${j}`) ? "comparing" : "highlight";
+        const state: EntityState = final
+            ? "sorted"
+            : flipped.has(`h${j}`)
+              ? "comparing"
+              : "highlight";
         nodes.push({
             id: `h${j}`,
             type: "node" as const,
@@ -180,8 +186,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? task.data.map((value) => (value >= 0 ? 1 : -1))
             : [1, -1, 1];
     const beta = typeof task.beta === "number" && task.beta > 0 ? task.beta : 0.5;
-    const eta = typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.1;
-    const maxSweeps = typeof task.maxSweeps === "number" ? Math.max(1, Math.floor(task.maxSweeps)) : 12;
+    const eta =
+        typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.1;
+    const maxSweeps = Math.min(
+        1000,
+        typeof task.maxSweeps === "number" ? Math.max(1, Math.floor(task.maxSweeps)) : 12,
+    );
 
     const visible = data.slice();
     const hidden = new Array<number>(hiddenCount).fill(1);
@@ -195,7 +205,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initialize ${visibleCount} visible and ${hiddenCount} hidden units with the data state clamped to the visible layer.`,
         codeLineNumber: 0,
         layout: "graph",
-        meta: { phase: "init", weights: weights.map((row) => row.slice()), energy: energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField) },
+        meta: {
+            phase: "init",
+            weights: weights.map((row) => row.slice()),
+            energy: energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField),
+        },
     };
     step += 1;
 
@@ -206,7 +220,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Free phase: let every unit relax with no target signal.",
         codeLineNumber: 1,
         layout: "graph",
-        meta: { phase: "free", energy: energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField) },
+        meta: {
+            phase: "free",
+            energy: energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField),
+        },
     };
     step += 1;
 
@@ -221,7 +238,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Free sweep ${s + 1}: ${flips} unit${flips === 1 ? "" : "s"} flipped, energy ${energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField).toFixed(4)}.`,
             codeLineNumber: 2,
             layout: "graph",
-            meta: { phase: "free", sweep: s + 1, flips, energy: energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField) },
+            meta: {
+                phase: "free",
+                sweep: s + 1,
+                flips,
+                energy: energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField),
+            },
         };
         step += 1;
         settled = flips === 0;
@@ -236,7 +258,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Free phase stopped at the sweep limit with energy ${energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField).toFixed(4)}.`,
         codeLineNumber: 3,
         layout: "graph",
-        meta: { phase: "free-settled", settled, energy: energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField) },
+        meta: {
+            phase: "free-settled",
+            settled,
+            energy: energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField),
+        },
     };
     step += 1;
 
@@ -248,7 +274,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Record the free-phase correlations v_i times h_j at energy ${energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField).toFixed(4)}.`,
         codeLineNumber: 4,
         layout: "graph",
-        meta: { phase: "free-correlations", correlations: freeCorrelation, energy: energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField) },
+        meta: {
+            phase: "free-correlations",
+            correlations: freeCorrelation,
+            energy: energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField),
+        },
     };
     step += 1;
 
@@ -260,7 +290,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Nudged phase: add a field of strength beta = ${beta} pulling each visible unit toward its target.`,
         codeLineNumber: 5,
         layout: "graph",
-        meta: { phase: "nudged", beta, extra: extra.slice(), energy: energy(visible, hidden, weights, visibleBias, hiddenBias, extra) },
+        meta: {
+            phase: "nudged",
+            beta,
+            extra: extra.slice(),
+            energy: energy(visible, hidden, weights, visibleBias, hiddenBias, extra),
+        },
     };
     step += 1;
 
@@ -276,13 +311,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Nudged sweep ${s + 1}: ${flips} unit${flips === 1 ? "" : "s"} flipped, energy ${energy(visible, hidden, weights, visibleBias, hiddenBias, extra).toFixed(4)}.`,
             codeLineNumber: 6,
             layout: "graph",
-            meta: { phase: "nudged", sweep: s + 1, flips, beta, energy: energy(visible, hidden, weights, visibleBias, hiddenBias, extra) },
+            meta: {
+                phase: "nudged",
+                sweep: s + 1,
+                flips,
+                beta,
+                energy: energy(visible, hidden, weights, visibleBias, hiddenBias, extra),
+            },
         };
         step += 1;
     }
 
     const nudgedCorrelation = correlations(visible, hidden);
-    const delta = weights.map((row, i) => row.map((_weight, j) => (nudgedCorrelation[i]?.[j] ?? 0) - (freeCorrelation[i]?.[j] ?? 0)));
+    const delta = weights.map((row, i) =>
+        row.map((_weight, j) => (nudgedCorrelation[i]?.[j] ?? 0) - (freeCorrelation[i]?.[j] ?? 0)),
+    );
     weights.forEach((row, i) => {
         row.forEach((weight, j) => {
             row[j] = weight + (eta * (delta[i]?.[j] ?? 0)) / beta;
@@ -306,7 +349,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: energy ${energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField).toFixed(4)} with the updated weights.`,
         codeLineNumber: 8,
         layout: "graph",
-        meta: { phase: "done", weights: weights.map((row) => row.slice()), energy: energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField), converged: true },
+        meta: {
+            phase: "done",
+            weights: weights.map((row) => row.slice()),
+            energy: energy(visible, hidden, weights, visibleBias, hiddenBias, zeroField),
+            converged: true,
+        },
     };
 }
 

@@ -102,7 +102,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // shortcut: iterations are capped so a non-contracting map cannot run away, raise the cap if larger models are ever needed
     const maxIterations =
         typeof task.maxIterations === "number"
-            ? Math.min(1000, Math.max(1, task.maxIterations))
+            ? Math.min(1000, Math.max(1, Math.floor(task.maxIterations)))
             : 20;
     const tolerance = typeof task.tolerance === "number" ? task.tolerance : 1e-4;
 

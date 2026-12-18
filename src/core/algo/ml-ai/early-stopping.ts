@@ -74,7 +74,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.05;
     const patience = Math.max(1, Math.floor(typeof task.patience === "number" ? task.patience : 3));
-    const maxEpochs = Math.max(1, Math.floor(typeof task.maxEpochs === "number" ? task.maxEpochs : 30));
+    const maxEpochs = Math.min(
+        1000,
+        Math.max(1, Math.floor(typeof task.maxEpochs === "number" ? task.maxEpochs : 30)),
+    );
     const tolerance = 1e-9;
 
     let w = 0;

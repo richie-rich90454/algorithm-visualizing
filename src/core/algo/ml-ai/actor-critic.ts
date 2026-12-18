@@ -57,13 +57,14 @@ function makeBars(value: number, probs: number[], action: number): VisualEntity[
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const rewards = task.rewards ?? [1, -1];
+    const rewards = Array.isArray(task.rewards) && task.rewards.length > 0 ? task.rewards : [1, -1];
     const gamma = typeof task.gamma === "number" ? task.gamma : 0.9;
     const actorStep =
         typeof task.actorStep === "number" && task.actorStep > 0 ? task.actorStep : 0.5;
     const criticStep =
         typeof task.criticStep === "number" && task.criticStep > 0 ? task.criticStep : 0.1;
-    const steps = Math.max(1, Math.floor(typeof task.steps === "number" ? task.steps : 30));
+    const rawSteps = Math.floor(typeof task.steps === "number" ? task.steps : 30);
+    const steps = Math.min(1000, Math.max(1, Number.isFinite(rawSteps) ? rawSteps : 30));
     const logits = new Array<number>(rewards.length).fill(0);
     let probs = softmax(logits);
     let value = 0;

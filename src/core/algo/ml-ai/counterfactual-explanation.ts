@@ -23,7 +23,11 @@ function proximity(point: number[], query: number[]): number {
 }
 
 /** Build nodes for the query and every visited candidate, plus path edges. */
-function makeView(path: number[][], query: number[], done: boolean): {
+function makeView(
+    path: number[][],
+    query: number[],
+    done: boolean,
+): {
     entities: VisualEntity[];
     edges: VisualEdge[];
 } {
@@ -73,8 +77,8 @@ function makeView(path: number[][], query: number[], done: boolean): {
 
 /** The counterfactual explanation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             point?: number[];
             weights?: number[];
             bias?: number;
@@ -82,15 +86,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             lambda?: number;
             lr?: number;
             iterations?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const query: number[] = (task.point ?? [2, 2]).slice();
     const weights: number[] = (task.weights ?? [1, -1]).slice();
     const bias = typeof task.bias === "number" ? task.bias : 0;
     const target = typeof task.target === "number" ? task.target : 1;
     const lambda = typeof task.lambda === "number" ? task.lambda : 1;
     const lr = typeof task.lr === "number" ? task.lr : 0.1;
-    const iterations = Math.max(1, Math.floor(task.iterations ?? 12));
+    const rawIterations = Math.floor(task.iterations ?? 12);
+    const iterations = Math.min(
+        1000,
+        Math.max(1, Number.isFinite(rawIterations) ? rawIterations : 12),
+    );
 
     const current: number[] = query.slice();
     const path: number[][] = [];
@@ -103,7 +110,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting at the query point (${query[0]}, ${query[1]}) with desired score ${target}.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { iteration: 0, score: score(query, weights, bias), distance: 0, loss: lambda * (score(query, weights, bias) - target) ** 2, z0: query[0] ?? 0, z1: query[1] ?? 0, target, converged: false },
+        meta: {
+            iteration: 0,
+            score: score(query, weights, bias),
+            distance: 0,
+            loss: lambda * (score(query, weights, bias) - target) ** 2,
+            z0: query[0] ?? 0,
+            z1: query[1] ?? 0,
+            target,
+            converged: false,
+        },
     };
     step += 1;
 
@@ -118,7 +134,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Iteration ${iteration + 1} begins at (${(current[0] ?? 0).toFixed(3)}, ${(current[1] ?? 0).toFixed(3)}).`,
             codeLineNumber: 1,
             layout: "point",
-            meta: { iteration, score: startScore, distance: Math.sqrt(startProximity), loss: lambda * (startScore - target) ** 2 + startProximity, z0: current[0] ?? 0, z1: current[1] ?? 0, target, converged: Math.abs(startScore - target) < 1e-6 },
+            meta: {
+                iteration,
+                score: startScore,
+                distance: Math.sqrt(startProximity),
+                loss: lambda * (startScore - target) ** 2 + startProximity,
+                z0: current[0] ?? 0,
+                z1: current[1] ?? 0,
+                target,
+                converged: Math.abs(startScore - target) < 1e-6,
+            },
         };
         step += 1;
 
@@ -133,7 +158,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Score ${s.toFixed(4)}, proximity penalty ${proximityTerm.toFixed(4)}, combined loss ${objective.toFixed(4)}.`,
             codeLineNumber: 2,
             layout: "point",
-            meta: { iteration, score: s, distance: Math.sqrt(proximityTerm), loss: objective, z0: current[0] ?? 0, z1: current[1] ?? 0, target, converged: Math.abs(s - target) < 1e-6 },
+            meta: {
+                iteration,
+                score: s,
+                distance: Math.sqrt(proximityTerm),
+                loss: objective,
+                z0: current[0] ?? 0,
+                z1: current[1] ?? 0,
+                target,
+                converged: Math.abs(s - target) < 1e-6,
+            },
         };
         step += 1;
 
@@ -153,7 +187,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Moved opposite the gradient by ${lr}, now at (${(current[0] ?? 0).toFixed(3)}, ${(current[1] ?? 0).toFixed(3)}).`,
             codeLineNumber: 3,
             layout: "point",
-            meta: { iteration, score: score(current, weights, bias), distance: Math.sqrt(proximity(current, query)), loss: lambda * (score(current, weights, bias) - target) ** 2 + proximity(current, query), z0: current[0] ?? 0, z1: current[1] ?? 0, target, gradient0: gradient[0] ?? 0, gradient1: gradient[1] ?? 0, converged: Math.abs(score(current, weights, bias) - target) < 1e-6 },
+            meta: {
+                iteration,
+                score: score(current, weights, bias),
+                distance: Math.sqrt(proximity(current, query)),
+                loss:
+                    lambda * (score(current, weights, bias) - target) ** 2 +
+                    proximity(current, query),
+                z0: current[0] ?? 0,
+                z1: current[1] ?? 0,
+                target,
+                gradient0: gradient[0] ?? 0,
+                gradient1: gradient[1] ?? 0,
+                converged: Math.abs(score(current, weights, bias) - target) < 1e-6,
+            },
         };
         step += 1;
     }
@@ -167,7 +214,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Finished at (${(current[0] ?? 0).toFixed(4)}, ${(current[1] ?? 0).toFixed(4)}) with score ${finalScore.toFixed(4)} and distance ${Math.sqrt(proximity(current, query)).toFixed(4)} from the query.`,
         codeLineNumber: 4,
         layout: "point",
-        meta: { iteration: iterations, score: finalScore, distance: Math.sqrt(proximity(current, query)), loss: lambda * (finalScore - target) ** 2 + proximity(current, query), z0: current[0] ?? 0, z1: current[1] ?? 0, target, converged: Math.abs(finalScore - target) < 1e-6 },
+        meta: {
+            iteration: iterations,
+            score: finalScore,
+            distance: Math.sqrt(proximity(current, query)),
+            loss: lambda * (finalScore - target) ** 2 + proximity(current, query),
+            z0: current[0] ?? 0,
+            z1: current[1] ?? 0,
+            target,
+            converged: Math.abs(finalScore - target) < 1e-6,
+        },
     };
 }
 
@@ -200,7 +256,15 @@ const module: AlgorithmModule = {
     name: "Counterfactual Explanation",
     category: "ml-ai",
     complexity: { time: "O(iterations)", space: "O(iterations)" },
-    defaultInput: { point: [2, 2], weights: [1, -1], bias: 0, target: 1, lambda: 1, lr: 0.1, iterations: 12 },
+    defaultInput: {
+        point: [2, 2],
+        weights: [1, -1],
+        bias: 0,
+        target: 1,
+        lambda: 1,
+        lr: 0.1,
+        iterations: 12,
+    },
     visualType: "point",
     run,
     pseudocode: [

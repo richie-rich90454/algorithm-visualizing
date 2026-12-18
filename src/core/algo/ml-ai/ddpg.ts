@@ -77,7 +77,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const actorRate =
         typeof task.actorRate === "number" && task.actorRate > 0 ? task.actorRate : 0.1;
     const tau = typeof task.tau === "number" ? Math.min(1, Math.max(0, task.tau)) : 0.05;
-    const steps = typeof task.steps === "number" ? Math.max(0, Math.floor(task.steps)) : 8;
+    const steps =
+        typeof task.steps === "number" ? Math.min(1000, Math.max(0, Math.floor(task.steps))) : 8;
 
     const w =
         Array.isArray(task.w) && task.w.length >= 2 ? [task.w[0] ?? 0, task.w[1] ?? 0] : [0.5, 0.2];

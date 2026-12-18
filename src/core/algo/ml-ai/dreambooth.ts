@@ -72,7 +72,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const priorTargets: number[] = task.priorTargets ?? [0, 0];
     const weights = [...(task.weights ?? [0, 0])];
     const lambdaPrior = typeof task.lambdaPrior === "number" ? task.lambdaPrior : 0.5;
-    const steps = typeof task.steps === "number" ? Math.max(1, task.steps) : 20;
+    const steps =
+        typeof task.steps === "number" ? Math.min(1000, Math.max(1, Math.floor(task.steps))) : 20;
     const learningRate = typeof task.learningRate === "number" ? task.learningRate : 0.1;
     const d = weights.length;
 

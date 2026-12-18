@@ -65,7 +65,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const activations: number[] = task.activations ?? [0.5, 1, 1.5, 2, 2.5, 3];
     const rate = typeof task.rate === "number" ? Math.min(0.95, Math.max(0, task.rate)) : 0.5;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 11;
-    const trials = typeof task.trials === "number" ? Math.max(1, Math.floor(task.trials)) : 12;
+    const trials =
+        typeof task.trials === "number" ? Math.min(1000, Math.max(1, Math.floor(task.trials))) : 12;
     const random = mulberry32(seed);
     const scale = 1 / (1 - rate);
     const sum = activations.map(() => 0);

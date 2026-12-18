@@ -55,7 +55,9 @@ export function awacFit(
     if (n === 0 || d === 0) {
         return { weights: [], theta: [], predictions: [] };
     }
-    const raw = advantages.map((a) => Math.exp(a / beta));
+    const temperature = Number.isFinite(beta) && beta > 0 ? beta : 1;
+    const peak = Math.max(...advantages);
+    const raw = advantages.map((a) => Math.exp((a - peak) / temperature));
     const mean = raw.reduce((x, y) => x + y, 0) / n;
     const weights = raw.map((w) => w / mean);
 
@@ -130,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(result.weights, i),
             edges: [],
             description: `Sample ${i}: advantage ${advantages[i]} receives weight ${result.weights[i].toFixed(3)}.`,
-            codeLineNumber: 1 + i,
+            codeLineNumber: Math.min(1 + i, 4),
             layout: "array",
             meta: { ...baseMeta, current: i, weights: result.weights },
         };

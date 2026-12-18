@@ -97,7 +97,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const k = typeof task.curvature === "number" ? task.curvature : 4;
     const lr = typeof task.lr === "number" ? task.lr : 1;
     const eps = typeof task.eps === "number" ? task.eps : 1e-8;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 12;
+    const iterations = Number.isFinite(task.iterations)
+        ? Math.min(1000, Math.max(1, Math.floor(task.iterations as number)))
+        : 12;
 
     const accum = w.map(() => 0);
     const path: number[][] = [w.slice()];
@@ -149,6 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const final = makeEntities(path, new Map([[path.length - 1, "sorted" as EntityState]]));
+    const finalGradient = gradient(w, a, b, k);
     yield {
         stepNumber: step,
         entities: final.entities,
@@ -162,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             loss: loss(w, a, b, k),
             a0: accum[0],
             a1: accum[1],
-            converged: true,
+            converged: Math.hypot(finalGradient[0] ?? 0, finalGradient[1] ?? 0) < 1e-3,
             iterations,
         },
     };

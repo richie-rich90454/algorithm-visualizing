@@ -122,13 +122,13 @@ function makeBars(
 /** The ComplEx generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ComplexInput | null) ?? {};
-    const numEntities = Math.max(
-        2,
-        typeof task.numEntities === "number" ? Math.floor(task.numEntities) : 4,
+    const numEntities = Math.min(
+        128,
+        Math.max(2, typeof task.numEntities === "number" ? Math.floor(task.numEntities) : 4),
     );
-    const numRelations = Math.max(
-        1,
-        typeof task.numRelations === "number" ? Math.floor(task.numRelations) : 2,
+    const numRelations = Math.min(
+        32,
+        Math.max(1, typeof task.numRelations === "number" ? Math.floor(task.numRelations) : 2),
     );
     const triples: Array<[number, number, number]> = task.triples ?? [
         [0, 0, 1],
@@ -136,7 +136,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [2, 1, 3],
         [3, 1, 0],
     ];
-    const epochs = Math.max(1, typeof task.epochs === "number" ? Math.floor(task.epochs) : 3);
+    const epochs = Math.min(
+        1000,
+        Math.max(1, typeof task.epochs === "number" ? Math.floor(task.epochs) : 3),
+    );
     const learningRate = typeof task.learningRate === "number" ? task.learningRate : 0.05;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 11;
     const random = mulberry32(seed);

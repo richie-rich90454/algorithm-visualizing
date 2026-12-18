@@ -33,8 +33,8 @@ interface AdafactorInput {
 }
 
 function makeBars(matrix: number[][], state: EntityState): VisualEntity[] {
-    const values = matrix.flat();
-    return values.map((value, index) => ({
+    const cols = Math.max(1, ...matrix.map((row) => row.length));
+    return matrix.flat().map((value, index) => ({
         id: `param-${index}`,
         type: "bar" as const,
         label: value.toFixed(4),
@@ -44,7 +44,7 @@ function makeBars(matrix: number[][], state: EntityState): VisualEntity[] {
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, row: Math.floor(index / 2), col: index % 2 },
+        metadata: { index, row: Math.floor(index / cols), col: index % cols },
     }));
 }
 

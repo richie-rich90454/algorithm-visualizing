@@ -89,6 +89,12 @@ describe("Adapter Tuning", () => {
         const metaOutput = frames[frames.length - 1]?.meta["output"] as number[];
         expect(metaOutput).toHaveLength(expected.length);
         expected.forEach((v, i) => expect(metaOutput[i] ?? 0).toBeCloseTo(v, 6));
+        const expectedHidden = input.down.map((row) => Math.max(0, dot(row, input.x)));
+        const expectedDelta = input.up.map((row) => dot(expectedHidden, row));
+        const hiddenFrame = frames[1]?.meta["hidden"] as number[];
+        const deltaFrame = frames[2]?.meta["delta"] as number[];
+        expectedHidden.forEach((v, i) => expect(hiddenFrame[i] ?? 0).toBeCloseTo(v, 9));
+        expectedDelta.forEach((v, i) => expect(deltaFrame[i] ?? 0).toBeCloseTo(v, 9));
     });
 
     it("terminates cleanly", () => {

@@ -75,12 +75,18 @@ function makeEntities(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CanopyInput | null) ?? {};
     const points: Point[] = task.points ?? [
-        [0, 0], [0.8, 0.4], [-0.5, 0.7], [1.2, -0.3],
-        [5, 5], [5.6, 5.2], [4.4, 5.5],
-        [0, 6], [0.5, 6.4],
+        [0, 0],
+        [0.8, 0.4],
+        [-0.5, 0.7],
+        [1.2, -0.3],
+        [5, 5],
+        [5.6, 5.2],
+        [4.4, 5.5],
+        [0, 6],
+        [0.5, 6.4],
     ];
     const tight = typeof task.tight === "number" ? Math.max(0, task.tight) : 1.2;
-    const loose = typeof task.loose === "number" ? Math.max(task.loose, tight) : 2.6;
+    const loose = Math.max(tight, typeof task.loose === "number" ? task.loose : 2.6);
 
     const available = points.map((_point, index) => index);
     const canopies: number[][] = [];
@@ -106,7 +112,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `${available.length} point(s) still available to become centers.`,
             codeLineNumber: 1,
             layout: "point",
-            meta: { loose, tight, canopies: canopies.map((c) => [...c]), available: [...available] },
+            meta: {
+                loose,
+                tight,
+                canopies: canopies.map((c) => [...c]),
+                available: [...available],
+            },
         };
         step += 1;
 
@@ -185,7 +196,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Continue with ${available.length} point(s) that are outside every tight radius.`,
             codeLineNumber: 6,
             layout: "point",
-            meta: { loose, tight, canopies: canopies.map((c) => [...c]), available: [...available] },
+            meta: {
+                loose,
+                tight,
+                canopies: canopies.map((c) => [...c]),
+                available: [...available],
+            },
         };
         step += 1;
     }
@@ -233,9 +249,15 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n^2)", space: "O(n)" },
     defaultInput: {
         points: [
-            [0, 0], [0.8, 0.4], [-0.5, 0.7], [1.2, -0.3],
-            [5, 5], [5.6, 5.2], [4.4, 5.5],
-            [0, 6], [0.5, 6.4],
+            [0, 0],
+            [0.8, 0.4],
+            [-0.5, 0.7],
+            [1.2, -0.3],
+            [5, 5],
+            [5.6, 5.2],
+            [4.4, 5.5],
+            [0, 6],
+            [0.5, 6.4],
         ],
         loose: 2.6,
         tight: 1.2,

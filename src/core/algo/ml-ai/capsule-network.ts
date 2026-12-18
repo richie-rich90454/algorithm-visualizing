@@ -144,7 +144,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
     ];
     const routings =
-        typeof task.routings === "number" && task.routings > 0 ? Math.floor(task.routings) : 3;
+        typeof task.routings === "number" && task.routings > 0
+            ? Math.min(100, Math.floor(task.routings))
+            : 3;
     const { couplings, outputs, history } = capsuleRouting(lower, weights, routings);
 
     let step = 0;

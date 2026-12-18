@@ -112,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const activations: number[] =
         Array.isArray(task.activations) && task.activations.length === weights.length
             ? task.activations.slice()
-            : [10, 1, 1, 1];
+            : weights.map((_w, index) => (index === 0 ? 10 : 1));
     const groupSize = Math.max(
         1,
         Math.min(

@@ -75,7 +75,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               ];
     const dOut = rows.length;
     const dIn = rows[0]?.length ?? 3;
-    const rank = Math.max(1, typeof task.rank === "number" ? Math.trunc(task.rank) : 1);
+    const rank = Math.min(
+        Math.max(1, typeof task.rank === "number" ? Math.trunc(task.rank) : 1),
+        dIn,
+        dOut,
+    );
     const seed = typeof task.seed === "number" ? Math.trunc(task.seed) : 5;
     const next = weightStream(seed);
 

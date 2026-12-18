@@ -61,7 +61,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const alpha = typeof task.alpha === "number" ? Math.min(1, Math.max(0, task.alpha)) : 0.5;
     const gamma = typeof task.gamma === "number" ? Math.min(1, Math.max(0, task.gamma)) : 0.9;
     const planningSteps =
-        typeof task.planningSteps === "number" ? Math.max(0, Math.floor(task.planningSteps)) : 6;
+        typeof task.planningSteps === "number"
+            ? Math.min(1000, Math.max(0, Math.floor(task.planningSteps)))
+            : 6;
     const transitions: Transition[] =
         Array.isArray(task.transitions) && task.transitions.length > 0
             ? task.transitions.map((t) => [t[0], t[1], t[2], t[3]])

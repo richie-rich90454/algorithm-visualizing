@@ -116,11 +116,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         : [0.2, 0.9, 0.5, 1.4, 1.1, 1.6];
     const initialEdges: [number, number][] = Array.isArray(task.edges)
         ? task.edges
-        : [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [0, 5]];
-    const clusterPlan = Array.isArray(task.clusters) && task.clusters.length > 0 ? task.clusters : [3, 2];
+        : [
+              [0, 1],
+              [1, 2],
+              [2, 3],
+              [3, 4],
+              [4, 5],
+              [0, 5],
+          ];
+    const clusterPlan = (
+        Array.isArray(task.clusters) && task.clusters.length > 0 ? task.clusters : [3, 2]
+    ).slice(0, 16);
 
     const n0 = features.length;
-    let adjacency: number[][] = Array.from({ length: n0 }, () => Array.from({ length: n0 }, () => 0));
+    let adjacency: number[][] = Array.from({ length: n0 }, () =>
+        Array.from({ length: n0 }, () => 0),
+    );
     for (const [a, b] of initialEdges) {
         if (a >= 0 && a < n0 && b >= 0 && b < n0 && a !== b) {
             adjacency[a]![b] = 1;
@@ -160,9 +171,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         const logits: number[][] = features.map((value, i) => {
-            const neighborMean = degree[i]! > 0
-                ? adjacency[i]!.reduce((sum, weight, j) => sum + weight * (features[j] ?? 0), 0) / degree[i]!
-                : 0;
+            const neighborMean =
+                degree[i]! > 0
+                    ? adjacency[i]!.reduce(
+                          (sum, weight, j) => sum + weight * (features[j] ?? 0),
+                          0,
+                      ) / degree[i]!
+                    : 0;
             const signal = value + BETA * neighborMean;
             return Array.from({ length: k }, (_v, j) => signal * prototype(j, k));
         });
@@ -175,7 +190,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Node ${i} (value ${(features[i] ?? 0).toFixed(3)}, degree ${degree[i]}) gets logits ${logits[i]!.map((v) => v.toFixed(3)).join(", ")}.`,
                 codeLineNumber: 2,
                 layout: "graph",
-                meta: { layer, node: i, logits: logits[i] ?? [], logitsAll: logits.map((row) => [...row]) },
+                meta: {
+                    layer,
+                    node: i,
+                    logits: logits[i] ?? [],
+                    logitsAll: logits.map((row) => [...row]),
+                },
             };
             step += 1;
         }
@@ -190,7 +210,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Softmax of node ${i}: ${assignment[i]!.map((v) => v.toFixed(3)).join(", ")}.`,
                 codeLineNumber: 3,
                 layout: "graph",
-                meta: { layer, node: i, row: assignment[i] ?? [], assignment: assignment.map((row) => [...row]) },
+                meta: {
+                    layer,
+                    node: i,
+                    row: assignment[i] ?? [],
+                    assignment: assignment.map((row) => [...row]),
+                },
             };
             step += 1;
         }
@@ -206,7 +231,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Pooled features X' = S transposed X: ${pooledFeatures.map((v) => v.toFixed(3)).join(", ")}.`,
             codeLineNumber: 4,
             layout: "graph",
-            meta: { layer, pooledFeatures: [...pooledFeatures], assignment: assignment.map((row) => [...row]) },
+            meta: {
+                layer,
+                pooledFeatures: [...pooledFeatures],
+                assignment: assignment.map((row) => [...row]),
+            },
         };
         step += 1;
 
@@ -215,7 +244,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 let sum = 0;
                 for (let i = 0; i < n; i += 1) {
                     for (let m = 0; m < n; m += 1) {
-                        sum += (assignment[i]?.[j] ?? 0) * (adjacency[i]?.[m] ?? 0) * (assignment[m]?.[l] ?? 0);
+                        sum +=
+                            (assignment[i]?.[j] ?? 0) *
+                            (adjacency[i]?.[m] ?? 0) *
+                            (assignment[m]?.[l] ?? 0);
                     }
                 }
                 return sum;
@@ -320,7 +352,14 @@ const module: AlgorithmModule = {
     complexity: { time: "O(layers * (n^2 k + n k^2))", space: "O(n^2 + n k)" },
     defaultInput: {
         features: [0.2, 0.9, 0.5, 1.4, 1.1, 1.6],
-        edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [0, 5]],
+        edges: [
+            [0, 1],
+            [1, 2],
+            [2, 3],
+            [3, 4],
+            [4, 5],
+            [0, 5],
+        ],
         clusters: [3, 2],
     },
     visualType: "graph",

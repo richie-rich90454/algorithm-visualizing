@@ -32,9 +32,10 @@ export function dropConnectMask(seed: number, size: number, keepProb: number): n
 
 function makeCells(weights: number[][], mask: number[], revealedRows: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
+    const stride = weights[0]?.length ?? 0;
     for (let r = 0; r < weights.length; r += 1) {
         for (let cIdx = 0; cIdx < (weights[r]?.length ?? 0); cIdx += 1) {
-            const index = r * (weights[r]?.length ?? 0) + cIdx;
+            const index = r * stride + cIdx;
             const shown = r <= revealedRows;
             const kept = mask[index] === 1;
             const state: EntityState = shown ? (kept ? "sorted" : "error") : "idle";

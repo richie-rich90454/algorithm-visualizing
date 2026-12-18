@@ -108,7 +108,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         : [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0];
     const labels = points.map((_point, index) => (Number(rawLabels[index]) === 1 ? 1 : 0));
     const n = points.length;
-    const rounds = Math.max(0, Math.min(n, Math.floor(Number(task.rounds ?? 8)) || 8));
+    const requestedRounds = Number(task.rounds);
+    const rounds = Math.max(
+        0,
+        Math.min(n, Number.isFinite(requestedRounds) ? Math.floor(requestedRounds) : 8),
+    );
 
     const initial =
         Array.isArray(task.initial) && task.initial.length > 0

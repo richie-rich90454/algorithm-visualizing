@@ -122,7 +122,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const view1: number[] = task.view1 ?? [1, 1.4, 1.9, 4.8, 5.2, 5.7, 2.2, 4.5, 3.4, 3.6];
     const view2: number[] = task.view2 ?? [2.1, 1.8, 2.4, 5.1, 4.7, 5.5, 4.9, 1.6, 3.5, 3.2];
     const labels: number[] = task.labels ?? [0, 0, 0, 1, 1, 1, -1, -1, -1, -1];
-    const rounds = Math.max(0, typeof task.rounds === "number" ? Math.floor(task.rounds) : 2);
+    const rounds = Math.min(
+        1000,
+        Math.max(0, typeof task.rounds === "number" ? Math.floor(task.rounds) : 2),
+    );
     const n = Math.min(view1.length, view2.length, labels.length);
 
     const labeled1 = new Set<number>();

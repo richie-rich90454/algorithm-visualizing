@@ -119,9 +119,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const corpus = source.map((w) => [...w.word]);
     const frequencies = source.map((w) => w.freq);
     const initialVocab = new Set(corpus.flat());
-    const vocabTarget = Math.max(
-        initialVocab.size,
-        typeof task.vocabTarget === "number" ? Math.trunc(task.vocabTarget) : 14,
+    const vocabTarget = Math.min(
+        1000,
+        Math.max(
+            initialVocab.size,
+            typeof task.vocabTarget === "number" ? Math.trunc(task.vocabTarget) : 14,
+        ),
     );
 
     let step = 0;

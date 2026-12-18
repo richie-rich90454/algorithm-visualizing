@@ -55,7 +55,10 @@ function makeEntities(
     phase: "climb" | "merge" | "filter" | "final",
     representatives: number[],
 ): VisualEntity[] {
-    const meanDensity = densities.length === 0 ? 0 : densities.reduce((sum, value) => sum + value, 0) / densities.length;
+    const meanDensity =
+        densities.length === 0
+            ? 0
+            : densities.reduce((sum, value) => sum + value, 0) / densities.length;
     return positions.map(([x, y], index) => {
         let state: EntityState = "idle";
         const cluster = clusters[index] ?? -2;
@@ -93,12 +96,20 @@ function makeEntities(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DenclueInput | null) ?? {};
     const source: Point[] = task.points ?? [
-        [0, 0], [0.4, 0.2], [-0.3, 0.3], [0.1, -0.4],
-        [4, 4], [4.4, 4.2], [3.6, 4.1],
+        [0, 0],
+        [0.4, 0.2],
+        [-0.3, 0.3],
+        [0.1, -0.4],
+        [4, 4],
+        [4.4, 4.2],
+        [3.6, 4.1],
         [0, 8],
     ];
     const bandwidth = typeof task.bandwidth === "number" && task.bandwidth > 0 ? task.bandwidth : 1;
-    const maxIterations = Math.max(1, typeof task.maxIterations === "number" ? Math.floor(task.maxIterations) : 15);
+    const maxIterations = Math.min(
+        1000,
+        Math.max(1, typeof task.maxIterations === "number" ? Math.floor(task.maxIterations) : 15),
+    );
     const tolerance = typeof task.tolerance === "number" ? task.tolerance : 1e-3;
     const threshold = typeof task.threshold === "number" ? task.threshold : 0.05;
     const mergeRadius = typeof task.mergeRadius === "number" ? task.mergeRadius : 0.05;
@@ -203,7 +214,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const groups: Group[] = [];
     for (let index = 0; index < attractors.length; index += 1) {
         const attractor = attractors[index]!;
-        let group = groups.find((entry) => Math.hypot(entry.representative[0] - attractor[0], entry.representative[1] - attractor[1]) <= mergeRadius);
+        let group = groups.find(
+            (entry) =>
+                Math.hypot(
+                    entry.representative[0] - attractor[0],
+                    entry.representative[1] - attractor[1],
+                ) <= mergeRadius,
+        );
         if (!group) {
             group = { representative: [...attractor], members: [], density: 0 };
             groups.push(group);
@@ -216,7 +233,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const representatives = groups.map((group) => group.members[0]!);
     yield {
         stepNumber: step,
-        entities: makeEntities(attractors, attractors.map(density), unknown, "merge", representatives),
+        entities: makeEntities(
+            attractors,
+            attractors.map(density),
+            unknown,
+            "merge",
+            representatives,
+        ),
         edges: [],
         description: `Merged ${n} attractor position(s) into ${groups.length} group(s) within radius ${mergeRadius}.`,
         codeLineNumber: 5,
@@ -239,7 +262,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
-        entities: makeEntities(attractors, attractors.map(density), clusters, "filter", representatives),
+        entities: makeEntities(
+            attractors,
+            attractors.map(density),
+            clusters,
+            "filter",
+            representatives,
+        ),
         edges: [],
         description: `${kept.length} attractor(s) survive the density threshold ${threshold}; ${groups.length - kept.length} discarded as noise.`,
         codeLineNumber: 6,
@@ -256,7 +285,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const stepsRun = Math.min(iteration + 1, maxIterations);
     yield {
         stepNumber: step,
-        entities: makeEntities(attractors, attractors.map(density), clusters, "final", representatives),
+        entities: makeEntities(
+            attractors,
+            attractors.map(density),
+            clusters,
+            "final",
+            representatives,
+        ),
         edges: [],
         description: `Done: cluster assignment [${clusters.join(", ")}] after ${stepsRun} hill-climbing step(s).`,
         codeLineNumber: 7,
@@ -297,8 +332,13 @@ const module: AlgorithmModule = {
     complexity: { time: "O(iterations * n^2 * d)", space: "O(n * d)" },
     defaultInput: {
         points: [
-            [0, 0], [0.4, 0.2], [-0.3, 0.3], [0.1, -0.4],
-            [4, 4], [4.4, 4.2], [3.6, 4.1],
+            [0, 0],
+            [0.4, 0.2],
+            [-0.3, 0.3],
+            [0.1, -0.4],
+            [4, 4],
+            [4.4, 4.2],
+            [3.6, 4.1],
             [0, 8],
         ],
         bandwidth: 1,

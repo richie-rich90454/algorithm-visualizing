@@ -121,7 +121,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const q = queries.slice(0, n);
     const k = keys.slice(0, n);
     const v = values.slice(0, n);
-    const blockSize = typeof task.blockSize === "number" ? Math.max(1, task.blockSize) : 2;
+    const blockSize =
+        typeof task.blockSize === "number" ? Math.max(1, Math.floor(task.blockSize)) : 2;
     const result = blockSparseAttention(q, k, v, blockSize);
     const numBlocks = Math.ceil(n / blockSize);
     const baseMeta = { rows: n, cols: n, blockSize, numBlocks };

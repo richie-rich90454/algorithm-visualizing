@@ -74,7 +74,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const beta = typeof task.beta === "number" ? task.beta : 0.1;
     const refZ = typeof task.refLogOdds === "number" ? task.refLogOdds : 0;
     let z = typeof task.startLogOdds === "number" ? task.startLogOdds : 0;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 40;
+    const iterations = Number.isFinite(task.iterations)
+        ? Math.min(1000, Math.max(1, Math.floor(task.iterations as number)))
+        : 40;
     const rate = typeof task.learningRate === "number" ? task.learningRate : 0.5;
 
     const refLog = logProbs(refZ);

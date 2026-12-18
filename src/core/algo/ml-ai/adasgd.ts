@@ -60,7 +60,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } | null) ?? {};
     const target = typeof task.target === "number" ? task.target : 3;
     const start = typeof task.start === "number" ? task.start : 0;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 30;
+    const iterations = Number.isFinite(task.iterations)
+        ? Math.min(1000, Math.max(1, Math.floor(task.iterations as number)))
+        : 30;
     const rate = typeof task.learningRate === "number" ? task.learningRate : 0.5;
     const momentum = typeof task.momentum === "number" ? task.momentum : 0.9;
     const epsilon = typeof task.epsilon === "number" ? task.epsilon : 1e-8;

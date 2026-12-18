@@ -61,7 +61,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0.6, -0.5, 0.2, -0.2, 0.8, -0.7],
         [0.3, -0.2, 0.1, -0.1, 0.4, -0.3],
     ];
-    const blockSize = typeof task.blockSize === "number" && task.blockSize > 0 ? task.blockSize : 2;
+    const blockSize =
+        typeof task.blockSize === "number" && task.blockSize > 0
+            ? Math.max(1, Math.floor(task.blockSize))
+            : 2;
     const lr = typeof task.learningRate === "number" ? task.learningRate : 0.1;
     const beta1 = typeof task.beta1 === "number" ? task.beta1 : 0.9;
     const beta2 = typeof task.beta2 === "number" ? task.beta2 : 0.999;

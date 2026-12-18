@@ -95,8 +95,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
           ];
     const n = tokens.length;
     const d = tokens[0]?.length ?? 2;
-    const heads = Math.max(1, typeof task.heads === "number" ? Math.trunc(task.heads) : 2);
-    const scale = Math.sqrt(d);
+    const heads = Math.min(
+        16,
+        Math.max(1, typeof task.heads === "number" ? Math.trunc(task.heads) : 2),
+    );
+    const scale = Math.sqrt(Math.max(1, d));
 
     const maps: number[][][] = [];
     const outputs: number[][][] = [];

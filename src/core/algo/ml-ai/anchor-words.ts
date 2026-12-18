@@ -197,7 +197,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [1, 2, 4],
                   [0, 2, 4],
               ];
-    const window = typeof task.window === "number" ? Math.max(1, Math.floor(task.window)) : 2;
+    const window =
+        typeof task.window === "number" ? Math.min(128, Math.max(1, Math.floor(task.window))) : 2;
     const topics = Math.max(
         1,
         Math.min(vocabulary.length, typeof task.topics === "number" ? Math.floor(task.topics) : 2),

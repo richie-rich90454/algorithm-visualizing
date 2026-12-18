@@ -42,7 +42,7 @@ export function categoricalProject(
     vmax: number,
 ): number[] {
     const n = support.length;
-    const delta = n > 1 ? (vmax - vmin) / (n - 1) : 1;
+    const delta = n > 1 ? Math.max(1e-12, (vmax - vmin) / (n - 1)) : 1;
     const target = new Array<number>(n).fill(0);
     for (let i = 0; i < n; i += 1) {
         const p = nextProbs[i] ?? 0;
