@@ -46,6 +46,25 @@ export function makeTreeNodes(
 }
 
 /**
+ * Make a parent map acyclic in place: if following parents from a node
+ * revisits it, cut the edge that closes the cycle by making it a root.
+ * A valid tree is left untouched.
+ */
+export function breakParentCycles(parentMap: Map<string, string | null>): void {
+    for (const start of parentMap.keys()) {
+        const seen = new Set<string>([start]);
+        let current = parentMap.get(start) ?? null;
+        while (current !== null && !seen.has(current)) {
+            seen.add(current);
+            current = parentMap.get(current) ?? null;
+        }
+        if (current !== null) {
+            parentMap.set(current, null);
+        }
+    }
+}
+
+/**
  * Build the visual edge for every parent→child link.
  *
  * @param parentMap A map from child id → parent id.

@@ -36,7 +36,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface RaoInput {
     parentMap?: Record<string, string | null>;
@@ -59,6 +59,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         ),
     );
+    breakParentCycles(parentMap);
     const ids = [...(task.ids ?? ["A", "B", "C", "D", "E", "F", "G"])];
     const branchLengths = task.branchLengths ?? { B: 1, C: 2, D: 1, E: 1, F: 1, G: 1 };
     const abundances = task.abundances ?? { D: 2, E: 1, F: 1, G: 2 };
@@ -116,8 +117,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             b = parentMap.get(b) ?? b;
         }
         while (a !== b) {
-            a = parentMap.get(a) ?? a;
-            b = parentMap.get(b) ?? b;
+            const pa = parentMap.get(a) ?? null;
+            const pb = parentMap.get(b) ?? null;
+            if (pa === null && pb === null) {
+                return a;
+            }
+            a = pa ?? a;
+            b = pb ?? b;
         }
         return a;
     };
@@ -192,15 +198,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const d = distance(u, v);
 
             pathEdges.clear();
+            const ancestor = lca(u, v);
             let a = u;
-            while (a !== lca(u, v)) {
+            let guardA = ids.length + 1;
+            while (a !== ancestor && guardA > 0) {
                 pathEdges.add(a);
                 a = parentMap.get(a) ?? a;
+                guardA -= 1;
             }
             let b = v;
-            while (b !== lca(u, v)) {
+            let guardB = ids.length + 1;
+            while (b !== ancestor && guardB > 0) {
                 pathEdges.add(b);
                 b = parentMap.get(b) ?? b;
+                guardB -= 1;
             }
 
             yield snap(`Distance between ${u} and ${v} is ${d}.`, 2, [u, v], {
@@ -236,12 +247,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield snap(
-        `Rao's quadratic entropy is ${rao.toFixed(4)}.`,
-        5,
-        null,
-        { rao },
-    );
+    yield snap(`Rao's quadratic entropy is ${rao.toFixed(4)}.`, 5, null, { rao });
 }
 
 const module: AlgorithmModule = {

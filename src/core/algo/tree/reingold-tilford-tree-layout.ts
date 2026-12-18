@@ -38,7 +38,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface LayoutInput {
     parentMap?: Record<string, string | null>;
@@ -67,6 +67,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         ),
     );
+    breakParentCycles(parentMap);
     const ids = [...(task.ids ?? ["A", "B", "C", "D", "E", "F"])];
     for (const [child, parent] of parentMap) {
         if (!ids.includes(child)) {
@@ -259,13 +260,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             shiftSubtree(child, -midpoint);
         }
         pos.set(u, 0);
-        yield snap(
-            u,
-            `Center ${u} over its children at offset ${midpoint}.`,
-            5,
-            u,
-            { node: u, midpoint },
-        );
+        yield snap(u, `Center ${u} over its children at offset ${midpoint}.`, 5, u, {
+            node: u,
+            midpoint,
+        });
 
         const left = [0];
         const right = [0];

@@ -35,7 +35,7 @@
  */
 
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 /**
  * The Rerooting DP generator.
@@ -58,6 +58,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         ),
     );
+    breakParentCycles(parentMap);
     const ids = task.ids ?? ["A", "B", "C", "D", "E", "F", "G", "H"];
 
     const nodes = makeTreeNodes(parentMap, ids);
