@@ -73,13 +73,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
     const mn = slots[0]?.[0] ?? -1;
-    yield snap(new Set([0]), `remove-min returns the first low endpoint: ${mn}.`, 3);
+    yield snap(new Set([0]), `the minimum is the first low endpoint: ${mn}.`, 3);
     step += 1;
     const last = slots[slots.length - 1];
     const mx = last !== undefined ? (last[1] ?? last[0] ?? -1) : -1;
     yield snap(
         new Set([(slots.length - 1) * 2 + 1]),
-        `remove-max returns the last high endpoint: ${mx}.`,
+        `the maximum is the last high endpoint: ${mx}.`,
         4,
     );
 }

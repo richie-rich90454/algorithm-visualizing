@@ -88,8 +88,7 @@ function buildBars(values: number[], states: Map<number, EntityState>): VisualEn
  * @param input `{ values, queries }` – the array and the ranges to answer.
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { values?: number[]; queries?: Array<[number, number]> } | null) ?? {};
+    const task = (input as { values?: number[]; queries?: Array<[number, number]> } | null) ?? {};
     const values = task.values ?? [2, 1, 2, 3, 1, 2, 1, 3, 3, 2];
     const queries: Array<[number, number]> = task.queries ?? [
         [0, 9],
@@ -170,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield frame(
         1,
-        `Precomputed the mode of all ${blockCount * (blockCount + 1) / 2} whole-block ranges; block starts are green.`,
+        `Precomputed the mode of all ${(blockCount * (blockCount + 1)) / 2} whole-block ranges; block starts are green.`,
         boundaryStates,
         { blockRanges: (blockCount * (blockCount + 1)) / 2 },
     );
@@ -178,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answers: string[] = [];
 
     for (const [rawLeft, rawRight] of queries) {
-        const left = Math.max(0, Math.min(rawLeft, rawRight));
+        const left = Math.min(n - 1, Math.max(0, Math.min(rawLeft, rawRight)));
         const right = Math.min(n - 1, Math.max(rawLeft, rawRight));
         const leftBlock = blockOf(left);
         const rightBlock = blockOf(right);
@@ -187,11 +186,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let index = left; index <= right; index += 1) {
             rangeStates.set(index, "highlight");
         }
-        yield frame(2, `Query [${left}, ${right}] – spans blocks ${leftBlock}..${rightBlock}.`, rangeStates, {
-            query: `${left}-${right}`,
-            left,
-            right,
-        });
+        yield frame(
+            2,
+            `Query [${left}, ${right}] – spans blocks ${leftBlock}..${rightBlock}.`,
+            rangeStates,
+            {
+                query: `${left}-${right}`,
+                left,
+                right,
+            },
+        );
 
         let best: ModeAnswer = { value: -1, count: 0 };
 
@@ -226,7 +230,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 candidateStates.set(index, "highlight");
             }
             if (hasMiddle) {
-                for (let index = (leftBlock + 1) * blockSize; index < rightBlock * blockSize; index += 1) {
+                for (
+                    let index = (leftBlock + 1) * blockSize;
+                    index < rightBlock * blockSize;
+                    index += 1
+                ) {
                     if (values[index] === middle.value) {
                         candidateStates.set(index, "comparing");
                     }
@@ -282,7 +290,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 6,
                 `Scanned the partial blocks and kept the most frequent value – now ${best.value} with ${best.count} occurrence(s).`,
                 partialStates,
-                { query: `${left}-${right}`, mode: best.value, count: best.count, partial: partialStates.size },
+                {
+                    query: `${left}-${right}`,
+                    mode: best.value,
+                    count: best.count,
+                    partial: partialStates.size,
+                },
             );
 
             const answerStates = new Map<number, EntityState>();
@@ -299,17 +312,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         answers.push(`[${left},${right}] → ${best.value} (×${best.count})`);
     }
 
-    yield frame(
-        7,
-        `All queries answered: ${answers.join("; ")}.`,
-        new Map(),
-        { answers: answers.join("; ") },
-    );
+    yield frame(7, `All queries answered: ${answers.join("; ")}.`, new Map(), {
+        answers: answers.join("; "),
+    });
 }
 
 /** The Range Mode Query module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
         intuition:
             "Split the array into blocks of size about sqrt(n). Precompute the mode of every range of complete blocks once, and store the sorted positions of each value. A query then starts from the precomputed middle mode and only has to examine the two partial blocks at the ends, counting each candidate quickly through its position list.",
@@ -328,8 +337,8 @@ const module: AlgorithmModule = {
             "A building block for range-heavy-hitter and range-majority queries",
         ],
         references: [
-            "Chan, Durocher, Larsen, Morrison, Wilkinson, \"Linear-Space Data Structures for Range Mode Query in Arrays\", STACS 2012",
-            "Krizanc, Morin, Smid, \"Range Mode and Range Median Queries on Lists and Trees\", 2003",
+            'Chan, Durocher, Larsen, Morrison, Wilkinson, "Linear-Space Data Structures for Range Mode Query in Arrays", STACS 2012',
+            'Krizanc, Morin, Smid, "Range Mode and Range Median Queries on Lists and Trees", 2003',
         ],
         workedExample:
             "For [2,1,2,3,1,2,1,3,3,2] with B = 4, query [0,9] has middle blocks 1..2 whose mode is 2. Counting 2 in the whole range gives 4 occurrences; scanning the boundary blocks finds no value with more, so the answer is 2 (×4).",

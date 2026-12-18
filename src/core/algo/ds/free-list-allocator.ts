@@ -10,7 +10,7 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { total?: number; ops?: Array<["alloc" | "free", number]> } | null) ?? {};
-    const total = task.total ?? 10;
+    const total = Math.max(0, Math.floor(task.total ?? 10));
     const ops = task.ops ?? [
         ["alloc", 3],
         ["alloc", 4],
@@ -51,7 +51,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(-1, `One free block of ${total} – first-fit policy.`, 0);
     step += 1;
-    for (const [op, v] of ops) {
+    for (const [op, raw] of ops) {
+        const v = Math.max(0, Math.floor(raw));
         if (op === "alloc") {
             const i = free.findIndex(([, size]) => size >= v);
             if (i < 0) {
@@ -80,7 +81,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 held.delete(v);
                 free.push(got);
                 free.sort((a, b) => a[0] - b[0]);
-                yield snap(-1, `free(h${v}) – block ${got[0]}+${got[1]} rejoins the list.`, 3);
+                const merged: Array<[number, number]> = [];
+                for (const [addr, size] of free) {
+                    const last = merged[merged.length - 1];
+                    if (last !== undefined && last[0] + last[1] >= addr) {
+                        last[1] = Math.max(last[1], addr + size - last[0]);
+                    } else {
+                        merged.push([addr, size]);
+                    }
+                }
+                free = merged;
+                yield snap(
+                    -1,
+                    `free(h${v}) – block ${got[0]}+${got[1]} rejoins the list and is coalesced with neighbors.`,
+                    3,
+                );
             }
         }
         step += 1;

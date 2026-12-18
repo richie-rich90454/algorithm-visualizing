@@ -22,4 +22,11 @@ describe("BucketHeap", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("extracts every key in sorted order", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const keys = (mod.defaultInput as { keys: number[] }).keys;
+        const expected = [...keys].sort((a, b) => a - b).join(",");
+        expect(frames[frames.length - 1]?.description).toBe(`Drained in order [${expected}].`);
+    });
 });

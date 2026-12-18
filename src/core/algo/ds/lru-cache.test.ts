@@ -22,4 +22,25 @@ describe("LruCache", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches a reference LRU simulation", () => {
+        const input = mod.defaultInput as { capacity: number; accesses: string[] };
+        const reference: string[] = [];
+        let hits = 0;
+        for (const key of input.accesses) {
+            const at = reference.indexOf(key);
+            if (at >= 0) {
+                reference.splice(at, 1);
+                reference.unshift(key);
+                hits += 1;
+            } else {
+                reference.unshift(key);
+                if (reference.length > input.capacity) reference.pop();
+            }
+        }
+        const frames = [...mod.run(mod.defaultInput)];
+        const last = frames[frames.length - 1]!;
+        expect(last.meta.hits).toBe(hits);
+        expect(last.entities.map((entity) => entity.label)).toEqual(reference);
+    });
 });

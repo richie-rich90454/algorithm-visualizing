@@ -99,14 +99,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     const live = heap.filter((n) => !n.hollow).map((n) => n.key);
     const extracted = live.length > 0 ? Math.min(...live) : -1;
-    yield snap(
+    const minIndex = heap.findIndex((n) => !n.hollow && n.key === extracted);
+    if (minIndex >= 0) heap.splice(minIndex, 1);
+    for (let i = heap.length - 1; i >= 0; i -= 1) {
+        if (heap[i]?.hollow) heap.splice(i, 1);
+    }
+    const extractFrame = snap(
         new Set(),
         new Set(),
         `delete-min returns ${extracted}; hollow shells are reclaimed.`,
         3,
     );
+    extractFrame.meta.extracted = extracted;
+    yield extractFrame;
     step += 1;
-    yield snap(new Set(), new Set(), `Done: ${live.length} live key(s); minimum ${extracted}.`, 4);
+    const remaining = heap.map((n) => n.key).sort((a, b) => a - b);
+    const finalFrame = snap(
+        new Set(),
+        new Set(),
+        remaining.length > 0
+            ? `Done: ${remaining.length} live key(s); minimum ${Math.min(...remaining)}.`
+            : "Done: the heap is empty.",
+        4,
+    );
+    finalFrame.meta.extracted = extracted;
+    finalFrame.meta.remaining = remaining;
+    yield finalFrame;
 }
 
 const module: AlgorithmModule = {

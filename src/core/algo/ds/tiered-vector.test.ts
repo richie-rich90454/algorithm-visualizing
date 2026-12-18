@@ -18,4 +18,13 @@ describe("Tiered Vector", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches a plain array after the insert and delete", () => {
+        const items = (mod.defaultInput as { items: number[] }).items.slice(0, 8);
+        const expected = [...items];
+        expected.splice(Math.min(1, expected.length), 0, 9);
+        expected.splice(0, 1);
+        const last = [...mod.run(mod.defaultInput)].at(-1)!;
+        expect(last.entities.map((entity) => entity.label)).toEqual(expected.map(String));
+    });
 });

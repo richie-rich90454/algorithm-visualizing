@@ -18,4 +18,17 @@ describe("Rope", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("indexes and splits the concatenated chunks correctly", () => {
+        const input = mod.defaultInput as { chunks: string[]; index: number };
+        const full = input.chunks.slice(0, 6).join("");
+        const frames = [...mod.run(mod.defaultInput)];
+        const charFrame = frames.find((frame) => frame.codeLineNumber === 3)!;
+        const ch = full.length > 0 ? full[Math.min(input.index, full.length - 1)] : "";
+        expect(charFrame.description).toContain(`charAt(${input.index}) = "${ch}"`);
+        const at = Math.min(input.index, full.length);
+        expect(frames[frames.length - 1]!.description).toContain(
+            `"${full.slice(0, at)}" | "${full.slice(at)}"`,
+        );
+    });
 });

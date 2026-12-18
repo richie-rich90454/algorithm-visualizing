@@ -22,4 +22,12 @@ describe("SoftHeap", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("drains every key in sorted order", () => {
+        const keys = (mod.defaultInput as { keys: number[] }).keys;
+        const last = [...mod.run(mod.defaultInput)].at(-1)!;
+        expect(last.description).toBe(
+            `Drained in order [${[...keys].sort((a, b) => a - b).join(",")}].`,
+        );
+    });
 });

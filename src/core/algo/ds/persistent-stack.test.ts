@@ -22,4 +22,17 @@ describe("PersistentStack", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("keeps every version readable after branching", () => {
+        const input = mod.defaultInput as { pushes: number[]; branchFrom: number };
+        const chains: number[][] = [];
+        for (const value of input.pushes) {
+            chains.push([value, ...(chains[chains.length - 1] ?? [])]);
+        }
+        chains.push([99, ...(chains[input.branchFrom] ?? [])]);
+        const last = [...mod.run(mod.defaultInput)].at(-1)!;
+        expect(last.description).toBe(
+            `Versions read [${chains.map((chain) => `[${chain.join(",")}]`).join(" ")}].`,
+        );
+    });
 });

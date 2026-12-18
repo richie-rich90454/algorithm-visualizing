@@ -22,4 +22,12 @@ describe("IntervalHeap", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("exposes the true minimum and maximum of the keys", () => {
+        const keys = (mod.defaultInput as { keys: number[] }).keys;
+        const frames = [...mod.run(mod.defaultInput)];
+        const values = frames[frames.length - 1]!.entities.map((entity) => entity.value as number);
+        expect(Math.min(...values)).toBe(Math.min(...keys));
+        expect(Math.max(...values)).toBe(Math.max(...keys));
+    });
 });

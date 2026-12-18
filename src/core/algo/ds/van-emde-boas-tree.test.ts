@@ -22,4 +22,14 @@ describe("VanEmdeBoasTree", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports the true strict predecessor or none", () => {
+        const keys = (mod.defaultInput as { keys: number[] }).keys;
+        for (const query of [0, 2, 5, 6, 11, 15]) {
+            const last = [...mod.run({ keys, query })].at(-1)!;
+            const below = keys.filter((key) => key < query);
+            const expected = below.length > 0 ? Math.max(...below) : "none";
+            expect(last.description).toBe(`predecessor(${query}) = ${expected}.`);
+        }
+    });
 });

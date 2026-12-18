@@ -22,4 +22,12 @@ describe("LinkCutTree", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("detaches the cut child from its parent", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const last = frames[frames.length - 1]!;
+        const child = last.entities.find((entity) => entity.id === "node-4");
+        expect(child?.metadata.parentId).toBe("root");
+        expect(last.edges.some((edge) => edge.id === "edge-3-4")).toBe(false);
+    });
 });

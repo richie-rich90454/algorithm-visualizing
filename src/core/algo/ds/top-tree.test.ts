@@ -22,4 +22,10 @@ describe("TopTree", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports the maximum edge weight of the path", () => {
+        const weights = (mod.defaultInput as { weights: number[] }).weights;
+        const last = [...mod.run(mod.defaultInput)].at(-1)!;
+        expect(last.description).toContain(`path maximum is ${Math.max(...weights)}`);
+    });
 });

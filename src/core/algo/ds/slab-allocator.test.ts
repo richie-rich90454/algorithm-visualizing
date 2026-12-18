@@ -22,4 +22,10 @@ describe("SlabAllocator", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reuses freed slots instead of growing the slab", () => {
+        const last = [...mod.run(mod.defaultInput)].at(-1)!;
+        expect(last.meta.used).toBe(4);
+        expect(last.meta.slabs).toBe(1);
+    });
 });

@@ -76,4 +76,14 @@ describe("QDigest", () => {
         const second = collect(qDigest.defaultInput);
         expect(second.map((f) => f.description)).toEqual(first.map((f) => f.description));
     });
+
+    it("keeps value ranges inside the universe for non-power-of-two sigma", () => {
+        const frames = collect({ values: [0, 4, 9], sigma: 5, k: 2, quantile: 0.5 });
+        const nodes = parseFinalNodes(frames);
+        expect(nodes.reduce((sum, node) => sum + node.count, 0)).toBe(3);
+        for (const node of nodes) {
+            expect(node.lo).toBeGreaterThanOrEqual(0);
+            expect(node.hi).toBeLessThan(8);
+        }
+    });
 });

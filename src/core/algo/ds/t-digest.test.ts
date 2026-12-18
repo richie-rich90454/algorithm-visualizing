@@ -18,4 +18,12 @@ describe("T-Digest", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports the median of the ingested values", () => {
+        const values = (mod.defaultInput as { values: number[] }).values;
+        const sorted = [...values].sort((a, b) => a - b);
+        const last = [...mod.run(mod.defaultInput)].at(-1)!;
+        expect(last.meta.n).toBe(values.length);
+        expect(last.meta.median).toBe(sorted[Math.floor(sorted.length / 2)]);
+    });
 });

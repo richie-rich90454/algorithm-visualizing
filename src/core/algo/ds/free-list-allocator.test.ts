@@ -22,4 +22,21 @@ describe("FreeListAllocator", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("coalesces adjacent blocks back into one when everything is freed", () => {
+        const frames = [
+            ...mod.run({
+                total: 8,
+                ops: [
+                    ["alloc", 3],
+                    ["alloc", 3],
+                    ["free", 0],
+                    ["free", 1],
+                ],
+            }),
+        ];
+        const last = frames[frames.length - 1]!;
+        expect(last.meta.freeBlocks).toBe(1);
+        expect(last.entities.map((entity) => entity.label)).toEqual(["0+8"]);
+    });
 });
