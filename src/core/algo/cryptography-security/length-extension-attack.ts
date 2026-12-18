@@ -91,7 +91,12 @@ function blocksOf(bytes: number[]): number[][] {
     return blocks;
 }
 
-function makeCells(prefixBlocks: number[][], continuationBlocks: number[][], prefixStates: number[], continuationStates: number[]): VisualEntity[] {
+function makeCells(
+    prefixBlocks: number[][],
+    continuationBlocks: number[][],
+    prefixStates: number[],
+    continuationStates: number[],
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     prefixBlocks.forEach((block, index) => {
         entities.push({
@@ -126,15 +131,14 @@ function makeCells(prefixBlocks: number[][], continuationBlocks: number[][], pre
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ExtensionInput | null) ?? {};
-    const secret = Array.isArray(task.secret) && task.secret.length > 0
-        ? task.secret.map((b) => b & 0xff)
-        : [0x6b, 0x65, 0x79];
+    const secret =
+        Array.isArray(task.secret) && task.secret.length > 0
+            ? task.secret.map((b) => b & 0xff)
+            : [0x6b, 0x65, 0x79];
     const message = Array.isArray(task.message)
         ? task.message.map((b) => b & 0xff)
         : [0x68, 0x65, 0x6c, 0x6c, 0x6f];
-    const suffix = Array.isArray(task.suffix)
-        ? task.suffix.map((b) => b & 0xff)
-        : [0x21, 0x21];
+    const suffix = Array.isArray(task.suffix) ? task.suffix.map((b) => b & 0xff) : [0x21, 0x21];
 
     const prefix = pad(secret.concat(message));
     const prefixBlocks = blocksOf(prefix);
@@ -169,14 +173,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `A MAC is H(secret || message); the padded prefix is ${prefixBlocks.length} block(s) ending in state ${hex(knownMac)}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 2, cols, knownMac, forgedMac: 0, legitimateMac: 0, secretLength: secret.length, blocksAbsorbed: prefixBlocks.length },
+        meta: {
+            rows: 2,
+            cols,
+            knownMac,
+            forgedMac: 0,
+            legitimateMac: 0,
+            secretLength: secret.length,
+            blocksAbsorbed: prefixBlocks.length,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(prefixBlocks, [], prefixStates, []),
+        edges: [],
+        description: `The known MAC ${hex(knownMac)} is the chaining state after the padded prefix.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols,
+            knownMac,
+            forgedMac: 0,
+            legitimateMac: 0,
+            secretLength: secret.length,
+            blocksAbsorbed: prefixBlocks.length,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(prefixBlocks, continuationBlocks, prefixStates, []),
+        edges: [],
+        description: `Choose the suffix ${suffix.map((b) => b.toString(16)).join(" ")} and compute its continuation padding of ${continuationBlocks.length} block(s).`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols,
+            knownMac,
+            forgedMac: 0,
+            legitimateMac: 0,
+            secretLength: secret.length,
+            blocksAbsorbed: prefixBlocks.length,
+        },
     };
     step += 1;
 
     for (let i = 0; i < continuationBlocks.length; i += 1) {
         yield {
             stepNumber: step,
-            entities: makeCells(prefixBlocks, continuationBlocks.slice(0, i + 1), prefixStates, continuationStates.slice(0, i + 1)),
+            entities: makeCells(
+                prefixBlocks,
+                continuationBlocks.slice(0, i + 1),
+                prefixStates,
+                continuationStates.slice(0, i + 1),
+            ),
             edges: [],
             description: `Attacker absorbs suffix block ${i} from the known state, reaching ${hex(continuationStates[i] ?? 0)}.`,
             codeLineNumber: 3,
@@ -198,7 +253,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(prefixBlocks, continuationBlocks, prefixStates, continuationStates),
         edges: [],
-        description: `Forged MAC ${hex(forgedMac)} equals the legitimate MAC ${hex(legitimateMac)} of the extended message.`,
+        description: `The result ${hex(forgedMac)} is a valid MAC for the longer message.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols,
+            knownMac,
+            forgedMac,
+            legitimateMac: 0,
+            secretLength: secret.length,
+            blocksAbsorbed: prefixBlocks.length + continuationBlocks.length,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(prefixBlocks, continuationBlocks, prefixStates, continuationStates),
+        edges: [],
+        description: `Verify it equals the legitimate MAC of secret || message || pad || suffix: ${hex(legitimateMac)}; match ${forgedMac === legitimateMac}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols,
+            knownMac,
+            forgedMac,
+            legitimateMac,
+            secretLength: secret.length,
+            blocksAbsorbed: prefixBlocks.length + continuationBlocks.length,
+            forged: forgedMac === legitimateMac,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(prefixBlocks, continuationBlocks, prefixStates, continuationStates),
+        edges: [],
+        description: `Done: forged MAC ${hex(forgedMac)} and legitimate MAC ${hex(legitimateMac)}.`,
         codeLineNumber: 6,
         layout: "grid",
         meta: {
@@ -243,7 +337,11 @@ const module: AlgorithmModule = {
     name: "Length Extension Attack",
     category: "cryptography-security",
     complexity: { time: "O(n)", space: "O(n)" },
-    defaultInput: { secret: [0x6b, 0x65, 0x79], message: [0x68, 0x65, 0x6c, 0x6c, 0x6f], suffix: [0x21, 0x21] },
+    defaultInput: {
+        secret: [0x6b, 0x65, 0x79],
+        message: [0x68, 0x65, 0x6c, 0x6c, 0x6f],
+        suffix: [0x21, 0x21],
+    },
     visualType: "grid",
     run,
     pseudocode: [

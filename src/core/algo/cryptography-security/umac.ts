@@ -63,14 +63,22 @@ export function toWords(message: number[]): number[] {
     const words: number[] = [];
     for (let i = 0; i < padded.length; i += 4) {
         words.push(
-            (((padded[i] ?? 0) << 24) | ((padded[i + 1] ?? 0) << 16) | ((padded[i + 2] ?? 0) << 8) | (padded[i + 3] ?? 0)) >>> 0,
+            (((padded[i] ?? 0) << 24) |
+                ((padded[i + 1] ?? 0) << 16) |
+                ((padded[i + 2] ?? 0) << 8) |
+                (padded[i + 3] ?? 0)) >>>
+                0,
         );
     }
     return words;
 }
 
 /** Compute the NH chunks and the final UMAC tag. */
-export function computeUmac(message: number[], keys: UmacKeys, nonce: number): { chunks: bigint[]; tag: bigint } {
+export function computeUmac(
+    message: number[],
+    keys: UmacKeys,
+    nonce: number,
+): { chunks: bigint[]; tag: bigint } {
     const words = toWords(message);
     const chunks: bigint[] = [];
     for (let i = 0; i < words.length; i += 2) {
@@ -92,7 +100,12 @@ function hex32(value: bigint): string {
     return value.toString(16).toUpperCase().padStart(8, "0");
 }
 
-function rowCells(row: number, bytes: number[], state: EntityState, revealed: number): VisualEntity[] {
+function rowCells(
+    row: number,
+    bytes: number[],
+    state: EntityState,
+    revealed: number,
+): VisualEntity[] {
     return Array.from({ length: 8 }, (_, col) => {
         const value = bytes[col] ?? 0;
         return {
@@ -115,10 +128,19 @@ function tagBytes(tag: bigint): number[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { message?: number[]; nhKey?: number[]; polynomialKey?: number; nonce?: number } | null) ?? {};
+    const task =
+        (input as {
+            message?: number[];
+            nhKey?: number[];
+            polynomialKey?: number;
+            nonce?: number;
+        } | null) ?? {};
     const message = Array.isArray(task.message) ? task.message : [72, 105, 33, 42, 99, 100];
     const keys: UmacKeys = {
-        nh: Array.isArray(task.nhKey) && task.nhKey.length > 0 ? task.nhKey : [0x12345678, 0x9abcdef0, 0x0f1e2d3c, 0x5a6b7c8d],
+        nh:
+            Array.isArray(task.nhKey) && task.nhKey.length > 0
+                ? task.nhKey
+                : [0x12345678, 0x9abcdef0, 0x0f1e2d3c, 0x5a6b7c8d],
         polynomial: typeof task.polynomialKey === "number" ? task.polynomialKey : 7919,
     };
     const nonce = typeof task.nonce === "number" ? task.nonce >>> 0 : 11;
@@ -127,14 +149,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const words = toWords(message);
     let step = 0;
 
-    const frame = (chunkIndex: number, tagRevealed: number, description: string, line: number, state: EntityState): VisualFrame => {
+    const frame = (
+        chunkIndex: number,
+        tagRevealed: number,
+        description: string,
+        line: number,
+        state: EntityState,
+    ): VisualFrame => {
         const word = BigInt(words[Math.min(chunkIndex, Math.max(0, words.length - 1))] ?? 0);
         const chunk = chunks[Math.min(chunkIndex, Math.max(0, chunks.length - 1))] ?? 0n;
         return {
             stepNumber: step++,
             entities: [
-                ...rowCells(0, [24n, 16n, 8n, 0n].map((shift) => Number((word >> shift) & 0xffn)), state, chunkIndex >= 0 ? 4 : 0),
-                ...rowCells(1, [24n, 16n, 8n, 0n].map((shift) => Number((chunk >> shift) & 0xffn)), "highlight", chunkIndex >= 0 ? 4 : 0),
+                ...rowCells(
+                    0,
+                    [24n, 16n, 8n, 0n].map((shift) => Number((word >> shift) & 0xffn)),
+                    state,
+                    chunkIndex >= 0 ? 4 : 0,
+                ),
+                ...rowCells(
+                    1,
+                    [24n, 16n, 8n, 0n].map((shift) => Number((chunk >> shift) & 0xffn)),
+                    "highlight",
+                    chunkIndex >= 0 ? 4 : 0,
+                ),
                 ...rowCells(2, tagBytes(tag), "sorted", tagRevealed),
             ],
             edges: [],
@@ -155,9 +193,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(-1, 0, "Pad the message into 32-bit words and load the NH key pair.", 0, "idle");
     for (let i = 0; i < chunks.length; i += 1) {
-        yield frame(i, 0, `NH chunk ${i + 1} of ${chunks.length}: multiply keyed word pairs in 64 bits.`, 1, "active");
+        yield frame(
+            i,
+            0,
+            `NH chunk ${i + 1} of ${chunks.length}: multiply keyed word pairs in 64 bits.`,
+            1,
+            "active",
+        );
     }
-    yield frame(chunks.length - 1, 4, `Fold the chunks with the polynomial key and nonce; tag ${hex32(tag)}.`, 2, "sorted");
+    yield frame(
+        chunks.length - 1,
+        0,
+        `Sum the NH products modulo 2^64: [${chunks.map(hex32).join(", ")}].`,
+        2,
+        "active",
+    );
+    yield frame(chunks.length - 1, 0, `Reduce each NH sum modulo the prime 2^32 - 5.`, 3, "active");
+    yield frame(
+        chunks.length - 1,
+        0,
+        `Fold with tag = tag * secret + chunk modulo the prime, using polynomial key ${keys.polynomial}.`,
+        4,
+        "active",
+    );
+    yield frame(
+        chunks.length - 1,
+        4,
+        `Add nonce ${nonce} modulo the prime and output tag ${hex32(tag)}.`,
+        5,
+        "sorted",
+    );
+    yield frame(
+        chunks.length - 1,
+        4,
+        `The verifier recomputes the tag and accepts only an exact match.`,
+        6,
+        "sorted",
+    );
 }
 
 const module: AlgorithmModule = {

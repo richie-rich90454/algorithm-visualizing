@@ -44,7 +44,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // The heap is a linked tree; we display the min as root and children as a
     // first-child/next-sibling chain.
-    const buildFrame = (min: number, rest: number[], message: string): VisualFrame => {
+    const buildFrame = (min: number, rest: number[], message: string, line = 2): VisualFrame => {
         const values = [min, ...rest];
         const nodes: VisualEntity[] = values.map((value, index) => ({
             id: `n-${index}`,
@@ -74,7 +74,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes,
             edges,
             description: message,
-            codeLineNumber: 2,
+            codeLineNumber: line,
             layout: "tree",
             meta: { size: values.length },
         };
@@ -109,45 +109,72 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let min = inserts[0] ?? 0;
     const rest: number[] = [];
     for (const value of inserts) {
+        yield buildFrame(
+            min,
+            rest,
+            `Insert ${value}: meld a singleton tree with the current root ${min}.`,
+            1,
+        );
+        step += 1;
         if (value < min) {
             rest.push(min);
             min = value;
         } else {
             rest.push(value);
         }
-        yield buildFrame(min, rest, `Inserted ${value} – the minimum ${min} stays at the root.`);
+        yield buildFrame(
+            min,
+            rest,
+            `Meld: attach the larger root under the smaller, so the minimum ${min} stays at the root.`,
+            2,
+        );
         step += 1;
     }
 
     yield buildFrame(
         min,
         rest,
-        `Pairing heap complete – merge operations happen pairwise on extract-min.`,
+        `Repeat until all keys share one heap-ordered tree of size ${rest.length + 1}.`,
+        3,
+    );
+    step += 1;
+    yield buildFrame(min, rest, `Extract-min: remove the root holding the minimum ${min}.`, 4);
+    step += 1;
+    yield buildFrame(min, rest, `Pair up the root children and meld the pairs left to right.`, 5);
+    step += 1;
+    yield buildFrame(
+        min,
+        rest,
+        `Done: minimum ${min} is reported and the heap still holds the rest.`,
+        6,
     );
 }
 
 /** The Pairing Heap module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A pairing heap is a meldable heap whose nodes link to their children as a singly linked sibling list. Melding attaches the larger root under the smaller root in O(1); extract-min removes the root and pairwise melds its children. Despite its simplicity it often rivals more complex heaps in practice.",
-        "invariants": [
+        intuition:
+            "A pairing heap is a meldable heap whose nodes link to their children as a singly linked sibling list. Melding attaches the larger root under the smaller root in O(1); extract-min removes the root and pairwise melds its children. Despite its simplicity it often rivals more complex heaps in practice.",
+        invariants: [
             "Every parent is no larger than its children.",
             "The structure is one heap-ordered tree rooted at the minimum.",
-            "Children are stored as a first-child and next-sibling chain."
+            "Children are stored as a first-child and next-sibling chain.",
         ],
-        "correctness": "Meld preserves heap order because the smaller root is already at most all of its children and at most the attached root. Extract-min removes the minimum root and re-melds its heap-ordered child subtrees, so the resulting tree is again heap ordered and its root is the next smallest key.",
-        "complexityRationale": "Insert and meld are a constant number of pointer changes, O(1) amortized. Extract-min pairwise melds children along one path, O(log n) amortized; one node per key gives O(n) space.",
-        "uses": [
+        correctness:
+            "Meld preserves heap order because the smaller root is already at most all of its children and at most the attached root. Extract-min removes the minimum root and re-melds its heap-ordered child subtrees, so the resulting tree is again heap ordered and its root is the next smallest key.",
+        complexityRationale:
+            "Insert and meld are a constant number of pointer changes, O(1) amortized. Extract-min pairwise melds children along one path, O(log n) amortized; one node per key gives O(n) space.",
+        uses: [
             "Dijkstra and Prim with meldable heaps",
             "Event-driven simulation",
-            "Priority queues that frequently merge two sets"
+            "Priority queues that frequently merge two sets",
         ],
-        "references": [
+        references: [
             "Fredrickson and Johnson, The Pairing Heap: A New Form of Self-Adjusting Heap, Algorithmica 1986",
-            "CLRS, Introduction to Algorithms, Chapter 19 on binomial heaps"
+            "CLRS, Introduction to Algorithms, Chapter 19 on binomial heaps",
         ],
-        "workedExample": "Insert 5, 3, 8, 1, 9 by melding singletons so the root becomes 1. Extract-min removes 1, pairs the children into groups, and melds those groups left to right to form the remaining heap."
+        workedExample:
+            "Insert 5, 3, 8, 1, 9 by melding singletons so the root becomes 1. Extract-min removes 1, pairs the children into groups, and melds those groups left to right to form the remaining heap.",
     },
     id: "pairing-heap",
     name: "Pairing Heap",

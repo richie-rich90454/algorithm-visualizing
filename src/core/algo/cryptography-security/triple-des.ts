@@ -26,7 +26,11 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-interface TripleDesInput { plaintext?: number; k1?: number; k2?: number }
+interface TripleDesInput {
+    plaintext?: number;
+    k1?: number;
+    k2?: number;
+}
 
 const SBOX = [14, 4, 13, 1, 2, 15, 11, 8, 3, 10, 6, 12, 5, 9, 0, 7];
 const ROUNDS = 4;
@@ -34,12 +38,7 @@ const ROUNDS = 4;
 function subkeys(key: number): number[] {
     const hi = (key >> 4) & 15;
     const lo = key & 15;
-    return [
-        hi,
-        lo,
-        (hi + lo) & 15,
-        (hi + 2 * lo + 1) & 15,
-    ];
+    return [hi, lo, (hi + lo) & 15, (hi + 2 * lo + 1) & 15];
 }
 
 function feistel(block: number, roundKeys: number[], decrypt: boolean): number {
@@ -70,7 +69,11 @@ function makeCells(stages: Array<{ L: number; R: number }>): VisualEntity[] {
                 type: "cell" as const,
                 label: hex(nibble),
                 value: nibble,
-                state: (col === stages.length - 1 ? "sorted" : col === 0 ? "idle" : "comparing") as EntityState,
+                state: (col === stages.length - 1
+                    ? "sorted"
+                    : col === 0
+                      ? "idle"
+                      : "comparing") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -89,8 +92,10 @@ function split(block: number): { L: number; R: number } {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TripleDesInput | null) ?? {};
     const clampByte = (v: unknown, fallback: number): number =>
-        typeof v === "number" && Number.isFinite(v) ? ((Math.trunc(v) % 256) + 256) % 256 : fallback;
-    const plaintext = clampByte(task.plaintext, 0xA5);
+        typeof v === "number" && Number.isFinite(v)
+            ? ((Math.trunc(v) % 256) + 256) % 256
+            : fallback;
+    const plaintext = clampByte(task.plaintext, 0xa5);
     const k1 = clampByte(task.k1, 0x12);
     const k2 = clampByte(task.k2, 0x34);
     const sk1 = subkeys(k1);
@@ -105,7 +110,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const encStages = [plaintext, afterE1, afterD2, ciphertext].map(split);
     const decStages = [ciphertext, backD1, backE2, recovered].map(split);
-    const base = { rows: 2, cols: 4, plaintext, k1, k2, subkeys1: sk1, subkeys2: sk2, rounds: ROUNDS };
+    const base = {
+        rows: 2,
+        cols: 4,
+        plaintext,
+        k1,
+        k2,
+        subkeys1: sk1,
+        subkeys2: sk2,
+        rounds: ROUNDS,
+    };
 
     yield {
         stepNumber: 0,
@@ -114,16 +128,91 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Encrypt-decrypt-encrypt on the eight-bit block ${hex(plaintext)} with keys ${hex(k1)} and ${hex(k2)}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { ...base, phase: "encrypt", stages: encStages.map((s) => `${hex(s.L)}${hex(s.R)}`).join(" "), ciphertext: -1, recovered: -1, valid: false },
+        meta: {
+            ...base,
+            phase: "encrypt",
+            stages: encStages.map((s) => `${hex(s.L)}${hex(s.R)}`).join(" "),
+            ciphertext: -1,
+            recovered: -1,
+            valid: false,
+        },
     };
     yield {
         stepNumber: 1,
-        entities: makeCells(decStages),
+        entities: makeCells(encStages),
         edges: [],
-        description: `Ciphertext is ${hex(ciphertext)}; decrypt-decrypt-encrypt in reverse key order recovers ${hex(recovered)}.`,
+        description: `Split the block into halves L=${hex(plaintext >> 4)} and R=${hex(plaintext & 0xf)}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...base, phase: "split", ciphertext: -1, recovered: -1, valid: false },
+    };
+    yield {
+        stepNumber: 2,
+        entities: makeCells(encStages),
+        edges: [],
+        description: `Derive four round keys from each key: K1 [${sk1.join(", ")}], K2 [${sk2.join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { ...base, phase: "subkeys", ciphertext: -1, recovered: -1, valid: false },
+    };
+    yield {
+        stepNumber: 3,
+        entities: makeCells(encStages),
+        edges: [],
+        description: `Each cipher call runs ${ROUNDS} Feistel rounds computing f from the right half and swapping.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { ...base, phase: "decrypt", stages: decStages.map((s) => `${hex(s.L)}${hex(s.R)}`).join(" "), ciphertext, recovered, valid },
+        meta: { ...base, phase: "rounds", ciphertext: -1, recovered: -1, valid: false },
+    };
+    yield {
+        stepNumber: 4,
+        entities: makeCells(encStages),
+        edges: [],
+        description: `Compose E(K1), D(K2), E(K1): ${encStages.map((s) => `${hex(s.L)}${hex(s.R)}`).join(" -> ")}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { ...base, phase: "ede", ciphertext, recovered: -1, valid: false },
+    };
+    yield {
+        stepNumber: 5,
+        entities: makeCells(encStages),
+        edges: [],
+        description: `Record the resulting ciphertext block ${hex(ciphertext)}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { ...base, phase: "ciphertext", ciphertext, recovered: -1, valid: false },
+    };
+    yield {
+        stepNumber: 6,
+        entities: makeCells(decStages),
+        edges: [],
+        description: `Invert with reverse key order D(K1), E(K2), D(K1): ${decStages.map((s) => `${hex(s.L)}${hex(s.R)}`).join(" -> ")}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            ...base,
+            phase: "decrypt",
+            stages: decStages.map((s) => `${hex(s.L)}${hex(s.R)}`).join(" "),
+            ciphertext,
+            recovered,
+            valid,
+        },
+    };
+    yield {
+        stepNumber: 7,
+        entities: makeCells(decStages),
+        edges: [],
+        description: `Done: ciphertext ${hex(ciphertext)}, plaintext recovered ${valid ? "yes" : "no"} (${hex(recovered)}).`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            ...base,
+            phase: "done",
+            stages: decStages.map((s) => `${hex(s.L)}${hex(s.R)}`).join(" "),
+            ciphertext,
+            recovered,
+            valid,
+        },
     };
 }
 
@@ -156,7 +245,7 @@ const module: AlgorithmModule = {
     name: "Triple DES (Toy Feistel EDE Core)",
     category: "cryptography-security",
     complexity: { time: "O(1) toy", space: "O(1) toy" },
-    defaultInput: { plaintext: 0xA5, k1: 0x12, k2: 0x34 },
+    defaultInput: { plaintext: 0xa5, k1: 0x12, k2: 0x34 },
     visualType: "grid",
     run,
     pseudocode: [

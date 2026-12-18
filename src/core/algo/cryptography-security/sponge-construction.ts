@@ -39,11 +39,7 @@ function makeCells(matrix: Cell[][], revealed: number, current: number): VisualE
         for (let col = 0; col < cells.length; col += 1) {
             const value = cells[col] ?? null;
             const hidden = row >= revealed || value === null;
-            const state: EntityState = hidden
-                ? "unvisited"
-                : row === current
-                  ? "active"
-                  : "sorted";
+            const state: EntityState = hidden ? "unvisited" : row === current ? "active" : "sorted";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -62,9 +58,8 @@ function makeCells(matrix: Cell[][], revealed: number, current: number): VisualE
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { message?: number[]; outputBlocks?: number; domain?: number } | null
-    ) ?? {};
+    const task =
+        (input as { message?: number[]; outputBlocks?: number; domain?: number } | null) ?? {};
     const message = task.message?.length ? task.message.slice(0, 12) : [65, 66, 67, 68, 69];
     const domain = Math.max(0, Math.floor(task.domain ?? 1)) >>> 0;
     const outputBlocks = Math.max(1, Math.min(6, Math.floor(task.outputBlocks ?? 2)));
@@ -92,25 +87,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         rounds.push([state[0] ?? 0, state[1] ?? 0]);
         state = permute(state);
     }
-    const base = { rows: rounds.length, cols: RATE, lanes: LANES, rate: RATE, blocks: blocks.length };
+    const base = {
+        rows: rounds.length,
+        cols: RATE,
+        lanes: LANES,
+        rate: RATE,
+        blocks: blocks.length,
+    };
     yield {
         stepNumber: 0,
-        entities: makeCells(rounds.map(() => [null, null]), 0, -1),
+        entities: makeCells(
+            rounds.map(() => [null, null]),
+            0,
+            -1,
+        ),
         edges: [],
         description: `A ${LANES}-lane state with rate ${RATE}: absorb ${blocks.length} block(s), then squeeze ${outputBlocks} block(s).`,
         codeLineNumber: 0,
         layout: "grid",
         meta: { ...base, phase: "init", digest: digest.slice(0, 16) },
     };
+    yield {
+        stepNumber: 1,
+        entities: makeCells(
+            rounds.map(() => [null, null]),
+            0,
+            -1,
+        ),
+        edges: [],
+        description: `Append domain marker ${domain} and pad the message to ${blocks.length} whole block(s).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...base, phase: "pad", digest: digest.slice(0, 16) },
+    };
+    let roundStep = 2;
     for (let r = 0; r < rounds.length; r += 1) {
         const absorbing = r < blocks.length;
         yield {
-            stepNumber: r + 1,
+            stepNumber: roundStep,
             entities: makeCells(rounds, r + 1, r),
             edges: [],
             description: absorbing
-                ? `Absorb block ${r}: XOR into the rate lanes, then permute the whole state.`
-                : `Squeeze block ${r - blocks.length}: read the rate lanes, then permute for the next block.`,
+                ? `Absorb block ${r}: XOR into the rate lanes.`
+                : `Squeeze block ${r - blocks.length}: read the rate lanes.`,
             codeLineNumber: absorbing ? 2 : 4,
             layout: "grid",
             meta: {
@@ -120,9 +139,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 digest: digest.slice(0, 16),
             },
         };
+        roundStep += 1;
+        if (r === 0) {
+            yield {
+                stepNumber: roundStep,
+                entities: makeCells(rounds, r + 1, r),
+                edges: [],
+                description: `Permute the whole state after the absorbed block.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { ...base, phase: "permute", round: r, digest: digest.slice(0, 16) },
+            };
+            roundStep += 1;
+        }
+        if (r === blocks.length) {
+            yield {
+                stepNumber: roundStep,
+                entities: makeCells(rounds, r + 1, r),
+                edges: [],
+                description: `Permute the state before squeezing the next block.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: { ...base, phase: "permute", round: r, digest: digest.slice(0, 16) },
+            };
+            roundStep += 1;
+        }
     }
     yield {
-        stepNumber: rounds.length + 1,
+        stepNumber: roundStep,
         entities: makeCells(rounds, rounds.length, -1),
         edges: [],
         description: `Squeezed ${outputBlocks} output block(s); the digest is ${digest.length} lane(s).`,

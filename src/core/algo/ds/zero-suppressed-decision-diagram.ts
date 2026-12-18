@@ -81,15 +81,19 @@ export function buildZdd(universe: number, sets: number[][]): Zdd {
         return make(varIndex, build(lowMasks, varIndex + 1), build(highMasks, varIndex + 1));
     };
 
-    const unique = [...new Set(sets.map((set) => {
-        let mask = 0;
-        for (const variable of set) {
-            if (variable >= 0 && variable < u) {
-                mask |= 1 << variable;
-            }
-        }
-        return mask;
-    }))];
+    const unique = [
+        ...new Set(
+            sets.map((set) => {
+                let mask = 0;
+                for (const variable of set) {
+                    if (variable >= 0 && variable < u) {
+                        mask |= 1 << variable;
+                    }
+                }
+                return mask;
+            }),
+        ),
+    ];
     const root = build(unique, 0);
     return { universe: u, nodes, root, log };
 }
@@ -194,7 +198,10 @@ function buildFrame(
             continue;
         }
         const node = zdd.nodes[id];
-        for (const [branch, child] of [["0", node?.low ?? 0], ["1", node?.high ?? 0]] as Array<[string, number]>) {
+        for (const [branch, child] of [
+            ["0", node?.low ?? 0],
+            ["1", node?.high ?? 0],
+        ] as Array<[string, number]>) {
             if (!visibleSet.has(child)) {
                 continue;
             }
@@ -241,6 +248,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
+    yield buildFrame(
+        zdd,
+        visible,
+        -1,
+        0,
+        step,
+        `Terminal zero is the empty family and terminal one is the empty-set family.`,
+        1,
+        { count: 0, sets: sets.length },
+    );
+    step += 1;
+    yield buildFrame(
+        zdd,
+        visible,
+        -1,
+        0,
+        step,
+        `Split the current family by the lowest remaining variable.`,
+        2,
+        { count: 0, sets: sets.length },
+    );
+    step += 1;
+    yield buildFrame(
+        zdd,
+        visible,
+        -1,
+        0,
+        step,
+        `Recurse on sets without the variable for the low branch.`,
+        3,
+        { count: 0, sets: sets.length },
+    );
+    step += 1;
+
     for (const event of zdd.log) {
         if (event.suppressed) {
             yield buildFrame(
@@ -250,7 +291,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 1,
                 step,
                 `At variable x${event.var} the high branch is empty, so the node is suppressed and the low branch is reused.`,
-                3,
+                5,
                 { count: 0, sets: sets.length },
             );
         } else {
@@ -276,8 +317,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         -1,
         2,
         step,
-        `Counting bottom up gives ${count} set(s), matching the input family; the ZDD has ${visible.length} node(s).`,
+        `Reuse a node already memoized for the same variable and branches: ${visible.length} node(s).`,
         6,
+        { count, sets: sets.length },
+    );
+    step += 1;
+    yield buildFrame(
+        zdd,
+        visible,
+        -1,
+        2,
+        step,
+        `Count a node as the sum of its two branch counts: ${count}.`,
+        7,
+        { count, sets: sets.length },
+    );
+    step += 1;
+    yield buildFrame(
+        zdd,
+        visible,
+        -1,
+        2,
+        step,
+        `Check membership by following one branch per variable; counting gives ${count} set(s), matching ${sets.length} input set(s). The ZDD has ${visible.length} node(s).`,
+        8,
         { count, sets: sets.length, sameCount: count === sets.length },
     );
 }

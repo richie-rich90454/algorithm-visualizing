@@ -44,7 +44,10 @@ function inverseSbox(value: number): number {
 
 function roundKeys(key: number[], rounds: number): number[][] {
     return Array.from({ length: rounds + 1 }, (_, i) =>
-        Array.from({ length: 8 }, (_, j) => ((key[(i * 8 + j) % key.length] ?? 0) ^ (i * 0x11)) & 0xff),
+        Array.from(
+            { length: 8 },
+            (_, j) => ((key[(i * 8 + j) % key.length] ?? 0) ^ (i * 0x11)) & 0xff,
+        ),
     );
 }
 
@@ -88,7 +91,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let j = 0; j < 8; j += 1) {
                 bytes[j] = (bytes[j] ^ (rk[i]?.[j] ?? 0)) & 0xff;
             }
+            yield {
+                stepNumber: step,
+                entities: makeBars(bytes, "active"),
+                edges: [],
+                description: `Round ${i + 1}: XOR the round key into every byte.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { step: step, round: i + 1 },
+            };
+            step += 1;
             const substituted = bytes.map(sbox);
+            yield {
+                stepNumber: step,
+                entities: makeBars(substituted, "active"),
+                edges: [],
+                description: `Round ${i + 1}: apply the bijective byte S-box.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { step: step, round: i + 1 },
+            };
+            step += 1;
             const permuted = PERMUTATION.map((source) => substituted[source] ?? 0);
             for (let j = 0; j < 8; j += 1) {
                 bytes[j] = permuted[j] ?? 0;
@@ -97,8 +120,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeBars(bytes, "active"),
                 edges: [],
-                description: `Round ${i + 1}: XORed key, substituted each byte, then permuted byte positions.`,
-                codeLineNumber: 2,
+                description: `Round ${i + 1}: permute the byte positions.`,
+                codeLineNumber: 3,
                 layout: "array",
                 meta: { step: step, round: i + 1 },
             };
@@ -137,8 +160,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(bytes, "sorted"),
         edges: [],
-        description: `Finished Serpent-style ${mode}; output ${bytes.map((v) => v.toString(16).padStart(2, "0")).join("")}.`,
-        codeLineNumber: 6,
+        description: `Emit the ${mode === "encrypt" ? "ciphertext" : "recovered plaintext"} ${bytes.map((v) => v.toString(16).padStart(2, "0")).join("")}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { step, mode, output: bytes.slice(), rounds },
     };
@@ -186,9 +209,7 @@ const module: AlgorithmModule = {
         "encryption round: XOR key into every byte",
         "apply the bijective byte S-box to all eight bytes",
         "permute the byte positions with a fixed permutation",
-        "decryption: XOR the final key, then reverse permutation, S-box, and key XOR",
-        "walk the rounds in reverse order for decryption",
-        "emit the ciphertext or the recovered plaintext",
+        "emit the ciphertext or plaintext (decryption reverses permutation, S-box, and key XOR with keys in reverse)",
     ],
 };
 

@@ -135,13 +135,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.from({ length: n }, () => next() % q),
     );
     const representative: number[] = H.map((row) =>
-        mod(row.reduce((sum, value, j) => sum + value * (s[j] ?? 0), 0), q),
+        mod(
+            row.reduce((sum, value, j) => sum + value * (s[j] ?? 0), 0),
+            q,
+        ),
     );
     const signature = Array.isArray(task.signature)
         ? Array.from({ length: n }, (_v, i) => Math.trunc(task.signature?.[i] ?? 0))
         : s.slice();
     const image: number[] = H.map((row) =>
-        mod(row.reduce((sum, value, j) => sum + value * (signature[j] ?? 0), 0), q),
+        mod(
+            row.reduce((sum, value, j) => sum + value * (signature[j] ?? 0), 0),
+            q,
+        ),
     );
     const shortOk = signature.every((value) => Number.isInteger(value) && Math.abs(value) <= bound);
     const equationOk = image.every((value, i) => value === (representative[i] ?? -1));
@@ -199,6 +205,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     values[7] = `[${signature.join(", ")}]`;
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 7, false),
+        edges: [],
+        description: `Present a candidate signature s' = [${signature.join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...baseMeta, rows: ROWS.length, cols: 2, signature },
+    };
+    step += 1;
+
     values[8] = `[${image.join(", ")}]`;
     yield {
         stepNumber: step,
@@ -218,6 +235,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 7, !shortOk),
+        edges: [],
+        description: `Check every entry of s' is within the bound ${bound}: ${shortOk ? "pass" : "fail"}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { ...baseMeta, rows: ROWS.length, cols: 2, signature, shortOk },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 8, !equationOk),
+        edges: [],
+        description: `Check that H times s' mod q equals the representative: ${equationOk ? "pass" : "fail"}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            ...baseMeta,
+            rows: ROWS.length,
+            cols: 2,
+            signature,
+            image,
+            representative,
+            equationOk,
+        },
+    };
+    step += 1;
+
     values[9] = shortOk ? "pass" : "fail";
     values[10] = equationOk ? "pass" : "fail";
     values[11] = verified ? "yes" : "no";
@@ -228,7 +275,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: verified
             ? "Accepted: the signature is short and satisfies the public linear equation."
             : "Rejected: the signature is too long or fails the public linear equation.",
-        codeLineNumber: verified ? 6 : 5,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             ...baseMeta,

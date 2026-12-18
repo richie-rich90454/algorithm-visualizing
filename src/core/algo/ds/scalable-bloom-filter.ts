@@ -65,7 +65,10 @@ export function createScalableBloom(
 
 function addLayer(filter: ScalableBloom): BloomLayer {
     const index = filter.layers.length;
-    const capacity = Math.max(1, Math.trunc(filter.initialCapacity * Math.pow(filter.growth, index)));
+    const capacity = Math.max(
+        1,
+        Math.trunc(filter.initialCapacity * Math.pow(filter.growth, index)),
+    );
     const fpr = Math.min(0.5, Math.pow(ratioClamp(filter.ratio), index) * 0.01);
     const bits = Array<boolean>(Math.max(8, capacity * filter.bitsPerSlot)).fill(false);
     const layer: BloomLayer = { bits, capacity, filled: 0, fpr, seed: index * 7919 + 17 };
@@ -79,7 +82,11 @@ function ratioClamp(value: number): number {
 
 /** Insert a key, growing a new layer when the current one is full. */
 export function scalableInsert(filter: ScalableBloom, key: number): number {
-    if (filter.layers.length === 0 || (filter.layers[filter.layers.length - 1]?.filled ?? 0) >= (filter.layers[filter.layers.length - 1]?.capacity ?? 0)) {
+    if (
+        filter.layers.length === 0 ||
+        (filter.layers[filter.layers.length - 1]?.filled ?? 0) >=
+            (filter.layers[filter.layers.length - 1]?.capacity ?? 0)
+    ) {
         addLayer(filter);
     }
     const layer = filter.layers[filter.layers.length - 1] as BloomLayer;
@@ -144,8 +151,8 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             keys?: number[];
             lookups?: number[];
             initialCapacity?: number;
@@ -153,19 +160,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ratio?: number;
             hashes?: number;
             bitsPerSlot?: number;
-        } | null
-    ) ?? {};
-    const keys = Array.isArray(task.keys) ? [...new Set(task.keys.map((value) => Math.trunc(value)))] : [5, 9, 13, 4, 7, 20];
-    const lookups = Array.isArray(task.lookups) ? task.lookups.map((value) => Math.trunc(value)) : [9, 99];
+        } | null) ?? {};
+    const keys = Array.isArray(task.keys)
+        ? [...new Set(task.keys.map((value) => Math.trunc(value)))]
+        : [5, 9, 13, 4, 7, 20];
+    const lookups = Array.isArray(task.lookups)
+        ? task.lookups.map((value) => Math.trunc(value))
+        : [9, 99];
     const filter = createScalableBloom(
-        typeof task.initialCapacity === "number" ? Math.max(1, Math.trunc(task.initialCapacity)) : 3,
+        typeof task.initialCapacity === "number"
+            ? Math.max(1, Math.trunc(task.initialCapacity))
+            : 3,
         typeof task.growth === "number" ? Math.max(2, Math.trunc(task.growth)) : 2,
         typeof task.ratio === "number" ? task.ratio : 0.5,
         typeof task.hashes === "number" ? Math.max(1, Math.trunc(task.hashes)) : 3,
         typeof task.bitsPerSlot === "number" ? Math.max(4, Math.trunc(task.bitsPerSlot)) : 16,
     );
     const maxLayers = Math.max(2, Math.ceil(keys.length / filter.initialCapacity) + 1);
-    const cols = Math.max(8, filter.initialCapacity * Math.pow(filter.growth, maxLayers - 1) * filter.bitsPerSlot);
+    const cols = Math.max(
+        8,
+        filter.initialCapacity * Math.pow(filter.growth, maxLayers - 1) * filter.bitsPerSlot,
+    );
     const rows = maxLayers;
 
     let step = 0;
@@ -183,24 +198,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const key of keys) {
         const before = filter.layers.length;
         const layerIndex = scalableInsert(filter, key);
-        const positions = layerPositions(key, filter.layers[layerIndex] as BloomLayer, filter.hashes);
+        const positions = layerPositions(
+            key,
+            filter.layers[layerIndex] as BloomLayer,
+            filter.hashes,
+        );
+        const insertMeta = {
+            rows,
+            cols,
+            phase: "insert",
+            key,
+            layers: filter.layers.length,
+            inserted: keys.slice(0, keys.indexOf(key) + 1).length,
+            fpr: filter.layers[layerIndex]?.fpr ?? 0,
+        };
+        if (layerIndex >= before) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(filter, cols, rows, layerIndex, positions, false),
+                edges: [],
+                description: `Layer ${layerIndex} is full; allocate a larger layer.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: insertMeta,
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(filter, cols, rows, layerIndex, positions, false),
+                edges: [],
+                description: `Give layer ${layerIndex} a tighter target false positive rate ${(filter.layers[layerIndex]?.fpr ?? 0).toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: insertMeta,
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeCells(filter, cols, rows, layerIndex, positions, false),
             edges: [],
-            description:
-                `Inserted ${key} into layer ${layerIndex}${layerIndex > before ? " (new layer)" : ""}; set bits ${positions.join(", ")}.`,
-            codeLineNumber: layerIndex > before ? 2 : 3,
+            description: `Hash ${key} to ${filter.hashes} bit positions in layer ${layerIndex}: ${positions.join(", ")}.`,
+            codeLineNumber: 3,
             layout: "grid",
-            meta: {
-                rows,
-                cols,
-                phase: "insert",
-                key,
-                layers: filter.layers.length,
-                inserted: keys.slice(0, keys.indexOf(key) + 1).length,
-                fpr: filter.layers[layerIndex]?.fpr ?? 0,
-            },
+            meta: insertMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(filter, cols, rows, layerIndex, positions, false),
+            edges: [],
+            description: `Set those ${filter.hashes} bits to one.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: insertMeta,
         };
         step += 1;
     }
@@ -214,8 +265,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(filter, cols, rows, layerIndex, positions, true),
             edges: [],
-            description: `Lookup ${key}: checked layer 0 bits ${positions.join(", ")} and concluded ${found ? "maybe present" : "absent"}.`,
+            description: `Lookup ${key}: test bits ${positions.join(", ")} in every layer.`,
             codeLineNumber: 5,
+            layout: "grid",
+            meta: {
+                rows,
+                cols,
+                phase: "lookup",
+                key,
+                found,
+                layers: filter.layers.length,
+                inserted: keys.length,
+                fpr: filter.layers[0]?.fpr ?? 0,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(filter, cols, rows, layerIndex, positions, true),
+            edges: [],
+            description: found
+                ? `Every tested bit is one somewhere: ${key} may be present.`
+                : `Some tested bit is zero in all layers: ${key} is absent.`,
+            codeLineNumber: 6,
             layout: "grid",
             meta: {
                 rows,

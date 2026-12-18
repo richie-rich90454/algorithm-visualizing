@@ -26,7 +26,7 @@ function reference(input: Input): number[] {
     const p = Array.from({ length: 18 }, () => next());
     const s = Array.from({ length: 4 }, () => Array.from({ length: 256 }, () => next()));
     for (let i = 0; i < 18; i += 1) {
-        p[i] = ((p[i] ^ ((input.key[i % input.key.length] ?? 0) * 0x01010101)) >>> 0);
+        p[i] = (p[i] ^ ((input.key[i % input.key.length] ?? 0) * 0x01010101)) >>> 0;
     }
     const F = (x: number): number => {
         const a = (x >>> 24) & 255;
@@ -44,9 +44,10 @@ function reference(input: Input): number[] {
     }
     left >>>= 0;
     right >>>= 0;
-    const order = input.mode === "encrypt"
-        ? Array.from({ length: input.rounds }, (_, i) => i)
-        : Array.from({ length: input.rounds }, (_, i) => input.rounds + 1 - i);
+    const order =
+        input.mode === "encrypt"
+            ? Array.from({ length: input.rounds }, (_, i) => i)
+            : Array.from({ length: input.rounds }, (_, i) => input.rounds + 1 - i);
     for (const round of order) {
         left = (left ^ p[round]) >>> 0;
         right = (right ^ F(left)) >>> 0;
@@ -113,7 +114,7 @@ describe("Blowfish Teaching Core", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(base.rounds + 2);
+        expect(count).toBe(base.rounds + 6);
         expect(generator.next().done).toBe(true);
     });
 });

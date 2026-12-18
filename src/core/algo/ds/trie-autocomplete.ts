@@ -145,6 +145,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        ...buildEntities(nodes, wordStates, new Set()),
+        description: `Store each word-ending node's frequency: ${words.map((word) => `${word}:${frequencies[word] ?? 1}`).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "tree",
+        meta: { prefix, markedWords: words.length },
+    };
+    step += 1;
+
     let node = root;
     let matched = true;
     const prefixStates = new Map<string, EntityState>();
@@ -162,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             ...buildEntities(nodes, prefixStates, prefixEdges),
             description: `Walked character "${char}"; now at trie node "${node.id}".`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "tree",
             meta: { prefix, currentNode: node.id, matchedSoFar: true },
         };
@@ -174,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             ...buildEntities(nodes, new Map(), new Set()),
             description: `Done: the prefix "${prefix}" is not present in the trie, so there are no completions.`,
-            codeLineNumber: 8,
+            codeLineNumber: 7,
             layout: "tree",
             meta: { prefix, suggestions: [], suggestionCounts: [], scores: [] },
         };
@@ -197,7 +207,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         ...buildEntities(nodes, activeStates, prefixEdges),
         description: `Prefix found; scanning the ${subtreeNodes.length} node(s) in its subtree.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "tree",
         meta: { prefix, subtreeSize: subtreeNodes.length },
     };
@@ -207,6 +217,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         .filter((item) => item.word !== undefined)
         .map((item) => ({ word: item.word as string, score: item.count }))
         .sort((a, b) => b.score - a.score || a.word.localeCompare(b.word));
+    yield {
+        stepNumber: step,
+        ...buildEntities(nodes, activeStates, prefixEdges),
+        description: `Sort completions by descending frequency then word: ${found.map((f) => f.word).join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { prefix, suggestions: found.map((f) => f.word) },
+    };
+    step += 1;
+
     const suggestionStates = new Map<string, EntityState>();
     for (const item of found) {
         suggestionStates.set(item.word, "sorted");
@@ -214,8 +234,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: step,
         ...buildEntities(nodes, suggestionStates, prefixEdges),
+        description: `Mark the chosen suggestion nodes in the trie.`,
+        codeLineNumber: 5,
+        layout: "tree",
+        meta: { prefix, suggestions: found.map((f) => f.word) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        ...buildEntities(nodes, suggestionStates, prefixEdges),
+        description: `Record each completion with its frequency score: ${found.map((f) => `${f.word}=${f.score}`).join(", ")}.`,
+        codeLineNumber: 6,
+        layout: "tree",
+        meta: { prefix, suggestions: found.map((f) => f.word), scores: found.map((f) => f.score) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        ...buildEntities(nodes, suggestionStates, prefixEdges),
         description: `Done: ${found.length} completion(s) ranked by frequency: ${found.map((f) => f.word).join(", ")}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 7,
         layout: "tree",
         meta: {
             prefix,
@@ -266,8 +306,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "insert every word into a trie, one node per character",
         "store a frequency at each word-ending node",
-        "walk one node per character of the query prefix",
-        "if a character is missing the prefix has no completions",
+        "walk one node per character of the query prefix (missing char = no completions)",
         "collect all word-ending nodes in the prefix subtree",
         "sort completions by descending frequency then by word",
         "mark the chosen suggestion nodes in the trie",

@@ -7,7 +7,7 @@ import mod from "./sha-256-compression";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(66);
+    expect(frames.length).toBe(69);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -56,7 +56,9 @@ describe("Sha256Compression", () => {
         const a = [...mod.run(mod.defaultInput)];
         const b = [...mod.run(mod.defaultInput)];
         checkFrames(a);
-        expect(a.map((frame) => frame.meta["words"])).toEqual(b.map((frame) => frame.meta["words"]));
+        expect(a.map((frame) => frame.meta["words"])).toEqual(
+            b.map((frame) => frame.meta["words"]),
+        );
     });
 
     it("terminates cleanly", () => {
@@ -65,7 +67,7 @@ describe("Sha256Compression", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(66);
+        expect(count).toBe(69);
         expect(generator.next().done).toBe(true);
     });
 });

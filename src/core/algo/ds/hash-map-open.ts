@@ -95,7 +95,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(),
+        edges: [],
+        description: `Hash each key to its home slot by modulo ${buckets}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { buckets, keys: keys.length },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(),
+        edges: [],
+        description: `Insert into the first empty slot found: [${table.join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { buckets, keys: keys.length },
+    };
+    step += 1;
+
     // Probe the target key.
+    yield {
+        stepNumber: step,
+        entities: makeCells(),
+        edges: [],
+        description: `Lookup "${probe}" by probing until the key or an empty slot.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { buckets, probe },
+    };
+    step += 1;
     let slot = hashKey(probe, buckets);
     let found = false;
     let probes = 0;
@@ -123,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(),
         edges: [],
         description: `"${probe}" ${found ? "found" : "not found"} after ${probes} probe(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { buckets, probe, found, probes },
     };
@@ -166,8 +198,7 @@ const module: AlgorithmModule = {
         "initialize table with empty slots and deleted markers",
         "hash key to home slot by modulo size",
         "probe forward linearly on collision comparing slots",
-        "insert into first empty or deleted slot found",
-        "if load exceeds threshold then resize and rehash all",
+        "insert into first empty slot found, resizing and rehashing if load exceeds threshold",
         "lookup by probing until key or empty slot",
         "done: table holds keys with lookup answer",
     ],

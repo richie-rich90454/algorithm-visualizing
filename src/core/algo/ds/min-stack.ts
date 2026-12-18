@@ -112,6 +112,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const value of pushes) {
         stack.push(value);
+        yield {
+            stepNumber: step,
+            entities: makeGrid(stack, mins, stack.length - 1),
+            edges: [],
+            description: `Push ${value} and compare it against the current minimum ${mins.length > 0 ? mins[mins.length - 1] : "none"}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { min: mins.length > 0 ? mins[mins.length - 1] : value },
+        };
+        step += 1;
         const newMin = Math.min(value, mins.length > 0 ? (mins[mins.length - 1] ?? value) : value);
         mins.push(newMin);
 
@@ -119,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeGrid(stack, mins, stack.length - 1),
             edges: [],
-            description: `Pushed ${value} – min stack top is ${newMin} (getMin = ${newMin}).`,
+            description: `Push ${newMin} onto the min stack (getMin = ${newMin}).`,
             codeLineNumber: 2,
             layout: "grid",
             meta: { min: newMin },
@@ -135,8 +145,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeGrid(stack, mins),
             edges: [],
-            description: `Popped – getMin is now ${mins.length > 0 ? mins[mins.length - 1] : "undefined"}.`,
-            codeLineNumber: 6,
+            description: `Pop the top value and pop the min stack too since the tops matched.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 stack: [...stack],
@@ -145,31 +155,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeGrid(stack, mins),
+            edges: [],
+            description: `Read the minimum from the top of the min stack in O(1): ${mins.length > 0 ? mins[mins.length - 1] : "undefined"}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                stack: [...stack],
+                mins: [...mins],
+                min: mins.length > 0 ? (mins[mins.length - 1] as number) : "empty",
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeGrid(stack, mins),
+            edges: [],
+            description: `Count ${stack.length} element(s) in both stacks.`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: { stack: [...stack], mins: [...mins] },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeGrid(stack, mins),
+            edges: [],
+            description: `Done: stack holds [${stack.join(", ")}] with minimum ${mins.length > 0 ? mins[mins.length - 1] : "undefined"}.`,
+            codeLineNumber: 6,
+            layout: "grid",
+            meta: { stack: [...stack], mins: [...mins] },
+        };
     }
 }
 
 /** The Min Stack module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A min stack adds O(1) getMin to a normal stack by keeping a parallel min stack. On every push, record the minimum of the new value and the current minimum; on every pop, pop both stacks. The top of the min stack is then always the current minimum.",
-        "invariants": [
+        intuition:
+            "A min stack adds O(1) getMin to a normal stack by keeping a parallel min stack. On every push, record the minimum of the new value and the current minimum; on every pop, pop both stacks. The top of the min stack is then always the current minimum.",
+        invariants: [
             "The min stack has the same length as the main stack.",
             "The min stack top equals the minimum of all main stack values.",
-            "Popping restores the previous minimum in one step."
+            "Popping restores the previous minimum in one step.",
         ],
-        "correctness": "By induction, the i-th min stack entry is the minimum of the bottom i main stack values. Pushing extends the recurrence with min(new value, old minimum), which is exactly the new minimum. Popping removes the last entry and reveals the correct minimum for the shortened stack, so getMin is a single read.",
-        "complexityRationale": "Push, pop, and getMin each do a constant number of stack operations, so all are O(1) worst case. The auxiliary min stack stores one number per element, O(n) space.",
-        "uses": [
+        correctness:
+            "By induction, the i-th min stack entry is the minimum of the bottom i main stack values. Pushing extends the recurrence with min(new value, old minimum), which is exactly the new minimum. Popping removes the last entry and reveals the correct minimum for the shortened stack, so getMin is a single read.",
+        complexityRationale:
+            "Push, pop, and getMin each do a constant number of stack operations, so all are O(1) worst case. The auxiliary min stack stores one number per element, O(n) space.",
+        uses: [
             "Undo and redo stacks that need the smallest pending value",
             "Expression evaluation with a running minimum",
-            "Streaming windows that track the current minimum"
+            "Streaming windows that track the current minimum",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 10",
-            "LeetCode problem 155, Min Stack (canonical formulation)"
+            "LeetCode problem 155, Min Stack (canonical formulation)",
         ],
-        "workedExample": "Push 5, 3, 8, 2. The main stack is [5,3,8,2] and the min stack is [5,3,3,2]. getMin returns 2; after popping 2 the min stack top is 3, so getMin returns 3."
+        workedExample:
+            "Push 5, 3, 8, 2. The main stack is [5,3,8,2] and the min stack is [5,3,3,2]. getMin returns 2; after popping 2 the min stack top is 3, so getMin returns 3.",
     },
     id: "min-stack",
     name: "Min Stack",

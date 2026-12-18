@@ -64,7 +64,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "node" as const,
                 label: String(i),
                 value: i,
-                state: (highlight.has(i) ? "comparing" : p === i ? "sorted" : "idle") as EntityState,
+                state: (highlight.has(i)
+                    ? "comparing"
+                    : p === i
+                      ? "sorted"
+                      : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -114,12 +118,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return { root: cur, path, compressed };
     };
 
-    yield snapshot(new Set(), `Start with ${n} singleton sets; paths compress one node at a time.`, 0, {
-        n,
-        unions: 0,
-        deferredSteps,
-        queue: queue.length,
-    });
+    yield snapshot(
+        new Set(),
+        `Start with ${n} singleton sets; paths compress one node at a time.`,
+        0,
+        {
+            n,
+            unions: 0,
+            deferredSteps,
+            queue: queue.length,
+        },
+    );
     step += 1;
 
     let unionsDone = 0;
@@ -130,6 +139,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let x = ra.root;
         let y = rb.root;
         const highlight = new Set([...ra.path, ...rb.path, x, y]);
+        yield snapshot(
+            highlight,
+            `Union(${a}, ${b}): locate the roots ${x} and ${y} of the two endpoints.`,
+            1,
+            {
+                n,
+                unions: unionsDone,
+                deferredSteps,
+                queue: queue.length,
+                roots: [x, y],
+            },
+        );
+        step += 1;
         if (x !== y) {
             if ((rank[x] ?? 0) < (rank[y] ?? 0)) {
                 const tmp = x;
@@ -137,7 +159,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 y = tmp;
             }
             parent[y] = x;
-            if ((rank[x] ?? 0) === (rank[y] ?? 0)) rank[x] = (rank[x] ?? 0) + 1;
+            if ((rank[x] ?? 0) === (rank[y] ?? 0)) {
+                rank[x] = (rank[x] ?? 0) + 1;
+                yield snapshot(
+                    highlight,
+                    `Ranks tie at ${rank[x]! - 1}; increment the rank of new root ${x} to ${rank[x]}.`,
+                    3,
+                    {
+                        n,
+                        unions: unionsDone,
+                        deferredSteps,
+                        queue: queue.length,
+                        roots: [x, y],
+                    },
+                );
+                step += 1;
+            }
             unionsDone += 1;
         }
         yield snapshot(
@@ -157,6 +194,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (result.compressed >= 0) highlight.add(result.compressed);
         yield snapshot(
             highlight,
+            `Find(${value}): walk parent pointers ${result.path.length > 0 ? result.path.join(" -> ") : "(already root)"} up to root ${result.root}.`,
+            4,
+            {
+                n,
+                unions: unionsDone,
+                deferredSteps,
+                queue: queue.length,
+                root: result.root,
+                value,
+            },
+        );
+        step += 1;
+        yield snapshot(
+            highlight,
+            `Enqueue ${result.path.length} traversed node(s) for later path shortening.`,
+            5,
+            {
+                n,
+                unions: unionsDone,
+                deferredSteps,
+                queue: queue.length,
+                root: result.root,
+                value,
+            },
+        );
+        step += 1;
+        yield snapshot(
+            highlight,
             result.compressed >= 0
                 ? `Find(${value}): root is ${result.root}; deferred halving shortened node ${result.compressed}.`
                 : `Find(${value}): root is ${result.root}; no deferred step was needed.`,
@@ -167,13 +232,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const components: number[] = Array.from({ length: n }, (_, i) => pureRoot(parent, i));
-    yield snapshot(new Set(), `Final components: [${components.join(", ")}] with ${deferredSteps} deferred step(s).`, 7, {
-        components,
-        n,
-        unions: unionsDone,
-        deferredSteps,
-        queue: queue.length,
-    });
+    yield snapshot(
+        new Set(),
+        `Final components: [${components.join(", ")}] with ${deferredSteps} deferred step(s).`,
+        7,
+        {
+            components,
+            n,
+            unions: unionsDone,
+            deferredSteps,
+            queue: queue.length,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

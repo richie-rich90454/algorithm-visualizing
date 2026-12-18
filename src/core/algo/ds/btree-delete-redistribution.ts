@@ -200,6 +200,21 @@ function deleteInternal(node: Node, index: number, t: number): void {
     }
 }
 
+/** Locate the node holding a key, or null when absent. */
+function findNode(node: Node, key: number): Node | null {
+    let index = 0;
+    while (index < node.keys.length && key > (node.keys[index] as number)) {
+        index += 1;
+    }
+    if (index < node.keys.length && node.keys[index] === key) {
+        return node;
+    }
+    if (node.leaf) {
+        return null;
+    }
+    return findNode(node.children[index] as Node, key);
+}
+
 /** Collect all keys in sorted order plus a structural validity verdict. */
 function collect(root: Node | null, t: number): { keys: number[]; valid: boolean; depth: number } {
     const keys: number[] = [];
@@ -210,7 +225,10 @@ function collect(root: Node | null, t: number): { keys: number[]; valid: boolean
             return true; // empty root
         }
         if (depth === 0) {
-            if (node.keys.length > 2 * t - 1 || (node.keys.length < 1 && node.children.length > 0)) {
+            if (
+                node.keys.length > 2 * t - 1 ||
+                (node.keys.length < 1 && node.children.length > 0)
+            ) {
                 valid = false;
             }
         } else if (node.keys.length < t - 1 || node.keys.length > 2 * t - 1) {
@@ -317,7 +335,8 @@ function renderCells(root: Node | null, states: Map<number, EntityState>): Visua
 
 /** The B-Tree Deletion generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { values?: number[]; deletions?: number[]; order?: number } | null) ?? {};
+    const task =
+        (input as { values?: number[]; deletions?: number[]; order?: number } | null) ?? {};
     const values = [...new Set(task.values ?? [10, 20, 5, 6, 12, 30, 7, 17, 3, 4, 2, 1])];
     const deletions = task.deletions ?? [6, 13, 7, 4, 2, 16, 12];
     const t = typeof task.order === "number" && task.order >= 2 ? Math.floor(task.order) : 2;
@@ -369,6 +388,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
+        const located = present ? findNode(root, target) : null;
+        if (located) {
+            const predicate = located.leaf
+                ? `Key ${target} is in a leaf - remove it directly.`
+                : `Key ${target} is internal - replace it with its inorder predecessor ${getPred(located.children[0] as Node)}.`;
+            yield {
+                stepNumber: step,
+                entities: renderCells(root, states),
+                edges: [],
+                description: predicate,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { keys: collect(root, t).keys, valid: collect(root, t).valid, order: t },
+            };
+            step += 1;
+        }
+
         deleteFrom(root, target, t);
         if (root.keys.length === 0 && !root.leaf) {
             root = root.children[0] as Node;
@@ -383,7 +419,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: renderCells(root, states),
             edges: [],
             description: `After deleting ${target}: ${check.keys.length} keys remain, valid ${check.valid}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { keys: check.keys, valid: check.valid, order: t },
         };
@@ -400,7 +436,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: renderCells(root, states),
         edges: [],
         description: `Done - B-tree holds ${final.keys.length} keys with all nodes in range.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { keys: final.keys, valid: final.valid, order: t },
     };
@@ -446,11 +482,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "insert keys splitting full nodes around their median",
         "for each key to delete search from the root",
-        "if the key is in a leaf remove it directly",
-        "if internal replace it with its inorder predecessor",
-        "before descending into a minimal child borrow from a sibling",
-        "if no sibling can lend merge two children around the separator",
-        "if the root empties promote its only child",
+        "if the key is present remove it, replacing an internal key with its inorder predecessor",
+        "repair an underfull child by borrowing from a sibling or merging around the separator, promoting the root's only child if it empties",
         "done: every node keeps between t-1 and 2t-1 keys",
     ],
 };

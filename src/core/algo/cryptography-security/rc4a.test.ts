@@ -39,7 +39,7 @@ function reference(key: string, length: number): number[] {
 }
 
 function checkFrames(frames: VisualFrame[], streamLength: number): void {
-    expect(frames.length).toBe(streamLength + 2);
+    expect(frames.length).toBe(streamLength + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -79,7 +79,9 @@ describe("RC4A Stream Cipher", () => {
         const final = frames[frames.length - 1]?.meta;
         expect(rc4aPrga(rc4aKsa(key), plaintext.length)).toEqual(final?.["keystream"]);
         const cipher = final?.["ciphertext"] as number[];
-        const decrypted = cipher.map((byte, index) => byte ^ ((final?.["keystream"] as number[])[index] ?? 0));
+        const decrypted = cipher.map(
+            (byte, index) => byte ^ ((final?.["keystream"] as number[])[index] ?? 0),
+        );
         expect(decrypted).toEqual(Array.from(plaintext, (ch) => ch.charCodeAt(0)));
     });
 

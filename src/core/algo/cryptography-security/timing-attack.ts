@@ -66,7 +66,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Timing 256 candidate bytes against a comparison that leaks leading-bit matches.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { phase: "setup", key, recovered: null as number | null, measurements: [] as number[] },
+        meta: {
+            phase: "setup",
+            key,
+            recovered: null as number | null,
+            measurements: [] as number[],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(Array.from({ length: 8 }, (_, i) => ({ candidate: i, time: 0 }))),
+        edges: [],
+        description: `For each candidate byte from 0 to 255:`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            phase: "enumerate",
+            key,
+            recovered: null as number | null,
+            measurements: [] as number[],
+        },
     };
     step += 1;
 
@@ -88,6 +109,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(
+            Array.from({ length: 8 }, (_, i) => ({ candidate: i, time: measurements[i] ?? 0 })),
+        ),
+        edges: [],
+        description: `Recorded comparison time plus deterministic noise for all 256 candidates.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            phase: "record",
+            key,
+            recovered: null as number | null,
+            measurements: [...measurements],
+        },
+    };
+    step += 1;
+
     let recovered = 0;
     for (let candidate = 1; candidate < 256; candidate += 1) {
         if ((measurements[candidate] ?? 0) > (measurements[recovered] ?? 0)) {
@@ -99,8 +138,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities([{ candidate: recovered, time: measurements[recovered] ?? 0 }]),
         edges: [],
-        description: `Slowest candidate ${recovered} reveals secret byte ${key}.`,
+        description: `Select the candidate with the largest recorded time: ${recovered}.`,
         codeLineNumber: 4,
+        layout: "array",
+        meta: { phase: "select", key, recovered, measurements: [...measurements] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities([{ candidate: recovered, time: measurements[recovered] ?? 0 }]),
+        edges: [],
+        description: `Done: slowest candidate ${recovered} reveals secret byte ${key}.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: { phase: "done", key, recovered, measurements: [...measurements] },
     };

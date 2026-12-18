@@ -12,8 +12,8 @@ function hashOf(message: string): string {
 /** Independent implementation of the single-block teaching-core compression. */
 function reference(message: string): string {
     const IV = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-        0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
+        0x5be0cd19,
     ];
     const perm = [2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8];
     const rotr = (x: number, n: number): number => ((x >>> n) | (x << (32 - n))) >>> 0;
@@ -85,7 +85,7 @@ describe("BLAKE3 Teaching Core", () => {
     it("has well-formed frames and terminates", () => {
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames);
-        expect(frames.length).toBe(9);
+        expect(frames.length).toBe(25);
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) {

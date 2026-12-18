@@ -110,7 +110,9 @@ export function messageTarget(message: string): [number, number] {
 /** Choose vinegar values deterministically from the message and a nonce. */
 function vinegarFor(message: string, nonce: number): number[] {
     return Array.from({ length: VINEGAR }, (_, index) => {
-        let h = Math.imul(nonce + 1, 0x9e3779b9) ^ (message.charCodeAt(index % Math.max(1, message.length)) || 17);
+        let h =
+            Math.imul(nonce + 1, 0x9e3779b9) ^
+            (message.charCodeAt(index % Math.max(1, message.length)) || 17);
         h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
         return mod(h + index);
     });
@@ -214,10 +216,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars([...vinegar, 0, 0], 2),
+        edges: [],
+        description: `Evaluate the public forms at the vinegar values to get constants ${target[0]}, ${target[1]}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { message, nonce, target, vinegar, verified: false, signature: "" },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(signature, 4),
         edges: [],
-        description: `With vinegar fixed, solve the linear system for oil values ${signature[VINEGAR]}, ${signature[VINEGAR + 1]}.`,
-        codeLineNumber: 2,
+        description: `Form the two-by-two coefficient matrix in the oil variables.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { message, nonce, target, signature: signature.join(","), verified: false },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(signature, 4),
+        edges: [],
+        description: `Invert the matrix and solve for the oil values ${signature[VINEGAR]}, ${signature[VINEGAR + 1]}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { message, nonce, target, signature: signature.join(","), verified: false },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(signature, -1),
+        edges: [],
+        description: `Publish the vinegar and oil values [${signature.join(", ")}] as the signature.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: { message, nonce, target, signature: signature.join(","), verified: false },
     };
@@ -226,10 +261,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const ok = verify(message, signature);
     yield {
         stepNumber: step,
-        entities: makeBars([evaluate(FORMS_KEY[0]!, signature), evaluate(FORMS_KEY[1]!, signature), ...signature.slice(2)], 0),
+        entities: makeBars(
+            [
+                evaluate(FORMS_KEY[0]!, signature),
+                evaluate(FORMS_KEY[1]!, signature),
+                ...signature.slice(2),
+            ],
+            0,
+        ),
         edges: [],
-        description: `Recompute both public forms: ${ok ? "they match the target, signature verifies" : "mismatch"}. Toy parameters only.`,
-        codeLineNumber: 3,
+        description: `Verify by evaluating both forms and comparing with the target: ${ok ? "they match, signature verifies" : "mismatch"}. Toy parameters only.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { message, nonce, target, signature: signature.join(","), verified: ok },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(signature, -1),
+        edges: [],
+        description: `Done: signature ${ok ? "verifies" : "does NOT verify"} for message "${message}".`,
+        codeLineNumber: 7,
         layout: "array",
         meta: { message, nonce, target, signature: signature.join(","), verified: ok },
     };

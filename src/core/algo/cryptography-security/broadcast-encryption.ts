@@ -47,7 +47,12 @@ function unwrap(wrapped: number, userKey: number): number {
     return (wrapped - userKey + MOD) % MOD;
 }
 
-function buildEntities(userIds: number[], privileged: Set<number>, derived: Map<number, number>, active: number): VisualEntity[] {
+function buildEntities(
+    userIds: number[],
+    privileged: Set<number>,
+    derived: Map<number, number>,
+    active: number,
+): VisualEntity[] {
     return userIds.map((id) => ({
         id: `user-${id}`,
         type: "bar" as const,
@@ -63,13 +68,14 @@ function buildEntities(userIds: number[], privileged: Set<number>, derived: Map<
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        userCount?: number;
-        privileged?: number[];
-        message?: number;
-        masterSecret?: number;
-        sessionKey?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            userCount?: number;
+            privileged?: number[];
+            message?: number;
+            masterSecret?: number;
+            sessionKey?: number;
+        } | null) ?? {};
     const userCount = typeof task.userCount === "number" ? Math.max(1, task.userCount) : 6;
     const userIds = Array.from({ length: userCount }, (_, i) => i);
     const privilegedList = Array.isArray(task.privileged)
@@ -94,6 +100,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { userCount, privileged: [...privileged], masterSecret, phase: "start" },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(userIds, privileged, derived, -1),
+        edges: [],
+        description: `Choose session key ${sessionKey} and wrap it under each privileged user's key.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { userCount, privileged: [...privileged], sessionKey, phase: "session" },
+    };
+
     const header: Array<{ userId: number; wrapped: number }> = [];
     for (const id of privilegedList) {
         const wrapped = wrap(sessionKey, derived.get(id) as number);
@@ -102,14 +118,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: buildEntities(userIds, privileged, derived, id),
             edges: [],
-            description: `Wrapped session key ${sessionKey} for user ${id} as header value ${wrapped}.`,
-            codeLineNumber: 3,
+            description: `Place wrapped copy ${wrapped} for user ${id} in the broadcast header.`,
+            codeLineNumber: 2,
             layout: "array",
             meta: { header: [...header], activeUser: id, phase: "header" },
         };
     }
 
     const cipher = (message + sessionKey) % MOD;
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(userIds, privileged, derived, -1),
+        edges: [],
+        description: `Encrypt message ${message} by adding the session key: ${message} + ${sessionKey} = ${cipher} mod ${MOD}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { header: [...header], cipher, sessionKey, message, phase: "encrypt" },
+    };
     const recovered: Record<string, number | boolean> = {};
     for (const id of userIds) {
         const key = derived.get(id) as number;
@@ -122,6 +147,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         recovered[`user${id}`] = found ? (cipher - sessionKey + MOD) % MOD : false;
     }
+
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(userIds, privileged, derived, -1),
+        edges: [],
+        description: `For each of ${userCount} users, try to unwrap each of ${header.length} header entries with their key.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { header, cipher, sessionKey, message, phase: "attempt" },
+    };
+
+    const successfulUsers = userIds.filter((id) => recovered[`user${id}`] !== false);
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(userIds, privileged, derived, -1),
+        edges: [],
+        description: `Successful unwraps yield the session key for users ${successfulUsers.join(", ")} and hence message ${message}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { header, cipher, sessionKey, message, recovered, phase: "unwrap" },
+    };
 
     yield {
         stepNumber: step++,
@@ -171,7 +217,13 @@ const module: AlgorithmModule = {
     name: "Broadcast Encryption (Toy Subset-Cover)",
     category: "cryptography-security",
     complexity: { time: "O(|S| + U)", space: "O(|S| + U)" },
-    defaultInput: { userCount: 6, privileged: [0, 2, 4], message: 42, masterSecret: 1337, sessionKey: 173 },
+    defaultInput: {
+        userCount: 6,
+        privileged: [0, 2, 4],
+        message: 42,
+        masterSecret: 1337,
+        sessionKey: 173,
+    },
     visualType: "array",
     run,
     pseudocode: [

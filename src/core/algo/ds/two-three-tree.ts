@@ -109,18 +109,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     for (const k of keys) {
         const at = sorted.findIndex((v) => v > k);
+        yield snap(
+            new Set(),
+            `Insert ${k} into the correct leaf at index ${at < 0 ? sorted.length : at}.`,
+            1,
+        );
+        step += 1;
         if (at < 0) {
             sorted.push(k);
         } else {
             sorted.splice(at, 0, k);
         }
-        yield snap(
-            new Set(),
-            `Inserted ${k} – leaves regroup into 2-nodes and 3-nodes: [${sorted.join(",")}].`,
-            1,
-        );
+        yield snap(new Set(), `Leaves regroup into 2-nodes and 3-nodes: [${sorted.join(",")}].`, 2);
         step += 1;
     }
+    yield snap(
+        new Set(),
+        `Split overflowing 4-nodes and promote the middle key upward: none remain.`,
+        3,
+    );
+    step += 1;
+    yield snap(new Set(), `Repeat until every level holds only 2-nodes and 3-nodes.`, 4);
+    step += 1;
     const groups = leaves();
     let found = "";
     groups.forEach((g, gi) => {
@@ -133,31 +143,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         new Set(found !== "" ? [found] : []),
         found !== "" ? `${query} found in its leaf group.` : `${query} is absent.`,
-        2,
+        5,
+    );
+    step += 1;
+    yield snap(
+        new Set(found !== "" ? [found] : []),
+        `Done: tree stays balanced; query ${query} ${found !== "" ? "found" : "absent"}.`,
+        6,
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A 2-3 tree is a balanced search tree whose nodes hold either one key with two children or two keys with three children. Overflowing nodes split and promote a key while underfull nodes borrow or merge, so all leaves stay at one depth.",
-        "invariants": [
+        intuition:
+            "A 2-3 tree is a balanced search tree whose nodes hold either one key with two children or two keys with three children. Overflowing nodes split and promote a key while underfull nodes borrow or merge, so all leaves stay at one depth.",
+        invariants: [
             "Every node has two or three children.",
             "All leaves are at the same depth.",
-            "Keys within a node are sorted and partition child ranges."
+            "Keys within a node are sorted and partition child ranges.",
         ],
-        "correctness": "Splitting a four-key overflow and promoting the middle key preserves sorted order and balance, and borrow or merge repairs underflow without changing depth. Search compares within a node then descends into the unique child range containing the key, so it finds the key exactly when present.",
-        "complexityRationale": "All leaves at one depth force height O(log n), so search and update take O(log n). One node per group of one or two keys gives O(n) space.",
-        "uses": [
+        correctness:
+            "Splitting a four-key overflow and promoting the middle key preserves sorted order and balance, and borrow or merge repairs underflow without changing depth. Search compares within a node then descends into the unique child range containing the key, so it finds the key exactly when present.",
+        complexityRationale:
+            "All leaves at one depth force height O(log n), so search and update take O(log n). One node per group of one or two keys gives O(n) space.",
+        uses: [
             "Balanced ordered indexes",
             "The structure underlying B-trees",
-            "Dictionaries with guaranteed logarithmic search"
+            "Dictionaries with guaranteed logarithmic search",
         ],
-        "references": [
+        references: [
             "Bayer and McCreight, Organization and Maintenance of Large Ordered Indexes, Acta Informatica 1972",
-            "CLRS, Introduction to Algorithms, Chapter 18 on B-trees"
+            "CLRS, Introduction to Algorithms, Chapter 18 on B-trees",
         ],
-        "workedExample": "Insert 5, 2, 8, 1, 9; inserting 9 overflows the node holding 5, 8, 9 so 8 is promoted and the node splits into 5 and 9; searching 8 compares at the root and finds it."
+        workedExample:
+            "Insert 5, 2, 8, 1, 9; inserting 9 overflows the node holding 5, 8, 9 so 8 is promoted and the node splits into 5 and 9; searching 8 compares at the root and finds it.",
     },
     id: "two-three-tree",
     name: "2-3 Tree",

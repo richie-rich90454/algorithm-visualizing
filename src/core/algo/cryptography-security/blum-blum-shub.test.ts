@@ -19,7 +19,7 @@ function reference(p: number, q: number, seed: number, bits: number): number[] {
 }
 
 function checkFrames(frames: VisualFrame[], bits: number): void {
-    expect(frames.length).toBe(bits + 2);
+    expect(frames.length).toBe(bits + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -42,7 +42,7 @@ describe("Blum-Blum-Shub", () => {
         let x = ((input.seed % n) + n) % n;
         for (let i = 0; i < input.bits; i += 1) {
             x = (x * x) % n;
-            const frame = frames[i + 1];
+            const frame = frames[i + 3];
             expect(Number(frame?.meta["x"])).toBe(x);
             expect(Number(frame?.meta["bit"])).toBe(x & 1);
         }

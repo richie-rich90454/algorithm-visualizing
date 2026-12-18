@@ -14,7 +14,9 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { inserts?: number[]; queries?: number[]; m?: number; window?: number } | null) ?? {};
+    const task =
+        (input as { inserts?: number[]; queries?: number[]; m?: number; window?: number } | null) ??
+        {};
     const inserts = task.inserts ?? [3, 7, 11, 3, 15, 21, 7, 30];
     const queries = task.queries ?? [3, 7, 99, 21, 30, 50];
     const m = typeof task.m === "number" ? Math.max(8, task.m) : 24;
@@ -38,7 +40,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "bar" as const,
             label: stamp === 0 ? "-" : String(stamp),
             value: stamp,
-            state: (i === hot ? "active" : stamp !== 0 && generation - stamp <= window ? "sorted" : "idle") as EntityState,
+            state: (i === hot
+                ? "active"
+                : stamp !== 0 && generation - stamp <= window
+                  ? "sorted"
+                  : "idle") as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -69,29 +75,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const value of inserts) {
         generation += 1;
+        yield frame(`Insert ${value}: generation becomes ${generation}.`, 1, -1);
+        step += 1;
         const positions = hashes(value);
         for (const idx of positions) cells[idx] = generation;
-        pointer = (pointer + 1) % m;
-        if (cells[pointer] !== 0 && generation - cells[pointer]! > window) cells[pointer] = 0;
         yield frame(
-            `Insert ${value}: stamp cells [${positions.join(", ")}] with generation ${generation}.`,
-            1,
+            `Stamp cells [${positions.join(", ")}] with generation ${generation}.`,
+            2,
             positions[0] ?? 0,
         );
         step += 1;
+        pointer = (pointer + 1) % m;
+        yield frame(`Advance the rotating pointer to cell ${pointer}.`, 3, pointer);
+        step += 1;
+        if (cells[pointer] !== 0 && generation - cells[pointer]! > window) {
+            cells[pointer] = 0;
+            yield frame(`Cell ${pointer} aged out; clear its stamp.`, 3, pointer);
+            step += 1;
+        }
     }
 
     for (const value of queries) {
         const positions = hashes(value);
-        const present = positions.every((idx) => cells[idx] !== 0 && generation - cells[idx]! <= window);
+        const present = positions.every(
+            (idx) => cells[idx] !== 0 && generation - cells[idx]! <= window,
+        );
         queryResults.push(present);
-        yield frame(`Query ${value}: all ${k} hashed cells live? ${present}.`, 2, positions[0] ?? 0, present);
+        yield frame(
+            `Query ${value}: all ${k} hashed cells live? ${present}.`,
+            4,
+            positions[0] ?? 0,
+            present,
+        );
         step += 1;
     }
 
     yield frame(
         `Done: ${inserts.length} inserts, ${queries.length} queries, generation ${generation}.`,
-        3,
+        5,
         -1,
     );
 }
@@ -137,8 +158,7 @@ const module: AlgorithmModule = {
         "initialize m cells to zero and generation to zero",
         "for each inserted value increment the generation",
         "stamp k hashed cells with the new generation",
-        "advance the rotating pointer by one cell",
-        "clear the pointed cell if its stamp aged out",
+        "advance the rotating pointer and clear the pointed cell if its stamp aged out",
         "query: report present only if all k cells are live",
         "done: report insert count and query answers",
     ],

@@ -32,7 +32,7 @@ function reference(key: string, length: number): number[] {
 }
 
 function checkFrames(frames: VisualFrame[], streamLength: number): void {
-    expect(frames.length).toBe(streamLength + 2);
+    expect(frames.length).toBe(streamLength + 6);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -63,7 +63,9 @@ describe("VMPC Stream Cipher", () => {
             expect(byte).toBeGreaterThanOrEqual(0);
             expect(byte).toBeLessThanOrEqual(255);
             expect(state.n).toBe((i + 1) & 0xff);
-            expect([...state.s].sort((a, b) => a - b)).toEqual(Array.from({ length: 256 }, (_v, i) => i));
+            expect([...state.s].sort((a, b) => a - b)).toEqual(
+                Array.from({ length: 256 }, (_v, i) => i),
+            );
         }
     });
 
@@ -75,7 +77,9 @@ describe("VMPC Stream Cipher", () => {
         const final = frames[frames.length - 1]?.meta;
         expect(vmpcKeystream(key, plaintext.length)).toEqual(final?.["keystream"]);
         const cipher = final?.["ciphertext"] as number[];
-        const decrypted = cipher.map((byte, index) => byte ^ ((final?.["keystream"] as number[])[index] ?? 0));
+        const decrypted = cipher.map(
+            (byte, index) => byte ^ ((final?.["keystream"] as number[])[index] ?? 0),
+        );
         expect(decrypted).toEqual(Array.from(plaintext, (ch) => ch.charCodeAt(0)));
     });
 

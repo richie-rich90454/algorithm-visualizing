@@ -6,45 +6,61 @@ import type { VisualFrame } from "@/types";
 
 const SBOX = [0xc, 0x5, 0xb, 0xf, 0x7, 0x8, 0x6, 0xd, 0x3, 0xa, 0x0, 0x9, 0xe, 0x4, 0x2, 0x1];
 const INV: number[] = [];
-SBOX.forEach((v, i) => { INV[v] = i; });
+SBOX.forEach((v, i) => {
+    INV[v] = i;
+});
 const PERM = [0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15];
 
 function rk(key: number, r: number): number {
-    const rot = ((r * 3) % 16 + 16) % 16;
+    const rot = (((r * 3) % 16) + 16) % 16;
     return ((((key << rot) | (key >>> (16 - rot))) & 0xffff) ^ ((r * 0x2a) & 0xffff)) & 0xffff;
 }
-function nib(b: number, i: number): number { return (b >>> (i * 4)) & 0xf; }
+function nib(b: number, i: number): number {
+    return (b >>> (i * 4)) & 0xf;
+}
 function setN(b: number, i: number, v: number): number {
     return (b & ~(0xf << (i * 4))) | ((v & 0xf) << (i * 4));
 }
 function sboxLayer(b: number): number {
     let o = 0;
-    for (let i = 0; i < 4; i += 1) { o = setN(o, i, SBOX[nib(b, i)] ?? 0); }
+    for (let i = 0; i < 4; i += 1) {
+        o = setN(o, i, SBOX[nib(b, i)] ?? 0);
+    }
     return o;
 }
 function invSboxLayer(b: number): number {
     let o = 0;
-    for (let i = 0; i < 4; i += 1) { o = setN(o, i, INV[nib(b, i)] ?? 0); }
+    for (let i = 0; i < 4; i += 1) {
+        o = setN(o, i, INV[nib(b, i)] ?? 0);
+    }
     return o;
 }
 function perm(b: number, table: number[]): number {
     let o = 0;
-    for (let i = 0; i < 16; i += 1) { if ((b >>> i) & 1) { o |= 1 << (table[i] ?? 0); } }
+    for (let i = 0; i < 16; i += 1) {
+        if ((b >>> i) & 1) {
+            o |= 1 << (table[i] ?? 0);
+        }
+    }
     return o & 0xffff;
 }
 function enc(b: number, key: number, rounds: number): number {
     let s = b;
-    for (let r = 1; r <= rounds; r += 1) { s = perm(sboxLayer(s ^ rk(key, r)), PERM); }
+    for (let r = 1; r <= rounds; r += 1) {
+        s = perm(sboxLayer(s ^ rk(key, r)), PERM);
+    }
     return s ^ rk(key, rounds + 1);
 }
 function dec(b: number, key: number, rounds: number): number {
     let s = b ^ rk(key, rounds + 1);
-    for (let r = rounds; r >= 1; r -= 1) { s = invSboxLayer(perm(s, PERM)) ^ rk(key, r); }
+    for (let r = rounds; r >= 1; r -= 1) {
+        s = invSboxLayer(perm(s, PERM)) ^ rk(key, r);
+    }
     return s;
 }
 
 function checkFrames(frames: VisualFrame[], rounds: number): void {
-    expect(frames.length).toBe(rounds + 2);
+    expect(frames.length).toBe(rounds + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -84,15 +100,19 @@ describe("PresentCipher", () => {
             expect(dec(expected, key, rounds)).toBe(block);
             const frames = [...mod.run({ block, key, rounds })];
             checkFrames(frames, rounds);
-            expect(Number.parseInt(String(frames[frames.length - 1]?.meta["plaintext"]), 16)).toBe(block);
+            expect(Number.parseInt(String(frames[frames.length - 1]?.meta["plaintext"]), 16)).toBe(
+                block,
+            );
         }
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
-        for (const _frame of generator) { count += 1; }
-        expect(count).toBe(6);
+        for (const _frame of generator) {
+            count += 1;
+        }
+        expect(count).toBe(8);
         expect(generator.next().done).toBe(true);
     });
 });

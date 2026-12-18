@@ -89,6 +89,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Insert, rejecting duplicates.
     for (const key of keys) {
         let slot = hashKey(key, buckets);
+        yield {
+            stepNumber: step,
+            entities: makeCells(slot),
+            edges: [],
+            description: `Hash "${key}" to bucket ${slot}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { buckets, unique: inserts.length },
+        };
+        step += 1;
         let found = false;
         let scanned = 0;
         while (table[slot] !== null && scanned < buckets) {
@@ -99,6 +109,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             slot = (slot + 1) % buckets;
             scanned += 1;
         }
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(slot),
+            edges: [],
+            description: `Compare bucket entries for "${key}" after ${scanned} step(s): ${found ? "duplicate" : "absent"}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { buckets, unique: inserts.length },
+        };
+        step += 1;
 
         if (!found && table[slot] === null) {
             table[slot] = key;
@@ -111,13 +132,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: [],
             description: found
                 ? `"${key}" is already present – duplicate rejected.`
-                : `"${key}" inserted at slot ${slot}.`,
-            codeLineNumber: 2,
+                : `"${key}" added at slot ${slot}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { buckets, unique: inserts.length },
         };
         step += 1;
     }
+
+    const lookupKey = keys[0] ?? "";
+    const lookupHit = table.includes(lookupKey);
+    yield {
+        stepNumber: step,
+        entities: makeCells(),
+        edges: [],
+        description: `Look up "${lookupKey}" by checking bucket membership: ${lookupHit}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { buckets, unique: inserts.length },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(),
+        edges: [],
+        description: `Count ${inserts.length} distinct value(s) for the set size.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { buckets, unique: inserts.length },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

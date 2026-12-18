@@ -28,7 +28,7 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 function rotl32(value: number, shift: number): number {
     const n = shift & 31;
-    return (((value << n) | (value >>> (32 - n))) >>> 0);
+    return ((value << n) | (value >>> (32 - n))) >>> 0;
 }
 
 /** A small deterministic byte-mixing hash that returns sixteen bytes. */
@@ -84,7 +84,12 @@ export class HashDrbg {
     }
 }
 
-function rowCells(row: number, bytes: number[], state: EntityState, revealed: number): VisualEntity[] {
+function rowCells(
+    row: number,
+    bytes: number[],
+    state: EntityState,
+    revealed: number,
+): VisualEntity[] {
     return Array.from({ length: 16 }, (_, col) => {
         const value = bytes[col] ?? 0;
         return {
@@ -107,7 +112,14 @@ function toHex(bytes: number[]): string {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { entropy?: number[]; nonce?: number; personalization?: number[]; bytes?: number; reseedMaterial?: number[] } | null) ?? {};
+    const task =
+        (input as {
+            entropy?: number[];
+            nonce?: number;
+            personalization?: number[];
+            bytes?: number;
+            reseedMaterial?: number[];
+        } | null) ?? {};
     const entropy = Array.isArray(task.entropy) ? task.entropy : [5, 10, 15, 20];
     const nonce = typeof task.nonce === "number" ? task.nonce >>> 0 : 9;
     const personalization = Array.isArray(task.personalization) ? task.personalization : [1, 2];
@@ -127,7 +139,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const third = drbg.generate(bytes);
 
     let step = 0;
-    const frame = (v: number[], c: number[], out: number[], description: string, line: number, phase: number): VisualFrame => ({
+    const frame = (
+        v: number[],
+        c: number[],
+        out: number[],
+        description: string,
+        line: number,
+        phase: number,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: [
             ...rowCells(0, v, "pivot", 16),
@@ -153,10 +172,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(setupV, setupC, [], "Instantiate: hash entropy, nonce, and personalization into V and C.", 0, 0);
-    yield frame(afterFirstV, drbg.c, first, `Generate ${bytes} bytes by hashing V, then advance V.`, 1, 1);
-    yield frame(afterSecondV, drbg.c, second, "Generate again from the advanced state, which gives different bytes.", 2, 1);
-    yield frame(afterReseedV, afterReseedC, third, "Reseed with fresh entropy, then generate a new block.", 3, 1);
+    yield frame(
+        setupV,
+        setupC,
+        [],
+        "Instantiate: seed material = entropy with nonce and personalization.",
+        0,
+        0,
+    );
+    yield frame(setupV, setupC, [], "V = hash(0x00 with seed material).", 1, 0);
+    yield frame(setupV, setupC, [], "C = hash(0x01 with V and seed material).", 2, 0);
+    yield frame(
+        afterFirstV,
+        drbg.c,
+        first,
+        `Generate ${bytes} bytes by hashing V, then advance V.`,
+        3,
+        1,
+    );
+    yield frame(
+        afterFirstV,
+        drbg.c,
+        first,
+        "Repeat the generation step until enough bytes are available.",
+        4,
+        1,
+    );
+    yield frame(
+        afterSecondV,
+        drbg.c,
+        second,
+        "Generate again from the advanced state, which gives different bytes.",
+        3,
+        1,
+    );
+    yield frame(afterReseedV, drbg.c, [], "Reseed: V = hash(0x04 with V and fresh entropy).", 5, 0);
+    yield frame(
+        afterReseedV,
+        afterReseedC,
+        [],
+        "Reseed: C = hash(0x05 with V and fresh entropy).",
+        6,
+        0,
+    );
+    yield frame(
+        afterReseedV,
+        afterReseedC,
+        third,
+        "Generate a new block from the reseeded state.",
+        3,
+        1,
+    );
+    yield frame(
+        afterReseedV,
+        afterReseedC,
+        third,
+        `Done: output ${bytes} byte(s) and reseed counter ${drbg.reseedCounter}.`,
+        7,
+        1,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -164,7 +238,13 @@ const module: AlgorithmModule = {
     name: "Hash_DRBG (Toy Hash)",
     category: "cryptography-security",
     complexity: { time: "O(m)", space: "O(1)" },
-    defaultInput: { entropy: [5, 10, 15, 20], nonce: 9, personalization: [1, 2], bytes: 8, reseedMaterial: [99, 42] },
+    defaultInput: {
+        entropy: [5, 10, 15, 20],
+        nonce: 9,
+        personalization: [1, 2],
+        bytes: 8,
+        reseedMaterial: [99, 42],
+    },
     visualType: "grid",
     run,
     pseudocode: [

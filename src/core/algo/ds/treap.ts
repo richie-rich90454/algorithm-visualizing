@@ -73,6 +73,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Sort by priority descending (heap order) to show the rotation outcome.
     const heapOrder = [...pairs].sort((a, b) => b.priority - a.priority);
     const sortedByKey = [...pairs].sort((a, b) => a.key - b.key);
+    yield {
+        stepNumber: step,
+        entities: initial,
+        edges: [],
+        description: `Insert keys with plain BST placement by key order: [${sortedByKey.map((p) => p.key).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { size: pairs.length },
+    };
+    step += 1;
 
     const nodes: VisualEntity[] = sortedByKey.map((p, index) => ({
         id: `node-${index}`,
@@ -113,30 +123,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "tree",
         meta: { size: pairs.length },
     };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes,
+        edges: [],
+        description: `A rotation swaps a child with its parent without changing the in-order key sequence.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { size: pairs.length },
+    };
+    step += 1;
+    const searchKey = keys[0] ?? 0;
+    const searchIndex = sortedByKey.findIndex((p) => p.key === searchKey);
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n, i) =>
+            i === searchIndex ? { ...n, state: "comparing" as const } : n,
+        ),
+        edges: [],
+        description: `Search ${searchKey} compares keys exactly like a BST: found at index ${searchIndex}.`,
+        codeLineNumber: 5,
+        layout: "tree",
+        meta: { size: pairs.length, searchKey, searchIndex },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: display,
+        edges: [],
+        description: `Done: BST order plus heap order both hold with ${rootKey} at the root.`,
+        codeLineNumber: 6,
+        layout: "tree",
+        meta: { size: pairs.length, rootKey },
+    };
 }
 
 /** The Treap module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A treap is a BST whose nodes carry random priorities satisfying the heap property: the root has the highest priority and every parent outranks its children. Insertion places the key like a BST then rotates it up, and random priorities balance the tree with high probability.",
-        "invariants": [
+        intuition:
+            "A treap is a BST whose nodes carry random priorities satisfying the heap property: the root has the highest priority and every parent outranks its children. Insertion places the key like a BST then rotates it up, and random priorities balance the tree with high probability.",
+        invariants: [
             "Keys satisfy BST order.",
             "Priorities satisfy heap order.",
-            "Rotations preserve one order while repairing the other."
+            "Rotations preserve one order while repairing the other.",
         ],
-        "correctness": "A rotation swaps a child with its parent without changing the in-order key sequence, so BST order survives while the higher-priority node moves up. Bubbling a new node until its parent outranks it restores heap order, and random priorities make the shape equivalent to a random insertion order, which is balanced with high probability.",
-        "complexityRationale": "Each operation follows a root-to-leaf path of expected O(log n) length because random priorities give a balanced shape. One node per key gives O(n) space.",
-        "uses": [
+        correctness:
+            "A rotation swaps a child with its parent without changing the in-order key sequence, so BST order survives while the higher-priority node moves up. Bubbling a new node until its parent outranks it restores heap order, and random priorities make the shape equivalent to a random insertion order, which is balanced with high probability.",
+        complexityRationale:
+            "Each operation follows a root-to-leaf path of expected O(log n) length because random priorities give a balanced shape. One node per key gives O(n) space.",
+        uses: [
             "Randomized ordered maps and sets",
             "Priority search trees",
-            "Implicit treaps for sequence manipulation"
+            "Implicit treaps for sequence manipulation",
         ],
-        "references": [
+        references: [
             "Seidel and Aragon, Randomized Search Trees, Algorithmica 1996",
-            "CLRS, Introduction to Algorithms, Chapter 13"
+            "CLRS, Introduction to Algorithms, Chapter 13",
         ],
-        "workedExample": "Keys 30, 20, 40, 10, 35 with priorities 5, 9, 6, 2, 4; inserting 20 with priority 9 rotates it above 30, so BST order by key and heap order by priority both hold."
+        workedExample:
+            "Keys 30, 20, 40, 10, 35 with priorities 5, 9, 6, 2, 4; inserting 20 with priority 9 rotates it above 30, so BST order by key and heap order by priority both hold.",
     },
     id: "treap",
     name: "Treap",

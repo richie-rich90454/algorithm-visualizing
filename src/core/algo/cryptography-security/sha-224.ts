@@ -27,8 +27,7 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 const INITIAL = [
-    0xc1059ed8, 0x367cd507, 0x3070dd17, 0xf70e5939,
-    0xffc00b31, 0x68581511, 0x64f98fa7, 0xbefa4fa4,
+    0xc1059ed8, 0x367cd507, 0x3070dd17, 0xf70e5939, 0xffc00b31, 0x68581511, 0x64f98fa7, 0xbefa4fa4,
 ];
 
 const K = [
@@ -46,7 +45,8 @@ interface Sha224Input {
     message?: string;
 }
 
-const rotr = (value: number, bits: number): number => ((value >>> bits) | (value << (32 - bits))) >>> 0;
+const rotr = (value: number, bits: number): number =>
+    ((value >>> bits) | (value << (32 - bits))) >>> 0;
 
 /** Pad the UTF-8/ASCII message bytes into 512-bit blocks of 32-bit words. */
 export function padMessage(message: string): number[] {
@@ -54,10 +54,16 @@ export function padMessage(message: string): number[] {
     const bitLength = bytes.length * 8;
     const padded = [...bytes, 0x80];
     while (padded.length % 64 !== 56) padded.push(0);
-    for (let i = 7; i >= 0; i -= 1) padded.push((bitLength / (2 ** (8 * i))) & 0xff);
+    for (let i = 7; i >= 0; i -= 1) padded.push((bitLength / 2 ** (8 * i)) & 0xff);
     const words: number[] = [];
     for (let i = 0; i < padded.length; i += 4) {
-        words.push(((padded[i] ?? 0) << 24 | (padded[i + 1] ?? 0) << 16 | (padded[i + 2] ?? 0) << 8 | (padded[i + 3] ?? 0)) >>> 0);
+        words.push(
+            (((padded[i] ?? 0) << 24) |
+                ((padded[i + 1] ?? 0) << 16) |
+                ((padded[i + 2] ?? 0) << 8) |
+                (padded[i + 3] ?? 0)) >>>
+                0,
+        );
     }
     return words;
 }
@@ -70,13 +76,13 @@ export function compress(chain: number[], block: number[]): number[] {
         const b = w[i - 2] ?? 0;
         const s0 = rotr(a, 7) ^ rotr(a, 18) ^ (a >>> 3);
         const s1 = rotr(b, 17) ^ rotr(b, 19) ^ (b >>> 10);
-        w[i] = (((w[i - 16] ?? 0) + s0 + (w[i - 7] ?? 0) + s1) >>> 0);
+        w[i] = ((w[i - 16] ?? 0) + s0 + (w[i - 7] ?? 0) + s1) >>> 0;
     }
     let [a, b, c, d, e, f, g, h] = chain;
     for (let i = 0; i < 64; i += 1) {
         const s1 = rotr(e ?? 0, 6) ^ rotr(e ?? 0, 11) ^ rotr(e ?? 0, 25);
         const ch = ((e ?? 0) & (f ?? 0)) ^ (~(e ?? 0) & (g ?? 0));
-        const t1 = (((h ?? 0) + s1 + ch + (K[i] ?? 0) + (w[i] ?? 0)) >>> 0);
+        const t1 = ((h ?? 0) + s1 + ch + (K[i] ?? 0) + (w[i] ?? 0)) >>> 0;
         const s0 = rotr(a ?? 0, 2) ^ rotr(a ?? 0, 13) ^ rotr(a ?? 0, 22);
         const maj = ((a ?? 0) & (b ?? 0)) ^ ((a ?? 0) & (c ?? 0)) ^ ((b ?? 0) & (c ?? 0));
         const t2 = (s0 + maj) >>> 0;
@@ -101,7 +107,10 @@ export function sha224(message: string): string {
     for (let offset = 0; offset < words.length; offset += 16) {
         chain = compress(chain, words.slice(offset, offset + 16));
     }
-    return chain.slice(0, 7).map((word) => word.toString(16).padStart(8, "0")).join("");
+    return chain
+        .slice(0, 7)
+        .map((word) => word.toString(16).padStart(8, "0"))
+        .join("");
 }
 
 function makeEntities(chain: number[], active: number): VisualEntity[] {
@@ -138,14 +147,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(chain, -1),
+        edges: [],
+        description: `Initialize the eight chain words with the SHA-224 constants.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { blocks, rounds: 0, digest: sha224(message) },
+    };
+    step += 1;
+
     for (let block = 0; block < blocks; block += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeEntities(chain, block % 8),
+            edges: [],
+            description: `Block ${block + 1}: expand sixteen words into a sixty-four word schedule.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { blocks, block: block + 1, rounds: block * 64, digest: sha224(message) },
+        };
+        step += 1;
         chain = compress(chain, words.slice(block * 16, block * 16 + 16));
         yield {
             stepNumber: step,
             entities: makeEntities(chain, block % 8),
             edges: [],
-            description: `Block ${block + 1} absorbed: sixty-four rounds update the eight-word hash chain.`,
-            codeLineNumber: 2,
+            description: `Block ${block + 1} absorbed: sixty-four rounds of rotations, choices, and additions.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { blocks, block: block + 1, rounds: (block + 1) * 64, digest: sha224(message) },
         };
@@ -156,8 +186,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(chain, -1),
         edges: [],
-        description: `SHA-224 digest: ${sha224(message)}.`,
+        description: `Add the working variables back into the chain.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { blocks, digest: sha224(message), rounds: blocks * 64 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(chain, -1),
+        edges: [],
+        description: `Concatenate the first seven chain words: ${sha224(message)}.`,
         codeLineNumber: 5,
+        layout: "array",
+        meta: { blocks, digest: sha224(message), rounds: blocks * 64 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(chain, -1),
+        edges: [],
+        description: `Done: the 224-bit digest is ${sha224(message)}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { blocks, digest: sha224(message), rounds: blocks * 64 },
     };

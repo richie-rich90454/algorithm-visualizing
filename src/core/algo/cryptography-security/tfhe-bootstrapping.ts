@@ -26,7 +26,10 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-interface TfheInput { bit?: number; seed?: number }
+interface TfheInput {
+    bit?: number;
+    seed?: number;
+}
 
 const Q = 256;
 const HALF = Q / 2;
@@ -55,16 +58,23 @@ function decode(phase: number): number {
 }
 
 function makeCells(values: number[]): VisualEntity[] {
-    const labels = ["a dot s", "phase", "decoded", "fresh noise", "refreshed phase", "refreshed bit"];
+    const labels = [
+        "a dot s",
+        "phase",
+        "decoded",
+        "fresh noise",
+        "refreshed phase",
+        "refreshed bit",
+    ];
     const entities: VisualEntity[] = [];
     for (let row = 0; row < labels.length; row += 1) {
         for (let col = 0; col < 2; col += 1) {
-            const text = col === 0 ? labels[row] ?? "" : String(values[row] ?? 0);
+            const text = col === 0 ? (labels[row] ?? "") : String(values[row] ?? 0);
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
                 label: text,
-                value: col === 0 ? labels[row] ?? "" : values[row] ?? 0,
+                value: col === 0 ? (labels[row] ?? "") : (values[row] ?? 0),
                 state: (col === 0 ? "idle" : "comparing") as EntityState,
                 x: 0,
                 y: 0,
@@ -88,7 +98,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const freshNoise = smallNoise(seed, 1000);
     const refreshedPhase = modq(as + inner(freshNoise, [1, 1]) + decoded * HALF);
     const refreshedBit = decode(refreshedPhase);
-    const valid = decoded === bit && refreshedBit === bit && freshNoise.every((v) => Math.abs(v) <= BOUND);
+    const valid =
+        decoded === bit && refreshedBit === bit && freshNoise.every((v) => Math.abs(v) <= BOUND);
 
     const values = [as, phase, decoded, inner(freshNoise, [1, 1]), refreshedPhase, refreshedBit];
     const base = {
@@ -106,21 +117,153 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     yield {
         stepNumber: 0,
-        entities: makeCells([as, phase, decoded, 0, 0, 0]),
+        entities: makeCells([as, 0, 0, 0, 0, 0]),
         edges: [],
-        description: `Noisy ciphertext decodes to bit ${decoded} with phase ${phase} modulo ${Q}.`,
-        codeLineNumber: 1,
+        description: `Set modulus ${Q}, secret [${S.join(", ")}], and ciphertext vector [${A.join(", ")}].`,
+        codeLineNumber: 0,
         layout: "grid",
-        meta: { ...base, phase: "decode", lwePhase: phase, decoded, refreshedPhase: 0, refreshedBit: 0, valid: false },
+        meta: {
+            ...base,
+            phase: "setup",
+            lwePhase: 0,
+            decoded: 0,
+            refreshedPhase: 0,
+            refreshedBit: 0,
+            valid: false,
+        },
     };
     yield {
         stepNumber: 1,
-        entities: makeCells([as, phase, decoded, inner(freshNoise, [1, 1]), refreshedPhase, refreshedBit]),
+        entities: makeCells([as, 0, 0, 0, 0, 0]),
         edges: [],
-        description: `Re-encrypt bit ${decoded} with fresh noise bounded by ${BOUND}; refreshed phase is ${refreshedPhase}.`,
+        description: `Sample small noise [${noise.join(", ")}] for the noisy ciphertext.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            ...base,
+            phase: "noise",
+            lwePhase: 0,
+            decoded: 0,
+            refreshedPhase: 0,
+            refreshedBit: 0,
+            valid: false,
+        },
+    };
+    yield {
+        stepNumber: 2,
+        entities: makeCells([as, phase, 0, 0, 0, 0]),
+        edges: [],
+        description: `Compute the phase modulo ${Q}: a.s + e + bit * q/2 = ${phase}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            ...base,
+            phase: "phase",
+            lwePhase: phase,
+            decoded: 0,
+            refreshedPhase: 0,
+            refreshedBit: 0,
+            valid: false,
+        },
+    };
+    yield {
+        stepNumber: 3,
+        entities: makeCells([as, phase, decoded, 0, 0, 0]),
+        edges: [],
+        description: `Compare with half the modulus ${Q / 2}: decoded bit ${decoded}.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { ...base, phase: "refresh", lwePhase: phase, decoded, refreshedPhase, refreshedBit, valid },
+        meta: {
+            ...base,
+            phase: "decode",
+            lwePhase: phase,
+            decoded,
+            refreshedPhase: 0,
+            refreshedBit: 0,
+            valid: false,
+        },
+    };
+    yield {
+        stepNumber: 4,
+        entities: makeCells([as, phase, decoded, inner(freshNoise, [1, 1]), 0, 0]),
+        edges: [],
+        description: `Sample fresh small noise [${freshNoise.join(", ")}] bounded by ${BOUND}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            ...base,
+            phase: "fresh-noise",
+            lwePhase: phase,
+            decoded,
+            refreshedPhase: 0,
+            refreshedBit: 0,
+            valid: false,
+        },
+    };
+    yield {
+        stepNumber: 5,
+        entities: makeCells([as, phase, decoded, inner(freshNoise, [1, 1]), refreshedPhase, 0]),
+        edges: [],
+        description: `Re-encrypt bit ${decoded} and compute its phase ${refreshedPhase}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            ...base,
+            phase: "refresh",
+            lwePhase: phase,
+            decoded,
+            refreshedPhase,
+            refreshedBit: 0,
+            valid: false,
+        },
+    };
+    yield {
+        stepNumber: 6,
+        entities: makeCells([
+            as,
+            phase,
+            decoded,
+            inner(freshNoise, [1, 1]),
+            refreshedPhase,
+            refreshedBit,
+        ]),
+        edges: [],
+        description: `Check the refreshed bit ${refreshedBit} matches the original ${bit}: ${valid}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            ...base,
+            phase: "check",
+            lwePhase: phase,
+            decoded,
+            refreshedPhase,
+            refreshedBit,
+            valid,
+        },
+    };
+    yield {
+        stepNumber: 7,
+        entities: makeCells([
+            as,
+            phase,
+            decoded,
+            inner(freshNoise, [1, 1]),
+            refreshedPhase,
+            refreshedBit,
+        ]),
+        edges: [],
+        description: `Done: phase ${phase} decoded to ${decoded}; refreshed phase ${refreshedPhase} decoded to ${refreshedBit}.`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: {
+            ...base,
+            phase: "done",
+            lwePhase: phase,
+            decoded,
+            refreshedPhase,
+            refreshedBit,
+            valid,
+        },
     };
 }
 

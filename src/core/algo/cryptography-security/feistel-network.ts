@@ -107,7 +107,8 @@ function makeBars(left: number, right: number, f: number, active: number): Visua
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { left?: number; right?: number; seed?: number; rounds?: number } | null) ?? {};
+    const task =
+        (input as { left?: number; right?: number; seed?: number; rounds?: number } | null) ?? {};
     const left = typeof task.left === "number" ? task.left & MASK : 0x1234;
     const right = typeof task.right === "number" ? task.right & MASK : 0xabcd;
     const seed = typeof task.seed === "number" ? task.seed & MASK : 0x42;
@@ -127,15 +128,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(left, right, 0, -1),
+        edges: [],
+        description: `Derive ${rounds} round key(s) from seed ${seed}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { rounds, seed, left, right, round: 0, roundKeys: keys },
+    };
+    step += 1;
+
     for (const entry of encrypted.trace) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(entry.left, entry.right, entry.f, 0),
+            edges: [],
+            description: `Round ${entry.round}: compute f from the right half and the round key: ${entry.f}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                rounds,
+                seed,
+                round: entry.round,
+                left: entry.left,
+                right: entry.right,
+                f: entry.f,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(entry.left, entry.right, entry.f, 1),
+            edges: [],
+            description: `Round ${entry.round}: set the new left half to the old right half: ${entry.left}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                rounds,
+                seed,
+                round: entry.round,
+                left: entry.left,
+                right: entry.right,
+                f: entry.f,
+            },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: makeBars(entry.left, entry.right, entry.f, 2),
             edges: [],
-            description: `Round ${entry.round}: round function gives ${entry.f}; swap and XOR produce halves ${entry.left}, ${entry.right}.`,
-            codeLineNumber: 2,
+            description: `Round ${entry.round}: set the new right half to the old left half XOR f: ${entry.right}.`,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { rounds, seed, round: entry.round, left: entry.left, right: entry.right, f: entry.f },
+            meta: {
+                rounds,
+                seed,
+                round: entry.round,
+                left: entry.left,
+                right: entry.right,
+                f: entry.f,
+            },
         };
         step += 1;
     }
@@ -147,6 +200,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Replaying the keys in reverse recovers halves ${decrypted.left}, ${decrypted.right}; the network is invertible regardless of the round function.`,
         codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            rounds,
+            seed,
+            round: rounds,
+            cipherLeft: encrypted.left,
+            cipherRight: encrypted.right,
+            recoveredLeft: decrypted.left,
+            recoveredRight: decrypted.right,
+            roundTrips: decrypted.left === left && decrypted.right === right,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(decrypted.left, decrypted.right, 0, -1),
+        edges: [],
+        description: `Done: ciphertext (${encrypted.left}, ${encrypted.right}) recovers (${decrypted.left}, ${decrypted.right}).`,
+        codeLineNumber: 6,
         layout: "array",
         meta: {
             rounds,

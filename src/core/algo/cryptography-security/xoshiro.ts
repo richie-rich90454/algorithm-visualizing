@@ -94,27 +94,77 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "array",
         meta: { ...base, state: state.map(hex), outputs: [] },
     };
+    let frameIndex = 1;
+    yield {
+        stepNumber: frameIndex,
+        entities: makeBars(outputs),
+        edges: [],
+        description: `For each of ${draws} requested draw(s) compute the output word:`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ...base, state: state.map(hex), outputs: [] },
+    };
+    frameIndex += 1;
     for (let i = 0; i < draws; i += 1) {
+        const s1 = state[1] ?? 0n;
+        const rotated = rotl(mask(s1 * 5n), 7n);
+        yield {
+            stepNumber: frameIndex,
+            entities: makeBars(outputs),
+            edges: [],
+            description: `Draw ${i}: multiply second state word by 5 and rotate: ${hex(rotated)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { ...base, state: state.map(hex), outputs: outputs.map(hex) },
+        };
+        frameIndex += 1;
+        const scaled = mask(rotated * 9n);
         const value = nextOutput(state);
         outputs.push(value);
         yield {
-            stepNumber: i + 1,
+            stepNumber: frameIndex,
             entities: makeBars(outputs),
             edges: [],
-            description: `Draw ${i}: output ${hex(value)} from the advanced state.`,
+            description: `Draw ${i}: scale by 9 to form output ${hex(scaled)}.`,
             codeLineNumber: 3,
             layout: "array",
             meta: { ...base, state: state.map(hex), outputs: outputs.map(hex) },
         };
+        frameIndex += 1;
+        yield {
+            stepNumber: frameIndex,
+            entities: makeBars(outputs),
+            edges: [],
+            description: `Draw ${i}: advance the state with xor shifts and a 45-bit rotation.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { ...base, state: state.map(hex), outputs: outputs.map(hex) },
+        };
+        frameIndex += 1;
+        yield {
+            stepNumber: frameIndex,
+            entities: makeBars(outputs),
+            edges: [],
+            description: `Draw ${i}: record output ${hex(value)} as sixteen hexadecimal digits.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: { ...base, state: state.map(hex), outputs: outputs.map(hex) },
+        };
+        frameIndex += 1;
     }
     yield {
-        stepNumber: draws + 1,
+        stepNumber: frameIndex,
         entities: makeBars(outputs),
         edges: [],
-        description: `Generated ${draws} values; the same seed always reproduces this exact sequence.`,
+        description: `Done: generated ${draws} value(s); the same seed always reproduces this exact sequence.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { ...base, state: state.map(hex), outputs: outputs.map(hex), last: hex(outputs[outputs.length - 1] ?? 0n) },
+        meta: {
+            ...base,
+            state: state.map(hex),
+            outputs: outputs.map(hex),
+            last: hex(outputs[outputs.length - 1] ?? 0n),
+        },
     };
 }
 

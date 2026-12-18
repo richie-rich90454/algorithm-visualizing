@@ -60,23 +60,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Preparing OCB-style authenticated encryption of ${plaintext.length} one-byte blocks.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { phase: "setup", ciphertext: [] as number[], tag: null as number | null, decrypted: [] as number[], tagValid: false },
+        meta: {
+            phase: "setup",
+            ciphertext: [] as number[],
+            tag: null as number | null,
+            decrypted: [] as number[],
+            tagValid: false,
+        },
     };
     step += 1;
 
     for (let i = 0; i < plaintext.length; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeEntities(plaintext, i),
+            edges: [],
+            description: `Block ${i + 1} offset is ${off[i] ?? 0}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                phase: "offset",
+                ciphertext: [...ciphertext],
+                tag: null,
+                decrypted: [] as number[],
+                tagValid: false,
+            },
+        };
+        step += 1;
         const mask = encryptBlock(off[i] ?? 0, key);
         const cipherByte = (plaintext[i] ?? 0) ^ mask;
         ciphertext.push(cipherByte);
+        yield {
+            stepNumber: step,
+            entities: makeEntities(ciphertext, i),
+            edges: [],
+            description: `Mask the block under offset ${off[i] ?? 0} and append ciphertext byte ${cipherByte}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                phase: "encrypt",
+                ciphertext: [...ciphertext],
+                tag: null,
+                decrypted: [] as number[],
+                tagValid: false,
+            },
+        };
+        step += 1;
         checksum ^= plaintext[i] ?? 0;
         yield {
             stepNumber: step,
             entities: makeEntities(ciphertext, i),
             edges: [],
-            description: `Masked block ${i + 1} under offset ${off[i] ?? 0} to form ciphertext byte ${cipherByte}.`,
-            codeLineNumber: 2,
+            description: `Fold plaintext ${plaintext[i]} into the running checksum ${checksum}.`,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { phase: "encrypt", ciphertext: [...ciphertext], tag: null, decrypted: [] as number[], tagValid: false },
+            meta: {
+                phase: "checksum",
+                ciphertext: [...ciphertext],
+                tag: null,
+                decrypted: [] as number[],
+                tagValid: false,
+            },
         };
         step += 1;
     }
@@ -91,8 +135,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(ciphertext, -1),
         edges: [],
-        description: `Computed authentication tag ${tag}; verifying the decrypted checksum yields a ${tagValid ? "valid" : "invalid"} tag.`,
-        codeLineNumber: plaintext.length === 0 ? 3 : 5,
+        description: `Form the tag from checksum ${checksum} and the final offset: ${tag}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            phase: "tag",
+            ciphertext: [...ciphertext],
+            tag,
+            decrypted: [] as number[],
+            tagValid: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(ciphertext, -1),
+        edges: [],
+        description: `Decrypt by XORing the same masks back: [${decrypted.join(", ")}].`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { phase: "decrypt", ciphertext: [...ciphertext], tag, decrypted, tagValid: false },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(ciphertext, -1),
+        edges: [],
+        description: `Recompute the tag ${recomputedTag} and accept only on equality with ${tag}: ${tagValid ? "valid" : "invalid"}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { phase: "done", ciphertext: [...ciphertext], tag, decrypted, tagValid },
     };

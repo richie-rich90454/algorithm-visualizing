@@ -96,7 +96,7 @@ describe("DeamortizedUnionFind", () => {
         const gen = mod.run(input);
         let count = 0;
         for (const _ of gen) count += 1;
-        expect(count).toBe(input.unions.length + input.finds.length + 2);
+        expect(count).toBe(3 * input.unions.length + 3 * input.finds.length + 2);
         expect(gen.next().done).toBe(true);
     });
 });

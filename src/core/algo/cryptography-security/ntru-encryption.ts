@@ -166,7 +166,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(hPublic, "h"),
         edges: [],
-        description: `Computed inverses Fp and Fq; public key h = p times Fq times g modulo q.`,
+        description: `Publish h = p times Fq times g modulo q.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: 1, cols: n, p, q, n, Fp, Fq, h: hPublic, invertible: true },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(Fp, "h"),
+        edges: [],
+        description: `Compute Fp as the inverse of f modulo ${p}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 1, cols: n, p, q, n, Fp, Fq, h: hPublic, invertible: true },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(Fq, "h"),
+        edges: [],
+        description: `Compute Fq as the inverse of f modulo ${q}.`,
         codeLineNumber: 2,
         layout: "grid",
         meta: { rows: 1, cols: n, p, q, n, Fp, Fq, h: hPublic, invertible: true },
@@ -188,6 +210,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const fa = multiply(f, e, q);
     const a = center(fa, q);
+    yield {
+        stepNumber: step,
+        entities: makeCells(a, "e"),
+        edges: [],
+        description: `Decrypt by computing f*e and centering it modulo ${q}: [${a.join(", ")}].`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows: 1, cols: n, p, q, n, a, m, h: hPublic, e },
+    };
+    step += 1;
     const recovered = multiply(
         Fp,
         a.map((value) => mod(value, p)),
@@ -198,8 +230,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(recovered, "m"),
         edges: [],
-        description: `Decrypt: a = f*e is centered, then Fp*a modulo p recovers ${recovered.join("")}${match ? " (matches)" : " (MISMATCH)"}.`,
+        description: `Multiply by Fp modulo ${p} to remove the mask: ${recovered.join("")}${match ? " (matches)" : " (MISMATCH)"}.`,
         codeLineNumber: 6,
+        layout: "grid",
+        meta: { rows: 1, cols: n, p, q, n, a, recovered, m, match, h: hPublic, e },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(recovered, "m"),
+        edges: [],
+        description: `Done: recovered message ${recovered.join("")} ${match ? "equals" : "differs from"} the original ${m.join("")}.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: { rows: 1, cols: n, p, q, n, a, recovered, m, match, h: hPublic, e },
     };

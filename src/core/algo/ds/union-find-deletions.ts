@@ -102,34 +102,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `delete(${a}) – old node retired, fresh singleton ${fresh} issued.`,
                 2,
             );
+            step += 1;
+            yield snap(
+                new Set([a]),
+                `Future unions use the fresh node ${fresh}; history keeps the retired one.`,
+                3,
+            );
         }
         step += 1;
     }
+    const representative = find(current[0] ?? 0);
+    yield snap(
+        new Set([0]),
+        `Find(${current[0] ?? 0}) follows parent pointers with path compression to ${representative}.`,
+        4,
+    );
+    step += 1;
+    yield snap(
+        new Set([0]),
+        `Live mappings always point at current representative nodes: ${current.join(", ")}.`,
+        5,
+    );
+    step += 1;
     const comps = new Set(current.map((node) => find(node))).size;
-    yield snap(new Set(), `${comps} component(s) across live versions.`, 3);
+    yield snap(
+        new Set(),
+        `Done: ${comps} live component(s) across ${parent.length} versioned node(s).`,
+        6,
+    );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Plain union-find cannot delete, so each element is versioned: deleting x retires its node and creates a fresh singleton that future unions adopt. Path compression keeps finds fast while retired nodes preserve history.",
-        "invariants": [
+        intuition:
+            "Plain union-find cannot delete, so each element is versioned: deleting x retires its node and creates a fresh singleton that future unions adopt. Path compression keeps finds fast while retired nodes preserve history.",
+        invariants: [
             "Each live element maps to a current representative node.",
             "A retired node is never reused.",
-            "Unions attach only live roots."
+            "Unions attach only live roots.",
         ],
-        "correctness": "A deleted element old node stays retired so stale references cannot rejoin live components. A fresh singleton gives the element a clean identity for future unions, and finds with path compression still return the correct live root, so connectivity reflects only active unions.",
-        "complexityRationale": "Find with path compression and union by rank is O(alpha(n)) amortized; deletion adds one node. Space is O(n plus deletes) for the versioned nodes.",
-        "uses": [
+        correctness:
+            "A deleted element old node stays retired so stale references cannot rejoin live components. A fresh singleton gives the element a clean identity for future unions, and finds with path compression still return the correct live root, so connectivity reflects only active unions.",
+        complexityRationale:
+            "Find with path compression and union by rank is O(alpha(n)) amortized; deletion adds one node. Space is O(n plus deletes) for the versioned nodes.",
+        uses: [
             "Dynamic connectivity with deletions",
             "Incremental constraint solvers",
-            "Offline algorithms that undo unions over time"
+            "Offline algorithms that undo unions over time",
         ],
-        "references": [
+        references: [
             "Tarjan, Efficiency of a Good But Not Linear Set Union Algorithm, JACM 1975",
-            "cp-algorithms, Offline dynamic connectivity"
+            "cp-algorithms, Offline dynamic connectivity",
         ],
-        "workedExample": "With three elements, union 0 with 1, delete 0 so its node retires and a fresh singleton appears, then union 0 with 2. Live components become 1 alone and 0 with 2; the retired node cannot reconnect 0 to 1."
+        workedExample:
+            "With three elements, union 0 with 1, delete 0 so its node retires and a fresh singleton appears, then union 0 with 2. Live components become 1 alone and 0 with 2; the retired node cannot reconnect 0 to 1.",
     },
     id: "union-find-deletions",
     name: "Union-Find Deletions",

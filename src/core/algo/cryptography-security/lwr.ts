@@ -50,7 +50,12 @@ function innerProduct(a: number[], s: number[], q: number): number {
 }
 
 /** Build a row of cells for the inner product, public value and ciphertext. */
-function makeCells(inner: number, b: number, cipher: number, states: [EntityState, EntityState, EntityState]): VisualEntity[] {
+function makeCells(
+    inner: number,
+    b: number,
+    cipher: number,
+    states: [EntityState, EntityState, EntityState],
+): VisualEntity[] {
     const values = [inner, b, cipher];
     const labels = ["inner", "rounded b", "cipher"];
     return values.map((value, i) => ({
@@ -71,12 +76,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LwrInput | null) ?? {};
     const q = Math.max(8, Math.floor(Number(task.q ?? 64)) || 64);
     const p = Math.max(2, Math.floor(Number(task.p ?? 8)) || 8);
-    const secret = Array.isArray(task.secret) && task.secret.length > 0
-        ? task.secret.map((v) => Math.floor(Number(v) || 0))
-        : [7, 19, 3, 41];
-    const a = Array.isArray(task.a) && task.a.length > 0
-        ? task.a.map((v) => Math.floor(Number(v) || 0))
-        : [12, 5, 33, 27];
+    const secret =
+        Array.isArray(task.secret) && task.secret.length > 0
+            ? task.secret.map((v) => Math.floor(Number(v) || 0))
+            : [7, 19, 3, 41];
+    const a =
+        Array.isArray(task.a) && task.a.length > 0
+            ? task.a.map((v) => Math.floor(Number(v) || 0))
+            : [12, 5, 33, 27];
     const bit = Number(task.bit) === 1 ? 1 : 0;
     const inner = innerProduct(a, secret, q);
     const scaled = (p / q) * inner;
@@ -84,11 +91,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const b = roundedRaw % p;
     const cipher = (b + bit * Math.floor(p / 2)) % p;
     const recomputed = roundHalfUp((p / q) * innerProduct(a, secret, q)) % p;
-    const distance = ((cipher - recomputed) % p + p) % p;
+    const distance = (((cipher - recomputed) % p) + p) % p;
     const decrypted = distance >= p / 2 ? 1 : 0;
     const error = scaled - roundedRaw;
     let step = 0;
-    const emit = (description: string, codeLine: number, states: [EntityState, EntityState, EntityState], extra: Record<string, unknown>) => ({
+    const emit = (
+        description: string,
+        codeLine: number,
+        states: [EntityState, EntityState, EntityState],
+        extra: Record<string, unknown>,
+    ) => ({
         stepNumber: step++,
         entities: makeCells(inner, b, cipher, states),
         edges: [],
@@ -110,14 +122,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit(`Toy LWR with q=${q}, p=${p} and a ${secret.length}-dimensional secret.`, 0, ["idle", "idle", "idle"], { bit });
+    yield emit(
+        `Toy LWR with q=${q}, p=${p} and a ${secret.length}-dimensional secret.`,
+        0,
+        ["idle", "idle", "idle"],
+        { bit },
+    );
+    yield emit(
+        `Choose public vector a = [${a.join(", ")}] of the same dimension.`,
+        1,
+        ["idle", "idle", "idle"],
+        { bit },
+    );
     yield emit(`Inner product a dot s mod q is ${inner}.`, 2, ["active", "idle", "idle"], { bit });
-    yield emit(`Scale by p/q to ${scaled.toFixed(3)} and round to b=${b}; error ${error.toFixed(3)}.`, 4, ["idle", "active", "idle"], { bit });
-    yield emit(`Encrypt bit ${bit} by adding ${Math.floor(p / 2)} when the bit is one: cipher=${cipher}.`, 6, ["idle", "idle", "active"], { bit });
+    yield emit(
+        `Scale by p/q to ${scaled.toFixed(3)} and round to b=${b}; error ${error.toFixed(3)}.`,
+        3,
+        ["idle", "active", "idle"],
+        { bit },
+    );
+    yield emit(
+        `Encrypt bit ${bit} by adding ${Math.floor(p / 2)} when the bit is one: cipher=${cipher}.`,
+        4,
+        ["idle", "idle", "active"],
+        { bit },
+    );
+    yield emit(
+        `Recompute the rounded value from the secret when decrypting: ${recomputed}.`,
+        5,
+        ["idle", "active", "idle"],
+        { bit },
+    );
+    yield emit(
+        `Measure the distance ${distance} from the ciphertext around the ${p}-cycle.`,
+        6,
+        ["idle", "idle", "active"],
+        { bit },
+    );
     yield emit(
         decrypted === bit
             ? `Decryption recovered bit ${decrypted} from distance ${distance} on the ${p}-cycle.`
             : `Decryption returned ${decrypted} instead of ${bit}; the rounding error was too large for these parameters.`,
+        7,
+        ["idle", "idle", decrypted === bit ? "sorted" : "error"],
+        { bit, distance, match: decrypted === bit ? 1 : 0 },
+    );
+    yield emit(
+        `Done: ciphertext ${cipher} and recovered bit ${decrypted} (${decrypted === bit ? "match" : "mismatch"}).`,
         8,
         ["idle", "idle", decrypted === bit ? "sorted" : "error"],
         { bit, distance, match: decrypted === bit ? 1 : 0 },

@@ -37,7 +37,7 @@ function digestOf(message: string): number {
 }
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(7);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -65,11 +65,11 @@ describe("RsaSignaturePkcs1V15", () => {
             const final = frames[frames.length - 1];
             expect(final?.meta["valid"]).toBe(true);
             expect(final?.meta["tamperValid"]).toBe(false);
-            expect(Number(frames[2]?.meta["recoveredDigest"])).toBe(digestOf(message));
+            expect(Number(frames[4]?.meta["recoveredDigest"])).toBe(digestOf(message));
 
             const digest = digestOf(message);
             const em = BigInt(`0x0001ff00${digest.toString(16).padStart(2, "0")}`);
-            const verifyFrame = frames[2];
+            const verifyFrame = frames[4];
             const n = BigInt(String(verifyFrame?.meta["n"]));
             const pub = BigInt(String(verifyFrame?.meta["e"]));
             expect(n).toBe(N);

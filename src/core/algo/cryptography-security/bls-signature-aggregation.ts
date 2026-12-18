@@ -102,7 +102,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const AValues: number[] = [];
     const sigmas: number[] = [];
     for (let i = 0; i < signers.length; i += 1) {
-        const a = ((signers[i]?.secret ?? 1) % order + order) % order;
+        const a = (((signers[i]?.secret ?? 1) % order) + order) % order;
         const message = signers[i]?.message ?? "";
         const h = hashToField(message, i, order);
         const H = modPow(g, h, p);
@@ -161,6 +161,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            [
+                ["h", hValues.join(",")],
+                ["H", HValues.join(",")],
+                ["g", g],
+            ],
+            -1,
+        ),
+        edges: [],
+        description: `Hash each of ${signers.length} messages into a group element H_i = g^h_i.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 1, cols: 3, p, g, h: hValues, H: HValues },
+    };
+    step += 1;
+
     for (let i = 0; i < signers.length; i += 1) {
         yield {
             stepNumber: step,
@@ -176,7 +194,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Signer ${i}: hash ${hValues[i]}, hashed point H ${HValues[i]}, signature H^a = ${sigmas[i]}.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { rows: 1, cols: 3, signer: i, h: hValues, H: HValues, A: AValues, sigmas, aggregate: 0 },
+            meta: {
+                rows: 1,
+                cols: 3,
+                signer: i,
+                h: hValues,
+                H: HValues,
+                A: AValues,
+                sigmas,
+                aggregate: 0,
+            },
         };
         step += 1;
     }
@@ -192,10 +219,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             1,
         ),
         edges: [],
-        description: `Aggregate signature = product of ${sigmas.length} signatures modulo ${p} = ${aggregate}.`,
-        codeLineNumber: 4,
+        description: `Multiply all ${sigmas.length} signatures into one aggregate modulo ${p}: ${aggregate}.`,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: 1, cols: 3, sigmas, aggregate, p },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            [
+                ["agg", aggregate],
+                ["e(agg,g)", lhs],
+                ["g", g],
+            ],
+            1,
+        ),
+        edges: [],
+        description: `Compute the pairing of the aggregate with the generator: e(aggregate, g) = ${lhs}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: 1, cols: 3, aggregate, lhs, p, g },
     };
     step += 1;
 
@@ -210,8 +255,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             2,
         ),
         edges: [],
-        description: `Pairing check: e(aggregate,g) = ${lhs} and product e(H_i,A_i) = ${rhs}; aggregate ${valid ? "valid" : "INVALID"}.`,
+        description: `Pairing check: e(aggregate,g) = ${lhs} and product e(H_i,A_i) = ${rhs}.`,
         codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows: 1, cols: 3, aggregate, lhs, rhs, valid, sigmas, H: HValues, A: AValues },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            [
+                ["lhs", lhs],
+                ["rhs", rhs],
+                ["match", String(lhs === rhs)],
+            ],
+            2,
+        ),
+        edges: [],
+        description: `Accept when the two pairing values match for the verified messages: ${lhs === rhs}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { rows: 1, cols: 3, aggregate, lhs, rhs, valid },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            [
+                ["aggregate", aggregate],
+                ["valid", String(valid)],
+                ["signers", signers.length],
+            ],
+            1,
+        ),
+        edges: [],
+        description: `Done: aggregate ${valid ? "is valid" : "is INVALID"} for ${signers.length} signers.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: { rows: 1, cols: 3, aggregate, lhs, rhs, valid, sigmas, H: HValues, A: AValues },
     };

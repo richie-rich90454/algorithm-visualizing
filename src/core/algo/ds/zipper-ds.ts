@@ -57,7 +57,12 @@ function buildTree(values: number[]): Tree | null {
     if (values.length === 0) {
         return null;
     }
-    const nodes: Array<Tree | null> = values.map((v, i) => ({ v, l: null, r: null, path: `n${i}` }));
+    const nodes: Array<Tree | null> = values.map((v, i) => ({
+        v,
+        l: null,
+        r: null,
+        path: `n${i}`,
+    }));
     for (let i = 0; i < nodes.length; i += 1) {
         const node = nodes[i];
         if (!node) {
@@ -137,7 +142,11 @@ function inorder(node: Tree | null, out: number[] = []): number[] {
     return out;
 }
 
-function frameFor(root: Tree | null, focusPath: string, done: boolean): { nodes: VisualEntity[]; edges: VisualEdge[] } {
+function frameFor(
+    root: Tree | null,
+    focusPath: string,
+    done: boolean,
+): { nodes: VisualEntity[]; edges: VisualEdge[] } {
     const nodes: VisualEntity[] = [];
     const edges: VisualEdge[] = [];
     const walk = (node: Tree, parentId: string | null, onPath: boolean): void => {
@@ -203,9 +212,10 @@ function parseMove(move: string): { kind: "L" | "R" | "U" | "S"; value: number }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; moves?: string[] } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.filter((v) => typeof v === "number")
-        : [5, 3, 8, 1, 4, 7, 9];
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.filter((v) => typeof v === "number")
+            : [5, 3, 8, 1, 4, 7, 9];
     const moves: string[] = Array.isArray(task.moves) ? task.moves : ["R", "L", "S:6", "U"];
 
     let zipper: Zipper = { focus: buildTree(values), crumbs: [] };
@@ -219,6 +229,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "tree",
         meta: { focusPath: zipper.focus?.path ?? "", depth: 0, move: "start" },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: first.nodes,
+        edges: first.edges,
+        description: `For each of ${moves.length} navigation or edit move(s):`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { focusPath: zipper.focus?.path ?? "", depth: 0, move: "loop" },
     };
     step += 1;
 
@@ -240,7 +261,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: frame.nodes,
             edges: frame.edges,
             description: `Apply ${label}; the breadcrumb stack now has ${zipper.crumbs.length} frame(s) and the focus is ${zipper.focus?.path ?? "none"}.`,
-            codeLineNumber: move.kind === "S" ? 4 : 2,
+            codeLineNumber: move.kind === "S" ? 4 : move.kind === "U" ? 3 : 2,
             layout: "tree",
             meta: {
                 move: raw,
@@ -254,6 +275,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const root = rootOf(zipper);
     const final = frameFor(root, "", true);
+    yield {
+        stepNumber: step,
+        entities: final.nodes,
+        edges: final.edges,
+        description: `After all moves rebuild from the ${zipper.crumbs.length} remaining breadcrumb(s).`,
+        codeLineNumber: 5,
+        layout: "tree",
+        meta: { move: "rebuild", depth: zipper.crumbs.length },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: final.nodes,

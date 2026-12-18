@@ -43,7 +43,7 @@ const ADDEND = 0x1234;
 /** A toy keyed permutation: XOR, odd multiplication, and addition modulo 2^16. */
 export function toyEncrypt(key: number, block: number): number {
     const k = key & MASK;
-    return ((((block ^ k) * MULTIPLIER) + ADDEND + k) & MASK);
+    return ((block ^ k) * MULTIPLIER + ADDEND + k) & MASK;
 }
 
 /** Chain a list of blocks with CBC under a fixed key. */
@@ -98,6 +98,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(blocks, -1, 0),
+        edges: [],
+        description: `For each of ${blocks.length} block(s), chain under K1 with CBC encryption.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { blocks: blocks.length, k1, k2, inner: 0, tag: 0 },
+    };
+    step += 1;
+
     let chain = 0;
     for (let index = 0; index < blocks.length; index += 1) {
         const block = blocks[index] ?? 0;
@@ -114,6 +125,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(blocks, -1, blocks.length),
+        edges: [],
+        description: `Append a final block encoding the message length ${blocks.length}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { blocks: blocks.length, k1, k2, inner, tag: 0 },
+    };
+    step += 1;
+
     const afterLength = toyEncrypt(k2, toyEncrypt(k2, inner) ^ (blocks.length & MASK));
     yield {
         stepNumber: step,
@@ -121,6 +143,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Length block ${blocks.length} appended and chained under K2; tag is ${afterLength.toString(16).padStart(4, "0")}.`,
         codeLineNumber: 4,
+        layout: "array",
+        meta: { blocks: blocks.length, k1, k2, inner, tag: afterLength },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(blocks, -1, blocks.length),
+        edges: [],
+        description: `Done: tag ${afterLength.toString(16).padStart(4, "0")} authenticates the message under K1 and K2.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: { blocks: blocks.length, k1, k2, inner, tag: afterLength },
     };

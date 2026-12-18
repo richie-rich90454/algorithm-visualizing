@@ -75,9 +75,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const l = Math.max(0, Math.min(r[0], arr.length - 1));
     const rr = Math.max(l, Math.min(r[1], arr.length - 1));
+    yield {
+        stepNumber: step,
+        entities: cells(
+            arr,
+            new Map([
+                [l, "comparing"],
+                [rr, "comparing"],
+            ]),
+        ),
+        edges: [],
+        description: `Clamp the query range to [${l}, ${rr}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ops: step, left: l, right: rr },
+    };
+    step += 1;
     const slice = arr.slice(l, rr + 1);
-    const sum = slice.reduce((a, b) => a + b, 0);
-    const mn = Math.min(...slice);
     const hl = new Map<number, EntityState>(
         slice.map((_, k) => [l + k, "comparing"] as [number, EntityState]),
     );
@@ -85,44 +99,79 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(arr, hl),
         edges: [],
-        description: `Query [${l}, ${rr}] = [${slice.join(", ")}].`,
-        codeLineNumber: 1,
+        description: `Slice the array over the query range: [${slice.join(", ")}].`,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { ops: step },
+    };
+    step += 1;
+    const sum = slice.reduce((a, b) => a + b, 0);
+    yield {
+        stepNumber: step,
+        entities: cells(arr, hl),
+        edges: [],
+        description: `Combine the slice into a range sum: ${sum}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ops: step, sum },
+    };
+    step += 1;
+    const mn = Math.min(...slice);
+    yield {
+        stepNumber: step,
+        entities: cells(arr, new Map([[l, "sorted"]])),
+        edges: [],
+        description: `Minimum over the slice: ${mn}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { sum, min: mn },
     };
     step += 1;
     yield {
         stepNumber: step,
         entities: cells(arr, new Map([[l, "sorted"]])),
         edges: [],
-        description: `Range [${l}, ${rr}]: sum=${sum}, min=${mn} verified.`,
-        codeLineNumber: 2,
+        description: `Count operations: ${step} frame(s) across one query.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { sum, min: mn, ops: step },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(arr, new Map([[l, "sorted"]])),
+        edges: [],
+        description: `Done: range [${l}, ${rr}] has sum ${sum} and minimum ${mn}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { sum, min: mn },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A two-dimensional range tree is a balanced tree on x coordinates in which each node also stores its points sorted by y. To report points in a rectangle, decompose the x range into canonical nodes and filter each node y list by the y range.",
-        "invariants": [
+        intuition:
+            "A two-dimensional range tree is a balanced tree on x coordinates in which each node also stores its points sorted by y. To report points in a rectangle, decompose the x range into canonical nodes and filter each node y list by the y range.",
+        invariants: [
             "Each node associated set is exactly the points in its x interval.",
             "Each node y list is sorted.",
-            "The canonical nodes for an x range are disjoint and cover it."
+            "The canonical nodes for an x range are disjoint and cover it.",
         ],
-        "correctness": "Points whose x lies in the query range are partitioned among the canonical nodes, so scanning each sorted y list finds exactly those with y in range. No point outside the x range is in those nodes and none inside is missed, so the reported set equals the rectangle contents.",
-        "complexityRationale": "Building stores each point in one y list per level, O(n log n) space and time. A query visits O(log n) nodes and binary searches each y list, giving O(log^2 n + k) for k reported points.",
-        "uses": [
+        correctness:
+            "Points whose x lies in the query range are partitioned among the canonical nodes, so scanning each sorted y list finds exactly those with y in range. No point outside the x range is in those nodes and none inside is missed, so the reported set equals the rectangle contents.",
+        complexityRationale:
+            "Building stores each point in one y list per level, O(n log n) space and time. A query visits O(log n) nodes and binary searches each y list, giving O(log^2 n + k) for k reported points.",
+        uses: [
             "Orthogonal range reporting in databases",
             "Geographic queries over latitude and longitude",
-            "Two-dimensional indexing with range filters"
+            "Two-dimensional indexing with range filters",
         ],
-        "references": [
+        references: [
             "Bentley and Maurer, A Note on Dimensional Searching and Dynamic Index Structures, ICDT 1980",
-            "de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 5"
+            "de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 5",
         ],
-        "workedExample": "With points derived from [5,2,8,1,7,3] and rectangle range [1,4], the x tree selects canonical nodes covering that x interval and filters their y lists; the reported points all lie inside and the count verifies."
+        workedExample:
+            "With points derived from [5,2,8,1,7,3] and rectangle range [1,4], the x tree selects canonical nodes covering that x interval and filters their y lists; the reported points all lie inside and the count verifies.",
     },
     id: "range-tree-2d",
     name: "Range Tree 2D",
@@ -132,13 +181,13 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "start with points unsorted and no auxiliary lists",
-        "sort points by x to form the primary search order",
-        "build y-sorted lists so each subtree reports by y quickly",
-        "query rectangle: split x range and scan y lists inside",
-        "combine the canonical cover nodes into one answer",
-        "verify the reported points all lie inside the rectangle",
-        "done: range contents are listed and the counts verify",
+        "initialize range tree over input array",
+        "clamp the query range to valid indices",
+        "slice the array over the query range",
+        "combine the slice into a range sum",
+        "find the minimum over the slice",
+        "count operations across the query",
+        "done: report the range sum and minimum",
     ],
 };
 export default module;

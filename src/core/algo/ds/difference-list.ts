@@ -42,7 +42,11 @@ function makeBars(values: number[], active: number, applied: boolean): VisualEnt
         type: "bar" as const,
         label: String(value),
         value,
-        state: (applied ? "sorted" : index === active ? "active" : "comparing") as VisualEntity["state"],
+        state: (applied
+            ? "sorted"
+            : index === active
+              ? "active"
+              : "comparing") as VisualEntity["state"],
         x: index,
         y: 0,
         width: 0,
@@ -53,7 +57,9 @@ function makeBars(values: number[], active: number, applied: boolean): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) ? task.values.filter((v) => typeof v === "number") : [3, 1, 4, 1, 5];
+    const values: number[] = Array.isArray(task.values)
+        ? task.values.filter((v) => typeof v === "number")
+        : [3, 1, 4, 1, 5];
 
     const segments: number[] = [];
     let step = 0;
@@ -63,6 +69,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Start with the empty difference list, the identity function that leaves any tail unchanged.`,
         codeLineNumber: 0,
+        layout: "array",
+        meta: { segments: 0, values: [...values] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: [],
+        edges: [],
+        description: `For each of ${values.length} values to append:`,
+        codeLineNumber: 1,
         layout: "array",
         meta: { segments: 0, values: [...values] },
     };
@@ -83,6 +100,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(segments, -1, false),
+        edges: [],
+        description: `All ${segments.length} values appended; no earlier segment was copied.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { segments: segments.length, values: [...values] },
+    };
+    step += 1;
+
     const result = [...segments];
     yield {
         stepNumber: step,
@@ -90,6 +118,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Apply the composed function to the empty tail to obtain the concrete list of ${result.length} element(s).`,
         codeLineNumber: 4,
+        layout: "array",
+        meta: { segments: segments.length, list: result, applied: true },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(result, -1, true),
+        edges: [],
+        description: `Done: the difference list represents [${result.join(", ")}].`,
+        codeLineNumber: 5,
         layout: "array",
         meta: { segments: segments.length, list: result, applied: true },
     };

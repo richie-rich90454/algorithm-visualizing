@@ -68,7 +68,12 @@ function grayCode(index: number): number {
     return (index ^ (index >>> 1)) & 0xff;
 }
 
-function makeBars(blocks: number[], results: number[], current: number, final: boolean): VisualEntity[] {
+function makeBars(
+    blocks: number[],
+    results: number[],
+    current: number,
+    final: boolean,
+): VisualEntity[] {
     return blocks.map((block, index) => {
         let state: EntityState = "idle";
         if (final) {
@@ -95,9 +100,10 @@ function makeBars(blocks: number[], results: number[], current: number, final: b
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PmacInput | null) ?? {};
-    const blocks = Array.isArray(task.blocks) && task.blocks.length > 0
-        ? task.blocks.map((value) => ((Math.floor(Number(value)) % 256) + 256) % 256)
-        : [0x01, 0x02, 0x03, 0x04];
+    const blocks =
+        Array.isArray(task.blocks) && task.blocks.length > 0
+            ? task.blocks.map((value) => ((Math.floor(Number(value)) % 256) + 256) % 256)
+            : [0x01, 0x02, 0x03, 0x04];
     const key = Math.floor(Number(task.key)) & 0xff || 0x2a;
     const offset = toyEncrypt(key, 0);
     const results: number[] = [];
@@ -114,17 +120,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(blocks, results, -1, false),
+        edges: [],
+        description: `For each of ${blocks.length} message block(s):`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { blocks: blocks.length, key, offset, results, accumulator, tag: -1 },
+    };
+    step += 1;
+
     for (let i = 0; i < blocks.length; i += 1) {
         const gamma = gfMultiply(offset, grayCode(i + 1));
+        yield {
+            stepNumber: step,
+            entities: makeBars(blocks, results, -1, false),
+            edges: [],
+            description: `Block ${i}: mask = offset * gray(${i + 1}) = 0x${gamma.toString(16).padStart(2, "0")}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                blocks: blocks.length,
+                key,
+                offset,
+                results: [...results],
+                accumulator,
+                tag: -1,
+            },
+        };
+        step += 1;
         const result = toyEncrypt(key, (blocks[i] ?? 0) ^ gamma);
+        yield {
+            stepNumber: step,
+            entities: makeBars(blocks, results, i, false),
+            edges: [],
+            description: `Block ${i}: encrypt the block xored with the mask to 0x${result.toString(16).padStart(2, "0")}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                blocks: blocks.length,
+                key,
+                offset,
+                results: [...results],
+                accumulator,
+                tag: -1,
+            },
+        };
+        step += 1;
         results.push(result);
         accumulator ^= result;
         yield {
             stepNumber: step,
             entities: makeBars(blocks, results, i, false),
             edges: [],
-            description: `Block ${i}: mask 0x${gamma.toString(16).padStart(2, "0")}, encrypt to 0x${result.toString(16).padStart(2, "0")}, and xor into the accumulator.`,
-            codeLineNumber: 3,
+            description: `Block ${i}: xor into the accumulator, now 0x${accumulator.toString(16).padStart(2, "0")}.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 blocks: blocks.length,
@@ -139,15 +190,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const endMask = toyEncrypt(key, blocks.length);
+    yield {
+        stepNumber: step,
+        entities: makeBars(blocks, results, -1, false),
+        edges: [],
+        description: `Combine the accumulator with an encryption of the block count: 0x${endMask.toString(16).padStart(2, "0")}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { blocks: blocks.length, key, offset, results, accumulator, endMask, tag: -1 },
+    };
+    step += 1;
+
     const tag = toyEncrypt(key, accumulator ^ endMask);
     yield {
         stepNumber: step,
         entities: makeBars(blocks, results, -1, true),
         edges: [],
-        description: `Fold in the block-count mask and encrypt; the tag is 0x${tag.toString(16).padStart(2, "0")}.`,
+        description: `Encrypt once more to obtain the tag 0x${tag.toString(16).padStart(2, "0")}.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { blocks: blocks.length, key, offset, results, accumulator, endMask, tag, toy: true, done: true },
+        meta: { blocks: blocks.length, key, offset, results, accumulator, endMask, tag, toy: true },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(blocks, results, -1, true),
+        edges: [],
+        description: `Done: tag 0x${tag.toString(16).padStart(2, "0")} over blocks [${results.map((v) => v.toString(16)).join(", ")}].`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            blocks: blocks.length,
+            key,
+            offset,
+            results,
+            accumulator,
+            endMask,
+            tag,
+            toy: true,
+            done: true,
+        },
     };
 }
 

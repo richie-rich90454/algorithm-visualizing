@@ -39,7 +39,7 @@ export function round16to4(value: number): number {
 
 /** Deterministic public polynomial from a seed. */
 export function publicPoly(seed: number): number[] {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return Array.from({ length: N }, () => {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
         return (state >>> 12) % Q;
@@ -48,7 +48,7 @@ export function publicPoly(seed: number): number[] {
 
 /** Deterministic secret polynomial with binary coefficients. */
 export function secretPoly(seed: number): number[] {
-    let state = ((seed >>> 0) ^ 0x5bd1e995) || 1;
+    let state = (seed >>> 0) ^ 0x5bd1e995 || 1;
     return Array.from({ length: N }, () => {
         state = (Math.imul(state, 1103515245) + 12345) >>> 0;
         return (state >>> 16) & 1;
@@ -75,7 +75,11 @@ export function reconcile(first: number[], second: number[]): number {
 }
 
 /** Encapsulate: return the ciphertext and shared bit. */
-export function encapsulate(a: number[], b: number[], r: number[]): { ciphertext: number[]; bit: number } {
+export function encapsulate(
+    a: number[],
+    b: number[],
+    r: number[],
+): { ciphertext: number[]; bit: number } {
     const ciphertext = roundCipher(a, r);
     return { ciphertext, bit: reconcile(b, r) };
 }
@@ -124,12 +128,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(b, 0),
+        entities: makeBars(s, 0),
         edges: [],
-        description: `Round the product a times the binary secret down from modulus 16 to modulus 4.`,
+        description: `Sample the small binary secret polynomial s = ${s.join("")}.`,
         codeLineNumber: 1,
         layout: "array",
+        meta: { seed, s: s.join(","), bit: 0, agreed: false },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(b, 0),
+        edges: [],
+        description: `Round the product a times the binary secret down from modulus 16 to modulus 4: b = ${b.join(",")}.`,
+        codeLineNumber: 2,
+        layout: "array",
         meta: { seed, b: b.join(","), bit: 0, agreed: false },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(r, 0),
+        edges: [],
+        description: `Sample a fresh binary message polynomial r = ${r.join("")}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { seed, r: r.join(","), bit: 0, agreed: false },
     };
     step += 1;
 
@@ -138,8 +164,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(ciphertext, 0),
         edges: [],
-        description: `Encapsulate with a fresh binary r: ciphertext ${ciphertext.join(",")}, shared bit ${bit}.`,
-        codeLineNumber: 2,
+        description: `Round the public times message product into the ciphertext ${ciphertext.join(",")}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { seed, ciphertext: ciphertext.join(","), bit: 0, agreed: false },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars([bit, 0, 0, 0], 0),
+        edges: [],
+        description: `Reconcile the rounded key with the ciphertext into shared bit ${bit}.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: { seed, ciphertext: ciphertext.join(","), bit, agreed: false },
     };
@@ -150,8 +187,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars([bit, recovered, ...ciphertext.slice(0, 2)], 0),
         edges: [],
-        description: `Decapsulate with the secret: bit ${recovered}, ${recovered === bit ? "matching" : "mismatch"}. Toy rounding, not Saber security.`,
-        codeLineNumber: 3,
+        description: `Reconcile the ciphertext with the secret: bit ${recovered}, ${recovered === bit ? "matching" : "mismatch"}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { seed, bit, recovered, agreed: recovered === bit },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars([bit, recovered, ...ciphertext.slice(0, 2)], 0),
+        description: `Done: shared bits ${bit} and ${recovered} ${recovered === bit ? "agree" : "disagree"}. Toy rounding, not Saber security.`,
+        edges: [],
+        codeLineNumber: 7,
         layout: "array",
         meta: { seed, bit, recovered, agreed: recovered === bit },
     };

@@ -46,7 +46,7 @@ function buildState(key: number[]): State {
     const p = Array.from({ length: 18 }, () => next());
     const s = Array.from({ length: 4 }, () => Array.from({ length: 256 }, () => next()));
     for (let i = 0; i < 18; i += 1) {
-        p[i] = ((p[i] ?? 0) ^ (key[i % key.length] ?? 0) * 0x01010101) >>> 0;
+        p[i] = ((p[i] ?? 0) ^ ((key[i % key.length] ?? 0) * 0x01010101)) >>> 0;
     }
     return { p, s };
 }
@@ -118,6 +118,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(block, "visited"),
+        edges: [],
+        description: `Mix ${key.length} key byte groups into the P array, forming ${state.p.length} round keys.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { step, mode, rounds, pWords: state.p.length, keyWords: key.length },
+    };
+    step += 1;
+
     const order =
         mode === "encrypt"
             ? Array.from({ length: rounds }, (_, i) => i)
@@ -139,6 +150,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { step: step, round: round + 1, left, right },
         };
         step += 1;
+        if (step === 3) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(bytes, "comparing"),
+                edges: [],
+                description: `F(L) = (S0[a] + S1[b]) xor S2[c] + S3[d] modulo 2^32, using four S-box lookups.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { step, round: round + 1, left, right },
+            };
+            step += 1;
+        }
     }
     const temp = left;
     left = right;
@@ -151,13 +174,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         left = (left ^ (state.p[0] ?? 0)) >>> 0;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(fromWords(left, right), "visited"),
+        edges: [],
+        description: `Undo the final swap and XOR the last two P entries into R and L, giving (${left.toString(16)}, ${right.toString(16)}).`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { step, mode, rounds, left, right },
+    };
+    step += 1;
+
     const output = fromWords(left, right);
     yield {
         stepNumber: step,
         entities: makeBars(output, "sorted"),
         edges: [],
-        description: `Finished Blowfish-style ${mode}; output ${output.map((v) => v.toString(16).padStart(2, "0")).join("")}.`,
+        description: `Reassemble the two words into eight bytes: ${output.map((v) => v.toString(16).padStart(2, "0")).join("")}.`,
         codeLineNumber: 5,
+        layout: "array",
+        meta: { step, mode, output, rounds },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(output, "sorted"),
+        edges: [],
+        description: `Emit the ${mode === "encrypt" ? "ciphertext" : "recovered plaintext"} ${output.map((v) => v.toString(16).padStart(2, "0")).join("")}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { step, mode, output, rounds },
     };
@@ -203,8 +248,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize the 18-word P array and four 256-word S boxes deterministically",
         "mix key bytes into the P array to form the round keys",
-        "encryption: for each round XOR P[i] into L and F(L) into R, then swap",
-        "decryption: walk the same rounds with P entries in reverse order",
+        "for each round XOR P[i] into L and F(L) into R, then swap (decrypt walks P in reverse)",
         "F(L) = (S0[a] + S1[b]) xor S2[c] plus S3[d] modulo two to the 32",
         "undo the final swap and XOR the last two P entries into R and L",
         "reassemble the two words into eight bytes",

@@ -110,35 +110,84 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    const roundMeta = (round: number, extra: Record<string, unknown> = {}) => ({
+        rows: 1,
+        cols: BITS.length,
+        modulus: N,
+        accepted: false,
+        verdicts: result.accepted.slice(0, round + 1).map((value) => (value ? 1 : 0)),
+        commitments: result.commitments.slice(0, round + 1),
+        responses: result.responses.slice(0, round + 1),
+        ...extra,
+    });
+    yield {
+        stepNumber: step++,
+        entities: makeCells(result.commitments, result.responses, result.accepted, 0),
+        edges: [],
+        description: `For each of ${BITS.length} challenge rounds:`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: roundMeta(-1),
+    };
     for (let round = 0; round < BITS.length; round += 1) {
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeCells(result.commitments, result.responses, result.accepted, round + 1),
             edges: [],
-            description: `Round ${round + 1}: challenge ${BITS[round]}, response ${result.responses[round]} ${result.accepted[round] ? "accepted" : "rejected"}.`,
+            description: `Round ${round + 1}: prover sends commitment x = ${result.commitments[round]} (a nonce square).`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: {
-                rows: 1,
-                cols: BITS.length,
-                modulus: N,
-                accepted: false,
-                verdicts: result.accepted.slice(0, round + 1).map((value) => (value ? 1 : 0)),
-                commitments: result.commitments.slice(0, round + 1),
-                responses: result.responses.slice(0, round + 1),
-            },
+            meta: roundMeta(round),
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeCells(result.commitments, result.responses, result.accepted, round + 1),
+            edges: [],
+            description: `Round ${round + 1}: verifier sends challenge bit ${BITS[round]}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: roundMeta(round, { challenge: BITS[round] }),
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeCells(result.commitments, result.responses, result.accepted, round + 1),
+            edges: [],
+            description: `Round ${round + 1}: prover answers y = ${result.responses[round]} (${BITS[round] === 1 ? "nonce times secret" : "nonce"}).`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: roundMeta(round),
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeCells(result.commitments, result.responses, result.accepted, round + 1),
+            edges: [],
+            description: `Round ${round + 1}: verifier squares y and compares: ${result.accepted[round] ? "accepted" : "rejected"}.`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: roundMeta(round),
+        };
     }
+
+    yield {
+        stepNumber: step++,
+        entities: makeCells(result.commitments, result.responses, result.accepted, BITS.length),
+        edges: [],
+        description: result.accepted.every(Boolean)
+            ? `All rounds passed; the session is accepted.`
+            : `Reject the whole session: ${result.accepted.filter((v) => !v).length} round(s) failed.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: roundMeta(BITS.length - 1, { done: false }),
+    };
 
     yield {
         stepNumber: step,
         entities: makeCells(result.commitments, result.responses, result.accepted, BITS.length),
         edges: [],
         description: cheater
-            ? `Cheater detected: ${result.accepted.filter(Boolean).length} of ${BITS.length} rounds passed.`
-            : `Prover accepted: all ${BITS.length} rounds verified.`,
-        codeLineNumber: 5,
+            ? `Done: cheater detected, ${result.accepted.filter(Boolean).length} of ${BITS.length} rounds passed.`
+            : `Done: prover accepted, all ${BITS.length} rounds verified.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: 1,

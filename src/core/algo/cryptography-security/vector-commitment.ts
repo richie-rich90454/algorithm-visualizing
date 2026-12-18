@@ -16,7 +16,10 @@ import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 const PRIME = 2147483647;
 
 function generators(dimension: number): number[] {
-    return Array.from({ length: dimension }, (_, index) => (2 ** (index + 3) + 12345 * (index + 1)) % PRIME);
+    return Array.from(
+        { length: dimension },
+        (_, index) => (2 ** (index + 3) + 12345 * (index + 1)) % PRIME,
+    );
 }
 
 function commit(vector: number[], randomness: number, gens: number[], h: number): number {
@@ -58,7 +61,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Committing to a ${vector.length}-entry vector with a random blinder in a 31-bit field.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { phase: "setup", commitment: null as number | null, verification: false, vector: [...vector] },
+        meta: {
+            phase: "setup",
+            commitment: null as number | null,
+            verification: false,
+            vector: [...vector],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(vector, -1),
+        edges: [],
+        description: `Set the running total to zero.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { phase: "accumulate", commitment: null, verification: false, vector: [...vector] },
     };
     step += 1;
 
@@ -72,20 +91,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Accumulated message entry ${i + 1} times its generator into the running commitment.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { phase: "accumulate", commitment: null, verification: false, vector: [...vector] },
+            meta: {
+                phase: "accumulate",
+                commitment: null,
+                verification: false,
+                vector: [...vector],
+            },
         };
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(vector, -1),
+        edges: [],
+        description: `Add the blinder ${randomness} times the blinding generator ${h}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            phase: "blind",
+            commitment: null,
+            verification: false,
+            vector: [...vector],
+            randomness,
+        },
+    };
+    step += 1;
+
     const commitment = commit(vector, randomness, gens, h);
+    yield {
+        stepNumber: step,
+        entities: makeEntities(vector, -1),
+        edges: [],
+        description: `Reduce modulo the prime to form commitment ${commitment}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { phase: "commit", commitment, verification: false, vector: [...vector], randomness },
+    };
+    step += 1;
+
     const reopened = commit(vector, randomness, gens, h);
     const verification = reopened === commitment;
     yield {
         stepNumber: step,
         entities: makeEntities(vector, -1),
         edges: [],
-        description: `Commitment ${commitment} formed; reopening the vector verifies as ${verification}.`,
-        codeLineNumber: 4,
+        description: `Reopen with the same vector: ${reopened} equals ${commitment}: ${verification}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { phase: "reopen", commitment, verification, vector: [...vector], randomness },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(vector, -1),
+        edges: [],
+        description: `Done: commitment ${commitment}, verification ${verification}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { phase: "done", commitment, verification, vector: [...vector], randomness },
     };

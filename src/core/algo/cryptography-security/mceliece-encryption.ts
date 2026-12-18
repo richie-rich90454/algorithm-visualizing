@@ -87,7 +87,11 @@ export interface McElieceData {
  * Full toy McEliece round trip. The permutation is part of the private key and
  * scrambles the code columns; `errorPosition = -1` means no error was added.
  */
-export function buildMcEliece(message: number, errorPosition: number, perm: number[]): McElieceData {
+export function buildMcEliece(
+    message: number,
+    errorPosition: number,
+    perm: number[],
+): McElieceData {
     const messageBits = bits(message, K);
     const gPub = G.map((row) => perm.map((column) => row[column] ?? 0));
     const hPriv = H.map((row) => perm.map((column) => row[column] ?? 0));
@@ -103,7 +107,9 @@ export function buildMcEliece(message: number, errorPosition: number, perm: numb
         }
         ciphertext[j] = sum % 2;
     }
-    const syndrome = hPriv.map((row) => row.reduce((sum, entry, j) => sum + entry * (ciphertext[j] ?? 0), 0) % 2);
+    const syndrome = hPriv.map(
+        (row) => row.reduce((sum, entry, j) => sum + entry * (ciphertext[j] ?? 0), 0) % 2,
+    );
     let errorFound = -1;
     for (let p = 0; p < N; p += 1) {
         const column = hPriv.map((row) => row[p] ?? 0);
@@ -143,7 +149,8 @@ function makeCells(values: Array<string | null>, current: number): VisualEntity[
     const entities: VisualEntity[] = [];
     for (let row = 0; row < ROWS.length; row += 1) {
         const value = values[row];
-        const state: EntityState = row === current ? "comparing" : value !== null ? "sorted" : "idle";
+        const state: EntityState =
+            row === current ? "comparing" : value !== null ? "sorted" : "idle";
         entities.push({
             id: `cell-${row}-0`,
             type: "cell",
@@ -174,10 +181,14 @@ function makeCells(values: Array<string | null>, current: number): VisualEntity[
 
 /** The toy McEliece generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { message?: number; errorPosition?: number; perm?: number[] } | null) ?? {};
-    const message = typeof task.message === "number" ? ((Math.floor(task.message) % 16) + 16) % 16 : 11;
-    const errorPosition = typeof task.errorPosition === "number" ? Math.floor(task.errorPosition) : 3;
-    const perm = Array.isArray(task.perm) && task.perm.length === N ? [...task.perm] : [...DEFAULT_PERM];
+    const task =
+        (input as { message?: number; errorPosition?: number; perm?: number[] } | null) ?? {};
+    const message =
+        typeof task.message === "number" ? ((Math.floor(task.message) % 16) + 16) % 16 : 11;
+    const errorPosition =
+        typeof task.errorPosition === "number" ? Math.floor(task.errorPosition) : 3;
+    const perm =
+        Array.isArray(task.perm) && task.perm.length === N ? [...task.perm] : [...DEFAULT_PERM];
     const data = buildMcEliece(message, errorPosition, perm);
 
     const values: Array<string | null> = Array(ROWS.length).fill(null);
@@ -197,24 +208,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             perm: [...perm],
             ...(values[0] !== null ? { message } : {}),
             ...(values[3] !== null ? { ciphertext: [...data.ciphertext] } : {}),
-            ...(values[4] !== null ? { syndrome: [...data.syndrome], errorFound: data.errorFound } : {}),
-            ...(values[6] !== null ? { recovered: data.recovered, agreed: data.recovered === message } : {}),
+            ...(values[4] !== null
+                ? { syndrome: [...data.syndrome], errorFound: data.errorFound }
+                : {}),
+            ...(values[6] !== null
+                ? { recovered: data.recovered, agreed: data.recovered === message }
+                : {}),
         },
     });
 
-    yield emit(-1, 0, `Toy McEliece setup: [7,4,3] Hamming code, one-bit error, secret column permutation (not secure).`);
+    yield emit(
+        -1,
+        0,
+        `Toy McEliece setup: [7,4,3] Hamming code, one-bit error, secret column permutation (not secure).`,
+    );
+    yield emit(
+        -1,
+        1,
+        `Scramble the code columns with the secret permutation [${perm.join(", ")}].`,
+    );
     values[0] = data.messageBits.join("");
     values[1] = data.gPub[0]?.join("") ?? "";
-    yield emit(0, 1, `Public key is the permuted generator; its first row is ${values[1]}. The permutation stays private.`);
+    yield emit(
+        0,
+        2,
+        `Public key is the permuted generator; its first row is ${values[1]}. The permutation stays private.`,
+    );
+    yield emit(0, 3, `Encode the message ${values[0]} as c = m*G_pub mod 2.`);
     values[2] = data.error.join("");
     values[3] = data.ciphertext.join("");
-    yield emit(3, 3, `Encrypt: c = m*G_pub plus a one-bit error = ${values[3]}.`);
+    yield emit(3, 4, `Flip at most one bit to add the error ${values[2]}: c = ${values[3]}.`);
     values[4] = data.syndrome.join("");
     values[5] = String(data.errorFound);
-    yield emit(5, 5, `Syndrome c*H_priv = ${values[4]} identifies the flipped bit at position ${data.errorFound}.`);
+    yield emit(5, 5, `Syndrome c*H_priv = ${values[4]}.`);
+    yield emit(
+        5,
+        6,
+        `Match the syndrome to a column to locate the flipped bit at position ${data.errorFound}.`,
+    );
     values[6] = String(data.recovered);
     values[7] = data.recovered === message ? "yes" : "no";
-    yield emit(7, 7, `Remove the error and read the message: ${data.recovered} (agreement: ${data.recovered === message}).`);
+    yield emit(
+        7,
+        7,
+        `Remove the error and read the message from identity columns: ${data.recovered}.`,
+    );
+    yield emit(
+        7,
+        8,
+        `Done: decoded message ${data.recovered}, agreement ${data.recovered === message ? "yes" : "no"}.`,
+    );
 }
 
 /** The toy McEliece encryption module. */

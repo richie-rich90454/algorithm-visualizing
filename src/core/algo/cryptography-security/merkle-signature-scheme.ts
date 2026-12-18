@@ -279,7 +279,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(new Set(), `Built ${LEAVES} one-time public keys; root ${scheme.root} commits to all of them.`, 0);
+    yield frame(
+        new Set(),
+        `Built ${LEAVES} one-time public keys; root ${scheme.root} commits to all of them.`,
+        0,
+    );
+    step += 1;
+
+    yield frame(
+        new Set([6]),
+        `Hash sibling pairs upward until a single root ${scheme.root} remains.`,
+        1,
+    );
+    step += 1;
+
+    yield frame(new Set([leafIndex]), `Select unused leaf index ${leafIndex} for this message.`, 2);
     step += 1;
 
     const sibling0 = leafIndex ^ 1;
@@ -299,12 +313,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
-    const final = frame(new Set([leafIndex, sibling0, parent, parentSibling, 6]), "", verified ? 6 : 5);
+    yield frame(
+        new Set([leafIndex, sibling0, parent, parentSibling]),
+        `Collect one sibling hash per tree level: ${authPath.map((value) => value.slice(0, 8)).join(", ")}.`,
+        5,
+    );
+    step += 1;
+
+    yield frame(
+        new Set([leafIndex, sibling0, parent, parentSibling, 6]),
+        `Verify by rebuilding the leaf and folding to the root ${scheme.root}.`,
+        6,
+    );
+    step += 1;
+
+    const final = frame(new Set([leafIndex, sibling0, parent, parentSibling, 6]), "", 7);
     yield {
         ...final,
         description: verified
-            ? "Accepted: the rebuilt leaf folds to the published root."
-            : "Rejected: the rebuilt leaf does not match the published root.",
+            ? "Done: accepted, the rebuilt leaf folds to the published root."
+            : "Done: rejected, the rebuilt leaf does not match the published root.",
         meta: { ...baseMeta, verified, converged: true },
     };
 }

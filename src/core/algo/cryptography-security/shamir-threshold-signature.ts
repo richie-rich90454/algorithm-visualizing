@@ -45,8 +45,8 @@ function reconstruct(shares: Array<{ x: number; y: number }>): number {
             if (m === j) continue;
             const sm = shares[m];
             if (!sm) continue;
-            const numerator = ((-sm.x) % Q + Q) % Q;
-            const denominator = ((sj.x - sm.x) % Q + Q) % Q;
+            const numerator = ((-sm.x % Q) + Q) % Q;
+            const denominator = (((sj.x - sm.x) % Q) + Q) % Q;
             basis = (basis * numerator * inv(denominator)) % Q;
         }
         secret = (secret + sj.y * basis) % Q;
@@ -54,7 +54,13 @@ function reconstruct(shares: Array<{ x: number; y: number }>): number {
     return ((secret % Q) + Q) % Q;
 }
 
-function makeNodes(shares: Array<{ x: number; y: number }>, secret: number, revealed: number, chosen: number[], done: boolean): VisualEntity[] {
+function makeNodes(
+    shares: Array<{ x: number; y: number }>,
+    secret: number,
+    revealed: number,
+    chosen: number[],
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [
         {
             id: "secret",
@@ -88,17 +94,32 @@ function makeNodes(shares: Array<{ x: number; y: number }>, secret: number, reve
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { secret?: number; threshold?: number; shares?: number; message?: string } | null) ?? {};
+    const task =
+        (input as {
+            secret?: number;
+            threshold?: number;
+            shares?: number;
+            message?: string;
+        } | null) ?? {};
     const secret = Math.max(1, (typeof task.secret === "number" ? task.secret : 42) % Q);
-    const threshold = Math.max(2, Math.min(6, Math.floor(typeof task.threshold === "number" ? task.threshold : 3)));
-    const count = Math.max(threshold, Math.min(8, Math.floor(typeof task.shares === "number" ? task.shares : 5)));
+    const threshold = Math.max(
+        2,
+        Math.min(6, Math.floor(typeof task.threshold === "number" ? task.threshold : 3)),
+    );
+    const count = Math.max(
+        threshold,
+        Math.min(8, Math.floor(typeof task.shares === "number" ? task.shares : 5)),
+    );
     const message = String(task.message ?? "SIGN");
 
     const coeffs = [secret];
     for (let i = 1; i < threshold; i += 1) {
         coeffs.push(((secret * 31 + i * 17 + 7) % (Q - 1)) + 1);
     }
-    const shares = Array.from({ length: count }, (_, i) => ({ x: i + 1, y: evaluate(coeffs, i + 1) }));
+    const shares = Array.from({ length: count }, (_, i) => ({
+        x: i + 1,
+        y: evaluate(coeffs, i + 1),
+    }));
     const chosen = shares.slice(0, threshold).map((_, i) => i);
     const recovered = reconstruct(chosen.map((i) => shares[i]!).filter(Boolean));
 
@@ -108,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     messageNum = messageNum + 1;
     const signature = (recovered * messageNum) % Q;
-    const valid = ((signature * inv(messageNum)) % Q) === recovered;
+    const valid = (signature * inv(messageNum)) % Q === recovered;
 
     yield {
         stepNumber: 0,
@@ -119,9 +140,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "point",
         meta: { q: Q, threshold, shares: count, secret, recovered: 0, valid: false },
     };
+    yield {
+        stepNumber: 1,
+        entities: makeNodes(shares, secret, 0, chosen, false),
+        edges: [],
+        description: `Coefficients [${coeffs.join(", ")}] up to degree ${threshold - 1}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { q: Q, threshold, shares: count, secret, recovered: 0, valid: false },
+    };
     for (let i = 0; i < count; i += 1) {
         yield {
-            stepNumber: i + 1,
+            stepNumber: i + 2,
             entities: makeNodes(shares, secret, i + 1, chosen, false),
             edges: [],
             description: `Share ${i + 1}: f(${shares[i]?.x}) = ${shares[i]?.y}.`,
@@ -131,7 +161,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     }
     yield {
-        stepNumber: count + 1,
+        stepNumber: count + 2,
+        entities: makeNodes(shares, secret, count, chosen, false),
+        edges: [],
+        description: `Gather ${threshold} shares [${chosen.join(", ")}] and compute Lagrange weights at zero.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { q: Q, threshold, shares: count, secret, recovered, valid: false },
+    };
+    yield {
+        stepNumber: count + 3,
         entities: makeNodes(shares, secret, count, chosen, true),
         edges: chosen.map((i) => ({
             id: `edge-${i}`,
@@ -143,6 +182,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         description: `Any ${threshold} shares interpolate to secret ${recovered}; signature ${signature} verifies: ${valid}.`,
         codeLineNumber: 4,
+        layout: "point",
+        meta: { q: Q, threshold, shares: count, secret, recovered, signature, valid, messageNum },
+    };
+    yield {
+        stepNumber: count + 4,
+        entities: makeNodes(shares, secret, count, chosen, true),
+        edges: [],
+        description: `Check the toy signature equation: ${signature} * ${inv(messageNum)} = ${recovered} modulo ${Q} -> ${valid}.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { q: Q, threshold, shares: count, secret, recovered, signature, valid, messageNum },
+    };
+    yield {
+        stepNumber: count + 5,
+        entities: makeNodes(shares, secret, count, chosen, true),
+        edges: [],
+        description: `Done: reconstructed secret ${recovered} (original ${secret}); verification ${valid ? "passed" : "failed"}.`,
+        codeLineNumber: 6,
         layout: "point",
         meta: { q: Q, threshold, shares: count, secret, recovered, signature, valid, messageNum },
     };

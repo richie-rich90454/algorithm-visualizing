@@ -24,11 +24,7 @@ function makeCells(matrix: Cell[][], revealed: number, current: number): VisualE
         for (let col = 0; col < cells.length; col += 1) {
             const value = cells[col] ?? null;
             const hidden = row >= revealed || value === null;
-            const state: EntityState = hidden
-                ? "unvisited"
-                : row === current
-                  ? "active"
-                  : "sorted";
+            const state: EntityState = hidden ? "unvisited" : row === current ? "active" : "sorted";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -56,9 +52,7 @@ function pad(value: number, width: number): string {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { digits?: string; key?: number; rounds?: number } | null
-    ) ?? {};
+    const task = (input as { digits?: string; key?: number; rounds?: number } | null) ?? {};
     let text = String(task.digits ?? "123456").replace(/[^0-9]/g, "");
     if (text.length % 2 === 1) {
         text = `0${text}`;
@@ -105,29 +99,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: { ...base, phase: "setup", ciphertext: "", plaintext: text },
     };
+    yield {
+        stepNumber: 1,
+        entities: makeCells(matrix, 0, -1),
+        edges: [],
+        description: `Set the modulus to 10^${half} = ${modulus}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...base, phase: "setup", ciphertext: "", plaintext: text },
+    };
+    let frameIndex = 2;
     for (let r = 0; r < trace.length; r += 1) {
         yield {
-            stepNumber: r + 1,
+            stepNumber: frameIndex,
             entities: makeCells(matrix, r + 1, r),
             edges: [],
-            description: `Round ${r}: f = ${trace[r]?.[3]}; new halves are ${trace[r]?.[1]} and ${trace[r]?.[4]}.`,
+            description: `Round ${r}: compute F(${trace[r]?.[2]}, key) = ${trace[r]?.[3]}.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: {
-                ...base,
-                phase: "feistel",
-                round: r,
-                ciphertext: r === rounds - 1 ? ciphertext : "",
-                plaintext: "",
-            },
+            meta: { ...base, phase: "feistel", round: r, ciphertext: "", plaintext: "" },
         };
+        frameIndex += 1;
+        yield {
+            stepNumber: frameIndex,
+            entities: makeCells(matrix, r + 1, r),
+            edges: [],
+            description: `Round ${r}: new right half = ${trace[r]?.[1]} + ${trace[r]?.[3]} mod ${modulus} = ${trace[r]?.[4]}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { ...base, phase: "feistel", round: r, ciphertext: "", plaintext: "" },
+        };
+        frameIndex += 1;
+        yield {
+            stepNumber: frameIndex,
+            entities: makeCells(matrix, r + 1, r),
+            edges: [],
+            description: `Round ${r}: swap, so the left half becomes ${trace[r]?.[2]}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { ...base, phase: "feistel", round: r, ciphertext: "", plaintext: "" },
+        };
+        frameIndex += 1;
     }
     yield {
-        stepNumber: rounds + 1,
+        stepNumber: 3 * rounds + 2,
         entities: makeCells(matrix, rounds, -1),
         edges: [],
-        description: `Ciphertext ${ciphertext} keeps the ${text.length}-digit format; reversing the rounds restores ${plaintext}.`,
+        description: `Ciphertext ${ciphertext} keeps the ${text.length}-digit format; subtract F and walk the rounds in reverse to restore ${plaintext}.`,
         codeLineNumber: 5,
+        layout: "grid",
+        meta: { ...base, phase: "encrypted", ciphertext, plaintext },
+    };
+    yield {
+        stepNumber: 3 * rounds + 3,
+        entities: makeCells(matrix, rounds, -1),
+        edges: [],
+        description: `Done: reformat both halves into the original ${text.length}-digit format; recovered ${plaintext}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { ...base, phase: "done", ciphertext, plaintext },
     };

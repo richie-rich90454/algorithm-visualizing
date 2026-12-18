@@ -60,7 +60,8 @@ function initialize(seed: number): GeneratorState {
 function reseed(gen: GeneratorState, entropy: number): void {
     gen.reseeds += 1;
     for (let p = 0; p < POOLS; p += 1) {
-        gen.pools[p] = mix32(gen.pools[p]! ^ mix32((entropy >>> 0) + gen.reseeds * 0x9e3779b9 + p)) >>> 0;
+        gen.pools[p] =
+            mix32(gen.pools[p]! ^ mix32((entropy >>> 0) + gen.reseeds * 0x9e3779b9 + p)) >>> 0;
     }
     for (let j = 0; j < STATE_WORDS; j += 1) {
         gen.state[j] = mix32(gen.state[j]! ^ gen.pools[j]!) >>> 0;
@@ -121,27 +122,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: stateBars(gen.state, -1, false),
+        edges: [],
+        description: `For each of ${operations.length} requested operation(s):`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { seed, outputs: [], reseeds: 0, state: [...gen.state] },
+    };
+    step += 1;
+
     for (let i = 0; i < operations.length; i += 1) {
         const operation = operations[i]!;
         if (operation.type === "reseed") {
             reseed(gen, Math.floor(Number(operation.entropy ?? 0)) >>> 0);
+            yield {
+                stepNumber: step,
+                entities: stateBars(gen.state, gen.counter % STATE_WORDS, false),
+                edges: [],
+                description: `Operation ${i}: mix entropy and the reseed count into every pool.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { seed, outputs: [...outputs], reseeds: gen.reseeds, state: [...gen.state] },
+            };
+            step += 1;
         } else {
             const count = Math.min(16, Math.max(0, Math.floor(Number(operation.count ?? 1)) || 0));
             for (let j = 0; j < count; j += 1) outputs.push(nextWord(gen));
+            yield {
+                stepNumber: step,
+                entities: stateBars(gen.state, gen.counter % STATE_WORDS, false),
+                edges: [],
+                description: `Operation ${i}: advance ${count} state word(s) and emit their mixed values.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { seed, outputs: [...outputs], reseeds: gen.reseeds, state: [...gen.state] },
+            };
+            step += 1;
         }
         yield {
             stepNumber: step,
             entities: stateBars(gen.state, gen.counter % STATE_WORDS, false),
             edges: [],
-            description: operation.type === "reseed"
-                ? `Operation ${i}: reseed from entropy pool, reseed count now ${gen.reseeds}.`
-                : `Operation ${i}: generate ${Math.floor(Number(operation.count ?? 0))} word(s), stream length now ${outputs.length}.`,
+            description:
+                operation.type === "reseed"
+                    ? `Operation ${i}: refresh state from the pools and reset the counter; reseed count now ${gen.reseeds}.`
+                    : `Operation ${i}: append the emitted word(s), stream length now ${outputs.length}.`,
             codeLineNumber: operation.type === "reseed" ? 3 : 5,
             layout: "array",
             meta: { seed, outputs: [...outputs], reseeds: gen.reseeds, state: [...gen.state] },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: stateBars(gen.state, -1, false),
+        edges: [],
+        description: `After all operations the stream holds ${outputs.length} word(s) from ${gen.reseeds} reseed(s).`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { seed, outputs: [...outputs], reseeds: gen.reseeds, state: [...gen.state] },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

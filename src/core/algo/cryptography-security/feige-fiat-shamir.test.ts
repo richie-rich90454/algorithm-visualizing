@@ -22,7 +22,10 @@ function reference(cheater: boolean) {
         const used = cheater ? SECRETS[i]! + 1 : SECRETS[i]!;
         const response = BITS[i] === 1 ? (nonce * used) % MODULUS : nonce;
         const square = (response * response) % MODULUS;
-        const target = BITS[i] === 1 ? ((nonce * nonce) % MODULUS * publicKeys[i]!) % MODULUS : (nonce * nonce) % MODULUS;
+        const target =
+            BITS[i] === 1
+                ? (((nonce * nonce) % MODULUS) * publicKeys[i]!) % MODULUS
+                : (nonce * nonce) % MODULUS;
         responses.push(response);
         verdicts.push(square === target);
     }
@@ -30,7 +33,7 @@ function reference(cheater: boolean) {
 }
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(BITS.length + 2);
+    expect(frames.length).toBe(4 * BITS.length + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -60,7 +63,9 @@ describe("Feige-Fiat-Shamir Identification", () => {
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["accepted"]).toBe(false);
-        expect(final?.["verdicts"]).toEqual(reference(true).verdicts.map((value) => (value ? 1 : 0)));
+        expect(final?.["verdicts"]).toEqual(
+            reference(true).verdicts.map((value) => (value ? 1 : 0)),
+        );
         expect((final?.["verdicts"] as number[]).some((value) => value === 0)).toBe(true);
     });
 

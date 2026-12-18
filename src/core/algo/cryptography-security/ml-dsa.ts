@@ -107,15 +107,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(`Multiply in Z_q[x]/(x^${n} + 1) modulo ${q}; x^${n} equals minus one.`, 0);
 
+    yield frame(`For each output coefficient k from 0 to ${n - 1}:`, 1);
+
     for (let k = 0; k < n; k += 1) {
         count = k + 1;
-        yield frame(
-            `Coefficient ${k}: sum of a[i]b[j] with i+j=k, minus terms that wrap past degree ${n}; result ${product[k]}.`,
-            2,
-        );
+        let forward = 0;
+        let wrap = 0;
+        for (let i = 0; i < n; i += 1) {
+            const j = k - i;
+            if (j >= 0 && j < n) forward += (a[i] ?? 0) * (b[j] ?? 0);
+            const jw = k + n - i;
+            if (jw >= 0 && jw < n) wrap += (a[i] ?? 0) * (b[jw] ?? 0);
+        }
+        yield frame(`Coefficient ${k}: sum a[i]b[k-i] for non-wrapping pairs = ${forward}.`, 2);
+        yield frame(`Coefficient ${k}: subtract a[i]b[k+n-i] for wrapping pairs = ${wrap}.`, 3);
+        yield frame(`Coefficient ${k}: reduce (${forward} - ${wrap}) mod ${q} = ${product[k]}.`, 4);
     }
 
-    yield frame(`Product in the toy ML-DSA ring: [${product.join(", ")}] modulo ${q}.`, 5);
+    yield frame(`Advance through all ${n} coefficients.`, 5);
+    yield frame(`Done: product in the toy ML-DSA ring [${product.join(", ")}] modulo ${q}.`, 6);
 }
 
 /** The ML-DSA teaching-core module. */

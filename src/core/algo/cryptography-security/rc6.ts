@@ -33,7 +33,7 @@ const LGW = 5;
 function rotl(value: number, shift: number): number {
     const s = shift & 31;
     if (s === 0) return value >>> 0;
-    return (((value << s) | (value >>> (32 - s))) >>> 0);
+    return ((value << s) | (value >>> (32 - s))) >>> 0;
 }
 
 function mul32(a: number, b: number): number {
@@ -149,7 +149,10 @@ function makeCells(trace: Rc6State[], activeRow: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
     trace.forEach((state, row) => {
         const registers: Array<[string, number]> = [
-            ["A", state.a], ["B", state.b], ["C", state.c], ["D", state.d],
+            ["A", state.a],
+            ["B", state.b],
+            ["C", state.c],
+            ["D", state.d],
         ];
         registers.forEach(([name, value], col) => {
             let stateName: EntityState = "visited";
@@ -173,16 +176,22 @@ function makeCells(trace: Rc6State[], activeRow: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { key?: number[]; plaintext?: [number, number, number, number]; rounds?: number } | null
-    ) ?? {};
-    const key = Array.isArray(task.key) && task.key.length > 0
-        ? task.key.map((b) => ((Math.trunc(b) % 256) + 256) % 256)
-        : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
-    const plaintext: [number, number, number, number] = Array.isArray(task.plaintext) && task.plaintext.length === 4
-        ? task.plaintext.map((w) => w >>> 0) as [number, number, number, number]
-        : [0x01234567, 0x89abcdef, 0xfedcba98, 0x76543210];
-    const rounds = typeof task.rounds === "number" ? Math.max(1, Math.min(32, Math.floor(task.rounds))) : 8;
+    const task =
+        (input as {
+            key?: number[];
+            plaintext?: [number, number, number, number];
+            rounds?: number;
+        } | null) ?? {};
+    const key =
+        Array.isArray(task.key) && task.key.length > 0
+            ? task.key.map((b) => ((Math.trunc(b) % 256) + 256) % 256)
+            : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+    const plaintext: [number, number, number, number] =
+        Array.isArray(task.plaintext) && task.plaintext.length === 4
+            ? (task.plaintext.map((w) => w >>> 0) as [number, number, number, number])
+            : [0x01234567, 0x89abcdef, 0xfedcba98, 0x76543210];
+    const rounds =
+        typeof task.rounds === "number" ? Math.max(1, Math.min(32, Math.floor(task.rounds))) : 8;
     const trace = rc6EncryptTrace(key, plaintext, rounds);
     const cipher = rc6Encrypt(key, plaintext, rounds);
     const restored = rc6Decrypt(key, cipher, rounds);
@@ -199,6 +208,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(trace, 0),
+        edges: [],
+        description: `Load the four plaintext words into registers A, B, C, D.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: trace.length, cols: 4, rounds, phase: "load", plaintext: [...plaintext] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(trace, 0),
+        edges: [],
+        description: `For each of ${rounds} round(s), form t from B and u from D.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: trace.length, cols: 4, rounds, phase: "rounds", plaintext: [...plaintext] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(trace, 0),
+        edges: [],
+        description: `Add S[0] to B and S[1] to D.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: trace.length,
+            cols: 4,
+            rounds,
+            phase: "prewhiten",
+            plaintext: [...plaintext],
+        },
+    };
+    step += 1;
+
     for (let round = 1; round <= rounds; round += 1) {
         const state = trace[round]!;
         yield {
@@ -206,9 +254,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(trace, round),
             edges: [],
             description: `Round ${round}: registers become A=${state.a.toString(16)}, B=${state.b.toString(16)}, C=${state.c.toString(16)}, D=${state.d.toString(16)}.`,
-            codeLineNumber: round === 1 ? 2 : 3,
+            codeLineNumber: 3,
             layout: "grid",
-            meta: { rows: trace.length, cols: 4, rounds, phase: "round", round, state: [state.a, state.b, state.c, state.d] },
+            meta: {
+                rows: trace.length,
+                cols: 4,
+                rounds,
+                phase: "round",
+                round,
+                state: [state.a, state.b, state.c, state.d],
+            },
         };
         step += 1;
     }
@@ -217,8 +272,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(trace, -1),
         edges: [],
-        description: `Ciphertext is ${cipher.map((w) => w.toString(16)).join(" ")}; decryption restores the original plaintext.`,
-        codeLineNumber: 4,
+        description: `Rotate the four registers by one position at the end of every round.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: trace.length,
+            cols: 4,
+            rounds,
+            phase: "rotate",
+            plaintext: [...plaintext],
+            ciphertext: [...cipher],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(trace, -1),
+        edges: [],
+        description: `After the final round add the two closing subkeys S[${2 * rounds + 2}] and S[${2 * rounds + 3}].`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: trace.length,
+            cols: 4,
+            rounds,
+            phase: "postwhiten",
+            plaintext: [...plaintext],
+            ciphertext: [...cipher],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(trace, -1),
+        edges: [],
+        description: `Done: ciphertext ${cipher.map((w) => w.toString(16)).join(" ")}; decryption restores the original plaintext.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: trace.length,

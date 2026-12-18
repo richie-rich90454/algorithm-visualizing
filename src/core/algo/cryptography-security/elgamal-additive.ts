@@ -209,16 +209,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 3),
+        edges: [],
+        description: `Publish the public key h = g^a mod p = ${h}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
     set(4, m1);
     set(5, r1);
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 5),
+        edges: [],
+        description: `Choose a fresh random r1 = ${r1} for message m1 = ${m1}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
     set(6, cipher1.c1);
     set(7, cipher1.c2);
     yield {
         stepNumber: step,
         entities: makeCells(values, 7),
         edges: [],
-        description: `Encrypted m1=${m1} with r1=${r1} into (${cipher1.c1}, ${cipher1.c2}).`,
-        codeLineNumber: 1,
+        description: `Encrypt m1 into (g^r1, g^m1 h^r1) = (${cipher1.c1}, ${cipher1.c2}).`,
+        codeLineNumber: 3,
         layout: "grid",
         meta: metaBase,
     };
@@ -226,14 +248,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     set(8, m2);
     set(9, r2);
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 9),
+        edges: [],
+        description: `Choose a fresh random r2 = ${r2} for message m2 = ${m2}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
     set(10, cipher2.c1);
     set(11, cipher2.c2);
     yield {
         stepNumber: step,
         entities: makeCells(values, 11),
         edges: [],
-        description: `Encrypted m2=${m2} with r2=${r2} into (${cipher2.c1}, ${cipher2.c2}).`,
-        codeLineNumber: 1,
+        description: `Encrypt m2 into (g^r2, g^m2 h^r2) = (${cipher2.c1}, ${cipher2.c2}).`,
+        codeLineNumber: 3,
         layout: "grid",
         meta: metaBase,
     };
@@ -245,8 +278,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(values, 13),
         edges: [],
-        description: `Multiplied the two ciphertexts componentwise to get (${combined.c1}, ${combined.c2}).`,
-        codeLineNumber: 2,
+        description: `Multiply the two ciphertexts componentwise to get (${combined.c1}, ${combined.c2}), hiding m1 + m2.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
+    const mask = modPow(combined.c1, a, p);
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 12),
+        edges: [],
+        description: `Remove the random mask with the private key: c1^a = ${mask}.`,
+        codeLineNumber: 5,
         layout: "grid",
         meta: metaBase,
     };
@@ -257,8 +302,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(values, 14),
         edges: [],
-        description: `Decryption recovered ${decrypted}, which equals m1 + m2 = ${m1 + m2} without revealing either message alone.`,
-        codeLineNumber: 3,
+        description: `Solve the small discrete log to recover the summed message: ${decrypted} = m1 + m2.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 14),
+        edges: [],
+        description: `Done: ciphertexts (${cipher1.c1}, ${cipher1.c2}) and (${cipher2.c1}, ${cipher2.c2}) decrypt to the sum ${decrypted} without revealing either message alone.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: metaBase,
     };

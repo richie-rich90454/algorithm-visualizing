@@ -8,7 +8,7 @@ import mod from "./ed25519-signature";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(3);
+    expect(frames.length).toBe(7);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -82,7 +82,8 @@ describe("Ed25519Signature", () => {
             const final = frames[frames.length - 1]?.meta;
             // Verification with the original signature but the new challenge.
             const newHash = hash(Number(final?.["R"]), Number(final?.["A"]), tampered, base.p - 1);
-            const rhs = (Number(final?.["R"]) * pow(Number(final?.["A"]), newHash, base.p)) % base.p;
+            const rhs =
+                (Number(final?.["R"]) * pow(Number(final?.["A"]), newHash, base.p)) % base.p;
             expect(rhs).not.toBe(Number(final?.["lhs"]));
         }
     });

@@ -104,8 +104,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     // Traverse forward from the head using prev XOR both.
+    yield {
+        stepNumber: step,
+        entities: makeGrid(values, xors),
+        edges: [],
+        description: `Head starts traversal with previous address -1 (zero).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { size: n },
+    };
+    step += 1;
     let prev = -1;
     let current = 0;
+    let first = true;
     while (current >= 0 && current < n) {
         yield {
             stepNumber: step,
@@ -119,6 +130,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         const next = prev ^ (xors[current] ?? 0);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeGrid(values, xors, current),
+                edges: [],
+                description: `Advance (prev, current) from (${prev}, ${current}) to (${current}, ${next}).`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { size: n, current },
+            };
+            step += 1;
+            first = false;
+        }
         prev = current;
         current = next;
     }
@@ -127,8 +151,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeGrid(values, xors),
         edges: [],
-        description: "Forward traversal complete using only the XOR pointers.",
-        codeLineNumber: 3,
+        description: `Every step named the current value and the computed next.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { size: n },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeGrid(values, xors),
+        edges: [],
+        description: `Only two pointers (prev, current) were ever held regardless of length.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { size: n },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeGrid(values, xors),
+        edges: [],
+        description: `Done: forward traversal visited [${values.join(", ")}] using XOR links.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { size: n },
     };
@@ -136,26 +180,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The XOR Linked List module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An xor linked list stores one pointer per node holding the xor of the previous and next addresses. Walking forward recovers the next node as previous xor stored, and walking backward uses next xor stored. It halves pointer overhead at the cost of needing a neighbor to go backward.",
-        "invariants": [
+        intuition:
+            "An xor linked list stores one pointer per node holding the xor of the previous and next addresses. Walking forward recovers the next node as previous xor stored, and walking backward uses next xor stored. It halves pointer overhead at the cost of needing a neighbor to go backward.",
+        invariants: [
             "Each stored field equals the previous address xor the next address.",
             "Traversal keeps the previous and current addresses.",
-            "The ends use zero as the missing neighbor."
+            "The ends use zero as the missing neighbor.",
         ],
-        "correctness": "Since xor is its own inverse, previous xor (previous xor next) yields next, so a forward step recovers the successor; similarly next xor stored yields the predecessor. Traversal from an end therefore visits every node once using only two addresses in hand.",
-        "complexityRationale": "Each step is a constant number of xor operations, O(n) traversal. One pointer per node instead of two gives O(n) space with half the overhead of a doubly linked list.",
-        "uses": [
+        correctness:
+            "Since xor is its own inverse, previous xor (previous xor next) yields next, so a forward step recovers the successor; similarly next xor stored yields the predecessor. Traversal from an end therefore visits every node once using only two addresses in hand.",
+        complexityRationale:
+            "Each step is a constant number of xor operations, O(n) traversal. One pointer per node instead of two gives O(n) space with half the overhead of a doubly linked list.",
+        uses: [
             "Memory-constrained embedded systems",
             "Demonstrating pointer bit tricks",
-            "Dense in-memory graphs with bidirectional traversal"
+            "Dense in-memory graphs with bidirectional traversal",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 1, Section 2.2.4 on xor linked lists",
-            "Memory-efficient doubly linked lists (classic programming technique)"
+            "Memory-efficient doubly linked lists (classic programming technique)",
         ],
-        "workedExample": "Values 10, 20, 30, 40 with each node storing previous xor next; starting with previous 0, node 10 field gives 20, shifting recovers 30 then 40, holding only two addresses throughout."
+        workedExample:
+            "Values 10, 20, 30, 40 with each node storing previous xor next; starting with previous 0, node 10 field gives 20, shifting recovers 30 then 40, holding only two addresses throughout.",
     },
     id: "xor-linked-list",
     name: "XOR Linked List",

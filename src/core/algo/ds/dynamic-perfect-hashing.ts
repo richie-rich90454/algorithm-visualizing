@@ -32,9 +32,13 @@ function frac(x: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { keys?: number[]; buckets?: number } | null) ?? {};
     const keys: number[] = Array.isArray(task.keys) ? [...task.keys] : [5, 3, 8, 1, 9, 2, 7, 4, 6];
-    const bucketCount = Math.max(1, typeof task.buckets === "number" ? Math.floor(task.buckets) : 5);
+    const bucketCount = Math.max(
+        1,
+        typeof task.buckets === "number" ? Math.floor(task.buckets) : 5,
+    );
     const topSeed = 0.6180339887498949;
-    const bucketOf = (key: number): number => Math.floor(frac(key * topSeed) * bucketCount) % bucketCount;
+    const bucketOf = (key: number): number =>
+        Math.floor(frac(key * topSeed) * bucketCount) % bucketCount;
 
     let seed = 2246822519 >>> 0;
     const rand = (): number => {
@@ -86,7 +90,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const push = (highlight: number, desc: string, line: number): void => {
-        const cells: Array<[string, string]> = buckets.map((b, i) => [`bucket ${i}`, b.keys.join(",") || "-"]);
+        const cells: Array<[string, string]> = buckets.map((b, i) => [
+            `bucket ${i}`,
+            b.keys.join(",") || "-",
+        ]);
         frames.push({
             stepNumber: frames.length,
             entities: makeCells(cells, highlight),
@@ -110,9 +117,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     push(-1, `Inserting ${keys.length} key(s) into ${bucketCount} top-level bucket(s).`, 0);
     for (const key of keys) {
         const b = bucketOf(key);
+        push(b, `Hash ${key} to top-level bucket ${b}.`, 1);
         buckets[b]!.keys.push(key);
+        push(b, `Add ${key} to bucket ${b} and try a second-level hash.`, 2);
         rebuild(b);
-        push(b, `Inserted ${key} into bucket ${b}; rebuilt its second-level table.`, 3);
+        push(b, `Rebuild bucket ${b} until no two keys share a slot (${rebuilds} rebuild(s)).`, 4);
+        push(
+            b,
+            `Size bucket ${b}'s table to ${buckets[b]!.slots.length} = square of ${buckets[b]!.keys.length}.`,
+            3,
+        );
     }
 
     const lookups: Array<[number, boolean]> = [];
@@ -130,6 +144,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         lookups.push([key, ok]);
     }
 
+    push(
+        -1,
+        `Answer ${lookups.length} lookup(s) with one top-level and one second-level probe.`,
+        5,
+    );
+
     for (const frame of frames) yield frame;
     yield {
         stepNumber: frames.length,
@@ -139,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ).map((e) => ({ ...e, state: "sorted" as EntityState })),
         edges: [],
         description: `Done: ${keys.length} key(s) stored with ${rebuilds} rebuild(s) and ${collisions} trial collision(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "grid",
         meta: {
             keys: [...keys],

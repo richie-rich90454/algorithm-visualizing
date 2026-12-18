@@ -141,6 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     // Forest is always kept sorted by rank.
+    let events: string[] = [];
     const addTree = (forest: SkewTree[], start: SkewTree): void => {
         let carry = start;
         for (;;) {
@@ -160,12 +161,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const second = forest.shift();
                 if (first && second) {
                     carry = fuseThree(carry, first, second);
+                    events.push("fuse");
                 }
                 continue;
             }
             const other = forest.splice(index, 1)[0];
             if (other) {
                 carry = link(other, carry);
+                events.push("link");
             }
         }
     };
@@ -214,15 +217,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const value of values) {
         const before = forest.length;
+        events = [];
+        yield frame(`Insert ${value}: carry = singleton(${value}).`, 1, new Map(), "insert");
+        step += 1;
+        yield frame(`While the carry has the same rank as a forest tree:`, 2, new Map(), "insert");
+        step += 1;
         addTree(forest, makeNode(value));
+        for (const event of events) {
+            yield frame(
+                event === "fuse"
+                    ? `Smallest rank occurs twice: fuse the three trees.`
+                    : `Ranks match: link the two trees into one of the next rank.`,
+                3,
+                new Map(),
+                "insert",
+            );
+            step += 1;
+        }
         const states = new Map<string, EntityState>();
         const root = forest.find((tree) => tree.key === value) ?? forest[0];
         if (root) {
-            states.set(root.id, before >= 2 ? "comparing" : "active");
+            states.set(root.id, "active");
         }
         yield frame(
-            `Insert ${value}: forest has ${forest.length} tree${forest.length === 1 ? "" : "s"} with ranks [${forest.map((t) => t.rank).join(", ")}].`,
-            2,
+            `Place the carry and stop: ${forest.length} tree(s) with ranks [${forest.map((t) => t.rank).join(", ")}].`,
+            4,
             states,
             "insert",
         );
@@ -247,7 +266,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const states = new Map<string, EntityState>();
         states.set(minTree.id, "sorted");
         yield frame(
-            `Extract-min ${minTree.key}: meld ${minTree.children.length} children back; new min ${forest.length ? Math.min(...forest.map((t) => t.key)) : "none"}.`,
+            `Extract-min ${minTree.key}: remove the smallest root and meld ${minTree.children.length} children back; new min ${forest.length ? Math.min(...forest.map((t) => t.key)) : "none"}.`,
             5,
             states,
             "extract",
@@ -256,7 +275,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        `Done – extracted [${extracted.join(", ")}], ${forest.length} trees remain.`,
+        `Done – extracted keys in sorted order [${[...extracted].sort((a, b) => a - b).join(", ")}], ${forest.length} trees remain.`,
         6,
         new Map(),
         "done",
@@ -302,8 +321,7 @@ const module: AlgorithmModule = {
         "forest ← empty list of heap-ordered trees sorted by rank",
         "insert x: carry ← singleton(x)",
         "while carry has the same rank as a forest tree:",
-        "  if the smallest rank occurs twice: fuse the three trees",
-        "  else: link the two trees into one of the next rank",
+        "  if the smallest rank occurs twice fuse the three trees, else link the two",
         "place the carry and stop",
         "delete-min: remove the smallest root, meld its children",
         "return the extracted keys in sorted order",

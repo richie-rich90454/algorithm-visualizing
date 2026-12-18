@@ -16,7 +16,10 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 type Twin = { a: number; b: number | null };
 
 function less(x: Twin, y: Twin): boolean {
-    return x.a < y.a || (x.a === y.a && (x.b ?? Number.POSITIVE_INFINITY) < (y.b ?? Number.POSITIVE_INFINITY));
+    return (
+        x.a < y.a ||
+        (x.a === y.a && (x.b ?? Number.POSITIVE_INFINITY) < (y.b ?? Number.POSITIVE_INFINITY))
+    );
 }
 
 function insert(heap: Twin[], node: Twin): Twin[] {
@@ -58,7 +61,10 @@ function ordered(heap: Twin[]): boolean {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; extracts?: number } | null) ?? {};
     const values = task.values ?? [6, 2, 9, 1, 7, 4, 8, 3, 5];
-    const extracts = typeof task.extracts === "number" ? Math.max(0, Math.min(task.extracts, values.length)) : values.length;
+    const extracts =
+        typeof task.extracts === "number"
+            ? Math.max(0, Math.min(task.extracts, values.length))
+            : values.length;
 
     const twins: Twin[] = [];
     for (let i = 0; i < values.length; i += 2) {
@@ -100,11 +106,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
+    yield frame(`Pair consecutive values into ${twins.length} sorted twin node(s).`, 0, -1);
+    step += 1;
+
     for (const twin of twins) {
         heap = insert(heap, twin);
-        yield frame(`Insert twin node (${twin.a}${twin.b === null ? "" : "," + twin.b}).`, 1, heap.length - 1);
+        yield frame(
+            `Insert twin node (${twin.a}${twin.b === null ? "" : "," + twin.b}).`,
+            1,
+            heap.length - 1,
+        );
         step += 1;
     }
+    yield frame(`Bubble upward while the parent key is larger: root ${heap[0]?.a ?? "-"}.`, 2, 0);
+    step += 1;
 
     for (let k = 0; k < extracts; k += 1) {
         const root = heap[0];
@@ -120,11 +135,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (root.b !== null) next = insert(next, { a: root.b, b: null });
         heap = next;
-        yield frame(`Extract minimum ${root.a}; release ${root.b ?? "no partner"} and restore heap order.`, 3, 0);
+        yield frame(`Extract minimum ${root.a}; release ${root.b ?? "no partner"}.`, 3, 0);
+        step += 1;
+        yield frame(`Move the last node to the root and sift it down.`, 4, 0);
+        step += 1;
+        yield frame(
+            `Restore heap order by comparing smaller keys: root ${heap[0]?.a ?? "-"}.`,
+            5,
+            0,
+        );
         step += 1;
     }
 
-    yield frame(`Done: extracted ${extracted.length} values [${extracted.join(", ")}].`, 5, -1);
+    yield frame(`Done: extracted ${extracted.length} values [${extracted.join(", ")}].`, 6, -1);
 }
 
 const module: AlgorithmModule = {

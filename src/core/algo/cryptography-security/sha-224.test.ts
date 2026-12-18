@@ -8,7 +8,7 @@ import mod, { compress, padMessage, sha224 } from "./sha-224";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], blocks: number): void {
-    expect(frames.length).toBe(blocks + 2);
+    expect(frames.length).toBe(2 * blocks + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");

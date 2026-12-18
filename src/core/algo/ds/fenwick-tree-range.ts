@@ -153,7 +153,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeGrid(tree1.slice(1), tree2.slice(1)),
         edges: [],
-        description: `Range-updated: added ${x} to [${l}, ${r}].`,
+        description: `Range-updated: added ${x} to BIT1 and ${x} times index to BIT2 over [${l}, ${r}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { n },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeGrid(tree1.slice(1), tree2.slice(1)),
+        edges: [],
+        description: `Split [${l}, ${r}] into prefix queries at ${r} and ${l - 1}.`,
         codeLineNumber: 2,
         layout: "grid",
         meta: { n },
@@ -162,12 +173,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Range query.
     const [ql, qr] = query;
-    const sum = prefixSum(qr) - prefixSum(ql - 1);
+    const rightPrefix = prefixSum(qr);
     yield {
         stepNumber: step,
         entities: makeGrid(tree1.slice(1), tree2.slice(1)),
         edges: [],
-        description: `Range sum [${ql}, ${qr}] = ${sum}.`,
+        description: `Prefix sum up to ${qr} combines both BIT results: ${rightPrefix}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { n, prefix: rightPrefix },
+    };
+    step += 1;
+    const leftPrefix = prefixSum(ql - 1);
+    yield {
+        stepNumber: step,
+        entities: makeGrid(tree1.slice(1), tree2.slice(1)),
+        edges: [],
+        description: `Prefix sum up to ${ql - 1} combines both BIT results: ${leftPrefix}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { n, prefix: leftPrefix },
+    };
+    step += 1;
+    const sum = rightPrefix - leftPrefix;
+    yield {
+        stepNumber: step,
+        entities: makeGrid(tree1.slice(1), tree2.slice(1)),
+        edges: [],
+        description: `Subtract prefixes to answer range sum [${ql}, ${qr}] = ${rightPrefix} - ${leftPrefix} = ${sum}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { n, sum },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeGrid(tree1.slice(1), tree2.slice(1)),
+        edges: [],
+        description: `Count BIT steps: each update and prefix query is O(log n).`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { n, sum },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeGrid(tree1.slice(1), tree2.slice(1)),
+        edges: [],
+        description: `Done: range [${ql}, ${qr}] sums to ${sum}.`,
         codeLineNumber: 6,
         layout: "grid",
         meta: { n, sum },

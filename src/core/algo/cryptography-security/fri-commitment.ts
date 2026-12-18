@@ -89,17 +89,19 @@ function buildEntities(layer: number[], highlighted: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        coefficients?: number[];
-        modulus?: number;
-        alpha?: number;
-        domainSize?: number;
-        tamperIndex?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            coefficients?: number[];
+            modulus?: number;
+            alpha?: number;
+            domainSize?: number;
+            tamperIndex?: number;
+        } | null) ?? {};
     const coefficients = task.coefficients ?? [3, 5, 2, 7];
     const modulus = typeof task.modulus === "number" ? task.modulus : DEFAULT_MODULUS;
     const alpha = typeof task.alpha === "number" ? task.alpha : 12345;
-    const domainSize = typeof task.domainSize === "number" && task.domainSize >= 2 ? task.domainSize : 16;
+    const domainSize =
+        typeof task.domainSize === "number" && task.domainSize >= 2 ? task.domainSize : 16;
 
     const honest: number[] = [];
     for (let i = 0; i < domainSize; i += 1) honest.push(evaluate(coefficients, i + 1, modulus));
@@ -132,16 +134,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(layer, -1),
+        edges: [],
+        description: `Commit to the evaluations with Merkle root ${roots[0]}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { coefficients, modulus, alpha, domainSize, root: roots[0], phase: "commit" },
+    };
+
     let round = 0;
     while (layer.length > 1) {
+        yield {
+            stepNumber: step++,
+            entities: buildEntities(layer, -1),
+            edges: [],
+            description: `Round ${round}: ${layer.length} evaluation(s) remain, fold again.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { round, layer: [...layer], roots: [...roots], phase: "round" },
+        };
         layer = fold(layer, alpha, modulus);
-        expectedLayer = fold(expectedLayer, alpha, modulus);
         roots.push(merkleRoot(layer));
         yield {
             stepNumber: step++,
             entities: buildEntities(layer, 0),
             edges: [],
-            description: `FRI round ${round}: folded ${layer.length * 2} values to ${layer.length}; new Merkle root ${roots[roots.length - 1]}.`,
+            description: `FRI round ${round}: folded committed ${layer.length * 2} values to ${layer.length}; new Merkle root ${roots[roots.length - 1]}.`,
             codeLineNumber: 3,
             layout: "array",
             meta: {
@@ -152,12 +172,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 phase: "fold",
             },
         };
+        expectedLayer = fold(expectedLayer, alpha, modulus);
+        yield {
+            stepNumber: step++,
+            entities: buildEntities(expectedLayer, 0),
+            edges: [],
+            description: `FRI round ${round}: folded the honest evaluations with the same challenge to ${expectedLayer.length} value(s).`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { round, layer: [...expectedLayer], roots: [...roots], phase: "fold-honest" },
+        };
         round += 1;
     }
 
     const finalValue = layer[0] as number;
     const expectedValue = expectedLayer[0] as number;
     const verified = finalValue === expectedValue;
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(layer, 0),
+        edges: [],
+        description: `Compare the final committed value ${finalValue} with the honest final value ${expectedValue}: ${verified ? "match" : "mismatch"}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            verified,
+            finalValue,
+            expectedValue,
+            roots: [...roots],
+            rounds: round,
+            phase: "compare",
+        },
+    };
     yield {
         stepNumber: step++,
         entities: buildEntities(layer, 0),

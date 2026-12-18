@@ -19,22 +19,30 @@ interface Op {
     push: boolean;
 }
 
-function parseOps(input: { pushesFront?: number[]; pushesBack?: number[]; popsFront?: number; popsBack?: number }): Op[] {
+function parseOps(input: {
+    pushesFront?: number[];
+    pushesBack?: number[];
+    popsFront?: number;
+    popsBack?: number;
+}): Op[] {
     const ops: Op[] = [];
     for (const value of input.pushesFront ?? []) ops.push({ side: "front", value, push: true });
     for (const value of input.pushesBack ?? []) ops.push({ side: "back", value, push: true });
-    for (let i = 0; i < (input.popsFront ?? 0); i += 1) ops.push({ side: "front", value: 0, push: false });
-    for (let i = 0; i < (input.popsBack ?? 0); i += 1) ops.push({ side: "back", value: 0, push: false });
+    for (let i = 0; i < (input.popsFront ?? 0); i += 1)
+        ops.push({ side: "front", value: 0, push: false });
+    for (let i = 0; i < (input.popsBack ?? 0); i += 1)
+        ops.push({ side: "back", value: 0, push: false });
     return ops;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        pushesFront?: number[];
-        pushesBack?: number[];
-        popsFront?: number;
-        popsBack?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            pushesFront?: number[];
+            pushesBack?: number[];
+            popsFront?: number;
+            popsBack?: number;
+        } | null) ?? {};
     const ops = parseOps(
         Object.keys(task).length > 0
             ? task
@@ -62,7 +70,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "cell" as const,
                     label: String(value),
                     value,
-                    state: (value === hot ? "comparing" : col === values.length - 1 ? "pivot" : "idle") as EntityState,
+                    state: (value === hot
+                        ? "comparing"
+                        : col === values.length - 1
+                          ? "pivot"
+                          : "idle") as EntityState,
                     x: 0,
                     y: 0,
                     width: 0,
@@ -117,7 +129,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (side === "front") {
             staging = [...rearStack].reverse().concat(frontStack);
             for (let i = 1; i <= staging.length; i += 1) {
-                emit(-1, `Diamond rotation to front: copied ${i} of ${staging.length} element(s) across the middle.`, 7);
+                emit(
+                    -1,
+                    `Diamond rotation to front: copied ${i} of ${staging.length} element(s) across the middle.`,
+                    7,
+                );
                 yield;
             }
             frontStack = [...staging];
@@ -125,7 +141,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             staging = [...frontStack].reverse().concat(rearStack);
             for (let i = 1; i <= staging.length; i += 1) {
-                emit(-1, `Diamond rotation to rear: copied ${i} of ${staging.length} element(s) across the middle.`, 7);
+                emit(
+                    -1,
+                    `Diamond rotation to rear: copied ${i} of ${staging.length} element(s) across the middle.`,
+                    7,
+                );
                 yield;
             }
             rearStack = [...staging];
@@ -134,15 +154,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         staging = null;
     };
 
+    emit(-1, "Keep two stacks named front and rear.", 0);
+
     for (let i = 0; i < ops.length; i += 1) {
         const op = ops[i];
         if (!op) continue;
         if (op.push) {
             if (op.side === "front") frontStack.push(op.value);
             else rearStack.push(op.value);
-            emit(op.value, `push-${op.side}(${op.value}) added to the ${op.side} stack.`, op.side === "front" ? 1 : 2);
+            emit(
+                op.value,
+                `push-${op.side}(${op.value}) added to the ${op.side} stack.`,
+                op.side === "front" ? 1 : 2,
+            );
         } else if (op.side === "front") {
             if (frontStack.length === 0 && rearStack.length > 0) {
+                emit(-1, "Front stack is empty; rotate the rear stack into it.", 4);
                 for (const _ of rotate("front")) {
                     yield pending.shift() as VisualFrame;
                 }
@@ -154,6 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         } else {
             if (rearStack.length === 0 && frontStack.length > 0) {
+                emit(-1, "Rear stack is empty; rotate the front stack into it.", 6);
                 for (const _ of rotate("back")) {
                     yield pending.shift() as VisualFrame;
                 }
@@ -175,7 +203,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Deque done; popped [${outputs.join(", ")}] and kept [${finalContents.join(", ")}].`,
         codeLineNumber: 8,
         layout: "grid",
-        meta: { contents: finalContents, outputs: [...outputs], rotations, size: finalContents.length },
+        meta: {
+            contents: finalContents,
+            outputs: [...outputs],
+            rotations,
+            size: finalContents.length,
+        },
     };
 }
 

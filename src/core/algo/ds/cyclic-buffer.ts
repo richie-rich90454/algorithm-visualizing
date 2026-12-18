@@ -90,22 +90,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells((head - 1 + capacity) % capacity, read),
             edges: [],
-            description: `Wrote ${value} at slot ${(head - 1 + capacity) % capacity} – head wraps to ${head}.`,
-            codeLineNumber: 2,
+            description: `Wrote ${value} at slot ${(head - 1 + capacity) % capacity} – head advances to ${head}.`,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { capacity, count, head },
         };
         step += 1;
+        if (head === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells((head - 1 + capacity) % capacity, read),
+                edges: [],
+                description: `Index wrapped around the end back to 0 without shifting elements.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { capacity, count, head, wrapped: true },
+            };
+            step += 1;
+        }
+        if (count === capacity) {
+            yield {
+                stepNumber: step,
+                entities: makeCells((head - 1 + capacity) % capacity, read),
+                edges: [],
+                description: `Buffer is full: count ${count} equals capacity ${capacity}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { capacity, count, head, full: true },
+            };
+            step += 1;
+        }
     }
 
     yield {
         stepNumber: step,
         entities: makeCells(),
         edges: [],
-        description: "Cyclic buffer wrapped around without shifting a single element.",
-        codeLineNumber: 6,
+        description: `Count stored items from head to tail: ${count} of ${capacity}.`,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { capacity, count },
+        meta: { capacity, count, head },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(),
+        edges: [],
+        description:
+            "Done: cyclic buffer holds values in FIFO order; it wrapped without shifting a single element.",
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { capacity, count, head },
     };
 }
 
@@ -146,7 +182,6 @@ const module: AlgorithmModule = {
         "initialize ring buffer with fixed capacity and head at 0",
         "write value at tail and advance tail modulo capacity",
         "compare tail against head to detect full buffer",
-        "read value from head and advance head modulo capacity",
         "wrap indices around end back to start",
         "count stored items from head to tail distance",
         "done: ring holds values in FIFO order with head and tail",

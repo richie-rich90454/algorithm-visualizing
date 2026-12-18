@@ -127,6 +127,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Insert every word by comparing each character with the node splitter.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { words: words.length },
+    };
+    step += 1;
+
     // Search the TST.
     let node = root;
     let depth = 0;
@@ -166,10 +177,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
-        description: found
-            ? `"${search}" found in the TST.`
-            : `"${search}" is not present (or only a prefix).`,
+        description: `Advanced ${matchedChars.length} character(s) on middle moves: "${matchedChars.join("")}".`,
         codeLineNumber: 3,
+        layout: "tree",
+        meta: { words: words.length },
+    };
+    step += 1;
+    const terminals = nodes.filter((n) => n.state === "sorted").length;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Mark the terminal node when the whole word is consumed: ${terminals} terminal(s).`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { words: words.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Search follows the same three-way comparisons for "${search}".`,
+        codeLineNumber: 5,
+        layout: "tree",
+        meta: { words: words.length, found },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: found
+            ? `Done: "${search}" found in the TST.`
+            : `Done: "${search}" is not present (or only a prefix).`,
+        codeLineNumber: 6,
         layout: "tree",
         meta: { words: words.length, found },
     };
@@ -177,26 +219,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Ternary Search Trie module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A ternary search trie stores each character at a node with three children: less, equal, and greater. A search compares the character and branches left, right, or down, combining trie character routing with BST three-way comparison.",
-        "invariants": [
+        intuition:
+            "A ternary search trie stores each character at a node with three children: less, equal, and greater. A search compares the character and branches left, right, or down, combining trie character routing with BST three-way comparison.",
+        invariants: [
             "Characters in a left subtree are smaller and in a right subtree larger.",
             "The equal child handles a matching character and advances to the next position.",
-            "A terminal marker ends each word."
+            "A terminal marker ends each word.",
         ],
-        "correctness": "Three-way comparison routes a character to the only subtree that can contain a match, just as a BST does, and following equal children advances through the word. A word is present exactly when all its characters are consumed at a terminal node.",
-        "complexityRationale": "Each character comparison costs O(log n) in the number of nodes at that position, so a word of length L takes O(L + log n). Space is three pointers per node, O(total characters).",
-        "uses": [
+        correctness:
+            "Three-way comparison routes a character to the only subtree that can contain a match, just as a BST does, and following equal children advances through the word. A word is present exactly when all its characters are consumed at a terminal node.",
+        complexityRationale:
+            "Each character comparison costs O(log n) in the number of nodes at that position, so a word of length L takes O(L + log n). Space is three pointers per node, O(total characters).",
+        uses: [
             "Memory-efficient autocomplete dictionaries",
             "Spell checkers",
-            "String symbol tables when a full-alphabet trie is too large"
+            "String symbol tables when a full-alphabet trie is too large",
         ],
-        "references": [
+        references: [
             "Bentley and Sedgewick, Fast Algorithms for Sorting and Searching Strings, SODA 1997",
-            "Sedgewick and Wayne, Algorithms, 4th Edition, Section 5.2"
+            "Sedgewick and Wayne, Algorithms, 4th Edition, Section 5.2",
         ],
-        "workedExample": "Words cat, car, cup, dog share a root splitting c from d; searching car compares c, then a, then r and reaches a terminal marker, while a mismatched branch reports absence."
+        workedExample:
+            "Words cat, car, cup, dog share a root splitting c from d; searching car compares c, then a, then r and reaches a terminal marker, while a mismatched branch reports absence.",
     },
     id: "ternary-search-trie",
     name: "Ternary Search Trie",

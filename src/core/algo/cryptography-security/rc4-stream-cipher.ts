@@ -102,7 +102,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const plainHex = bytes.map(hex).join("");
     const keystreamHex = stream.map(hex).join("");
     const cipherHex = cipherBytes.map(hex).join("");
-    const decrypted = cipherBytes.map((byte, i) => String.fromCharCode(byte ^ (stream[i] ?? 0))).join("");
+    const decrypted = cipherBytes
+        .map((byte, i) => String.fromCharCode(byte ^ (stream[i] ?? 0)))
+        .join("");
 
     let step = 0;
     yield {
@@ -124,13 +126,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(stream, bytes.length, 0),
+        edges: [],
+        description: `Key scheduling swapped all 256 positions using the ${key.length} key byte(s).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            key,
+            plaintext,
+            bytes: bytes.length,
+            processed: 0,
+            plaintextHex: plainHex,
+            keystreamHex: "",
+            ciphertextHex: "",
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(stream, bytes.length, 0),
+        edges: [],
+        description: `Set the two generation pointers i and j to zero.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            key,
+            plaintext,
+            bytes: bytes.length,
+            processed: 0,
+            plaintextHex: plainHex,
+            keystreamHex: "",
+            ciphertextHex: "",
+        },
+    };
+    step += 1;
+
     for (let i = 0; i < bytes.length; i += 1) {
         yield {
             stepNumber: step,
             entities: makeBars(stream, bytes.length, i + 1),
             edges: [],
-            description: `Byte ${i}: plaintext ${hex(bytes[i] ?? 0)} XOR keystream ${hex(stream[i] ?? 0)} gives ciphertext ${hex(cipherBytes[i] ?? 0)}.`,
-            codeLineNumber: i === bytes.length - 1 ? 5 : 3,
+            description: `Byte ${i}: advance the pointers and swap two state box entries to produce keystream ${hex(stream[i] ?? 0)}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 key,
@@ -138,8 +178,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bytes: bytes.length,
                 processed: i + 1,
                 plaintextHex: plainHex,
-                keystreamHex: stream.slice(0, i + 1).map(hex).join(""),
-                ciphertextHex: cipherBytes.slice(0, i + 1).map(hex).join(""),
+                keystreamHex: stream
+                    .slice(0, i + 1)
+                    .map(hex)
+                    .join(""),
+                ciphertextHex: cipherBytes.slice(0, i).map(hex).join(""),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(stream, bytes.length, i + 1),
+            edges: [],
+            description: `Byte ${i}: emit the state box entry at the sum of the pointers: ${hex(stream[i] ?? 0)}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                key,
+                plaintext,
+                bytes: bytes.length,
+                processed: i + 1,
+                plaintextHex: plainHex,
+                keystreamHex: stream
+                    .slice(0, i + 1)
+                    .map(hex)
+                    .join(""),
+                ciphertextHex: cipherBytes.slice(0, i).map(hex).join(""),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(stream, bytes.length, i + 1),
+            edges: [],
+            description: `Byte ${i}: plaintext ${hex(bytes[i] ?? 0)} XOR keystream ${hex(stream[i] ?? 0)} gives ciphertext ${hex(cipherBytes[i] ?? 0)}.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: {
+                key,
+                plaintext,
+                bytes: bytes.length,
+                processed: i + 1,
+                plaintextHex: plainHex,
+                keystreamHex: stream
+                    .slice(0, i + 1)
+                    .map(hex)
+                    .join(""),
+                ciphertextHex: cipherBytes
+                    .slice(0, i + 1)
+                    .map(hex)
+                    .join(""),
             },
         };
         step += 1;

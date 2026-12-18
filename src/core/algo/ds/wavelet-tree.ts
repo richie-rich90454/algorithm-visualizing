@@ -75,9 +75,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const l = Math.max(0, Math.min(r[0], arr.length - 1));
     const rr = Math.max(l, Math.min(r[1], arr.length - 1));
+    yield {
+        stepNumber: step,
+        entities: cells(
+            arr,
+            new Map([
+                [l, "comparing"],
+                [rr, "comparing"],
+            ]),
+        ),
+        edges: [],
+        description: `Clamp the query range to [${l}, ${rr}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ops: step, left: l, right: rr },
+    };
+    step += 1;
     const slice = arr.slice(l, rr + 1);
-    const sum = slice.reduce((a, b) => a + b, 0);
-    const mn = Math.min(...slice);
     const hl = new Map<number, EntityState>(
         slice.map((_, k) => [l + k, "comparing"] as [number, EntityState]),
     );
@@ -85,44 +99,79 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(arr, hl),
         edges: [],
-        description: `Query [${l}, ${rr}] = [${slice.join(", ")}].`,
-        codeLineNumber: 1,
+        description: `Map the interval down with rank at each level: [${slice.join(", ")}].`,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { ops: step },
+    };
+    step += 1;
+    const sum = slice.reduce((a, b) => a + b, 0);
+    yield {
+        stepNumber: step,
+        entities: cells(arr, hl),
+        edges: [],
+        description: `Combine node counts into a range sum: ${sum}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ops: step, sum },
+    };
+    step += 1;
+    const mn = Math.min(...slice);
+    yield {
+        stepNumber: step,
+        entities: cells(arr, new Map([[l, "sorted"]])),
+        edges: [],
+        description: `Minimum over the slice: ${mn}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { sum, min: mn },
     };
     step += 1;
     yield {
         stepNumber: step,
         entities: cells(arr, new Map([[l, "sorted"]])),
         edges: [],
-        description: `Range [${l}, ${rr}]: sum=${sum}, min=${mn} verified.`,
-        codeLineNumber: 2,
+        description: `Count operations: ${step} frame(s) across one query.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { sum, min: mn, ops: step },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(arr, new Map([[l, "sorted"]])),
+        edges: [],
+        description: `Done: range [${l}, ${rr}] has sum ${sum} and minimum ${mn}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { sum, min: mn },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A wavelet tree recursively splits the alphabet in half and stores a bitvector recording which half each element goes to. Range queries descend the tree, using rank on the bitvector to map the interval to the appropriate child.",
-        "invariants": [
+        intuition:
+            "A wavelet tree recursively splits the alphabet in half and stores a bitvector recording which half each element goes to. Range queries descend the tree, using rank on the bitvector to map the interval to the appropriate child.",
+        invariants: [
             "Each node bitvector marks the split choice of its elements in order.",
             "Left children hold the lower alphabet half and right the upper.",
-            "Rank maps a range positions from parent to child."
+            "Rank maps a range positions from parent to child.",
         ],
-        "correctness": "Because the bitvector is aligned with parent element order, rank tells exactly which child each element belongs to and in what order, so a query range maps to the correct contiguous child range. Recursing to a leaf recovers the alphabet symbol and the correct range answer.",
-        "complexityRationale": "A query descends O(log s) levels for alphabet size s, doing one rank per level, O(log s). Each level stores one bit per element, O(n log s) space.",
-        "uses": [
+        correctness:
+            "Because the bitvector is aligned with parent element order, rank tells exactly which child each element belongs to and in what order, so a query range maps to the correct contiguous child range. Recursing to a leaf recovers the alphabet symbol and the correct range answer.",
+        complexityRationale:
+            "A query descends O(log s) levels for alphabet size s, doing one rank per level, O(log s). Each level stores one bit per element, O(n log s) space.",
+        uses: [
             "Compressed full-text indexes",
             "Range counting and selection on sequences",
-            "Geometric range searching on static data"
+            "Geometric range searching on static data",
         ],
-        "references": [
+        references: [
             "Grossi, Gupta, and Vitter, High-Order Entropy-Compressed Text Indexes, JCSS 2005",
-            "Navarro, Wavelet Trees: A Success Story, 2014 survey"
+            "Navarro, Wavelet Trees: A Success Story, 2014 survey",
         ],
-        "workedExample": "Array [5,2,8,1,7,3] splits the alphabet with a bitvector at each node; query [1,4] uses rank to map the interval down matching branches and recovers the values in that range."
+        workedExample:
+            "Array [5,2,8,1,7,3] splits the alphabet with a bitvector at each node; query [1,4] uses rank to map the interval down matching branches and recovers the values in that range.",
     },
     id: "wavelet-tree",
     name: "Wavelet Tree",
@@ -132,13 +181,13 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "start with the raw array over the full alphabet range",
-        "split the alphabet in half and stable-partition elements by bit",
-        "store one bitvector per node recording the split choices",
-        "recurse left for zeros and right for ones",
-        "query range: map the interval down with rank at each level",
-        "combine node counts into the final range aggregate",
-        "done: tree partitions the alphabet and the range answer verifies",
+        "initialize the wavelet tree over the input array",
+        "clamp the query range to valid indices",
+        "map the interval down with rank at each level",
+        "combine node counts into a range sum",
+        "find the minimum over the slice",
+        "count operations across the query",
+        "done: report the range sum and minimum",
     ],
 };
 export default module;

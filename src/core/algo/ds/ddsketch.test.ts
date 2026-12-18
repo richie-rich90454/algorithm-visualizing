@@ -68,7 +68,7 @@ describe("DDSketch", () => {
         const gen = mod.run(mod.defaultInput);
         let count = 0;
         for (const _ of gen) count += 1;
-        expect(count).toBe((mod.defaultInput as { values: number[] }).values.length + 2);
+        expect(count).toBe((mod.defaultInput as { values: number[] }).values.length + 5);
         expect(gen.next().done).toBe(true);
     });
 });

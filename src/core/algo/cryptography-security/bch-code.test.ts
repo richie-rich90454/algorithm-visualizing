@@ -6,13 +6,20 @@ import type { VisualFrame } from "@/types";
 
 const GEN = 0x1d1;
 
-function deg(v: number): number { return v <= 0 ? -1 : 31 - Math.clz32(v); }
+function deg(v: number): number {
+    return v <= 0 ? -1 : 31 - Math.clz32(v);
+}
 function rem(v: number): number {
     let c = v;
-    while (deg(c) >= deg(GEN)) { c ^= GEN << (deg(c) - deg(GEN)); }
+    while (deg(c) >= deg(GEN)) {
+        c ^= GEN << (deg(c) - deg(GEN));
+    }
     return c;
 }
-function encode(m: number): number { const s = (m & 0x7f) << 8; return s | rem(s); }
+function encode(m: number): number {
+    const s = (m & 0x7f) << 8;
+    return s | rem(s);
+}
 
 function checkFrames(frames: VisualFrame[]): void {
     frames.forEach((frame, index) => {
@@ -68,8 +75,10 @@ describe("BchCode", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
-        for (const _frame of generator) { count += 1; }
-        expect(count).toBe(4);
+        for (const _frame of generator) {
+            count += 1;
+        }
+        expect(count).toBe(8);
         expect(generator.next().done).toBe(true);
     });
 });

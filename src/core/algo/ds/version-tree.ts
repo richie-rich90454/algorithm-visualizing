@@ -53,10 +53,11 @@ function makeNodes(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     type Update = { key: string; value: number; parent?: number };
-    const task = (input as {
-        updates?: Update[];
-        queries?: { version: number; key: string }[];
-    } | null) ?? {};
+    const task =
+        (input as {
+            updates?: Update[];
+            queries?: { version: number; key: string }[];
+        } | null) ?? {};
     const updates: Update[] = Array.isArray(task.updates)
         ? task.updates
         : [
@@ -101,6 +102,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!update) continue;
         const requested = typeof update.parent === "number" ? Math.floor(update.parent) : 0;
         const parent = Math.max(0, Math.min(i - 1, requested));
+        yield snap(
+            `Update ${i}: choose parent version ${parent}.`,
+            1,
+            new Map([[parent, "comparing"]]),
+            { versions: parentOf.length },
+        );
+        step += 1;
         parentOf[i] = parent;
         changes[i] = { key: String(update.key), value: Number(update.value) };
         yield snap(
@@ -112,7 +120,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const lookup = (version: number, key: string): { found: boolean; value: number; path: number[] } => {
+    const lookup = (
+        version: number,
+        key: string,
+    ): { found: boolean; value: number; path: number[] } => {
         const path: number[] = [];
         let current = Math.max(0, Math.min(parentOf.length - 1, Math.floor(version)));
         while (current >= 0) {
@@ -135,19 +146,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const terminal = path[path.length - 1];
         if (terminal !== undefined) highlight.set(terminal, found ? "sorted" : "error");
         yield snap(
+            `Query v${query.version} starts at the requested version for ${query.key}.`,
+            3,
+            highlight,
+            { version: query.version, key: query.key, found, value: found ? value : null },
+        );
+        step += 1;
+        yield snap(
             `Query v${query.version} for ${query.key}: ${found ? `value ${value}` : "absent"} along ${path.length} version(s).`,
             4,
             highlight,
             { version: query.version, key: query.key, found, value: found ? value : null },
         );
         step += 1;
+        yield snap(
+            `Walk ${path.length} version(s) up the parent chain from v${query.version} toward the root.`,
+            5,
+            highlight,
+            { version: query.version, key: query.key, found, value: found ? value : null },
+        );
+        step += 1;
     }
 
-    yield snap(`Done: ${parentOf.length} versions stored and ${queries.length} queries answered.`, 6, new Map(), {
-        results,
-        versions: parentOf.length,
-        queries: queries.length,
-    });
+    yield snap(
+        `Done: ${parentOf.length} versions stored and ${queries.length} queries answered.`,
+        6,
+        new Map(),
+        {
+            results,
+            versions: parentOf.length,
+            queries: queries.length,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

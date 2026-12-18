@@ -122,6 +122,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Insert each value with bubble-up.
     for (const value of inserts) {
         heap.push(value);
+        const appended = buildHeap(heap, heap.length - 1);
+        yield {
+            stepNumber: step,
+            entities: appended.nodes.map((n) => ({ ...n })),
+            edges: appended.edges.map((e) => ({ ...e })),
+            description: `Insert ${value}: append it at the end of the heap.`,
+            codeLineNumber: 1,
+            layout: "tree",
+            meta: { size: heap.length },
+        };
+        step += 1;
         let i = heap.length - 1;
         // Bubble up while smaller than the parent.
         while (i > 0) {
@@ -148,9 +159,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    {
+        const { nodes, edges } = buildHeap(heap);
+        yield {
+            stepNumber: step,
+            entities: nodes.map((n) => ({ ...n })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Repeat until every key is heap ordered: [${heap.join(", ")}].`,
+            codeLineNumber: 3,
+            layout: "tree",
+            meta: { size: heap.length },
+        };
+        step += 1;
+    }
+
     // Extract the minimum repeatedly.
     for (let e = 0; e < extractCount && heap.length > 0; e += 1) {
         const min = heap[0];
+        yield {
+            stepNumber: step,
+            entities: buildHeap(heap).nodes.map((n) => ({ ...n })),
+            edges: buildHeap(heap).edges.map((e) => ({ ...e })),
+            description: `Extract-min: remove the root holding the minimum ${min}.`,
+            codeLineNumber: 4,
+            layout: "tree",
+            meta: { size: heap.length, extracted: min },
+        };
+        step += 1;
         const last = heap.pop();
         if (heap.length > 0 && last !== undefined) {
             heap[0] = last;
@@ -180,37 +215,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: nodes.map((n) => ({ ...n })),
             edges: edges.map((e) => ({ ...e })),
-            description: `Extracted the minimum ${min} and sifted the last leaf down.`,
-            codeLineNumber: 3,
+            description: `Move the last leaf to the root and sift it down: [${heap.join(", ")}].`,
+            codeLineNumber: 5,
             layout: "tree",
             meta: { size: heap.length, extracted: min },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: buildHeap(heap).nodes.map((n) => ({ ...n })),
+        edges: buildHeap(heap).edges.map((e) => ({ ...e })),
+        description: `Done: extracted minima reported and the heap still holds [${heap.join(", ")}].`,
+        codeLineNumber: 6,
+        layout: "tree",
+        meta: { size: heap.length },
+    };
 }
 
 /** The Priority Queue module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A priority queue always removes the highest-priority element, here the smallest key. A binary min-heap keeps keys in a complete tree where every parent is no larger than its children, so the minimum sits at the root. Insert bubbles a key up and extract-min sifts the last leaf down.",
-        "invariants": [
+        intuition:
+            "A priority queue always removes the highest-priority element, here the smallest key. A binary min-heap keeps keys in a complete tree where every parent is no larger than its children, so the minimum sits at the root. Insert bubbles a key up and extract-min sifts the last leaf down.",
+        invariants: [
             "Every parent is less than or equal to its children.",
             "The tree is complete, filled level by level.",
-            "The root is the minimum key."
+            "The root is the minimum key.",
         ],
-        "correctness": "Bubble-up swaps a key with its larger parent until the parent is no larger, restoring order on that path without disturbing others. Extract-min replaces the root with the last leaf and sifts it down by swapping with the smaller child, the only child that could violate order, yielding a min-heap with the new minimum at the root.",
-        "complexityRationale": "Bubble and sift climb or descend the tree height, O(log n), while peek is O(1) because the minimum is at the root. The complete tree fits in n array slots, O(n) space.",
-        "uses": [
+        correctness:
+            "Bubble-up swaps a key with its larger parent until the parent is no larger, restoring order on that path without disturbing others. Extract-min replaces the root with the last leaf and sifts it down by swapping with the smaller child, the only child that could violate order, yielding a min-heap with the new minimum at the root.",
+        complexityRationale:
+            "Bubble and sift climb or descend the tree height, O(log n), while peek is O(1) because the minimum is at the root. The complete tree fits in n array slots, O(n) space.",
+        uses: [
             "Dijkstra and A star frontier management",
             "Event simulation and job scheduling",
-            "Heap sort"
+            "Heap sort",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 6",
-            "Williams, Algorithm 232: Heapsort, CACM 1964"
+            "Williams, Algorithm 232: Heapsort, CACM 1964",
         ],
-        "workedExample": "Insert 5, 3, 8, 1, 9 so 1 bubbles to the root. Extract-min removes 1, lifts 9 to the root, and sifts it past 3 to restore heap order; the next extraction returns 3."
+        workedExample:
+            "Insert 5, 3, 8, 1, 9 so 1 bubbles to the root. Extract-min removes 1, lifts 9 to the root, and sifts it past 3 to restore heap order; the next extraction returns 3.",
     },
     id: "priority-queue",
     name: "Priority Queue",

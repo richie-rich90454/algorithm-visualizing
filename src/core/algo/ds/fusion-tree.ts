@@ -45,7 +45,11 @@ function popcount(mask: number): number {
     return n;
 }
 
-function search(root: WideNode, query: number, sorted: number[]): { found: boolean; predecessor: number; path: number[]; masks: number[] } {
+function search(
+    root: WideNode,
+    query: number,
+    sorted: number[],
+): { found: boolean; predecessor: number; path: number[]; masks: number[] } {
     let node = root;
     let path: number[] = [];
     const masks: number[] = [];
@@ -72,7 +76,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const founds: boolean[] = [];
     const predecessors: number[] = [];
 
-    const frame = (message: string, line: number, hot: number, masks: number[], path: number[]): VisualFrame => {
+    const frame = (
+        message: string,
+        line: number,
+        hot: number,
+        masks: number[],
+        path: number[],
+    ): VisualFrame => {
         const entities: VisualEntity[] = path.map((value, i) => ({
             id: `key-${i}`,
             type: "bar" as const,
@@ -109,9 +119,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const result = search(root, query, sorted);
         founds.push(result.found);
         predecessors.push(result.predecessor);
+        const mask = result.masks[0] ?? 0;
         yield frame(
-            `Query ${query}: fused mask ${result.masks[0] ?? 0} selects a child; found ${result.found}, predecessor ${result.predecessor}.`,
+            `Query ${query}: compute fused comparison mask ${mask} for the node keys.`,
+            1,
+            result.path.length - 1,
+            result.masks,
+            result.path,
+        );
+        step += 1;
+        const setBits = mask
+            .toString(2)
+            .split("")
+            .filter((bit) => bit === "1").length;
+        yield frame(
+            `Query ${query}: count ${setBits} set bit(s) to choose the next child.`,
+            2,
+            result.path.length - 1,
+            result.masks,
+            result.path,
+        );
+        step += 1;
+        yield frame(
+            `Query ${query}: record keys below the query as predecessor candidates; predecessor ${result.predecessor}, found ${result.found}.`,
             3,
+            result.path.length - 1,
+            result.masks,
+            result.path,
+        );
+        step += 1;
+        yield frame(
+            `Query ${query}: repeat until a leaf node is reached after ${result.path.length} level(s).`,
+            4,
             result.path.length - 1,
             result.masks,
             result.path,
@@ -119,7 +158,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    yield frame(`Done: answered ${queries.length} fused-comparison queries.`, 5, -1, [], []);
+    yield frame(
+        `Test membership by scanning the final leaf for each of ${queries.length} queries.`,
+        5,
+        -1,
+        [],
+        [],
+    );
+    step += 1;
+    yield frame(`Done: answered ${queries.length} fused-comparison queries.`, 6, -1, [], []);
 }
 
 const module: AlgorithmModule = {

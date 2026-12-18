@@ -50,6 +50,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     for (const k of keys) {
         const j = probe(k);
+        const home = h(k);
+        if (j !== home) {
+            yield {
+                stepNumber: step,
+                entities: cells(
+                    table.map((v) => (v === null ? "." : v)),
+                    new Map([[home, "error" as EntityState]]),
+                ),
+                edges: [],
+                description: `Slot ${home} is occupied; probe forward comparing keys to slot ${j < 0 ? "none (table full)" : j}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { operations: step, home, placed: j },
+            };
+            step += 1;
+        }
         if (j >= 0) table[j] = k;
         yield {
             stepNumber: step,
@@ -71,7 +87,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(table.map((v) => (v === null ? "." : v))),
             edges: [],
             description: "Empty input: table stays empty.",
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { operations: step },
         };
@@ -87,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Lookup ${q}: ${hit ? `found at slot ${j}` : "absent"}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { operations: step },
     };
@@ -98,33 +114,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(table.map((v) => (v === null ? "." : v))),
         edges: [],
         description: `Final: ${n} entries; lookup ${q} ${hit ? "hit" : "miss"} verified.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { hit, n },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Cuckoo hashing uses two hash tables and two hash functions. Each key has one slot in each table; if both are occupied, it evicts the resident key and sends it to its alternate slot, repeating until an empty spot appears. Lookups check just the two candidate slots, so they are worst-case O(1).",
-        "invariants": [
+        intuition:
+            "Cuckoo hashing uses two hash tables and two hash functions. Each key has one slot in each table; if both are occupied, it evicts the resident key and sends it to its alternate slot, repeating until an empty spot appears. Lookups check just the two candidate slots, so they are worst-case O(1).",
+        invariants: [
             "Each key occupies one of its two candidate slots.",
             "A slot holds at most one key.",
-            "If a relocation chain exceeds a limit, the table is rehashed with new functions."
+            "If a relocation chain exceeds a limit, the table is rehashed with new functions.",
         ],
-        "correctness": "Every eviction moves a key to its other legal slot, so all keys remain in one of their two positions and no key is lost. Lookup checks both positions, so it finds a key exactly when it is stored. Rehashing after a long chain restores a valid placement rather than looping forever.",
-        "complexityRationale": "Lookup is two slot reads, O(1) worst case. Insertion is expected O(1) with low load but can be O(n) in a long displacement chain; rehashing bounds practical cost. Two tables of slots use O(n) space.",
-        "uses": [
+        correctness:
+            "Every eviction moves a key to its other legal slot, so all keys remain in one of their two positions and no key is lost. Lookup checks both positions, so it finds a key exactly when it is stored. Rehashing after a long chain restores a valid placement rather than looping forever.",
+        complexityRationale:
+            "Lookup is two slot reads, O(1) worst case. Insertion is expected O(1) with low load but can be O(n) in a long displacement chain; rehashing bounds practical cost. Two tables of slots use O(n) space.",
+        uses: [
             "High-performance hash maps with fast lookups",
             "Router and switch forwarding tables",
-            "Dictionaries in language runtimes"
+            "Dictionaries in language runtimes",
         ],
-        "references": [
-            "Pagh and Rodler, \"Cuckoo Hashing\", J. Algorithms 2004",
-            "Donald Knuth, The Art of Computer Programming, Vol. 3, Section 6.4"
+        references: [
+            'Pagh and Rodler, "Cuckoo Hashing", J. Algorithms 2004',
+            "Donald Knuth, The Art of Computer Programming, Vol. 3, Section 6.4",
         ],
-        "workedExample": "Insert 12, 5, 21 into two tables with h1 = key mod 5 and h2 = key mod 7. If 12 and 5 both want slot 2 of table 1, 5 is evicted to its table-2 slot. Query 5 checks both candidate slots and finds it; a long chain would trigger rehashing."
+        workedExample:
+            "Insert 12, 5, 21 into two tables with h1 = key mod 5 and h2 = key mod 7. If 12 and 5 both want slot 2 of table 1, 5 is evicted to its table-2 slot. Query 5 checks both candidate slots and finds it; a long chain would trigger rehashing.",
     },
     id: "cuckoo-hashing",
     name: "Cuckoo Hashing",
@@ -136,9 +155,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize two tables with hash functions h1 and h2",
         "hash key to position h1 and try empty slot",
-        "if occupied then displace resident to its alternate table",
-        "compare keys along displacement chain up to limit",
-        "if chain too long then rehash with new functions",
+        "if occupied then probe forward comparing keys until empty, or report unplaced when full",
         "lookup key by checking both h1 and h2 positions",
         "done: tables hold keys with lookup answer and displacement count",
     ],

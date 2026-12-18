@@ -77,7 +77,10 @@ export function snowClock(state: SnowState): { state: SnowState; word: number } 
 }
 
 /** Generate a run of keystream words. */
-export function snowKeystream(state: SnowState, count: number): { state: SnowState; words: number[] } {
+export function snowKeystream(
+    state: SnowState,
+    count: number,
+): { state: SnowState; words: number[] } {
     let current = state;
     const words: number[] = [];
     for (let i = 0; i < count; i += 1) {
@@ -123,6 +126,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     stepNumber += 1;
 
+    yield {
+        stepNumber: stepNumber,
+        entities: [],
+        edges: [],
+        description: `Discard ten warm-up output words.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { toy: true, words: [], r1: state.r1, r2: state.r2, register: state.lfsr.slice() },
+    };
+    stepNumber += 1;
+
     for (let i = 0; i < count; i += 1) {
         const stepped = snowClock(state);
         state = stepped.state;
@@ -143,14 +157,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         stepNumber += 1;
+        if (i === 0) {
+            const extra = [
+                [
+                    3,
+                    `Compute the rotated feedback from four taps: 0x${((state.lfsr[0] ?? 0) ^ (state.lfsr[5] ?? 0)).toString(16)}.`,
+                ],
+                [4, `Mix the last register word with machine word r1 through the S-box.`],
+                [5, `Set the output to the mixed word xor register word zero: ${stepped.word}.`],
+                [
+                    6,
+                    `Shift the register and update the machine memory to r1 ${state.r1}, r2 ${state.r2}.`,
+                ],
+            ] as const;
+            for (const [line, description] of extra) {
+                yield {
+                    stepNumber: stepNumber,
+                    entities: makeBars(words, words.length - 1, "sorted"),
+                    edges: [],
+                    description,
+                    codeLineNumber: line,
+                    layout: "array",
+                    meta: {
+                        toy: true,
+                        words: [...words],
+                        r1: state.r1,
+                        r2: state.r2,
+                        register: state.lfsr.slice(),
+                    },
+                };
+                stepNumber += 1;
+            }
+        }
     }
 
     yield {
         stepNumber: stepNumber,
         entities: makeBars(words, -1, "sorted"),
         edges: [],
-        description: `Generated ${count} keystream word(s); final machine state r1 ${state.r1}, r2 ${state.r2}.`,
-        codeLineNumber: 2,
+        description: `Done: generated ${count} keystream word(s); final machine state r1 ${state.r1}, r2 ${state.r2}.`,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             toy: true,

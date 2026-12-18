@@ -21,12 +21,12 @@ export interface CbcResult {
 
 /** Toy invertible byte cipher: multiply by seven, then add thirteen. */
 export function toyEncryptByte(block: number, key: number): number {
-    return ((((block ^ key) * 7) + 13) % 256 + 256) % 256;
+    return ((((block ^ key) * 7 + 13) % 256) + 256) % 256;
 }
 
 /** Inverse of the toy byte cipher; seven's inverse modulo 256 is 183. */
 export function toyDecryptByte(block: number, key: number): number {
-    return ((((block - 13 + 256) * 183) % 256 + 256) % 256) ^ key;
+    return (((((block - 13 + 256) * 183) % 256) + 256) % 256) ^ key;
 }
 
 /** Encrypt byte blocks with CBC using the given initialization vector. */
@@ -98,12 +98,11 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { plaintext?: number[]; key?: number; iv?: number } | null
-    ) ?? {};
-    const plaintext = Array.isArray(task.plaintext) && task.plaintext.length > 0
-        ? task.plaintext.map((value) => ((Math.trunc(value) % 256) + 256) % 256)
-        : [72, 105, 33, 42];
+    const task = (input as { plaintext?: number[]; key?: number; iv?: number } | null) ?? {};
+    const plaintext =
+        Array.isArray(task.plaintext) && task.plaintext.length > 0
+            ? task.plaintext.map((value) => ((Math.trunc(value) % 256) + 256) % 256)
+            : [72, 105, 33, 42];
     const key = typeof task.key === "number" ? ((Math.trunc(task.key) % 256) + 256) % 256 : 91;
     const iv = typeof task.iv === "number" ? ((Math.trunc(task.iv) % 256) + 256) % 256 : 17;
     const result = cbcEncrypt(plaintext, key, iv);
@@ -128,19 +127,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(
                 plaintext,
                 result.xors.slice(0, i + 1),
+                result.ciphertext.slice(0, i),
+                i,
+                1,
+            ),
+            edges: [],
+            description: `Block ${i}: plaintext ${plaintext[i]} XOR chaining value ${previous} = ${result.xors[i]}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                rows: 3,
+                cols,
+                phase: "xor",
+                key,
+                iv,
+                index: i,
+                previous,
+                plaintext,
+                ciphertext: result.ciphertext.slice(0, i),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(
+                plaintext,
+                result.xors.slice(0, i + 1),
                 result.ciphertext.slice(0, i + 1),
                 i,
                 1,
             ),
             edges: [],
-            description:
-                `Block ${i}: plaintext ${plaintext[i]} XOR previous ${previous} = ${result.xors[i]}; encrypt to ${result.ciphertext[i]}.`,
-            codeLineNumber: i === 0 ? 2 : 4,
+            description: `Encrypt ${result.xors[i]} with the toy block cipher to get ${result.ciphertext[i]}.`,
+            codeLineNumber: 2,
             layout: "grid",
             meta: {
                 rows: 3,
                 cols,
-                phase: "block",
+                phase: "encrypt",
+                key,
+                iv,
+                index: i,
+                previous,
+                plaintext,
+                ciphertext: result.ciphertext.slice(0, i + 1),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(
+                plaintext,
+                result.xors.slice(0, i + 1),
+                result.ciphertext.slice(0, i + 1),
+                i,
+                1,
+            ),
+            edges: [],
+            description: `Emit ciphertext block ${result.ciphertext[i]} and save it as the chaining value for the next block.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: 3,
+                cols,
+                phase: "chain",
                 key,
                 iv,
                 index: i,
@@ -153,12 +203,78 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const restored = cbcDecrypt(result.ciphertext, key, iv);
+    for (let i = 0; i < cols; i += 1) {
+        const cipher = result.ciphertext[i] ?? 0;
+        const previous = i === 0 ? iv : (result.ciphertext[i - 1] ?? 0);
+        const inverted = toyDecryptByte(cipher, key);
+        yield {
+            stepNumber: step,
+            entities: makeCells(plaintext, result.xors, result.ciphertext.slice(0, i + 1), i, 1),
+            edges: [],
+            description: `Decrypt block ${i}: invert the toy cipher on ${cipher} to get ${inverted}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                rows: 3,
+                cols,
+                phase: "decrypt",
+                key,
+                iv,
+                index: i,
+                previous,
+                plaintext,
+                ciphertext: result.ciphertext.slice(0, i + 1),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(plaintext, result.xors, result.ciphertext.slice(0, i + 1), i, 1),
+            edges: [],
+            description: `XOR ${inverted} with the previous ciphertext block ${previous} to recover ${restored[i]}.`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: {
+                rows: 3,
+                cols,
+                phase: "decrypt",
+                key,
+                iv,
+                index: i,
+                previous,
+                plaintext,
+                ciphertext: result.ciphertext.slice(0, i + 1),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(plaintext, result.xors, result.ciphertext.slice(0, i + 1), i, 1),
+            edges: [],
+            description: `Save ciphertext block ${cipher} and continue to the next block.`,
+            codeLineNumber: 6,
+            layout: "grid",
+            meta: {
+                rows: 3,
+                cols,
+                phase: "decrypt",
+                key,
+                iv,
+                index: i,
+                previous,
+                plaintext,
+                ciphertext: result.ciphertext.slice(0, i + 1),
+            },
+        };
+        step += 1;
+    }
+
     yield {
         stepNumber: step,
         entities: makeCells(plaintext, result.xors, result.ciphertext, -1, 2),
         edges: [],
-        description: `Ciphertext ${result.ciphertext.join(", ")} decrypts back to the original plaintext.`,
-        codeLineNumber: 6,
+        description: `Report ciphertext ${result.ciphertext.join(", ")}; decryption confirms the round trip.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: 3,

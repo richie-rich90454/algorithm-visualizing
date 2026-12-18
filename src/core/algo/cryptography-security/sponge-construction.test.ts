@@ -40,7 +40,7 @@ function sponge(message: number[], outputBlocks: number, domain: number): number
 }
 
 function checkFrames(frames: VisualFrame[], rounds: number): void {
-    expect(frames.length).toBe(rounds + 2);
+    expect(frames.length).toBe(rounds + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -82,7 +82,7 @@ describe("SpongeConstruction", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(7);
+        expect(count).toBe(10);
         expect(generator.next().done).toBe(true);
     });
 });

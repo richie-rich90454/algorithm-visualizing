@@ -55,8 +55,10 @@ function reference(input: Input): number[] {
         }
         return out;
     };
-    let state = Array.from({ length: 8 }, (_, index) =>
-        ((input.block[2 * index] ?? 0) | ((input.block[2 * index + 1] ?? 0) << 8)) & MASK,
+    let state = Array.from(
+        { length: 8 },
+        (_, index) =>
+            ((input.block[2 * index] ?? 0) | ((input.block[2 * index + 1] ?? 0) << 8)) & MASK,
     );
     if (input.mode === "encrypt") {
         for (let round = 0; round < input.rounds; round += 1) {
@@ -107,7 +109,11 @@ describe("ChamCipher", () => {
     it("matches an independent even-odd replay", () => {
         const inputs: Input[] = [
             base,
-            { ...base, block: Array.from({ length: 16 }, (_, index) => (index * 7) & 0xff), rounds: 4 },
+            {
+                ...base,
+                block: Array.from({ length: 16 }, (_, index) => (index * 7) & 0xff),
+                rounds: 4,
+            },
             { ...base, key: [1, 2, 3], rounds: 6 },
         ];
         for (const input of inputs) {
@@ -118,7 +124,10 @@ describe("ChamCipher", () => {
 
     it("recovers the plaintext on decryption for many blocks", () => {
         for (let variant = 0; variant < 8; variant += 1) {
-            const block = Array.from({ length: 16 }, (_, index) => (variant * 13 + index * 11) & 0xff);
+            const block = Array.from(
+                { length: 16 },
+                (_, index) => (variant * 13 + index * 11) & 0xff,
+            );
             const ciphertext = outputOf({ ...base, block });
             expect(outputOf({ ...base, block: ciphertext, mode: "decrypt" })).toEqual(block);
         }
@@ -130,7 +139,7 @@ describe("ChamCipher", () => {
 
     it("terminates cleanly", () => {
         const generator = mod.run(base);
-        expect([...generator].length).toBe(base.rounds + 2);
+        expect([...generator].length).toBe(2 * base.rounds + 4);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -132,6 +132,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rank = ins.filter((v) => v < q).length;
     yield {
         stepNumber: step,
+        entities: nodes(ins, par, fs),
+        edges: [],
+        description:
+            found >= 0
+                ? `Stop when node ${ins[found]} matches the query ${q}.`
+                : `Query ${q} is absent after the search path ends.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { found: found >= 0, rank },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes(ins, par, fs),
+        edges: [],
+        description: `Count how many keys are below ${q} for the insertion rank: ${rank}.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { found: found >= 0, rank },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: ins.length
             ? nodes(ins, par, fs)
             : [
@@ -153,33 +176,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             found >= 0
                 ? `Overlap found by max-end pruning. Search ${q} found; rank ${rank}.`
                 : `Search ${q} absent; rank would be ${rank}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "tree",
         meta: { found: found >= 0, rank },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An interval tree is a balanced BST over interval low endpoints, augmented with the maximum high endpoint in each subtree. That extra value lets a search skip any left subtree whose maximum endpoint is still below the query, so overlap queries touch only O(log n + k) nodes.",
-        "invariants": [
+        intuition:
+            "An interval tree is a balanced BST over interval low endpoints, augmented with the maximum high endpoint in each subtree. That extra value lets a search skip any left subtree whose maximum endpoint is still below the query, so overlap queries touch only O(log n + k) nodes.",
+        invariants: [
             "BST order is by interval low endpoint.",
             "Each node stores maxEnd of its subtree.",
-            "If the left subtree's maxEnd is below the query low, it cannot contain an overlap."
+            "If the left subtree's maxEnd is below the query low, it cannot contain an overlap.",
         ],
-        "correctness": "Any interval in the left subtree has low at most the node's low, so if the subtree's maximum high is below the query low, none can overlap and pruning is safe. Otherwise recursion finds overlaps on that side. Because only nodes that can overlap are visited plus the output size, the query reports all overlapping intervals.",
-        "complexityRationale": "The search visits the path to matching nodes plus k reported overlaps, O(log n + k) for a balanced tree. Storing one extra scalar per node keeps space O(n).",
-        "uses": [
+        correctness:
+            "Any interval in the left subtree has low at most the node's low, so if the subtree's maximum high is below the query low, none can overlap and pruning is safe. Otherwise recursion finds overlaps on that side. Because only nodes that can overlap are visited plus the output size, the query reports all overlapping intervals.",
+        complexityRationale:
+            "The search visits the path to matching nodes plus k reported overlaps, O(log n + k) for a balanced tree. Storing one extra scalar per node keeps space O(n).",
+        uses: [
             "Calendar and scheduling conflict detection",
             "Genomic interval queries",
-            "Collision detection in graphics"
+            "Collision detection in graphics",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 14",
-            "M. de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 10"
+            "M. de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 10",
         ],
-        "workedExample": "Insert intervals [1,5], [3,7], [10,12] keyed by low; the root [3,7] stores maxEnd 12. Query [6,8] checks the root, finds overlap with [3,7], skips the left subtree whose maxEnd is 5 below 6, and reports only [3,7]."
+        workedExample:
+            "Insert intervals [1,5], [3,7], [10,12] keyed by low; the root [3,7] stores maxEnd 12. Query [6,8] checks the root, finds overlap with [3,7], skips the left subtree whose maxEnd is 5 below 6, and reports only [3,7].",
     },
     id: "interval-tree",
     name: "Interval Tree",
@@ -190,12 +216,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize empty interval tree with null root",
-        "insert interval via BST comparison on low endpoint",
-        "update subtree maximum endpoint after insert",
-        "compare query against node interval for overlap",
-        "prune left subtree if its max is below query low",
-        "recurse right when no overlap on left",
-        "done: tree holds intervals with overlap search answer",
+        "insert key via BST comparison",
+        "compare query against node key then go left or right",
+        "stop when the node matches the query",
+        "fall back to a rank count when absent",
+        "done: tree holds keys with search answer",
     ],
 };
 export default module;

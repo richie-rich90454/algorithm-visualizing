@@ -24,17 +24,14 @@ function fnv1a(bytes: number[]): number {
 }
 
 function toBytes(value: number): number[] {
-    return [
-        (value >>> 24) & 0xff,
-        (value >>> 16) & 0xff,
-        (value >>> 8) & 0xff,
-        value & 0xff,
-    ];
+    return [(value >>> 24) & 0xff, (value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff];
 }
 
 function hmac(key: number[], message: number[]): number[] {
     const padded = key.slice(0, BLOCK);
-    while (padded.length < BLOCK) { padded.push(0); }
+    while (padded.length < BLOCK) {
+        padded.push(0);
+    }
     const inner = padded.map((b) => b ^ 0x36);
     const outer = padded.map((b) => b ^ 0x5c);
     const innerHash = fnv1a([...inner, ...message]);
@@ -57,12 +54,13 @@ function makeEntities(state: number[], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        entropy?: number[];
-        nonce?: number[];
-        personalization?: number[];
-        bytes?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            entropy?: number[];
+            nonce?: number[];
+            personalization?: number[];
+            bytes?: number;
+        } | null) ?? {};
     const entropy = task.entropy ?? [1, 2, 3, 4, 5, 6, 7, 8];
     const nonce = task.nonce ?? [9, 10, 11, 12];
     const personalization = task.personalization ?? [13, 14];
@@ -92,11 +90,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(v, -1),
+        edges: [],
+        description: `Absorb entropy, nonce, and personalization through the update step.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { state: [...v], output: [] as number[], reseeds: 0 },
+    };
+    step += 1;
+
     const output: number[] = [];
     while (output.length < byteCount) {
+        yield {
+            stepNumber: step,
+            entities: makeEntities(v, -1),
+            edges: [],
+            description: `Generate block from the current V.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { state: [...v], output: [...output.slice(0, byteCount)], reseeds: 0 },
+        };
+        step += 1;
         let k = hmac(c, v);
         v = hmac(k, v);
         output.push(...v);
+        yield {
+            stepNumber: step,
+            entities: makeEntities(v, output.length % BLOCK),
+            edges: [],
+            description: `Emit state bytes: ${Math.min(output.length, byteCount)} of ${byteCount} bytes available.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { state: [...v], output: [...output.slice(0, byteCount)], reseeds: 0 },
+        };
+        step += 1;
         k = hmac(c, [...v, 0x00]);
         v = hmac(k, v);
         c = hmac(k, [...v, 0x01]);
@@ -105,8 +134,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(v, output.length % BLOCK),
             edges: [],
-            description: `Generated ${Math.min(output.length, byteCount)} of ${byteCount} bytes and refreshed the internal state.`,
-            codeLineNumber: output.length >= byteCount ? 6 : 4,
+            description: `Refresh V and C with HMAC after emitting the block.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { state: [...v], output: [...output.slice(0, byteCount)], reseeds: 0 },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(v, -1),
+            edges: [],
+            description: `Repeat until enough bytes: ${output.length >= byteCount ? "enough available" : "need another block"}.`,
+            codeLineNumber: 5,
             layout: "array",
             meta: { state: [...v], output: [...output.slice(0, byteCount)], reseeds: 0 },
         };

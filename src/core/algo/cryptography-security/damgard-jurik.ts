@@ -194,6 +194,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 5),
+        edges: [],
+        description: `Set n = p * q = ${key.n} and working modulus n^(s+1) = ${key.modulus}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 2),
+        edges: [],
+        description: `Publish n = ${key.n} and s = ${scale}; keep phi(n) = ${key.phi} private.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 7),
+        edges: [],
+        description: `Choose random r coprime to n for each message: r1 = ${r1}, r2 = ${r2}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
     set(6, m1);
     set(7, r1);
     set(8, c1);
@@ -202,7 +235,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, 8),
         edges: [],
         description: `Encrypted m1=${m1} with r1=${r1} into ciphertext ${c1}.`,
-        codeLineNumber: 1,
+        codeLineNumber: 4,
         layout: "grid",
         meta: metaBase,
     };
@@ -216,7 +249,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, 11),
         edges: [],
         description: `Encrypted m2=${m2} with r2=${r2} into ciphertext ${c2}.`,
-        codeLineNumber: 1,
+        codeLineNumber: 4,
         layout: "grid",
         meta: metaBase,
     };
@@ -228,7 +261,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, 12),
         edges: [],
         description: `Multiplying the ciphertexts modulo ${key.modulus} gives an encryption of m1 + m2.`,
-        codeLineNumber: 2,
+        codeLineNumber: 5,
         layout: "grid",
         meta: metaBase,
     };
@@ -240,7 +273,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, 13),
         edges: [],
         description: `Decryption recovered ${decrypted} = m1 + m2 modulo ${key.n}, without decrypting either input alone.`,
-        codeLineNumber: 3,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 13),
+        edges: [],
+        description: `Done: ciphertexts ${c1} and ${c2} combine to ${combined}, decrypting to the sum ${decrypted}.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: metaBase,
     };

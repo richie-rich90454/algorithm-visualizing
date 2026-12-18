@@ -66,6 +66,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Build the Fenwick tree.
     const tree = new Array<number>(n + 1).fill(0);
+    yield {
+        stepNumber: step,
+        entities: makeCells(tree.slice(1)),
+        edges: [],
+        description: `Initialize BIT array of ${n + 1} zeros.`,
+        codeLineNumber: 0,
+        layout: "grid",
+        meta: { n },
+    };
+    step += 1;
     for (let i = 0; i < n; i += 1) {
         const value = array[i] ?? 0;
         let idx = i + 1;
@@ -81,7 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(tree.slice(1)),
         edges: [],
         description: `Fenwick tree built from [${array.join(", ")}].`,
-        codeLineNumber: 0,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { n },
     };
@@ -140,37 +150,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(tree.slice(1), states),
             edges: [],
             description: `Point update: added ${delta} to tree[${idx}].`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { n },
         };
         step += 1;
         idx += idx & -idx;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(tree.slice(1)),
+        edges: [],
+        description: `Query and update each take O(log n) lowbit steps.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { n },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(tree.slice(1)),
+        edges: [],
+        description: `Done: BIT holds the array with prefix sum ${sum}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { n, sum },
+    };
 }
 
 /** The Fenwick Tree module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A Fenwick tree, or binary indexed tree, stores partial sums so that prefix sums and point updates both take logarithmic time. Each index i holds the sum of a range whose length is the lowest set bit of i. Updates move upward with i += lowbit(i) and queries move downward with i -= lowbit(i).",
-        "invariants": [
+        intuition:
+            "A Fenwick tree, or binary indexed tree, stores partial sums so that prefix sums and point updates both take logarithmic time. Each index i holds the sum of a range whose length is the lowest set bit of i. Updates move upward with i += lowbit(i) and queries move downward with i -= lowbit(i).",
+        invariants: [
             "tree[i] sums the original array over the range (i - lowbit(i), i].",
             "lowbit(i) = i & -i is the largest power of two dividing i.",
-            "A prefix sum up to i is the sum of tree entries on the downward lowbit path."
+            "A prefix sum up to i is the sum of tree entries on the downward lowbit path.",
         ],
-        "correctness": "Adding a delta to every tree index on the upward path updates exactly those partial sums that include position i. Summing tree indices on the downward path partitions [1, i] into disjoint ranges, so the result is the true prefix sum. Both paths have at most log n steps.",
-        "complexityRationale": "Each update or query visits one node per set bit, at most O(log n) steps. The tree array is the same size as the input plus one, O(n) space.",
-        "uses": [
+        correctness:
+            "Adding a delta to every tree index on the upward path updates exactly those partial sums that include position i. Summing tree indices on the downward path partitions [1, i] into disjoint ranges, so the result is the true prefix sum. Both paths have at most log n steps.",
+        complexityRationale:
+            "Each update or query visits one node per set bit, at most O(log n) steps. The tree array is the same size as the input plus one, O(n) space.",
+        uses: [
             "Prefix-sum and frequency tables",
             "Competitive programming range queries",
-            "Cumulative counters in online analytics"
+            "Cumulative counters in online analytics",
         ],
-        "references": [
-            "Peter M. Fenwick, \"A New Data Structure for Cumulative Frequency Tables\", Software: Practice and Experience 1994",
-            "Steven Halim, Competitive Programming 3, Fenwick tree chapter"
+        references: [
+            'Peter M. Fenwick, "A New Data Structure for Cumulative Frequency Tables", Software: Practice and Experience 1994',
+            "Steven Halim, Competitive Programming 3, Fenwick tree chapter",
         ],
-        "workedExample": "For array [2, 1, 3, 4, 5, 1], build tree so tree[4] holds indices 1-4 sum 10 and tree[6] holds 5-6 sum 6. Prefix sum to 5 is tree[4] + tree[5] = 10 + 5 = 15. Updating index 3 by +2 adds 2 to tree[3], tree[4], and tree[8]."
+        workedExample:
+            "For array [2, 1, 3, 4, 5, 1], build tree so tree[4] holds indices 1-4 sum 10 and tree[6] holds 5-6 sum 6. Prefix sum to 5 is tree[4] + tree[5] = 10 + 5 = 15. Updating index 3 by +2 adds 2 to tree[3], tree[4], and tree[8].",
     },
     id: "fenwick-tree",
     name: "Fenwick Tree",

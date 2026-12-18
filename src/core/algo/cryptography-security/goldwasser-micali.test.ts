@@ -37,7 +37,7 @@ function gcd(a: number, b: number): number {
 }
 
 function checkFrames(frames: VisualFrame[], cols: number): void {
-    expect(frames.length).toBe(cols + 2);
+    expect(frames.length).toBe(4 * cols + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");

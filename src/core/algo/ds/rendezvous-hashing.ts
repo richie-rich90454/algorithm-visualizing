@@ -72,7 +72,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (const k of keys) {
+        yield {
+            stepNumber: step,
+            entities: cells(table.map((v) => (v === null ? "." : v))),
+            edges: [],
+            description: `Hash key ${k} against every node: h = ${h(k)}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ops: step },
+        };
+        step += 1;
         const j = probe(k);
+        if (j !== h(k)) {
+            yield {
+                stepNumber: step,
+                entities: cells(
+                    table.map((v) => (v === null ? "." : v)),
+                    new Map([[h(k), "error" as EntityState]]),
+                ),
+                edges: [],
+                description: `Slot ${h(k)} is occupied; probe forward to ${j < 0 ? "none (table full)" : j}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { ops: step },
+            };
+            step += 1;
+        }
         if (j >= 0) table[j] = k;
         yield {
             stepNumber: step,
@@ -81,8 +106,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 new Map(j >= 0 ? [[j, "comparing"]] : []),
             ),
             edges: [],
-            description: `Insert ${k} -> slot ${j} (h=${h(k)}).`,
-            codeLineNumber: 1,
+            description: `Assign ${k} to slot ${j}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { ops: step },
         };
@@ -110,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Lookup ${q}: ${hit ? `found at slot ${j}` : "absent"}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ops: step },
     };
@@ -120,34 +145,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(table.map((v) => (v === null ? "." : v))),
         edges: [],
-        description: `Final: ${n} entries; lookup ${q} ${hit ? "hit" : "miss"} verified.`,
-        codeLineNumber: 3,
+        description: `Count ${n} entr(ies) to track assignments.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { n },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(table.map((v) => (v === null ? "." : v))),
+        edges: [],
+        description: `Done: ${n} assignment(s); lookup ${q} ${hit ? "hit" : "miss"}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { hit, n },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Rendezvous hashing assigns a key to the node with the highest hash weight for that key. Since every node is scored independently, adding or removing a node moves only the keys whose winner changed, which is minimal disruption.",
-        "invariants": [
+        intuition:
+            "Rendezvous hashing assigns a key to the node with the highest hash weight for that key. Since every node is scored independently, adding or removing a node moves only the keys whose winner changed, which is minimal disruption.",
+        invariants: [
             "Each key owner is the argument maximum of its node weights.",
             "Weights are deterministic for a given key and node pair.",
-            "Removing a node only affects keys it owned."
+            "Removing a node only affects keys it owned.",
         ],
-        "correctness": "The highest-weight node for a key is uniquely determined by the hash function, so a lookup recomputing weights finds the same owner. When a node is removed, only keys whose maximum was that node can change owner, so reassignment is minimal.",
-        "complexityRationale": "Choosing an owner scores the key against all n nodes, O(n) time. Storage is the node list plus assignments, O(n) space.",
-        "uses": [
+        correctness:
+            "The highest-weight node for a key is uniquely determined by the hash function, so a lookup recomputing weights finds the same owner. When a node is removed, only keys whose maximum was that node can change owner, so reassignment is minimal.",
+        complexityRationale:
+            "Choosing an owner scores the key against all n nodes, O(n) time. Storage is the node list plus assignments, O(n) space.",
+        uses: [
             "Distributed cache key placement as an alternative to consistent hashing",
             "Load balancing across backend pools",
-            "Replicated storage with minimal remapping on membership changes"
+            "Replicated storage with minimal remapping on membership changes",
         ],
-        "references": [
+        references: [
             "Thaler and Ravishankar, Using Name-Based Mappings to Increase Hit Rates, IEEE/ACM ToN 1998",
-            "Karger et al., Consistent Hashing and Random Trees, STOC 1997"
+            "Karger et al., Consistent Hashing and Random Trees, STOC 1997",
         ],
-        "workedExample": "Hash keys 12, 5, 21, 8 against each node so every key goes to its highest-weight node. Looking up 21 recomputes the weights and finds the same winner; removing a node reassigns only the keys that chose it."
+        workedExample:
+            "Hash keys 12, 5, 21, 8 against each node so every key goes to its highest-weight node. Looking up 21 recomputes the weights and finds the same winner; removing a node reassigns only the keys that chose it.",
     },
     id: "rendezvous-hashing",
     name: "Rendezvous Hashing",

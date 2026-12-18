@@ -63,12 +63,7 @@ function sbox(value: number): number {
 
 function fFunction(word: number, roundKey: number): number {
     const t = (word ^ roundKey) >>> 0;
-    const input = [
-        t & 0xff,
-        (t >>> 8) & 0xff,
-        (t >>> 16) & 0xff,
-        (t >>> 24) & 0xff,
-    ];
+    const input = [t & 0xff, (t >>> 8) & 0xff, (t >>> 16) & 0xff, (t >>> 24) & 0xff];
     const substituted = input.map(sbox);
     let result = 0;
     for (let i = 0; i < 4; i += 1) {
@@ -146,6 +141,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(block, "visited"),
+        edges: [],
+        description: `Derive one round key per round from the secret key: ${rk.length} key(s).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { step, mode, rounds, roundKeys: rk },
+    };
+    step += 1;
+
     if (mode === "encrypt") {
         for (let i = 0; i < rounds; i += 1) {
             const nextLeft = right;
@@ -163,6 +169,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 meta: { step: step, round: i + 1, left, right },
             };
             step += 1;
+            if (i === 0) {
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(bytes, "comparing"),
+                    edges: [],
+                    description: `F substitutes four bytes then multiplies by a circulant MDS matrix over GF(2^8).`,
+                    codeLineNumber: 3,
+                    layout: "array",
+                    meta: { step, round: i + 1, left, right },
+                };
+                step += 1;
+            }
         }
     } else {
         for (let i = rounds - 1; i >= 0; i -= 1) {
@@ -176,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(bytes, "active"),
                 edges: [],
                 description: `Inverse round ${rounds - i}: undid one Feistel step using the same round key.`,
-                codeLineNumber: 4,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: { step: step, round: rounds - i, left, right },
             };
@@ -189,8 +207,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(output, "sorted"),
         edges: [],
-        description: `Finished Twofish-style ${mode}; output ${output.map((v) => v.toString(16).padStart(2, "0")).join("")}.`,
-        codeLineNumber: 6,
+        description: `Reassemble the two words into eight bytes: ${output.map((v) => v.toString(16).padStart(2, "0")).join("")}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { step, mode, output, rounds },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(output, "sorted"),
+        edges: [],
+        description: `Emit the ${mode === "encrypt" ? "ciphertext" : "recovered plaintext"} ${output.map((v) => v.toString(16).padStart(2, "0")).join("")}.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: { step, mode, output, rounds },
     };
@@ -236,10 +265,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "split the 8-byte block into left and right 32-bit words",
         "derive one round key per round from the secret key",
-        "encryption: for each round do L, R = R, L xor F(R, key[i])",
-        "decryption: for each round in reverse do L, R = R xor F(L, key[i]), L",
-        "F substitutes four bytes then multiplies by a circulant MDS matrix",
-        "field multiplication uses polynomials modulo x^8 + x^4 + x^3 + x + 1",
+        "for each round do L, R = R, L xor F(R, key[i]) (decryption walks the rounds in reverse)",
+        "F substitutes four bytes then multiplies by a circulant MDS matrix over GF(2^8)",
         "reassemble the two words into eight bytes",
         "emit the ciphertext or the recovered plaintext",
     ],

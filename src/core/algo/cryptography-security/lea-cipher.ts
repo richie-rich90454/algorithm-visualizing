@@ -83,7 +83,10 @@ function arxStepInv(words: number[], keys: number[]): number[] {
 }
 
 function toWords(block: number[]): number[] {
-    return Array.from({ length: 4 }, (_, index) => ((block[2 * index] ?? 0) | ((block[2 * index + 1] ?? 0) << 8)) & MASK);
+    return Array.from(
+        { length: 4 },
+        (_, index) => ((block[2 * index] ?? 0) | ((block[2 * index + 1] ?? 0) << 8)) & MASK,
+    );
 }
 
 function fromWords(words: number[]): number[] {
@@ -131,6 +134,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(block, "visited"),
+        edges: [],
+        description: `Pack eight block bytes into four 16-bit words.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { step, mode, rounds, words: [...words], output: block },
+    };
+    step += 1;
+
     if (mode === "encrypt") {
         for (let round = 0; round < rounds; round += 1) {
             words = arxStep(words, roundKeys.slice(round * 8, round * 8 + 4));
@@ -146,6 +160,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 meta: { step, round: round + 1, words: [...words] },
             };
             step += 1;
+            if (round === 0) {
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(bytes, "comparing"),
+                    edges: [],
+                    description: `In a step, add or XOR four keys and rotate by 1, 3, 6, and 11 bits.`,
+                    codeLineNumber: 3,
+                    layout: "array",
+                    meta: { step, round: round + 1, words: [...words] },
+                };
+                step += 1;
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(bytes, "comparing"),
+                    edges: [],
+                    description: `Replace the words by the parallel addition chain of adjacent words.`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta: { step, round: round + 1, words: [...words] },
+                };
+                step += 1;
+            }
         }
     } else {
         for (let round = rounds - 1; round >= 0; round -= 1) {
@@ -157,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(bytes, "active"),
                 edges: [],
                 description: `Inverse round ${round + 1}: undo the addition chain, then undo each add, rotate, and XOR.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: { step, round: round + 1, words: [...words] },
             };
@@ -170,8 +206,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(output, "sorted"),
         edges: [],
-        description: `Finished LEA-style ${mode}; output ${output.map((value) => value.toString(16).padStart(2, "0")).join("")}.`,
+        description: `Unpack the four words into eight output bytes.`,
         codeLineNumber: 5,
+        layout: "array",
+        meta: { step, mode, rounds, output, done: true },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(output, "sorted"),
+        edges: [],
+        description: `Emit the ${mode === "encrypt" ? "ciphertext" : "recovered plaintext"} ${output.map((value) => value.toString(16).padStart(2, "0")).join("")}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { step, mode, rounds, output, done: true },
     };
@@ -217,12 +264,11 @@ const module: AlgorithmModule = {
     pseudocode: [
         "expand the secret key into eight round words per round",
         "pack eight block bytes into four 16-bit words",
-        "for each round apply two add-rotate-XOR steps",
-        "for decryption apply the inverse steps in reverse round order",
+        "for each round apply two add-rotate-XOR steps (decryption applies inverses in reverse order)",
         "in a step add or XOR four keys, rotate by 1, 3, 6, and 11 bits",
-        "replace the words by the parallel addition chain of adjacent words",
-        "invert the chain by subtracting in reverse order",
+        "replace the words by the parallel addition chain of adjacent words (invert by subtracting in reverse)",
         "unpack the four words into eight output bytes",
+        "emit the ciphertext or recovered plaintext",
     ],
 };
 

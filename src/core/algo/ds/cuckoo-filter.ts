@@ -57,16 +57,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: cells(bits),
+        edges: [],
+        description: `Inserted ${keys.length} key(s) into their bucket slots; no displacement was needed with this load.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { operations: step },
+    };
+    step += 1;
     const maybe = (k: number): boolean => hs(k).every((j) => (bits[j] ?? 0) > 0);
     const hit = maybe(q);
     yield {
         stepNumber: step,
         entities: cells(bits),
         edges: [],
-        description: `Query ${q}: ${hit ? "possibly present" : "definitely absent"}.`,
-        codeLineNumber: 2,
+        description: `Query ${q}: ${hit ? "possibly present" : "definitely absent"} - compare fingerprints in both buckets ${hs(q).join(", ")}.`,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { operations: step },
+    };
+    step += 1;
+    const stored = bits.reduce((sum, value) => sum + value, 0);
+    yield {
+        stepNumber: step,
+        entities: cells(bits),
+        edges: [],
+        description: `Count ${stored} stored fingerprint(s) for load factor ${(stored / M).toFixed(2)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { operations: step, stored },
     };
     step += 1;
     const miss = 999;
@@ -76,33 +97,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(bits),
         edges: [],
         description: `Query ${miss}: ${mhit ? "possibly present (fp)" : "definitely absent"}. Member ${q} test ${hit ? "passed" : "FAILED (check hashes)"} verified.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { hit },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A cuckoo filter stores a short fingerprint of each key in one of two candidate buckets. On collision it evicts an existing fingerprint and moves it to its alternate bucket, like a cuckoo pushing another egg out. Deletion is supported by removing the fingerprint, and lookup checks both candidate buckets.",
-        "invariants": [
+        intuition:
+            "A cuckoo filter stores a short fingerprint of each key in one of two candidate buckets. On collision it evicts an existing fingerprint and moves it to its alternate bucket, like a cuckoo pushing another egg out. Deletion is supported by removing the fingerprint, and lookup checks both candidate buckets.",
+        invariants: [
             "A key maps to exactly two buckets derived from its hash and fingerprint.",
             "Each bucket holds at most a small fixed number of fingerprints.",
-            "A fingerprint's alternate bucket can be computed from its stored value."
+            "A fingerprint's alternate bucket can be computed from its stored value.",
         ],
-        "correctness": "If a key was inserted, its fingerprint is in one of its two buckets, so checking both never yields a false negative. Displacement preserves that invariant because each moved fingerprint goes to its own alternate bucket. False positives occur only when another key has the same fingerprint in a candidate bucket.",
-        "complexityRationale": "Insertion does a bounded number of relocations and lookup checks two small buckets, both expected O(1). Storage is roughly n fingerprints, O(n), with load kept below a threshold.",
-        "uses": [
+        correctness:
+            "If a key was inserted, its fingerprint is in one of its two buckets, so checking both never yields a false negative. Displacement preserves that invariant because each moved fingerprint goes to its own alternate bucket. False positives occur only when another key has the same fingerprint in a candidate bucket.",
+        complexityRationale:
+            "Insertion does a bounded number of relocations and lookup checks two small buckets, both expected O(1). Storage is roughly n fingerprints, O(n), with load kept below a threshold.",
+        uses: [
             "Approximate set membership with deletions",
             "Network and storage deduplication",
-            "Bloom-filter replacement in caches"
+            "Bloom-filter replacement in caches",
         ],
-        "references": [
-            "Bin Fan, David G. Andersen, Michael Kaminsky, and Michael D. Mitzenmacher, \"Cuckoo Filter: Practically Better Than Bloom\", CoNEXT 2014",
-            "Burton H. Bloom, \"Space/Time Trade-offs in Hash Coding with Allowable Errors\", CACM 1970"
+        references: [
+            'Bin Fan, David G. Andersen, Michael Kaminsky, and Michael D. Mitzenmacher, "Cuckoo Filter: Practically Better Than Bloom", CoNEXT 2014',
+            'Burton H. Bloom, "Space/Time Trade-offs in Hash Coding with Allowable Errors", CACM 1970',
         ],
-        "workedExample": "Insert 5, 17, 9 into buckets chosen by hash: each key computes a fingerprint and two candidate buckets. If 9 collides with 17, 17 is relocated to its alternate bucket and 9 takes its slot. Query 17 finds its fingerprint in that alternate bucket and reports present."
+        workedExample:
+            "Insert 5, 17, 9 into buckets chosen by hash: each key computes a fingerprint and two candidate buckets. If 9 collides with 17, 17 is relocated to its alternate bucket and 9 takes its slot. Query 17 finds its fingerprint in that alternate bucket and reports present.",
     },
     id: "cuckoo-filter",
     name: "Cuckoo Filter",
@@ -114,8 +138,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize cuckoo filter table with empty fingerprints",
         "hash key to fingerprint plus two candidate buckets",
-        "insert fingerprint into either empty bucket slot",
-        "displace existing fingerprint to alternate bucket if full",
+        "insert fingerprint into either empty bucket slot, displacing to the alternate bucket if full",
         "compare fingerprints in both buckets for lookup",
         "count stored fingerprints for load factor",
         "done: filter holds fingerprints with membership answer",

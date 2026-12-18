@@ -30,7 +30,12 @@ function forwardRound(block: [number, number], key: number, round: number): [num
     return [right, left ^ roundFunction(right, roundKey(key, round))];
 }
 
-function crypt(block: [number, number], key: number, rounds: number, decrypt: boolean): [number, number] {
+function crypt(
+    block: [number, number],
+    key: number,
+    rounds: number,
+    decrypt: boolean,
+): [number, number] {
     let left = block[0] & 0xff;
     let right = block[1] & 0xff;
     for (let i = 0; i < rounds; i += 1) {
@@ -63,7 +68,8 @@ function makeEntities(block: [number, number], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { block?: [number, number]; key?: number; rounds?: number } | null) ?? {};
+    const task =
+        (input as { block?: [number, number]; key?: number; rounds?: number } | null) ?? {};
     const block: [number, number] = task.block ?? [0x12, 0x34];
     const key = (task.key ?? 0x2b) & 0xff;
     const rounds = Math.max(1, Math.min(24, Math.floor(task.rounds ?? 12)));
@@ -81,6 +87,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(state, -1),
+        edges: [],
+        description: `Split the block into left half 0x${state[0].toString(16)} and right half 0x${state[1].toString(16)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { round: 0, block: [...state], rounds, mode: "encrypt" },
+    };
+    step += 1;
+
     for (let round = 0; round < rounds; round += 1) {
         state = forwardRound(state, key, round);
         yield {
@@ -88,7 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(state, round % 2),
             edges: [],
             description: `Feistel round ${round + 1}: half-swap and XOR with the keyed round function.`,
-            codeLineNumber: round === rounds - 1 ? 4 : 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: { round: round + 1, block: [...state], rounds, mode: "encrypt" },
         };
@@ -96,12 +113,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const ciphertext: [number, number] = state;
-    const recovered = crypt(ciphertext, key, rounds, true);
     yield {
         stepNumber: step,
         entities: makeEntities(ciphertext, -1),
         edges: [],
-        description: `Ciphertext 0x${ciphertext[0].toString(16)}${ciphertext[1].toString(16)}; decryption recovers the original block.`,
+        description: `Join the halves into ciphertext 0x${ciphertext[0].toString(16)}${ciphertext[1].toString(16)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { round: rounds, block: [...state], rounds, mode: "encrypt" },
+    };
+    step += 1;
+
+    const recovered = crypt(ciphertext, key, rounds, true);
+    yield {
+        stepNumber: step,
+        entities: makeEntities(recovered, -1),
+        edges: [],
+        description: `Run the rounds in reverse to confirm recovery: 0x${recovered[0].toString(16)}${recovered[1].toString(16)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            round: rounds,
+            block: [...recovered],
+            rounds,
+            mode: "decrypt",
+            recovered: [...recovered],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(ciphertext, -1),
+        edges: [],
+        description: `Report ciphertext 0x${ciphertext[0].toString(16)}${ciphertext[1].toString(16)} and recovered block 0x${recovered[0].toString(16)}${recovered[1].toString(16)}.`,
         codeLineNumber: 5,
         layout: "array",
         meta: {
@@ -150,9 +195,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the block, key, and number of Feistel rounds",
         "split the block into a left and a right half",
-        "for each round compute a keyed function of the right half",
-        "set the new left half to the old right half",
-        "set the new right half to old left XOR the round function",
+        "for each round compute keyed F(right), set left = old right, right = old left XOR F",
         "after all rounds join the halves into the ciphertext",
         "run the rounds in reverse to confirm recovery",
         "report the ciphertext and recovered block",

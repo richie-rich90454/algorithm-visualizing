@@ -34,12 +34,18 @@ const rotl = (x: number, n: number): number => ((x << n) | (x >>> (32 - n))) >>>
 
 /** One XXH32 accumulation round. */
 function round(acc: number, input: number): number {
-    return (Math.imul(rotl((acc + Math.imul(input, P2)) >>> 0, 13), P1)) >>> 0;
+    return Math.imul(rotl((acc + Math.imul(input, P2)) >>> 0, 13), P1) >>> 0;
 }
 
 /** Read a little-endian 32-bit word. */
 function read32(bytes: number[], i: number): number {
-    return ((bytes[i] ?? 0) | ((bytes[i + 1] ?? 0) << 8) | ((bytes[i + 2] ?? 0) << 16) | ((bytes[i + 3] ?? 0) << 24)) >>> 0;
+    return (
+        ((bytes[i] ?? 0) |
+            ((bytes[i + 1] ?? 0) << 8) |
+            ((bytes[i + 2] ?? 0) << 16) |
+            ((bytes[i + 3] ?? 0) << 24)) >>>
+        0
+    );
 }
 
 const utf8 = (text: string): number[] => Array.from(new TextEncoder().encode(text));
@@ -110,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars([v1, v2, v3, v4], 3),
                 edges: [],
                 description: `Main loop at byte ${i - 16}: each accumulator absorbs one little-endian word.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "array",
                 meta: { message, seed, length: n, offset: i - 16, digest: "" },
             };
@@ -122,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars([v1, v2, v3, v4], 0),
             edges: [],
             description: "Fold the four accumulators into one with fixed rotations.",
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "array",
             meta: { message, seed, length: n, digest: hex8(h) },
         };
@@ -134,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars([h, P5, 0, 0], 0),
             edges: [],
             description: "Short message: start from seed plus the prime P5.",
-            codeLineNumber: 4,
+            codeLineNumber: 1,
             layout: "array",
             meta: { message, seed, length: n, digest: hex8(h) },
         };
@@ -142,6 +148,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     h = (h + n) >>> 0;
+    yield {
+        stepNumber: step,
+        entities: makeBars([h, n, P3, P4], 0),
+        edges: [],
+        description: `Add the message length ${n} to the hash: ${hex8(h)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { message, seed, length: n, digest: hex8(h) },
+    };
+    step += 1;
     while (i + 4 <= n) {
         h = Math.imul(rotl((h + Math.imul(read32(bytes, i), P3)) >>> 0, 17), P4) >>> 0;
         i += 4;
@@ -150,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars([h, P3, P4, 0], 0),
             edges: [],
             description: `Consume a remaining four-byte word at byte ${i - 4}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "array",
             meta: { message, seed, length: n, offset: i - 4, digest: hex8(h) },
         };
@@ -164,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars([h, P5, P1, 0], 0),
             edges: [],
             description: `Consume a remaining single byte at index ${i - 1}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "array",
             meta: { message, seed, length: n, offset: i - 1, digest: hex8(h) },
         };
@@ -182,7 +198,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([digest, h ^ (h >>> 15), P2, P3], 0),
         edges: [],
         description: `XXH32 avalanche complete: digest ${hex8(digest)} (a checksum, not a MAC).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { message, seed, length: n, digest: hex8(digest) },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars([digest, n, P1, P2], 0),
+        edges: [],
+        description: `Done: XXH32 checksum 0x${hex8(digest)} in hexadecimal.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: { message, seed, length: n, digest: hex8(digest) },
     };
@@ -223,10 +249,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up the five 32-bit primes and the message bytes",
-        "seed four accumulators when at least sixteen bytes remain",
-        "for each sixteen-byte block rotate and mix all four accumulators",
-        "fold the four accumulators into a single hash with rotations",
-        "otherwise start from seed plus P5 for a short message",
+        "if at least 16 bytes remain seed four accumulators, mix each block, fold into one hash; else start at seed + P5",
         "add the message length to the hash",
         "consume each remaining four-byte word then each remaining byte",
         "avalanche with three xor-shift and multiply passes",

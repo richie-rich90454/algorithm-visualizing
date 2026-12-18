@@ -38,7 +38,7 @@ function dede(c: number, k1: number, k2: number): number {
 }
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(2);
+    expect(frames.length).toBe(8);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -54,10 +54,10 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("TripleDesToy", () => {
     it("matches an independent Feistel EDE implementation", () => {
         for (const [p, k1, k2] of [
-            [0xA5, 0x12, 0x34],
+            [0xa5, 0x12, 0x34],
             [0x00, 0x00, 0x00],
-            [0xFF, 0xAB, 0xCD],
-            [0x5A, 0xF0, 0x0F],
+            [0xff, 0xab, 0xcd],
+            [0x5a, 0xf0, 0x0f],
         ]) {
             const frames = [...mod.run({ plaintext: p, k1, k2 })];
             checkFrames(frames);
@@ -71,7 +71,11 @@ describe("TripleDesToy", () => {
     });
 
     it("round-trips every plaintext byte under several key pairs", () => {
-        const keys: Array<[number, number]> = [[0x12, 0x34], [0x00, 0x00], [0xFF, 0x01]];
+        const keys: Array<[number, number]> = [
+            [0x12, 0x34],
+            [0x00, 0x00],
+            [0xff, 0x01],
+        ];
         for (const [k1, k2] of keys) {
             for (let p = 0; p < 256; p += 1) {
                 const frames = [...mod.run({ plaintext: p, k1, k2 })];
@@ -85,7 +89,7 @@ describe("TripleDesToy", () => {
     it("does not accidentally equal a single Feistel call for the default case", () => {
         const frames = [...mod.run(mod.defaultInput)];
         const final = frames[frames.length - 1];
-        const p = 0xA5;
+        const p = 0xa5;
         const k1 = 0x12;
         expect(Number(final?.meta["ciphertext"])).not.toBe(feistel(p, subkeys(k1), false));
     });

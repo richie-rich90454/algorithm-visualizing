@@ -8,7 +8,7 @@ import mod, { HashDrbg, toyHash } from "./hash-drbg";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(10);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -25,9 +25,22 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 /** Independent replay of the Hash_DRBG state machine. */
-function reference(entropy: number[], nonce: number, personalization: number[], bytes: number, reseed: number[]) {
+function reference(
+    entropy: number[],
+    nonce: number,
+    personalization: number[],
+    bytes: number,
+    reseed: number[],
+) {
     const n = nonce >>> 0;
-    const seed = [...entropy, (n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff, ...personalization];
+    const seed = [
+        ...entropy,
+        (n >>> 24) & 0xff,
+        (n >>> 16) & 0xff,
+        (n >>> 8) & 0xff,
+        n & 0xff,
+        ...personalization,
+    ];
     let v = toyHash([0x00, ...seed]);
     let c = toyHash([0x01, ...v, ...seed]);
     const generate = (): number[] => {
@@ -65,9 +78,25 @@ describe("Hash_DRBG (toy hash)", () => {
             bytes: number;
             reseedMaterial: number[];
         };
-        const expected = reference(input.entropy, input.nonce, input.personalization, input.bytes, input.reseedMaterial);
+        const expected = reference(
+            input.entropy,
+            input.nonce,
+            input.personalization,
+            input.bytes,
+            input.reseedMaterial,
+        );
         const drbg = new HashDrbg(input.entropy, input.nonce, input.personalization);
-        expect(drbg.v).toEqual(toyHash([0x00, ...input.entropy, (input.nonce >>> 24) & 0xff, (input.nonce >>> 16) & 0xff, (input.nonce >>> 8) & 0xff, input.nonce & 0xff, ...input.personalization]));
+        expect(drbg.v).toEqual(
+            toyHash([
+                0x00,
+                ...input.entropy,
+                (input.nonce >>> 24) & 0xff,
+                (input.nonce >>> 16) & 0xff,
+                (input.nonce >>> 8) & 0xff,
+                input.nonce & 0xff,
+                ...input.personalization,
+            ]),
+        );
         expect(drbg.generate(input.bytes)).toEqual(expected.first);
         expect(drbg.generate(input.bytes)).toEqual(expected.second);
         drbg.reseed(input.reseedMaterial);
@@ -105,18 +134,30 @@ describe("Hash_DRBG (toy hash)", () => {
         };
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const expected = reference(input.entropy, input.nonce, input.personalization, input.bytes, input.reseedMaterial);
+        const expected = reference(
+            input.entropy,
+            input.nonce,
+            input.personalization,
+            input.bytes,
+            input.reseedMaterial,
+        );
         const last = frames[frames.length - 1]!.meta;
-        expect(last["first"]).toBe(expected.first.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(""));
-        expect(last["second"]).toBe(expected.second.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(""));
-        expect(last["postReseed"]).toBe(expected.third.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(""));
+        expect(last["first"]).toBe(
+            expected.first.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(""),
+        );
+        expect(last["second"]).toBe(
+            expected.second.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(""),
+        );
+        expect(last["postReseed"]).toBe(
+            expected.third.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(""),
+        );
     });
 
     it("terminates cleanly", () => {
         const gen = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of gen) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(10);
         expect(gen.next().done).toBe(true);
     });
 });

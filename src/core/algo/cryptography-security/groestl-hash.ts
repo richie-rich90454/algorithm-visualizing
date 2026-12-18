@@ -39,7 +39,12 @@ function substitute(value: number): number {
 }
 
 /** One toy round of P or Q with variant-specific rotation and diffusion. */
-export function groestlRound(state: number[], key: number[], round: number, variant: PermutationVariant): number[] {
+export function groestlRound(
+    state: number[],
+    key: number[],
+    round: number,
+    variant: PermutationVariant,
+): number[] {
     const subbed = state.map(substitute);
     const shift = (round + (variant === "Q" ? 3 : 0)) % WIDTH;
     const rotated = subbed.map((_, i) => subbed[(i + shift) % WIDTH] ?? 0);
@@ -49,11 +54,17 @@ export function groestlRound(state: number[], key: number[], round: number, vari
             : (rotated[i] ?? 0) ^ (rotated[(i + 2) % WIDTH] ?? 0) ^ (rotated[(i + 5) % WIDTH] ?? 0),
     );
     const base = variant === "P" ? 0x10 : 0x80;
-    return diffused.map((value, i) => (value ^ ((base + round * 8 + i) & 0xff) ^ (key[i] ?? 0)) & 0xff);
+    return diffused.map(
+        (value, i) => (value ^ ((base + round * 8 + i) & 0xff) ^ (key[i] ?? 0)) & 0xff,
+    );
 }
 
 /** Run four rounds of the chosen variant. */
-export function groestlPermute(state: number[], key: number[], variant: PermutationVariant): number[] {
+export function groestlPermute(
+    state: number[],
+    key: number[],
+    variant: PermutationVariant,
+): number[] {
     let current = [...state];
     for (let round = 0; round < ROUNDS; round += 1) {
         const roundKey = key.map((value, i) => (value + round * 23 + i * 5) & 0xff);
@@ -87,7 +98,12 @@ export function groestlHash(message: number[]): number[] {
     return groestlPermute(state, INITIAL, "P");
 }
 
-function rowCells(row: number, bytes: number[], state: EntityState, revealed: number): VisualEntity[] {
+function rowCells(
+    row: number,
+    bytes: number[],
+    state: EntityState,
+    revealed: number,
+): VisualEntity[] {
     return Array.from({ length: WIDTH }, (_, col) => {
         const value = bytes[col] ?? 0;
         return {
@@ -117,12 +133,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let state = [...INITIAL];
     let step = 0;
 
-    const frame = (blockIndex: number, pValue: number[], description: string, line: number): VisualFrame => ({
+    const frame = (
+        blockIndex: number,
+        pValue: number[],
+        description: string,
+        line: number,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: [
-            ...rowCells(0, blockIndex >= 0 ? (blocks[blockIndex] ?? []) : [], blockIndex >= 0 ? "active" : "unvisited", WIDTH),
+            ...rowCells(
+                0,
+                blockIndex >= 0 ? (blocks[blockIndex] ?? []) : [],
+                blockIndex >= 0 ? "active" : "unvisited",
+                WIDTH,
+            ),
             ...rowCells(1, pValue, "pivot", pValue.length > 0 ? WIDTH : 0),
-            ...rowCells(2, blockIndex === blocks.length - 1 ? digest : [], "sorted", blockIndex === blocks.length - 1 ? WIDTH : 0),
+            ...rowCells(
+                2,
+                blockIndex === blocks.length - 1 ? digest : [],
+                "sorted",
+                blockIndex === blocks.length - 1 ? WIDTH : 0,
+            ),
         ],
         edges: [],
         description,
@@ -140,15 +171,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     yield frame(-1, [], "Initialize the eight-byte state for the toy Groestl permutations.", 0);
+    yield frame(
+        -1,
+        [],
+        `Pad the message into ${blocks.length} eight-byte block(s) with a 0x80 marker.`,
+        1,
+    );
     for (let i = 0; i < blocks.length; i += 1) {
         const block = blocks[i] ?? [];
         const mixed = state.map((value, j) => (value ^ (block[j] ?? 0)) & 0xff);
+        yield frame(i, mixed, `Block ${i + 1}: mixed = state xor block.`, 2);
         const p = groestlPermute(mixed, block, "P");
         const q = groestlPermute(block, state, "Q");
+        yield frame(
+            i,
+            p,
+            `Block ${i + 1}: p = P(mixed keyed by block) and q = Q(block keyed by state).`,
+            3,
+        );
         state = p.map((value, j) => (value ^ (q[j] ?? 0) ^ (state[j] ?? 0)) & 0xff);
-        yield frame(i, p, `Absorb block ${i + 1}: feed P of the mixed state and Q of the block back into the state.`, 1);
+        yield frame(
+            i,
+            p,
+            `Absorb block ${i + 1}: state = p xor q xor state (two-permutation feed-forward).`,
+            4,
+        );
     }
-    yield frame(blocks.length - 1, digest, `Squeeze the final P permutation as the toy digest ${toHex(digest)}.`, 2);
+    yield frame(
+        blocks.length - 1,
+        digest,
+        `After all blocks, digest = P(state) keyed by the initial constant: ${toHex(digest)}.`,
+        5,
+    );
+    yield frame(blocks.length - 1, digest, `Output the digest ${toHex(digest)}.`, 6);
 }
 
 const module: AlgorithmModule = {
@@ -160,12 +215,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "state ← the initial constant",
+        "state -> the initial constant",
         "pad the message into eight-byte blocks with a 0x80 marker",
-        "for each block: mixed ← state xor block",
-        "p ← P(mixed keyed by block) and q ← Q(block keyed by state)",
-        "state ← p xor q xor state (two-permutation feed-forward)",
-        "after all blocks, digest ← P(state) keyed by the initial constant",
+        "for each block: mixed -> state xor block",
+        "p -> P(mixed keyed by block) and q -> Q(block keyed by state)",
+        "state -> p xor q xor state (two-permutation feed-forward)",
+        "after all blocks, digest -> P(state) keyed by the initial constant",
         "output the digest",
     ],
     education: {

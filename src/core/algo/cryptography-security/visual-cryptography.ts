@@ -47,9 +47,10 @@ function nextRandom(state: number): { state: number; value: number } {
 /** The visual cryptography module. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { image?: string; seed?: number } | null) ?? {};
-    const image = typeof task.image === "string" && task.image.length > 0
-        ? [...task.image].map((ch) => (ch === "1" || ch === "#" ? 1 : 0))
-        : [1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1];
+    const image =
+        typeof task.image === "string" && task.image.length > 0
+            ? [...task.image].map((ch) => (ch === "1" || ch === "#" ? 1 : 0))
+            : [1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1];
     const size = Math.ceil(Math.sqrt(image.length));
     const width = size;
     const height = Math.ceil(image.length / width);
@@ -66,7 +67,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const flat = share === 0 ? share1 : share2;
             for (let p = 0; p < image.length; p += 1) {
                 for (let sub = 0; sub < 4; sub += 1) {
-                    const row = share * height * 2 + Math.floor(p / width) * 2 + Math.floor(sub / 2);
+                    const row =
+                        share * height * 2 + Math.floor(p / width) * 2 + Math.floor(sub / 2);
                     const col = (p % width) * 2 + (sub % 2);
                     const bit = flat[p * 4 + sub] ?? 0;
                     const state: EntityState =
@@ -96,7 +98,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Encoding ${image.length} pixel(s) into two shares of four subpixels each.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: height * 2, cols: width * 2, width, height, share1: [], share2: [], stacked: [], pixels: image.slice() },
+        meta: {
+            rows: height * 2,
+            cols: width * 2,
+            width,
+            height,
+            share1: [],
+            share2: [],
+            stacked: [],
+            pixels: image.slice(),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(null),
+        edges: [],
+        description: `Choose a random pattern with two dark subpixels for each pixel.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: height * 2,
+            cols: width * 2,
+            width,
+            height,
+            share1: [],
+            share2: [],
+            stacked: [],
+            pixels: image.slice(),
+        },
     };
     step += 1;
 
@@ -108,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const first = pattern;
         const second: Pattern = black
             ? [1 - first[0], 1 - first[1], 1 - first[2], 1 - first[3]]
-            : [...first] as Pattern;
+            : ([...first] as Pattern);
         share1.push(...first);
         share2.push(...second);
         for (let sub = 0; sub < 4; sub += 1) {
@@ -134,7 +165,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (p === 0) {
+            yield {
+                stepNumber: step,
+                entities: cells(p),
+                edges: [],
+                description: `Stack the two shares with logical OR: [${stacked.join("")}].`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: height * 2,
+                    cols: width * 2,
+                    width,
+                    height,
+                    share1: share1.slice(),
+                    share2: share2.slice(),
+                    stacked: stacked.slice(),
+                    pixels: image.slice(),
+                    index: p,
+                },
+            };
+            step += 1;
+        }
     }
+
+    yield {
+        stepNumber: step,
+        entities: cells(null),
+        edges: [],
+        description: `Read two dark cells as white and four as black.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: height * 2,
+            cols: width * 2,
+            width,
+            height,
+            share1: share1.slice(),
+            share2: share2.slice(),
+            stacked: stacked.slice(),
+            pixels: image.slice(),
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -143,7 +216,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Shares complete: each share has exactly two dark subpixels per pixel; stacking reconstructs ${image.filter((bit) => bit === 1).length} black pixel(s).`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: height * 2, cols: width * 2, width, height, share1: share1.slice(), share2: share2.slice(), stacked: stacked.slice(), pixels: image.slice() },
+        meta: {
+            rows: height * 2,
+            cols: width * 2,
+            width,
+            height,
+            share1: share1.slice(),
+            share2: share2.slice(),
+            stacked: stacked.slice(),
+            pixels: image.slice(),
+        },
     };
 }
 

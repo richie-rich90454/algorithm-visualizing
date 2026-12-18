@@ -70,10 +70,18 @@ function makeEntities(
     highlighted: string,
     phase: number,
 ): { entities: VisualEntity[]; edgeEntities: VisualEdge[] } {
-    const activeTargets = new Set(edges.filter((edge) => edge.id === highlighted).map((edge) => edge.target));
+    const activeTargets = new Set(
+        edges.filter((edge) => edge.id === highlighted).map((edge) => edge.target),
+    );
     const entities = parents.map((parent, index) => {
         const state: EntityState =
-            phase >= 2 ? "sorted" : activeTargets.has(index) ? "active" : index === 0 ? "path" : "idle";
+            phase >= 2
+                ? "sorted"
+                : activeTargets.has(index)
+                  ? "active"
+                  : index === 0
+                    ? "path"
+                    : "idle";
         return {
             id: `node-${index}`,
             type: "node" as const,
@@ -92,7 +100,11 @@ function makeEntities(
         sourceId: `node-${edge.source}`,
         targetId: `node-${edge.target}`,
         label: edge.label,
-        state: (edge.id === highlighted ? "active" : phase >= 2 ? "sorted" : "visited") as EntityState,
+        state: (edge.id === highlighted
+            ? "active"
+            : phase >= 2
+              ? "sorted"
+              : "visited") as EntityState,
         directed: true,
     }));
     return { entities, edgeEntities };
@@ -100,10 +112,13 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { parents?: number[] } | null) ?? {};
-    const rawParents = Array.isArray(task.parents) && task.parents.length > 0
-        ? task.parents.map((value) => Math.trunc(value))
-        : [-1, 0, 0, 0, 1, 1, 2];
-    const parents = rawParents.map((parent, i) => (parent >= 0 && parent < rawParents.length && parent !== i ? parent : -1));
+    const rawParents =
+        Array.isArray(task.parents) && task.parents.length > 0
+            ? task.parents.map((value) => Math.trunc(value))
+            : [-1, 0, 0, 0, 1, 1, 2];
+    const parents = rawParents.map((parent, i) =>
+        parent >= 0 && parent < rawParents.length && parent !== i ? parent : -1,
+    );
     const children = childrenOf(parents);
     const encoded = encodeLcrs(parents);
 
@@ -111,7 +126,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const childEdges: DrawEdge[] = [];
     for (let parent = 0; parent < parents.length; parent += 1) {
         for (const kid of children[parent] ?? []) {
-            childEdges.push({ id: `child-${parent}-${kid}`, source: parent, target: kid, label: "child" });
+            childEdges.push({
+                id: `child-${parent}-${kid}`,
+                source: parent,
+                target: kid,
+                label: "child",
+            });
         }
     }
     yield {
@@ -121,7 +141,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Original tree of ${parents.length} nodes with unbounded child counts.`,
         codeLineNumber: 0,
         layout: "tree",
-        meta: { count: parents.length, phase: "original", left: [] as number[], right: [] as number[] },
+        meta: {
+            count: parents.length,
+            phase: "original",
+            left: [] as number[],
+            right: [] as number[],
+        },
+    };
+    step += 1;
+
+    const initMade = makeEntities(parents, childEdges, "", 0);
+    yield {
+        stepNumber: step,
+        entities: initMade.entities,
+        edges: initMade.edgeEntities,
+        description: `Initialize left and right pointers to minus one for all ${parents.length} nodes.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { count: parents.length, phase: "init", left: [] as number[], right: [] as number[] },
     };
     step += 1;
 
@@ -132,13 +169,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const parent of leftDone) {
             const kid = encoded.left[parent] ?? -1;
             if (kid >= 0) {
-                result.push({ id: `left-${parent}-${kid}`, source: parent, target: kid, label: "left" });
+                result.push({
+                    id: `left-${parent}-${kid}`,
+                    source: parent,
+                    target: kid,
+                    label: "left",
+                });
             }
         }
         for (const child of rightDone) {
             const sibling = encoded.right[child] ?? -1;
             if (sibling >= 0) {
-                result.push({ id: `sibling-${child}-${sibling}`, source: child, target: sibling, label: "sibling" });
+                result.push({
+                    id: `sibling-${child}-${sibling}`,
+                    source: child,
+                    target: sibling,
+                    label: "sibling",
+                });
             }
         }
         return result;
@@ -198,6 +245,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const roots = parents.map((parent, i) => (parent < 0 ? i : -1)).filter((i) => i >= 0);
+    const lastMade = makeEntities(parents, drawEdges(), "", 2);
+    yield {
+        stepNumber: step,
+        entities: lastMade.entities,
+        edges: lastMade.edgeEntities,
+        description: `Leave each last child's right pointer as minus one.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { count: parents.length, phase: "sibling", left: encoded.left, right: encoded.right },
+    };
+    step += 1;
     const originalPreorder: number[] = [];
     const walk = (node: number): void => {
         originalPreorder.push(node);
@@ -208,7 +266,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const root of roots) {
         walk(root);
     }
-    const encodedPreorder = roots.flatMap((root) => lcrsPreorder(encoded.left, encoded.right, root));
+    const encodedPreorder = roots.flatMap((root) =>
+        lcrsPreorder(encoded.left, encoded.right, root),
+    );
 
     const finalEdges = drawEdges();
     const madeFinal = makeEntities(parents, finalEdges, "", 2);
@@ -216,9 +276,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: madeFinal.entities,
         edges: madeFinal.edgeEntities,
-        description:
-            `Encoding complete: ${encodedPreorder.join(", ")} is the preorder, matching the original tree.`,
+        description: `Walk the encoded tree in binary preorder: ${encodedPreorder.join(", ")}.`,
         codeLineNumber: 5,
+        layout: "tree",
+        meta: {
+            count: parents.length,
+            phase: "walk",
+            left: encoded.left,
+            right: encoded.right,
+            encodedPreorder,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: madeFinal.entities,
+        edges: madeFinal.edgeEntities,
+        description: `Done: compare with the original preorder ${originalPreorder.join(", ")}: ${originalPreorder.join(",") === encodedPreorder.join(",") ? "match" : "mismatch"}.`,
+        codeLineNumber: 6,
         layout: "tree",
         meta: {
             count: parents.length,
@@ -268,11 +343,10 @@ const module: AlgorithmModule = {
         "build a child list for every node from the parent array",
         "initialize left and right pointers to minus one",
         "for each parent take its child list in input order",
-        "set the parent's left pointer to the first child",
-        "set each earlier child's right pointer to the following child",
+        "set the parent's left pointer to the first child and each child's right pointer to the next sibling",
         "leave the last child's right pointer as minus one",
         "walk the encoded tree in binary preorder from each root",
-        "compare that walk with the original tree preorder",
+        "done: compare that walk with the original tree preorder",
     ],
 };
 

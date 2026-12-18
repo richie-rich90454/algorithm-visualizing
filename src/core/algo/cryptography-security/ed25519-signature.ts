@@ -63,8 +63,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as EdDSAInput | null) ?? {};
     const p = typeof task.p === "number" && task.p > 2 ? Math.trunc(task.p) : 101;
     const g = typeof task.g === "number" ? Math.trunc(task.g) : 2;
-    const secret = typeof task.secret === "number" ? ((Math.trunc(task.secret) % (p - 1)) + p - 1) % (p - 1) : 23;
-    const nonce = typeof task.nonce === "number" ? ((Math.trunc(task.nonce) % (p - 1)) + p - 1) % (p - 1) : 17;
+    const secret =
+        typeof task.secret === "number"
+            ? ((Math.trunc(task.secret) % (p - 1)) + p - 1) % (p - 1)
+            : 23;
+    const nonce =
+        typeof task.nonce === "number"
+            ? ((Math.trunc(task.nonce) % (p - 1)) + p - 1) % (p - 1)
+            : 17;
     const message = typeof task.message === "string" ? task.message : "hello";
     const order = p - 1;
     const A = modPow(g, secret, p);
@@ -99,6 +105,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(
             [
+                ["a", secret],
+                ["g", g],
+                ["A", A],
+                ["p", p],
+            ],
+            2,
+        ),
+        edges: [],
+        description: `Derive the public key A = g^a = ${A}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 1, cols: 4, p, g, secret, A, message, R, h, s, lhs, rhs, valid },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            [
                 ["r", nonce],
                 ["R", R],
                 ["h", h],
@@ -107,8 +132,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             3,
         ),
         edges: [],
-        description: `Commit R = g^r = ${R}; challenge h = ${h}; signature s = r + h*a mod ${order} = ${s}.`,
+        description: `Pick nonce r = ${nonce} and publish the commitment R = g^r = ${R}.`,
         codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: 1, cols: 4, nonce, R, h, s, order },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            [
+                ["R", R],
+                ["A", A],
+                ["h", h],
+                ["msg", message.length],
+            ],
+            2,
+        ),
+        edges: [],
+        description: `Hash R, A, and the message into the challenge h = ${h}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: 1, cols: 4, nonce, R, h, s, order },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            [
+                ["r", nonce],
+                ["h", h],
+                ["a", secret],
+                ["s", s],
+            ],
+            3,
+        ),
+        edges: [],
+        description: `Compute the response s = r + h*a mod ${order} = ${s}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 1, cols: 4, nonce, R, h, s, order },
     };
@@ -127,7 +190,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Verify: g^s = ${lhs} and R*A^h = ${rhs}; signature ${valid ? "valid" : "INVALID"}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows: 1, cols: 4, lhs, rhs, R, A, h, s, p, valid },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            [
+                ["valid", valid ? 1 : 0],
+                ["g^s", lhs],
+                ["R*A^h", rhs],
+                ["p", p],
+            ],
+            0,
+        ),
+        edges: [],
+        description: `Done: signature is ${valid ? "valid" : "INVALID"}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { rows: 1, cols: 4, lhs, rhs, R, A, h, s, p, valid },
     };

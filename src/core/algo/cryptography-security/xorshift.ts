@@ -53,7 +53,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "bar" as const,
                 label: String(value),
                 value,
-                state: (i === sequence.length - 1 ? "active" : i < sequence.length ? "sorted" : "idle") as EntityState,
+                state: (i === sequence.length - 1
+                    ? "active"
+                    : i < sequence.length
+                      ? "sorted"
+                      : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -72,9 +76,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { seed: initialState, state, count, sequence: [] },
     };
     let stepNumber = 1;
+    yield {
+        stepNumber,
+        entities: bars(),
+        edges: [],
+        description: `For each of ${count} requested output(s):`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { seed: initialState, state, count, sequence: [] },
+    };
+    stepNumber += 1;
     for (let i = 0; i < count; i += 1) {
+        const before = state;
+        const after13 = (before ^ (before << 13)) >>> 0;
+        const after17 = (after13 ^ (after13 >>> 17)) >>> 0;
+        const after5 = (after17 ^ (after17 << 5)) >>> 0;
         state = step(state);
         sequence.push(state);
+        const stages: Array<[number, string]> = [
+            [2, `shift left 13 and xor: ${after13}`],
+            [3, `shift right 17 and xor: ${after17}`],
+            [4, `shift left 5 and xor: ${after5}`],
+        ];
+        for (const [line, text] of stages) {
+            yield {
+                stepNumber,
+                entities: bars(),
+                edges: [],
+                description: `Step ${i + 1}: ${text}.`,
+                codeLineNumber: line,
+                layout: "array",
+                meta: {
+                    seed: initialState,
+                    state: after5,
+                    count,
+                    sequence: sequence.slice(),
+                    index: i,
+                },
+            };
+            stepNumber += 1;
+        }
         yield {
             stepNumber,
             entities: bars(),
@@ -116,10 +157,7 @@ const module: AlgorithmModule = {
             "Monte Carlo sampling where cryptographic strength is unnecessary",
             "Teaching the relationship between bitwise operations and pseudorandomness",
         ],
-        references: [
-            "Marsaglia, Xorshift RNGs, 2003",
-            "Wikipedia, Xorshift",
-        ],
+        references: ["Marsaglia, Xorshift RNGs, 2003", "Wikipedia, Xorshift"],
         workedExample:
             "Starting from state 1, one step shifts left 13 and xors to get 8193, shifts that right 17 and xors, then shifts left 5 and xors, producing the first output 270369. Repeating the same three operations yields the next word without storing any history.",
     },

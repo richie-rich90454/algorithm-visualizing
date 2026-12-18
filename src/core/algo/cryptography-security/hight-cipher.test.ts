@@ -35,7 +35,9 @@ function forward(bytes: number[], keys: number[], round: number): number[] {
     for (let i = 0; i < 4; i += 1) {
         right.push((bytes[4 + i] - (left[i] ^ keys[4 + i])) & MASK);
     }
-    const mixed = [...left, ...right].map((value, index) => value ^ keys[8 + index] ^ (round & MASK));
+    const mixed = [...left, ...right].map(
+        (value, index) => value ^ keys[8 + index] ^ (round & MASK),
+    );
     return Array.from({ length: 8 }, (_, index) => mixed[(index + 7) % 8]!);
 }
 
@@ -118,7 +120,10 @@ describe("HightCipher", () => {
 
     it("recovers the plaintext on decryption for many blocks", () => {
         for (let variant = 0; variant < 8; variant += 1) {
-            const block = Array.from({ length: 8 }, (_, index) => (variant * 29 + index * 19) & 0xff);
+            const block = Array.from(
+                { length: 8 },
+                (_, index) => (variant * 29 + index * 19) & 0xff,
+            );
             const ciphertext = outputOf({ ...base, block });
             expect(outputOf({ ...base, block: ciphertext, mode: "decrypt" })).toEqual(block);
         }
@@ -130,7 +135,7 @@ describe("HightCipher", () => {
 
     it("terminates cleanly", () => {
         const generator = mod.run(base);
-        expect([...generator].length).toBe(base.rounds + 2);
+        expect([...generator].length).toBe(base.rounds + 4);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -105,10 +105,19 @@ export interface GmacResult {
 }
 
 /** Compute the GHASH subkey, the accumulated hash, and the GMAC tag. */
-export function computeGmac(key: number, nonce: number, aad: number[], ciphertext: number[]): GmacResult {
+export function computeGmac(
+    key: number,
+    nonce: number,
+    aad: number[],
+    ciphertext: number[],
+): GmacResult {
     const hashSubkey = toyBlock(0n, key);
     const j0 = toyBlock(BigInt(nonce >>> 0), key ^ 0x5a);
-    const blocks = [...padBlocks(aad), ...padBlocks(ciphertext), lengthBlock(aad.length * 8, ciphertext.length * 8)];
+    const blocks = [
+        ...padBlocks(aad),
+        ...padBlocks(ciphertext),
+        lengthBlock(aad.length * 8, ciphertext.length * 8),
+    ];
     const ghashValue = ghash(hashSubkey, blocks);
     return { hashSubkey, ghashValue, tag: ghashValue ^ j0, blocks };
 }
@@ -117,7 +126,12 @@ function hex(block: bigint): string {
     return block.toString(16).toUpperCase().padStart(32, "0");
 }
 
-function rowCells(row: number, bytes: number[], state: EntityState, revealed: number): VisualEntity[] {
+function rowCells(
+    row: number,
+    bytes: number[],
+    state: EntityState,
+    revealed: number,
+): VisualEntity[] {
     return Array.from({ length: 16 }, (_, col) => {
         const value = bytes[col] ?? 0;
         return {
@@ -136,7 +150,9 @@ function rowCells(row: number, bytes: number[], state: EntityState, revealed: nu
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { key?: number; nonce?: number; aad?: number[]; ciphertext?: number[] } | null) ?? {};
+    const task =
+        (input as { key?: number; nonce?: number; aad?: number[]; ciphertext?: number[] } | null) ??
+        {};
     const key = typeof task.key === "number" ? task.key & 0xff : 0x2b;
     const nonce = typeof task.nonce === "number" ? task.nonce >>> 0 : 7;
     const aad = Array.isArray(task.aad) ? task.aad : [1, 2, 3, 4];
@@ -148,11 +164,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let state = 0n;
 
-    const frame = (revealedBlock: number, tagRevealed: number, description: string, line: number, active: EntityState): VisualFrame => ({
+    const frame = (
+        revealedBlock: number,
+        tagRevealed: number,
+        description: string,
+        line: number,
+        active: EntityState,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: [
             ...rowCells(0, hBytes, "sorted", 16),
-            ...rowCells(1, revealedBlock >= 0 ? blockToBytes(result.blocks[revealedBlock] ?? 0n) : [], active, revealedBlock >= 0 ? 16 : 0),
+            ...rowCells(
+                1,
+                revealedBlock >= 0 ? blockToBytes(result.blocks[revealedBlock] ?? 0n) : [],
+                active,
+                revealedBlock >= 0 ? 16 : 0,
+            ),
             ...rowCells(2, blockToBytes(state), "highlight", 16),
             ...rowCells(3, tagBytes, "sorted", tagRevealed),
         ],
@@ -177,10 +204,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < result.blocks.length; i += 1) {
         state = gfMul(state ^ (result.blocks[i] ?? 0n), result.hashSubkey);
-        yield frame(i, 0, `Fold block ${i + 1} of ${result.blocks.length} into the GHASH accumulator.`, 1, "active");
+        yield frame(
+            i,
+            0,
+            `Fold block ${i + 1} of ${result.blocks.length} into the GHASH accumulator.`,
+            1,
+            "active",
+        );
     }
 
-    yield frame(result.blocks.length - 1, 16, `Mask the accumulated hash with E_K(J0) to obtain the 128-bit tag ${hex(result.tag)}.`, 2, "sorted");
+    yield frame(-1, 0, `Derive J0 = E_K(nonce with counter one).`, 2, "idle");
+    yield frame(
+        result.blocks.length - 1,
+        16,
+        `Tag = Y xor E_K(J0) = ${hex(result.tag)}.`,
+        3,
+        "sorted",
+    );
+    yield frame(-1, 16, `Transmit the tag ${hex(result.tag)} with the ciphertext.`, 4, "sorted");
+    yield frame(
+        result.blocks.length - 1,
+        16,
+        `Verifier recomputes the tag from the received data.`,
+        5,
+        "active",
+    );
+    yield frame(
+        result.blocks.length - 1,
+        16,
+        `Accept only when the two tags are identical: ${hex(result.tag)}.`,
+        6,
+        "sorted",
+    );
 }
 
 const module: AlgorithmModule = {

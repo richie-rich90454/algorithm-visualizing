@@ -26,10 +26,7 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 type Operation = { op: string; value?: number };
 
-function makeCells(
-    versions: number[][],
-    active: [number, number] | null,
-): VisualEntity[] {
+function makeCells(versions: number[][], active: [number, number] | null): VisualEntity[] {
     const cols = Math.max(1, ...versions.map((v) => v.length));
     const cells: VisualEntity[] = [];
     versions.forEach((items, version) => {
@@ -94,8 +91,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(null, `Starting a persistent queue with version 0 holding no items.`, 0);
 
+    yield frame(null, `For each of ${ops.length} operation(s) in the sequence:`, 1);
     for (const operation of ops) {
         const latest = versions[versions.length - 1] ?? [];
+        yield frame(null, `Copy the newest version ${versions.length - 1} into a fresh array.`, 2);
         const copy = [...latest];
         let active: [number, number] | null = null;
         if (operation.op === "enqueue") {
@@ -103,22 +102,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             copy.push(value);
             active = [versions.length, copy.length - 1];
             versions.push(copy);
-            yield frame(active, `Enqueued ${value} into version ${versions.length - 1}; older versions are unchanged.`, 2);
+            yield frame(active, `Enqueue ${value} by appending it to the copy.`, 3);
+            yield frame(active, `Publish the copy as version ${versions.length - 1}.`, 5);
         } else if (operation.op === "dequeue") {
             if (copy.length > 0) {
                 copy.shift();
                 versions.push(copy);
-                yield frame(null, `Dequeued the front into version ${versions.length - 1}; version 0 and all earlier snapshots remain readable.`, 4);
+                yield frame(null, `Dequeue removes the front item from the copy.`, 4);
+                yield frame(null, `Publish the copy as version ${versions.length - 1}.`, 5);
             } else {
-                yield frame(null, "Dequeue on an empty queue leaves a new empty version.", 5);
                 versions.push(copy);
+                yield frame(null, "Dequeue on an empty queue publishes a new empty version.", 5);
             }
         } else {
-            yield frame(null, `Unknown operation "${operation.op}" was ignored.`, 6);
+            yield frame(
+                null,
+                `Unknown operation "${operation.op}" was ignored; earlier versions stay readable.`,
+                6,
+            );
         }
     }
 
-    yield frame(null, `Kept ${versions.length} readable version(s); the newest holds ${versions[versions.length - 1]?.length ?? 0} item(s).`, 7);
+    yield frame(
+        null,
+        `Leave all earlier versions readable and unchanged: ${versions.length} version(s) retained.`,
+        6,
+    );
+    yield frame(
+        null,
+        `Done: kept ${versions.length} readable version(s); the newest holds ${versions[versions.length - 1]?.length ?? 0} item(s).`,
+        7,
+    );
 }
 
 const module: AlgorithmModule = {

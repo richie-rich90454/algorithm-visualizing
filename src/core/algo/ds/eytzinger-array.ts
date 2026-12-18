@@ -37,9 +37,11 @@ function search(layout: number[], query: number): SearchResult {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { keys?: number[]; queries?: number[] } | null) ?? {};
-    const sorted = [...(Array.isArray(task.keys) && task.keys.length > 0 ? task.keys : [1, 3, 5, 7, 9, 11, 13, 15])].sort(
-        (a, b) => a - b,
-    );
+    const sorted = [
+        ...(Array.isArray(task.keys) && task.keys.length > 0
+            ? task.keys
+            : [1, 3, 5, 7, 9, 11, 13, 15]),
+    ].sort((a, b) => a - b);
     const queries = Array.isArray(task.queries) ? task.queries : [7, 2, 15, 1];
     const layout: number[] = Array(sorted.length + 1).fill(0);
     let cursor = 0;
@@ -59,7 +61,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "cell" as const,
             label: index === 0 ? "unused" : String(value),
             value,
-            state: (index === hot ? "comparing" : done ? "sorted" : index === 0 ? "idle" : "unvisited") as EntityState,
+            state: (index === hot
+                ? "comparing"
+                : done
+                  ? "sorted"
+                  : index === 0
+                    ? "idle"
+                    : "unvisited") as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -78,12 +86,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: cells(-1, false),
+        edges: [],
+        description: `Reserve index 0 so children of i are 2i and 2i+1.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { layout: [...layout], keys: sorted.length, hits: [], positions: [] },
+    };
+    step += 1;
+
     const hits: number[] = [];
     const positions: number[] = [];
     for (const query of queries) {
         const result = search(layout, query);
         hits.push(result.found);
         positions.push(result.pos);
+        yield {
+            stepNumber: step,
+            entities: cells(1, false),
+            edges: [],
+            description: `Search ${query}: start at root index 1.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                layout: [...layout],
+                query,
+                index: 1,
+                hits: [...hits],
+                positions: [...positions],
+            },
+        };
+        step += 1;
         for (const index of result.path) {
             yield {
                 stepNumber: step,
@@ -92,10 +127,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Search ${query}: at index ${index} value ${layout[index]}; jump to child ${2 * index + (query > (layout[index] ?? 0) ? 1 : 0)}.`,
                 codeLineNumber: 3,
                 layout: "grid",
-                meta: { layout: [...layout], query, index, hits: [...hits], positions: [...positions] },
+                meta: {
+                    layout: [...layout],
+                    query,
+                    index,
+                    hits: [...hits],
+                    positions: [...positions],
+                },
             };
             step += 1;
         }
+        yield {
+            stepNumber: step,
+            entities: cells(-1, false),
+            edges: [],
+            description: `Search ${query}: stop after walking past the last array index ${layout.length - 1}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { layout: [...layout], query, hits: [...hits], positions: [...positions] },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: cells(result.pos, false),
+            edges: [],
+            description: `Search ${query}: halve the index back to the last valid node ${result.pos}.`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: {
+                layout: [...layout],
+                query,
+                pos: result.pos,
+                hits: [...hits],
+                positions: [...positions],
+            },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: cells(result.found ? result.pos : -1, false),
@@ -106,7 +173,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     : `Query ${query}: no ancestor matched, so the key is absent.`,
             codeLineNumber: 6,
             layout: "grid",
-            meta: { layout: [...layout], query, found: result.found, pos: result.pos, hits: [...hits], positions: [...positions] },
+            meta: {
+                layout: [...layout],
+                query,
+                found: result.found,
+                pos: result.pos,
+                hits: [...hits],
+                positions: [...positions],
+            },
         };
         step += 1;
     }

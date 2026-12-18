@@ -45,7 +45,12 @@ const nibbles = (value: number): number[] => [
 ];
 const substitute = (value: number): number => {
     const n = nibbles(value);
-    return (SBOX[n[0] ?? 0]! << 12) | (SBOX[n[1] ?? 0]! << 8) | (SBOX[n[2] ?? 0]! << 4) | SBOX[n[3] ?? 0]!;
+    return (
+        (SBOX[n[0] ?? 0]! << 12) |
+        (SBOX[n[1] ?? 0]! << 8) |
+        (SBOX[n[2] ?? 0]! << 4) |
+        SBOX[n[3] ?? 0]!
+    );
 };
 const permute = (value: number): number => {
     const n = nibbles(value);
@@ -136,6 +141,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
+    yield snap(`For each of ${rounds} round(s) of the toy cipher:`, 1, "rounds");
+    step += 1;
+
     for (let r = 0; r < rounds; r += 1) {
         a = substitute(a);
         b = substitute(b);
@@ -171,13 +179,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const best = rounds === 1 ? distribution(diff, key) : { bestDiff: -1, bestCount: 0 };
     const finalFrame = snap(
         `Differential trail complete: ciphertext difference 0x${toHex(a ^ b)} for input difference 0x${toHex(diff)}.`,
-        6,
+        5,
         "final",
     );
     yield {
         ...finalFrame,
         meta: {
             ...finalFrame.meta,
+            bestDiff: best.bestDiff < 0 ? "" : toHex(best.bestDiff),
+            bestCount: best.bestCount,
+            totalPairs: 0x10000,
+        },
+    };
+    step += 1;
+
+    const doneFrame = snap(
+        `Done: differential 0x${toHex(diff)} -> 0x${toHex(a ^ b)}${best.bestDiff < 0 ? "" : `, most likely one-round output 0x${toHex(best.bestDiff)} (${best.bestCount} pairs)`}.`,
+        6,
+        "done",
+    );
+    yield {
+        ...doneFrame,
+        meta: {
+            ...doneFrame.meta,
             bestDiff: best.bestDiff < 0 ? "" : toHex(best.bestDiff),
             bestCount: best.bestCount,
             totalPairs: 0x10000,
@@ -224,8 +248,7 @@ const module: AlgorithmModule = {
         "apply the S-box to both states and record the difference",
         "permute the nibbles of both states",
         "add the round key to both states",
-        "record the final ciphertext difference",
-        "optionally enumerate all pairs for the best one-round trail",
+        "record the final ciphertext difference (optionally enumerate all pairs for the best one-round trail)",
         "done: report the differential and its most likely outcome",
     ],
 };
