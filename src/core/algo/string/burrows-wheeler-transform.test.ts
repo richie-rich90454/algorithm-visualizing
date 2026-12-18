@@ -22,4 +22,17 @@ describe("Burrows-Wheeler", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("matches an independent sorted-rotations BWT and primary index", () => {
+        const text = "mississippi";
+        const s = `${text}$`;
+        const rotations = Array.from({ length: s.length }, (_, i) => s.slice(i) + s.slice(0, i));
+        const sorted = [...rotations].sort();
+        const expectedBwt = sorted.map((r) => r[r.length - 1]).join("");
+        const expectedPrimary = sorted.indexOf(s);
+        const frames = [...mod.run({ text })];
+        const last = frames[frames.length - 1]!;
+        expect(last.meta["bwt"]).toBe(expectedBwt);
+        expect(last.meta["primary"]).toBe(expectedPrimary);
+    });
 });

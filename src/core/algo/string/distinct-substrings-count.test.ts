@@ -1,5 +1,5 @@
 /**
- * distinct-substrings-count.test.ts – Minimum viable test.
+ * distinct-substrings-count.test.ts – Independent enumeration oracle, frame shape.
  */
 
 import { describe, expect, it } from "vitest";
@@ -21,5 +21,17 @@ describe("Distinct Substrings Count", () => {
             n += 1;
         }
         expect(n).toBeGreaterThan(0);
+    });
+
+    it("counts distinct substrings independently of the module's set", () => {
+        for (const text of ["aba", "aaaa", "abcab", "mississippi", ""]) {
+            const frames = [...mod.run({ text })];
+            const last = frames[frames.length - 1]!;
+            const expected = new Set<string>();
+            for (let i = 0; i < text.length; i += 1) {
+                for (let j = i + 1; j <= text.length; j += 1) expected.add(text.slice(i, j));
+            }
+            expect(last.meta["count"], JSON.stringify(text)).toBe(expected.size);
+        }
     });
 });

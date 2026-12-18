@@ -53,6 +53,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let inQuotes = false;
     let cursor = 0;
     let step = 0;
+    let touched = false;
 
     const frame = (
         codeLineNumber: number,
@@ -80,6 +81,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     while (cursor < text.length) {
         const char = text[cursor] as string;
+        touched = true;
         yield frame(3, `Read character ${cursor}: ${JSON.stringify(char)}.`);
 
         if (inQuotes) {
@@ -116,6 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             field = "";
             if (char === "\r" && text[cursor + 1] === "\n") cursor += 2;
             else cursor += 1;
+            touched = false;
             yield frame(5, `A line break ends record ${rows.length - 1}.`);
         } else {
             field += char;
@@ -124,7 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    if (field !== "" || row.length > 0) {
+    if (touched) {
         row.push(field);
         rows.push(row);
     }
