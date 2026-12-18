@@ -32,6 +32,9 @@ interface FrobeniusInput {
     coins?: number[];
 }
 
+// Cap coin values so the residue array and the O(m²) scan stay small.
+const MAX_COIN = 4096;
+
 function bars(distances: number[], current: number, done: boolean): VisualEntity[] {
     return distances.map((value, residue) => ({
         id: `bar-${residue}`,
@@ -52,7 +55,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const raw = Array.isArray(task.coins)
         ? task.coins.filter((c) => Number.isInteger(c) && c > 0)
         : [];
-    const coins = Array.from(new Set(raw.length > 0 ? raw : [6, 9, 20])).sort((x, y) => x - y);
+    const wasCapped = raw.some((c) => c > MAX_COIN);
+    const capped = raw.map((c) => Math.min(c, MAX_COIN));
+    const coins = Array.from(new Set(capped.length > 0 ? capped : [6, 9, 20])).sort(
+        (x, y) => x - y,
+    );
     const modulus = coins[0] ?? 1;
     const distances = new Array<number>(modulus).fill(Infinity);
     distances[0] = 0;
@@ -63,10 +70,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(distances, -1, false),
         edges: [],
-        description: `Find the Frobenius number of denominations [${coins.join(",")}] using residues modulo ${modulus}.`,
+        description: `Find the Frobenius number of denominations [${coins.join(",")}] using residues modulo ${modulus}${wasCapped ? ` (coin values capped at ${MAX_COIN})` : ""}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { coins, modulus, count: modulus },
+        meta: { coins, modulus, count: modulus, capped: wasCapped },
     };
     step += 1;
 

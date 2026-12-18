@@ -102,10 +102,25 @@ function makePoints(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { basis?: Vec[]; radius?: number } | null) ?? {};
-    const raw = task.basis ?? [[1, 3], [4, 1]];
-    let b1: Vec = cloneVec(raw[0] ?? [1, 0]);
-    let b2: Vec = cloneVec(raw[1] ?? [0, 1]);
-    const radius = typeof task.radius === "number" ? Math.max(3, task.radius) : 6;
+    const raw = Array.isArray(task.basis)
+        ? task.basis
+        : [
+              [1, 3],
+              [4, 1],
+          ];
+    const asVec = (value: unknown, fallback: Vec): Vec => {
+        if (Array.isArray(value) && Number.isFinite(value[0]) && Number.isFinite(value[1])) {
+            return [Math.trunc(value[0] as number), Math.trunc(value[1] as number)];
+        }
+        return fallback;
+    };
+    let b1: Vec = asVec(raw[0], [1, 0]);
+    let b2: Vec = asVec(raw[1], [0, 1]);
+    if (sqNorm(b1) === 0) b1 = [1, 0];
+    const radius =
+        typeof task.radius === "number" && Number.isFinite(task.radius)
+            ? Math.max(3, Math.min(12, Math.trunc(task.radius)))
+            : 6;
 
     let step = 0;
     let swaps = 0;
@@ -124,11 +139,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Reducing the lattice basis (${b1[0]},${b1[1]}), (${b2[0]},${b2[1]}) with Lagrange-Gauss.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { b1: [...b1], b2: [...b2], norm1: sqNorm(b1), norm2: sqNorm(b2), swaps, sizeReductions },
+        meta: {
+            b1: [...b1],
+            b2: [...b2],
+            norm1: sqNorm(b1),
+            norm2: sqNorm(b2),
+            swaps,
+            sizeReductions,
+        },
     };
     step += 1;
 
     for (let guard = 0; guard < 200; guard += 1) {
+        if (sqNorm(b1) === 0 || sqNorm(b2) === 0) break;
         if (sqNorm(b2) < sqNorm(b1)) {
             const t = b1;
             b1 = b2;
@@ -142,7 +165,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Swap: the second vector is shorter, so it becomes b1.`,
                 codeLineNumber: 0,
                 layout: "point",
-                meta: { b1: [...b1], b2: [...b2], norm1: sqNorm(b1), norm2: sqNorm(b2), swaps, sizeReductions },
+                meta: {
+                    b1: [...b1],
+                    b2: [...b2],
+                    norm1: sqNorm(b1),
+                    norm2: sqNorm(b2),
+                    swaps,
+                    sizeReductions,
+                },
             };
             step += 1;
         }
@@ -156,7 +186,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Nearest multiple of b1 inside b2 is q = ${q}.`,
             codeLineNumber: 1,
             layout: "point",
-            meta: { b1: [...b1], b2: [...b2], norm1: sqNorm(b1), norm2: sqNorm(b2), swaps, sizeReductions, quotient: q },
+            meta: {
+                b1: [...b1],
+                b2: [...b2],
+                norm1: sqNorm(b1),
+                norm2: sqNorm(b2),
+                swaps,
+                sizeReductions,
+                quotient: q,
+            },
         };
         step += 1;
         if (q !== 0) {
@@ -170,7 +208,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Size reduction: b2 <- b2 - ${q}*b1, giving (${b2[0]},${b2[1]}).`,
                 codeLineNumber: 2,
                 layout: "point",
-                meta: { b1: [...b1], b2: [...b2], norm1: sqNorm(b1), norm2: sqNorm(b2), swaps, sizeReductions, quotient: q },
+                meta: {
+                    b1: [...b1],
+                    b2: [...b2],
+                    norm1: sqNorm(b1),
+                    norm2: sqNorm(b2),
+                    swaps,
+                    sizeReductions,
+                    quotient: q,
+                },
             };
             step += 1;
             continue;
@@ -183,7 +229,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: view.entities,
         edges: view.edges,
-        description: `Gauss conditions hold: b1 is no longer than b2 and the projection is at most half of b1.`,
+        description:
+            sqNorm(b2) === 0
+                ? `The second vector reduced to zero: the lattice has rank one, spanned by (${b1[0]},${b1[1]}).`
+                : `Gauss conditions hold: b1 is no longer than b2 and the projection is at most half of b1.`,
         codeLineNumber: 3,
         layout: "point",
         meta: {
@@ -249,7 +298,13 @@ const module: AlgorithmModule = {
     name: "Lagrange-Gauss Reduction",
     category: "math",
     complexity: { time: "O(log max norm)", space: "O(1)" },
-    defaultInput: { basis: [[1, 3], [4, 1]], radius: 6 },
+    defaultInput: {
+        basis: [
+            [1, 3],
+            [4, 1],
+        ],
+        radius: 6,
+    },
     visualType: "point",
     run,
     pseudocode: [

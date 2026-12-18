@@ -26,7 +26,7 @@ function C(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { n?: number } | null) ?? {};
-    const n = typeof t.n === "number" ? Math.trunc(t.n) : 77;
+    const n = typeof t.n === "number" && Number.isFinite(t.n) ? Math.trunc(t.n) : 77;
     let step = 0;
     if (!(n >= 3) || n % 2 === 0) {
         yield {
@@ -63,6 +63,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     let a = a0;
     for (let guard = 0; guard < 50; guard += 1) {
+        if (!Number.isSafeInteger(a * a)) {
+            yield {
+                stepNumber: step,
+                entities: [C(0, 0, `n=${n}`, n, "highlight")],
+                edges: [],
+                description: `a^2 exceeds the exact integer range – stopping honestly.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { a },
+            };
+            return;
+        }
         const b2 = a * a - n;
         const b = Math.round(Math.sqrt(b2));
         if (b * b === b2) {

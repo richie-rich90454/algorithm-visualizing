@@ -68,7 +68,7 @@ function asGaussian(value: unknown, fallback: Gaussian): Gaussian {
             Number.isFinite(re) &&
             Number.isFinite(im)
         ) {
-            return [re, im];
+            return [Math.trunc(re), Math.trunc(im)];
         }
     }
     return fallback;

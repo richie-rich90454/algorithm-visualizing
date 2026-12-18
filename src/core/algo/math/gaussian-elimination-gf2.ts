@@ -80,12 +80,21 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { matrix?: number[][]; b?: number[] } | null) ?? {};
-    const A: number[][] = task.matrix ?? [
-        [1, 1, 0],
-        [0, 1, 1],
-        [1, 0, 1],
-    ];
-    const b: number[] = task.b ?? [1, 0, 1];
+    const rawA =
+        Array.isArray(task.matrix) && task.matrix.length > 0
+            ? task.matrix
+            : [
+                  [1, 1, 0],
+                  [0, 1, 1],
+                  [1, 0, 1],
+              ];
+    const rawB = Array.isArray(task.b) ? task.b : [1, 0, 1];
+    const toBit = (value: unknown): number =>
+        typeof value === "number" && Number.isFinite(value) ? ((Math.trunc(value) % 2) + 2) % 2 : 0;
+    const A: number[][] = rawA
+        .slice(0, 12)
+        .map((row) => (Array.isArray(row) ? row.slice(0, 12).map(toBit) : []));
+    const b: number[] = A.map((_, i) => toBit(rawB[i]));
 
     const n = A.length;
     const M: number[][] = A.map((row, i) => [...row, b[i] ?? 0]);

@@ -65,7 +65,9 @@ function makeBars(values: number[], states: Map<number, EntityState> = new Map()
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values = task.values ?? [1, 2, 3, 4];
+    const values = (Array.isArray(task.values) ? task.values : [1, 2, 3, 4])
+        .slice(0, 64)
+        .map((value) => (Number.isFinite(value) ? Number(value) : 0));
 
     // Pad to the next power of two.
     let n = 1;

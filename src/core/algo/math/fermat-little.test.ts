@@ -31,6 +31,14 @@ describe("FermatLittle", () => {
         expect(negative.at(-1)?.meta["verified"]).toBe(true);
     });
 
+    it("terminates for degenerate and huge moduli", () => {
+        const degenerate = [...fermatLittle.run({ a: 3, p: 1 })];
+        expect(degenerate.at(-1)?.entities.length).toBeGreaterThan(0);
+        const huge = [...fermatLittle.run({ a: 3, p: 1_000_000_007 })];
+        expect(huge.at(-1)?.meta["complete"]).toBe(false);
+        expect(huge.length).toBeLessThan(100);
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = fermatLittle.run(fermatLittle.defaultInput);
         let frames = 0;

@@ -51,7 +51,14 @@ function makeEntities(values: number[], active: number, done: boolean): VisualEn
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GeneralizedEuclidInput | null) ?? {};
     const raw = Array.isArray(task.values) && task.values.length > 0 ? task.values : [6, 10, 15];
-    const values = raw.map((v) => Math.trunc(v));
+    const MAX_VALUE = 1e15;
+    const values = raw
+        .slice(0, 12)
+        .map((v) =>
+            typeof v === "number" && Number.isFinite(v)
+                ? Math.max(-MAX_VALUE, Math.min(MAX_VALUE, Math.trunc(v)))
+                : 0,
+        );
 
     let gcd = Math.abs(values[0] ?? 0);
     let coefficients = [values[0]! < 0 ? -1 : 1];

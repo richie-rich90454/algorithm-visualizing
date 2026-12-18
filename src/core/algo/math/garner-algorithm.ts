@@ -58,15 +58,32 @@ function makeDigits(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { residues?: number[]; moduli?: number[] } | null) ?? {};
-    const residues = task.residues ?? [2, 3, 2];
-    const moduli = task.moduli ?? [3, 5, 7];
-    const k = Math.min(residues.length, moduli.length);
+    const rawResidues = Array.isArray(task.residues) ? task.residues : [2, 3, 2];
+    const rawModuli = Array.isArray(task.moduli) ? task.moduli : [3, 5, 7];
+    const pairs: Array<[number, number]> = [];
+    for (
+        let i = 0;
+        i < Math.min(rawResidues.length, rawModuli.length) && pairs.length < 8;
+        i += 1
+    ) {
+        const m = rawModuli[i];
+        const r = rawResidues[i];
+        if (typeof m === "number" && Number.isFinite(m) && Math.trunc(m) > 0) {
+            pairs.push([
+                typeof r === "number" && Number.isFinite(r) ? Math.trunc(r) : 0,
+                Math.trunc(m),
+            ]);
+        }
+    }
+    const residues = pairs.map((pair) => pair[0]);
+    const moduli = pairs.map((pair) => pair[1]);
+    const k = pairs.length;
     if (k === 0) {
         yield {
             stepNumber: 0,
-            entities: [],
+            entities: makeDigits([0], new Map(), -1),
             edges: [],
-            description: "No congruences provided, so the reconstructed value is zero.",
+            description: "No valid congruences provided, so the reconstructed value is zero.",
             codeLineNumber: 0,
             layout: "grid",
             meta: { value: 0, digits: [] },
@@ -158,7 +175,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             -1,
         ),
         edges: [],
-        description: `Garner reconstruction gives x = ${value}, verified against all ${k} residues.`,
+        description: checks.every(Boolean)
+            ? `Garner reconstruction gives x = ${value}, verified against all ${k} residues.`
+            : `Garner reconstruction gives x = ${value}, but not every residue matches (moduli must be pairwise coprime).`,
         codeLineNumber: 6,
         layout: "grid",
         meta: {

@@ -63,9 +63,26 @@ function makeCells(residues: number[], activeIndex = -1): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number; p?: number } | null) ?? {};
-    const p = typeof task.p === "number" ? task.p : 7;
-    const rawA = typeof task.a === "number" ? task.a : 3;
-    const a = p > 0 ? ((rawA % p) + p) % p : rawA;
+    const p = typeof task.p === "number" && Number.isFinite(task.p) ? Math.trunc(task.p) : 7;
+    const rawA = typeof task.a === "number" && Number.isFinite(task.a) ? Math.trunc(task.a) : 3;
+
+    if (p < 2) {
+        yield {
+            stepNumber: 0,
+            entities: makeCells([p > 0 ? ((rawA % p) + p) % p : rawA]),
+            edges: [],
+            description: `p = ${p} is degenerate for Fermat's little theorem (needs p ≥ 2).`,
+            codeLineNumber: 0,
+            layout: "grid",
+            meta: { p, a: rawA },
+        };
+        return;
+    }
+    const a = ((rawA % p) + p) % p;
+    // Cap the O(p) walk so a huge modulus cannot hang the visualization.
+    const walkLimit = 64;
+    const exponents = Math.min(p - 1, walkLimit);
+    const complete = exponents === p - 1;
 
     const residues: number[] = [];
     let step = 0;
@@ -84,7 +101,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Walk the powers a^1 .. a^(p−1) mod p.
     let residue = 1;
-    for (let k = 1; k <= p - 1; k += 1) {
+    for (let k = 1; k <= exponents; k += 1) {
         residue = (residue * a) % p;
         residues.push(residue);
 
@@ -93,15 +110,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(residues, k - 1),
             edges: [],
             description: `${a}^${k} mod ${p} = ${residue}.`,
-            codeLineNumber: k === p - 1 ? 3 : k === 1 ? 1 : 2,
+            codeLineNumber: k === exponents ? 3 : k === 1 ? 1 : 2,
             layout: "grid",
             meta: { step },
         };
         step += 1;
     }
 
-    // The theorem holds if the last residue is 1.
-    const verified = residue === 1;
+    // The theorem holds if the last residue is 1 (and the walk was not capped).
+    const verified = complete && residue === 1;
     const finalStates = new Map<number, EntityState>();
     for (let i = 0; i < residues.length; i += 1) {
         finalStates.set(i, verified && i === residues.length - 1 ? "sorted" : "unvisited");
@@ -114,12 +131,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state: finalStates.get(Number(cell.metadata["col"])) ?? cell.state,
         })),
         edges: [],
-        description: verified
-            ? `${a}^(${p}−1) mod ${p} = 1 – Fermat's little theorem holds.`
-            : `${a}^(${p}−1) mod ${p} = ${residue} ≠ 1 – the theorem does not apply (${p} may not be prime, or gcd≠1).`,
+        description: !complete
+            ? `Walked ${exponents} of ${p - 1} exponents (capped); current residue is ${residue}.`
+            : verified
+              ? `${a}^(${p}−1) mod ${p} = 1 – Fermat's little theorem holds.`
+              : `${a}^(${p}−1) mod ${p} = ${residue} ≠ 1 – the theorem does not apply (${p} may not be prime, or gcd≠1).`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { verified },
+        meta: { verified, complete },
     };
 }
 

@@ -27,6 +27,8 @@ describe("Furer-style FFT multiplication", () => {
             [987654321, 123456789],
             [0, 12345],
             [1001, 1001],
+            [-12345, 6789],
+            [12345, -6789],
         ];
         for (const [a, b] of cases) {
             const frames = [...mod.run({ a, b })];
