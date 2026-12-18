@@ -200,11 +200,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalStates = new Map<number, EntityState>(
         probabilities.map((p, index) => [index, p >= 0.5 ? "sorted" : "unvisited"]),
     );
+    const completed = converged ? generation : generation - 1;
     yield emit(
-        `Done after ${generation - 1} generation(s): most probable string ${bits.join("")}.`,
+        `Done after ${completed} generation(s): most probable string ${bits.join("")}.`,
         5,
         finalStates,
-        { converged, bits: bits.join(""), ones: bits.reduce<number>((sum, bit) => sum + bit, 0) },
+        {
+            generation: completed,
+            converged,
+            bits: bits.join(""),
+            ones: bits.reduce<number>((sum, bit) => sum + bit, 0),
+        },
     );
 }
 

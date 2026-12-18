@@ -78,7 +78,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const n = arr.length;
-    for (let i = 0; i < n && step < 9; i += 1) {
+    for (let i = 0; i < n; i += 1) {
         const v = arr[i] as number;
         const j = v - 1;
         if (v >= 1 && v <= n && arr[j] !== v) {
@@ -86,22 +86,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             arr[j] = v;
             arr[i] = tmp;
             swaps += 1;
-            yield {
-                stepNumber: step,
-                entities: makeBars(
-                    arr,
-                    new Map<number, EntityState>([
-                        [i, "comparing"],
-                        [j, "swapped"],
-                    ]),
-                ),
-                edges: [],
-                description: `Swapped ${v} into its home index ${j}.`,
-                codeLineNumber: 1,
-                layout: "array",
-                meta: { swaps },
-            };
-            step += 1;
+            if (step < 9) {
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(
+                        arr,
+                        new Map<number, EntityState>([
+                            [i, "comparing"],
+                            [j, "swapped"],
+                        ]),
+                    ),
+                    edges: [],
+                    description: `Swapped ${v} into its home index ${j}.`,
+                    codeLineNumber: 1,
+                    layout: "array",
+                    meta: { swaps },
+                };
+                step += 1;
+            }
             i -= 1;
         } else if (step < 9 && i < 3) {
             yield {
@@ -123,10 +125,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
     }
-    const present = new Set(arr);
-    let verified = 1;
-    while (present.has(verified)) verified += 1;
-    if (verified !== missing) missing = verified;
     const atHome = missing - 1 < n;
     yield {
         stepNumber: step,

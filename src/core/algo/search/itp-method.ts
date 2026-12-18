@@ -319,6 +319,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const root = (a + b) / 2;
+    converged = b - a <= 2 * eps;
     yield emit(
         a,
         b,

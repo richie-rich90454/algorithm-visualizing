@@ -51,6 +51,22 @@ function hashStep(key: string, buckets: number): number {
     return 1 + hash;
 }
 
+function gcd(a: number, b: number): number {
+    while (b !== 0) {
+        [a, b] = [b, a % b];
+    }
+    return a;
+}
+
+/** A step coprime with the bucket count, so the probe sequence visits every bucket. */
+function coprimeStep(key: string, buckets: number): number {
+    let step = hashStep(key, buckets);
+    while (gcd(step, buckets) !== 1) {
+        step = (step % (buckets - 1)) + 1;
+    }
+    return step;
+}
+
 /** Build one cell per bucket. */
 function makeCells(table: Array<string | null>, active: number): VisualEntity[] {
     return table.map((key, index) => {
@@ -110,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const key of keys) {
         const home = hashHome(key, buckets);
-        const stride = hashStep(key, buckets);
+        const stride = coprimeStep(key, buckets);
         let placedAt = -1;
         for (let i = 0; i < buckets && placedAt < 0; i += 1) {
             const slot = (home + i * stride) % buckets;
@@ -135,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const home = hashHome(probeKey, buckets);
-    const stride = hashStep(probeKey, buckets);
+    const stride = coprimeStep(probeKey, buckets);
     const probeSequence: number[] = [];
     let found = false;
     for (let i = 0; i < buckets; i += 1) {

@@ -110,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const u = Math.floor(Number(entry[0]));
         const v = Math.floor(Number(entry[1]));
         const w = Number(entry[2] ?? 1);
-        if (u < 0 || v < 0 || u >= n || v >= n || u === v || !Number.isFinite(w)) continue;
+        if (u < 0 || v < 0 || u >= n || v >= n || u === v || !Number.isFinite(w) || w < 0) continue;
         edges.push({ u, v, w });
     }
     const weight: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));

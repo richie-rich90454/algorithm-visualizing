@@ -74,10 +74,11 @@ type FmEvent =
           system: LinearInequality[];
       }
     | { kind: "repeat"; remaining: number; system: LinearInequality[] }
-    | { kind: "done"; feasible: boolean; system: LinearInequality[] };
+    | { kind: "done"; feasible: boolean; undecided: boolean; system: LinearInequality[] };
 
 export interface FourierMotzkinSolution {
     feasible: boolean;
+    undecided: boolean;
     stages: LinearInequality[][];
     events: FmEvent[];
 }
@@ -134,6 +135,7 @@ export function eliminateFourierMotzkin(problem: FourierMotzkinProblem): Fourier
     let system = cloneSystem(problem.inequalities);
     const stages: LinearInequality[][] = [cloneSystem(system)];
     const events: FmEvent[] = [{ kind: "start", system: cloneSystem(system) }];
+    let capped = false;
 
     for (let variable = n - 1; variable >= 0; variable -= 1) {
         events.push({ kind: "eliminate", variable, system: cloneSystem(system) });
@@ -161,7 +163,13 @@ export function eliminateFourierMotzkin(problem: FourierMotzkinProblem): Fourier
 
         for (const left of positive) {
             for (const right of negative) {
-                if (projected.length > 2000) break; // shortcut: caps the projection to bound work; raise for larger systems
+                if (projected.length > 2000) {
+                    // shortcut: caps the projection to bound work; omitted
+                    // pairs can only make the result weaker, so feasibility
+                    // becomes undecided, never a false infeasibility.
+                    capped = true;
+                    break;
+                }
                 const p = system[left] as LinearInequality;
                 const q = system[right] as LinearInequality;
                 const pCoefficient = p.coefficients[variable] as number;
@@ -196,8 +204,8 @@ export function eliminateFourierMotzkin(problem: FourierMotzkinProblem): Fourier
             system: cloneSystem(projected),
         });
         if (contradiction) {
-            events.push({ kind: "done", feasible: false, system: cloneSystem(projected) });
-            return { feasible: false, stages, events };
+            events.push({ kind: "done", feasible: false, undecided: false, system: cloneSystem(projected) });
+            return { feasible: false, undecided: false, stages, events };
         }
 
         const deduped: LinearInequality[] = [];
@@ -214,8 +222,9 @@ export function eliminateFourierMotzkin(problem: FourierMotzkinProblem): Fourier
     }
 
     const feasible = !system.some(isContradiction);
-    events.push({ kind: "done", feasible, system: cloneSystem(system) });
-    return { feasible, stages, events };
+    const undecided = capped && feasible;
+    events.push({ kind: "done", feasible, undecided, system: cloneSystem(system) });
+    return { feasible, undecided, stages, events };
 }
 
 function label(inequality: LinearInequality, variables: string[]): string {
@@ -376,11 +385,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 new Map(
                     event.system.map((_, index) => [index, event.feasible ? "sorted" : "error"]),
                 ),
-                event.feasible
-                    ? "All variables eliminated with no contradiction: the system is feasible."
-                    : "A contradictory constant inequality remains: the system is infeasible.",
+                event.undecided
+                    ? "The projection hit its size cap before every pair was combined: feasibility is undecided."
+                    : event.feasible
+                      ? "All variables eliminated with no contradiction: the system is feasible."
+                      : "A contradictory constant inequality remains: the system is infeasible.",
                 7,
-                { feasible: event.feasible },
+                { feasible: event.feasible, undecided: event.undecided },
             );
         }
     }

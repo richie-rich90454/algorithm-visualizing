@@ -87,7 +87,10 @@ function normalize(input: unknown): { variables: number; clauses: number[][] } {
                 .filter((literal) => literal !== 0 && Math.abs(literal) <= variables),
         )
         .filter((clause) => clause.length > 0);
-    return { variables, clauses: clauses.length > 0 ? clauses : fallbackClauses };
+    const fallback = fallbackClauses.filter((clause) =>
+        clause.every((literal) => Math.abs(literal) <= variables),
+    );
+    return { variables, clauses: clauses.length > 0 ? clauses : fallback };
 }
 
 /** Count open clauses and detect a conflict under a partial assignment. */

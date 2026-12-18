@@ -135,7 +135,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         if (nextThreshold === Number.POSITIVE_INFINITY) {
-            unreachable = true;
+            if (stack.length === 0) unreachable = true;
+            break;
+        }
+        if (stack.length > 0) {
+            // The frame budget cut this round short, so the threshold schedule can no longer be trusted.
             break;
         }
         threshold = nextThreshold;

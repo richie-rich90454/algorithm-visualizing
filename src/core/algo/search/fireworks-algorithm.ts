@@ -130,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const amplitudes = fireworks.map(
             (_, index) =>
-                Math.round(((maximum - values[index]! + 1e-9) / sumHigh) * (SIZE / 2)) + 1,
+                Math.round(((values[index]! - minimum + 1e-9) / sumLow) * (SIZE / 2)) + 1,
         );
         yield emit(`Explosion amplitudes: ${amplitudes.join(", ")}.`, 1, {
             iteration: iteration + 1,
@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const counts = fireworks.map(
             (_, index) =>
-                Math.round(((values[index]! - minimum + 1e-9) / sumLow) * totalSparks) + 1,
+                Math.round(((maximum - values[index]! + 1e-9) / sumHigh) * totalSparks) + 1,
         );
         yield emit(`Spark counts: ${counts.join(", ")}.`, 1, {
             iteration: iteration + 1,

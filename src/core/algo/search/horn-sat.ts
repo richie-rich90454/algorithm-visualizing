@@ -49,10 +49,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         : fallback;
     const isHorn = requested.every((clause) => clause.filter((literal) => literal > 0).length <= 1);
     const clauses = isHorn ? requested : fallback;
+    const maxLiteral = Math.max(1, ...clauses.flat().map((literal) => Math.abs(literal)));
     const variables =
         typeof task.variables === "number" && task.variables > 0
-            ? task.variables
-            : Math.max(1, ...clauses.flat().map((literal) => Math.abs(literal)));
+            ? Math.max(Math.floor(task.variables), maxLiteral)
+            : maxLiteral;
 
     const assignment: boolean[] = new Array<boolean>(variables + 1).fill(false);
     let step = 0;

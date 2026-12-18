@@ -186,6 +186,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         positions = moved;
+        for (const position of positions) {
+            if (energy(position) < bestEnergy) {
+                bestEnergy = energy(position);
+                bestPosition = position;
+            }
+        }
         const acceptedStates = new Map<number, EntityState>(
             positions.map((position) => [position, "highlight"]),
         );
@@ -230,13 +236,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         );
 
-        // Refresh the best ever and advance the temperature.
-        for (const position of positions) {
-            if (energy(position) < bestEnergy) {
-                bestEnergy = energy(position);
-                bestPosition = position;
-            }
-        }
+        // Advance the temperature.
         yield emit("Raise the inverse temperature toward the target.", 4, occupancy(), {
             nextBeta: Number(((betaMax * (iteration + 2)) / steps).toFixed(4)),
         });

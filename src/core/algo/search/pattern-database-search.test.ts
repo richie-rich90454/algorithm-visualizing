@@ -47,12 +47,25 @@ function trueDistances(goal: number[] = GOAL): Map<string, number> {
     return distances;
 }
 
+function mulberry32(seed: number): () => number {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+const random = mulberry32(0x51de);
+
 function randomStart(steps: number): number[] {
     let state = [...GOAL];
     for (let i = 0; i < steps; i += 1) {
         const blank = state.indexOf(0);
         const options = neighborIndices(blank);
-        state = swap(state, blank, options[Math.floor(Math.random() * options.length)] ?? 0);
+        state = swap(state, blank, options[Math.floor(random() * options.length)] ?? 0);
     }
     return state;
 }

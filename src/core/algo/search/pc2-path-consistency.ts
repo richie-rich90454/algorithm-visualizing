@@ -128,8 +128,8 @@ function runPC2(
         });
         for (const m of vars) {
             if (m !== i && m !== j) {
-                queue.push([i, j, m]);
-                queue.push([j, i, m]);
+                queue.push([i, m, j]);
+                queue.push([j, m, i]);
             }
         }
     }

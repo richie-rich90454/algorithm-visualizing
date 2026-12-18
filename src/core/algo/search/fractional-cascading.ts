@@ -83,7 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let lo = 0;
     let hi = a.length - 1;
     let pos = a.length;
-    while (lo <= hi && step < 9) {
+    while (lo <= hi) {
         const mid = Math.floor((lo + hi) / 2);
         const v = a[mid] as number;
         comparisons += 1;
@@ -103,25 +103,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             hi = mid - 1;
         }
     }
-    const bridge = Math.min(pos, b.length - 1);
+    // Bridge: the target is above A[pos-1] (when pos > 0), so no B entry at or
+    // below that anchor can match and the walk may start past it.
+    const anchor = pos > 0 ? (a[pos - 1] as number) : Number.NEGATIVE_INFINITY;
+    let start = 0;
+    while (start < b.length && (b[start] as number) <= anchor) start += 1;
     yield {
         stepNumber: step,
         entities: makeBars(
             labels,
             new Map<number, EntityState>([
-                [pos < a.length ? pos : 0, "highlight"],
-                [a.length + Math.max(bridge, 0), "comparing"],
+                [pos < a.length ? pos : Math.max(a.length - 1, 0), "highlight"],
+                ...(a.length + start < labels.length
+                    ? ([[a.length + start, "comparing"]] as Array<[number, EntityState]>)
+                    : []),
             ]),
         ),
         edges: [],
-        description: `Bridge from A position ${pos} into B at index ${Math.max(bridge, 0)}.`,
+        description: `Bridge from A position ${pos} into B at index ${start}.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { comparisons, target },
+        meta: { comparisons, target, bridge: start },
     };
     step += 1;
     let verified = -1;
-    for (let i = Math.max(bridge - 1, 0); i < b.length && step < 12; i += 1) {
+    for (let i = start; i < b.length; i += 1) {
         comparisons += 1;
         const hit = b[i] === target;
         yield {
@@ -138,6 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             verified = a.length + i;
             break;
         }
+        if ((b[i] as number) > target) break;
     }
     if (verified < 0) {
         const inA = a.indexOf(target);

@@ -252,7 +252,7 @@ const module: AlgorithmModule = {
         invariants: [
             "Every hawk position stays inside [0, 10] after clamping.",
             "The recorded rabbit objective never increases.",
-            "The energy magnitude decreases monotonically within a run because (1 - t/T) shrinks.",
+            "The energy magnitude tends to shrink because (1 - t/T) decreases, although the random E0 can make one iteration larger than the last.",
         ],
         correctness:
             "The rabbit stores the best position evaluated so far, so it is the best solution returned at termination. Exploration keeps the flock from collapsing too early, and the besiege formulas are contractions toward the rabbit whose step size scales with the remaining energy, so the search refines as the budget runs out.",

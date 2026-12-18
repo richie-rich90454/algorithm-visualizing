@@ -248,13 +248,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const rect of chosen) {
             const splitX = rect.w >= rect.h;
             const splitY = rect.h >= rect.w;
-            const thirdsW = rect.w / 3;
-            const thirdsH = rect.h / 3;
+            const originX = rect.x;
+            const originY = rect.y;
+            const originW = rect.w;
+            const originH = rect.h;
+            const thirdsW = originW / 3;
+            const thirdsH = originH / 3;
+            const children = (splitX ? 3 : 1) * (splitY ? 3 : 1);
+            // A split replaces the parent with all of its children; only do that
+            // when the whole set fits in the budget, so the rectangles keep
+            // partitioning the box.
+            const fits = samples.length + children - 1 <= budget;
 
             for (let iy = 0; iy < (splitY ? 3 : 1); iy += 1) {
                 for (let ix = 0; ix < (splitX ? 3 : 1); ix += 1) {
-                    // Skip the child that is the parent itself (its center was
-                    // already evaluated): the middle index on every split axis.
+                    // The middle child keeps the parent's already-evaluated center.
                     if ((!splitX || ix === 1) && (!splitY || iy === 1)) {
                         continue;
                     }
@@ -262,10 +270,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         break;
                     }
                     const child: Rectangle = {
-                        x: rect.x + ix * thirdsW,
-                        y: rect.y + iy * thirdsH,
-                        w: splitX ? thirdsW : rect.w,
-                        h: splitY ? thirdsH : rect.h,
+                        x: originX + ix * thirdsW,
+                        y: originY + iy * thirdsH,
+                        w: splitX ? thirdsW : originW,
+                        h: splitY ? thirdsH : originH,
                         value: 0,
                     };
                     child.value = evaluate(fn, child);
@@ -276,6 +284,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         `Sampling (${(child.x + child.w / 2).toFixed(3)}, ${(child.y + child.h / 2).toFixed(3)}) = ${child.value.toFixed(3)}.`,
                     );
                 }
+            }
+            if (fits) {
+                rect.x = originX + (splitX ? thirdsW : 0);
+                rect.y = originY + (splitY ? thirdsH : 0);
+                rect.w = splitX ? thirdsW : originW;
+                rect.h = splitY ? thirdsH : originH;
             }
         }
 

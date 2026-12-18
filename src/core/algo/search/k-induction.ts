@@ -116,6 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let explored = 0;
     let counterexample: number[] = [];
     let proven = false;
+    let exhausted = false;
     let phase = "base";
 
     const frame = (
@@ -146,7 +147,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         depth: number,
         parent: string,
     ): Generator<VisualFrame, void, unknown> {
-        if (!baseOk || explored > 220) return;
+        if (!baseOk) return;
+        if (explored > 220) {
+            exhausted = true;
+            return;
+        }
         explored += 1;
         const path = addNode(parent, `${state}@${depth}`);
         const ok = good(state);
@@ -186,7 +191,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             depth: number,
             parent: string,
         ): Generator<VisualFrame, void, unknown> {
-            if (!inductiveOk || explored > 500) return;
+            if (!inductiveOk) return;
+            if (explored > 500) {
+                exhausted = true;
+                return;
+            }
             explored += 1;
             const path = addNode(parent, `${state}@${depth}`);
             nodeStates.set(path, "comparing");
@@ -213,17 +222,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         for (const state of states) {
-            if (!inductiveOk || explored > 500) break;
+            if (!inductiveOk) break;
+            if (explored > 500) {
+                exhausted = true;
+                break;
+            }
             if (good(state)) yield* inductive(state, 0, "root");
         }
     }
 
-    proven = baseOk && inductiveOk;
+    proven = baseOk && inductiveOk && !exhausted;
     phase = "done";
     yield frame(
         proven
             ? `Decision: base and induction both hold at k = ${k}, so the property is proven.`
-            : `Decision: k-induction does not prove the property at k = ${k}.`,
+            : exhausted
+              ? `Decision: the exploration budget ran out at k = ${k}; the result is undecided.`
+              : `Decision: k-induction does not prove the property at k = ${k}.`,
         6,
     );
     yield frame(

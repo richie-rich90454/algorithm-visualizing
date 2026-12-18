@@ -84,10 +84,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let fibM1 = 1;
     let fibM = 1;
     while (fibM < arr.length) {
-        const nxt = fibM1 + fibM2;
         fibM2 = fibM1;
         fibM1 = fibM;
-        fibM = nxt;
+        fibM = fibM1 + fibM2;
     }
     yield {
         stepNumber: step,
@@ -101,7 +100,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     let offset = -1;
     let matched = -1;
-    while (fibM > 1 && step < 12) {
+    while (fibM > 1) {
         const i = Math.min(offset + fibM2, arr.length - 1);
         const value = arr[i];
         if (value === undefined) break;

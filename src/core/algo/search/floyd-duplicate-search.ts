@@ -100,7 +100,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { moves },
     };
     step += 1;
-    while (slow !== fast && step < 8) {
+    while (slow !== fast) {
         slow = jump(slow);
         fast = jump(jump(fast));
         moves += 2;
@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let entry = 0;
     let meet = slow;
-    while (entry !== meet && step < 11) {
+    while (entry !== meet) {
         yield {
             stepNumber: step,
             entities: makeBars(
