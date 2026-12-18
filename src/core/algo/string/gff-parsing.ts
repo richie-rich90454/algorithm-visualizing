@@ -18,7 +18,17 @@ interface Feature {
     valid: boolean;
 }
 
-const COLUMNS = ["seqid", "source", "type", "start", "end", "score", "strand", "phase", "attributes"];
+const COLUMNS = [
+    "seqid",
+    "source",
+    "type",
+    "start",
+    "end",
+    "score",
+    "strand",
+    "phase",
+    "attributes",
+];
 
 function cell(row: number, col: number, label: string, state: EntityState): VisualEntity {
     return {
@@ -41,7 +51,8 @@ function grid(features: Feature[], current: number, revealed: number): VisualEnt
     features.forEach((feature, row) => {
         feature.fields.slice(0, COLUMNS.length).forEach((value, col) => {
             let state: EntityState = "idle";
-            if (row === current) state = col < revealed ? "sorted" : col === revealed ? "active" : "unvisited";
+            if (row === current)
+                state = col < revealed ? "sorted" : col === revealed ? "active" : "unvisited";
             else if (row < current) state = "visited";
             if (row === current && !feature.valid) state = "error";
             entities.push(cell(row + 1, col, value, state));
@@ -66,20 +77,26 @@ function splitAttributes(text: string): Record<string, string[]> {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { gff?: string } | null) ?? {};
-    const text = typeof task.gff === "string" && task.gff.length > 0
-        ? task.gff
-        : [
-            "##gff-version 3",
-            "chr1\tdemo\tgene\t100\t500\t.\t+\t.\tID=g1;Name=Gene1",
-            "chr1\tdemo\texon\t120\t300\t5.0\t+\t0\tID=e1;Parent=g1",
-            "chr1\tdemo\texon\t350\t480\t3.0\t+\t2\tID=e2;Parent=g1",
-        ].join("\n");
+    const text =
+        typeof task.gff === "string" && task.gff.length > 0
+            ? task.gff
+            : [
+                  "##gff-version 3",
+                  "chr1\tdemo\tgene\t100\t500\t.\t+\t.\tID=g1;Name=Gene1",
+                  "chr1\tdemo\texon\t120\t300\t5.0\t+\t0\tID=e1;Parent=g1",
+                  "chr1\tdemo\texon\t350\t480\t3.0\t+\t2\tID=e2;Parent=g1",
+              ].join("\n");
 
     const features: Feature[] = [];
     let step = 0;
     let directives = 0;
 
-    const frame = (entities: VisualEntity[], description: string, line: number, meta: Record<string, number | string | boolean>): VisualFrame => ({
+    const frame = (
+        entities: VisualEntity[],
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities,
         edges: [],
@@ -89,7 +106,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { features: features.length, directives, ...meta },
     });
 
-    yield frame([cell(0, 0, "GFF3", "idle")], "Read lines and skip directives and comments.", 0, {});
+    yield frame(
+        [cell(0, 0, "GFF3", "idle")],
+        "Read lines and skip directives and comments.",
+        0,
+        {},
+    );
     step += 1;
 
     for (const line of text.split(/\r?\n/)) {
@@ -107,39 +129,99 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const end = Number(fields[4] ?? 0);
         const strand = fields[6] ?? ".";
         const phase = fields[7] ?? ".";
-        const valid = fields.length >= 9 && Number.isFinite(start) && Number.isFinite(end) && start <= end && ["+", "-", "."].includes(strand) && ["0", "1", "2", "."].includes(phase);
+        const valid =
+            fields.length >= 9 &&
+            Number.isFinite(start) &&
+            Number.isFinite(end) &&
+            start <= end &&
+            ["+", "-", "."].includes(strand) &&
+            ["0", "1", "2", "."].includes(phase);
         features.push({ fields, attributes, valid });
         const row = features.length - 1;
 
-        yield frame(grid(features, row, 9), `Split the line into ${fields.length} columns.`, 1, { columns: fields.length });
+        yield frame(grid(features, row, 9), `Split the line into ${fields.length} columns.`, 1, {
+            columns: fields.length,
+        });
         step += 1;
 
-        yield frame(grid(features, row, 5), `${fields[2] ?? "feature"} on ${fields[0] ?? "?"} from ${start} to ${end}.`, 2, { type: fields[2] ?? "", start, end });
+        yield frame(
+            grid(features, row, 5),
+            `${fields[2] ?? "feature"} on ${fields[0] ?? "?"} from ${start} to ${end}.`,
+            2,
+            { type: fields[2] ?? "", start, end },
+        );
         step += 1;
 
-        yield frame(grid(features, row, 8), `Score ${fields[5] ?? "."}, strand ${strand}, phase ${phase}.`, 3, { score: fields[5] ?? ".", strand, phase });
+        yield frame(
+            grid(features, row, 8),
+            `Score ${fields[5] ?? "."}, strand ${strand}, phase ${phase}.`,
+            3,
+            { score: fields[5] ?? ".", strand, phase },
+        );
         step += 1;
 
-        yield frame(grid(features, row, 9), `Attributes: ${Object.keys(attributes).join(", ") || "none"}.`, 4, { keys: Object.keys(attributes).join(",") });
+        yield frame(
+            grid(features, row, 9),
+            `Attributes: ${Object.keys(attributes).join(", ") || "none"}.`,
+            4,
+            { keys: Object.keys(attributes).join(",") },
+        );
         step += 1;
 
         const multi = Object.entries(attributes).filter(([, values]) => values.length > 1);
-        yield frame(grid(features, row, 9), multi.length === 0 ? "No attribute has multiple values." : `Multi-valued: ${multi.map(([k, v]) => `${k}=${v.join("|")}`).join(", ")}.`, 5, { multi: multi.length });
+        yield frame(
+            grid(features, row, 9),
+            multi.length === 0
+                ? "No attribute has multiple values."
+                : `Multi-valued: ${multi.map(([k, v]) => `${k}=${v.join("|")}`).join(", ")}.`,
+            5,
+            { multi: multi.length },
+        );
         step += 1;
 
-        yield frame(grid(features, row, 9), valid ? "The coordinates, strand, and phase are valid." : "The feature failed validation and is marked with an error state.", 6, { valid });
+        yield frame(
+            grid(features, row, 9),
+            valid
+                ? "The coordinates, strand, and phase are valid."
+                : "The feature failed validation and is marked with an error state.",
+            6,
+            { valid },
+        );
         step += 1;
     }
 
-    const span = features.reduce((sum, f) => sum + Math.max(0, Number(f.fields[4] ?? 0) - Number(f.fields[3] ?? 0) + 1), 0);
+    const span = features.reduce((sum, f) => {
+        const start = Number(f.fields[3]);
+        const end = Number(f.fields[4]);
+        return (
+            sum +
+            (Number.isFinite(start) && Number.isFinite(end) && end >= start ? end - start + 1 : 0)
+        );
+    }, 0);
     const types = new Map<string, number>();
-    for (const feature of features) types.set(feature.fields[2] ?? "", (types.get(feature.fields[2] ?? "") ?? 0) + 1);
-    yield frame(grid(features, -1, -1), `Accumulated ${features.length} features covering ${span} bases.`, 7, { span, types: [...types.keys()].join(",") });
+    for (const feature of features)
+        types.set(feature.fields[2] ?? "", (types.get(feature.fields[2] ?? "") ?? 0) + 1);
+    yield frame(
+        grid(features, -1, -1),
+        `Accumulated ${features.length} features covering ${span} bases.`,
+        7,
+        { span, types: [...types.keys()].join(",") },
+    );
     step += 1;
 
     const attributeKeys = new Set<string>();
-    for (const feature of features) for (const key of Object.keys(feature.attributes)) attributeKeys.add(key);
-    yield frame(grid(features, -1, -1), `Done: attribute keys are ${[...attributeKeys].join(", ") || "none"}.`, 8, { attributeKeys: [...attributeKeys].join(","), invalid: features.filter((f) => !f.valid).length, span });
+    for (const feature of features)
+        for (const key of Object.keys(feature.attributes)) attributeKeys.add(key);
+    yield frame(
+        grid(features, -1, -1),
+        `Done: attribute keys are ${[...attributeKeys].join(", ") || "none"}.`,
+        8,
+        {
+            attributeKeys: [...attributeKeys].join(","),
+            invalid: features.filter((f) => !f.valid).length,
+            span,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

@@ -17,11 +17,17 @@ function checkFrames(frames: VisualFrame[], coverage = false): void {
         expect(frame.meta).toBeDefined();
         lines.add(frame.codeLineNumber as number);
     });
-    if (coverage) for (let i = 0; i < (mod.pseudocode?.length ?? 0); i += 1) expect(lines.has(i)).toBe(true);
+    if (coverage)
+        for (let i = 0; i < (mod.pseudocode?.length ?? 0); i += 1) expect(lines.has(i)).toBe(true);
 }
 
 // Independent oracle: count tab columns and collect attribute keys.
-function reference(text: string): { features: number; keys: string[]; span: number; invalid: number } {
+function reference(text: string): {
+    features: number;
+    keys: string[];
+    span: number;
+    invalid: number;
+} {
     const keys = new Set<string>();
     let features = 0;
     let span = 0;
@@ -55,14 +61,20 @@ describe("GFF3 Parsing", () => {
         expect(last(frames).meta["features"]).toBe(expected.features);
         expect(last(frames).meta["span"]).toBe(expected.span);
         expect(last(frames).meta["invalid"]).toBe(expected.invalid);
-        expect(String(last(frames).meta["attributeKeys"]).split(",").sort()).toEqual(expected.keys.sort());
+        expect(String(last(frames).meta["attributeKeys"]).split(",").sort()).toEqual(
+            expected.keys.sort(),
+        );
     });
 
     it("flags a malformed feature instead of throwing", () => {
-        const frames = [...mod.run({ gff: ["chr1\tdemo\tgene\t500\t100\t.\t+\t.\tID=x"].join("\n") })];
+        const frames = [
+            ...mod.run({ gff: ["chr1\tdemo\tgene\t500\t100\t.\t+\t.\tID=x"].join("\n") }),
+        ];
         checkFrames(frames);
         expect(last(frames).meta["invalid"]).toBe(1);
-        expect(() => [...mod.run({ gff: "chr1\tdemo" })]).not.toThrow();
+        const short = [...mod.run({ gff: "chr1\tdemo" })];
+        expect(() => short).not.toThrow();
+        expect(short[short.length - 1]?.meta["span"]).toBe(0);
     });
 
     it("keeps multi-valued attributes", () => {

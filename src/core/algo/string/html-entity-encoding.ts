@@ -59,7 +59,7 @@ function makeView(text: string, output: string, activeFrom = -1): VisualEntity[]
         const index = Number(char.metadata["index"]);
         let state: EntityState = "idle";
         if (index >= outputStart) {
-            const isNew = activeFrom >= 0 && index >= activeFrom;
+            const isNew = activeFrom >= 0 && index - outputStart >= activeFrom;
             state = isNew ? "comparing" : "sorted";
         }
         return { ...char, state };
@@ -149,13 +149,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 /** The HTML entity encoding module, registered with the engine. */
 const module: AlgorithmModule = {
     education: {
-        intuition: "Walk the text one character at a time. If the character has a special meaning in HTML, write its entity instead; otherwise write the character itself. The result is text that displays exactly like the input but cannot be mistaken for markup.",
+        intuition:
+            "Walk the text one character at a time. If the character has a special meaning in HTML, write its entity instead; otherwise write the character itself. The result is text that displays exactly like the input but cannot be mistaken for markup.",
         invariants: [
             "The output so far is the escaped form of the input consumed so far.",
             "Only the five reserved characters expand; all others keep their identity.",
         ],
-        correctness: "By induction over the input: each step appends either the character itself (when it is not reserved) or the unique entity that the HTML parser turns back into that character. Concatenating the steps therefore yields a string that parses to the original text while containing no unescaped reserved character.",
-        complexityRationale: "Each input character triggers one table lookup and at most six appended characters, so the work and the output are both linear in the input length.",
+        correctness:
+            "By induction over the input: each step appends either the character itself (when it is not reserved) or the unique entity that the HTML parser turns back into that character. Concatenating the steps therefore yields a string that parses to the original text while containing no unescaped reserved character.",
+        complexityRationale:
+            "Each input character triggers one table lookup and at most six appended characters, so the work and the output are both linear in the input length.",
         uses: [
             "Rendering user-supplied text safely inside HTML",
             "Building attribute values and email templates",
@@ -165,7 +168,8 @@ const module: AlgorithmModule = {
             "WHATWG, HTML Standard, Section 13.5: Named Character References",
             "W3C, Character Model for the World Wide Web",
         ],
-        workedExample: "For \"a < b & c\", the space and letters pass through, '<' becomes &lt;, and '&' becomes &amp;, giving \"a &lt; b &amp; c\".",
+        workedExample:
+            "For \"a < b & c\", the space and letters pass through, '<' becomes &lt;, and '&' becomes &amp;, giving \"a &lt; b &amp; c\".",
     },
     id: "html-entity-encoding",
     name: "HTML Entity Encoding",

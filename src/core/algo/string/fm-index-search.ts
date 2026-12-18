@@ -99,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tx(text, fin),
         count > 0
             ? `"${pat}" occurs ${count}x at ${matches.join(", ")}.`
-            : `${pat}" does not occur in the text."`,
+            : `"${pat}" does not occur in the text.`,
         3,
         { comparisons, count, matches },
     );

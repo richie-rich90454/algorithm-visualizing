@@ -19,6 +19,11 @@ function checkFrames(frames: VisualFrame[], expectedCount: number): void {
             expect(ids.has(edge.sourceId)).toBe(true);
             expect(ids.has(edge.targetId)).toBe(true);
         }
+        for (const entity of frame.entities) {
+            const parentId = entity.metadata?.["parentId"];
+            if (typeof parentId === "string" && parentId !== "root")
+                expect(ids.has(parentId)).toBe(true);
+        }
     });
     expect(frames.length).toBe(expectedCount);
     expect(frames[frames.length - 1].entities.some((e) => e.state === "sorted")).toBe(true);

@@ -149,8 +149,8 @@ function render(
                 parentId:
                     node.parent === null
                         ? "root"
-                        : node.id === root.id
-                          ? "root"
+                        : node.parent === root.id
+                          ? "node-root"
                           : `node-${node.parent}`,
                 doc: node.leaf ? node.leaf.doc : -1,
                 start: node.leaf ? node.leaf.start : -1,

@@ -235,7 +235,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             case 99: {
                 const raw = readBytes(31);
-                const value = Number(raw.trim());
+                const value = Number(raw.replace(/\0.*$/, "").trim());
                 yield* emit(
                     2,
                     `FLOAT_EXT: thirty-one bytes spell the number ${Number.isFinite(value) ? value : "?"}.`,

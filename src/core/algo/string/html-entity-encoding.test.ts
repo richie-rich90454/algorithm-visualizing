@@ -74,6 +74,18 @@ describe("HtmlEntityEncoding", () => {
         }
     });
 
+    it("marks only the characters appended by the current step", () => {
+        const text = "a<";
+        const frame = collect(htmlEntity.run({ text })).find((f) =>
+            f.description.includes("appended"),
+        )!;
+        const outputStart = text.length + 4;
+        const states = frame.entities
+            .filter((e) => Number(e.metadata["index"]) >= outputStart)
+            .map((e) => e.state);
+        expect(states).toEqual(["sorted", "comparing", "comparing", "comparing", "comparing"]);
+    });
+
     it("is deterministic", () => {
         const first = collect(htmlEntity.run(htmlEntity.defaultInput));
         const second = collect(htmlEntity.run(htmlEntity.defaultInput));
