@@ -58,7 +58,8 @@ const DEFAULT_ROOT = "A";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ListInput | null) ?? {};
-    const rawNodes = Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
+    const rawNodes =
+        Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
     const nodes: Array<{ id: string; left: string | null; right: string | null }> = [];
     const seen = new Set<string>();
     for (const raw of rawNodes) {
@@ -123,7 +124,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return order;
     };
 
-    const snapshot = (description: string, codeLineNumber: number, meta: Record<string, MetaValue>): VisualFrame => {
+    const snapshot = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, MetaValue>,
+    ): VisualFrame => {
         const listEdges: VisualEdge[] = [...nextOf.entries()].map(([from, to]) => ({
             id: `list-${from}-${to}`,
             sourceId: `node-${from}`,
@@ -148,7 +153,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const emit = (description: string, codeLineNumber: number, meta: Record<string, MetaValue> = {}): VisualFrame => {
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const frame = snapshot(description, codeLineNumber, meta);
         frame.stepNumber = step;
         step += 1;
@@ -158,12 +167,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit("Read the binary tree; previous is null and the stack is empty.", 0, { root });
 
     const stack: string[] = [];
+    // Guard against cyclic or shared child links so the inorder walk always terminates.
+    const linked = new Set<string>();
     let current: string | null = root;
     let previous: string | null = null;
     let head: string | null = null;
 
     while (stack.length > 0 || current !== null) {
         while (current !== null) {
+            if (stack.includes(current)) break;
             stack.push(current);
             stateOf.set(current, "comparing");
             yield emit(`Push ${current} while descending the left spine.`, 1, {
@@ -177,6 +189,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (node === undefined) {
             continue;
         }
+        if (linked.has(node)) {
+            current = null;
+            continue;
+        }
+        linked.add(node);
         if (previous !== null) {
             nextOf.set(previous, node);
             prevOf.set(node, previous);

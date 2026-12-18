@@ -80,9 +80,12 @@ interface FlatNode {
 function flatten(root: TreeNode): FlatNode[] {
     const result: FlatNode[] = [];
     const seen = new Set<string>();
-    const stack: Array<{ node: TreeNode; parent: string | null; side: FlatNode["side"]; depth: number }> = [
-        { node: root, parent: null, side: "root", depth: 0 },
-    ];
+    const stack: Array<{
+        node: TreeNode;
+        parent: string | null;
+        side: FlatNode["side"];
+        depth: number;
+    }> = [{ node: root, parent: null, side: "root", depth: 0 }];
     while (stack.length > 0) {
         const { node, parent, side, depth } = stack.pop() as {
             node: TreeNode;
@@ -186,6 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let current: string | null = id;
         let currentDiagonal = start;
         while (current !== null) {
+            if (diagonal.has(current)) break; // cyclic or shared right links
             const node = byId.get(current) as FlatNode;
             if (!groups.has(currentDiagonal)) {
                 groups.set(currentDiagonal, []);
@@ -193,15 +197,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             groups.get(currentDiagonal)?.push(current);
             diagonal.set(current, currentDiagonal);
             nodeState.set(current, "comparing");
-            yield snapshot(
-                `Walk right: ${current} belongs to diagonal ${currentDiagonal}.`,
-                2,
-                {
-                    node: current,
-                    diagonal: currentDiagonal,
-                    groupSize: groups.get(currentDiagonal)?.length ?? 0,
-                },
-            );
+            yield snapshot(`Walk right: ${current} belongs to diagonal ${currentDiagonal}.`, 2, {
+                node: current,
+                diagonal: currentDiagonal,
+                groupSize: groups.get(currentDiagonal)?.length ?? 0,
+            });
 
             if (node.left !== null) {
                 stack.push({ id: node.left, diagonal: currentDiagonal + 1 });

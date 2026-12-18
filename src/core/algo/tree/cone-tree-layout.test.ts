@@ -81,6 +81,11 @@ describe("ConeTreeLayout", () => {
         expect([...lines].sort((a, b) => a - b)).toEqual(mod.pseudocode!.map((_, i) => i));
     });
 
+    it("terminates on a cyclic parent map", () => {
+        const frames = collect({ parentMap: { A: "B", B: "A" }, ids: ["A", "B"] });
+        expect(frames.length).toBeGreaterThan(0);
+    });
+
     it("terminates and is deterministic", () => {
         const first = collect(mod.defaultInput);
         expect(first.length).toBeGreaterThan(0);

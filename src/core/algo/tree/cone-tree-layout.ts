@@ -116,7 +116,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 width: 0,
                 height: 0,
                 metadata: {
-                    parentId: (parentMap.get(id) ?? null) === null ? "root" : `node-${parentMap.get(id)}`,
+                    parentId:
+                        (parentMap.get(id) ?? null) === null ? "root" : `node-${parentMap.get(id)}`,
                     depth: p?.depth ?? 0,
                     leafCount: leafCount.get(id) ?? 0,
                     angle: angleOf.get(id) ?? 0,
@@ -174,9 +175,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const u of post) {
         const kids = children.get(u) ?? [];
-        const count = kids.length === 0
-            ? 1
-            : kids.reduce((sum, child) => sum + (leafCount.get(child) ?? 1), 0);
+        const count =
+            kids.length === 0
+                ? 1
+                : kids.reduce((sum, child) => sum + (leafCount.get(child) ?? 1), 0);
         leafCount.set(u, count);
         yield emit(`Subtree of ${u} contains ${count} leaf/leaves.`, 1, u, {
             vertex: u,
@@ -188,11 +190,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     angleOf.set(root, 0);
     pos.set(root, { x: 0, y: 0, z: 0, depth: 0 });
     placed.add(root);
-    yield emit(`Place the root ${root} at the origin and give it the full circle [0, 2pi).`, 2, root, {
-        vertex: root,
-        spanStart: 0,
-        spanEnd: TAU,
-    });
+    yield emit(
+        `Place the root ${root} at the origin and give it the full circle [0, 2pi).`,
+        2,
+        root,
+        {
+            vertex: root,
+            spanStart: 0,
+            spanEnd: TAU,
+        },
+    );
 
     const queue: string[] = [root];
     for (let head = 0; head < queue.length; head += 1) {
@@ -211,6 +218,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { vertex: u, spanStart: start, spanEnd: end, children: kids.length },
         );
         for (const child of kids) {
+            if (placed.has(child)) {
+                // Cyclic or shared parent links would otherwise loop forever.
+                continue;
+            }
             const share = total > 0 ? ((end - start) * (leafCount.get(child) ?? 1)) / total : 0;
             const angle = cursor + share / 2;
             sector.set(child, [cursor, cursor + share]);
@@ -225,7 +236,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Place ${child} on the cone rim around ${u} at angle ${angle.toFixed(3)}: x ${x.toFixed(2)}, z ${z.toFixed(2)}.`,
                 3,
                 child,
-                { vertex: child, parent: u, angle, x: Number(x.toFixed(3)), z: Number(z.toFixed(3)) },
+                {
+                    vertex: child,
+                    parent: u,
+                    angle,
+                    x: Number(x.toFixed(3)),
+                    z: Number(z.toFixed(3)),
+                },
             );
             yield emit(
                 `Drop one level: depth ${base.depth + 1}, so y = ${y.toFixed(2)}.`,

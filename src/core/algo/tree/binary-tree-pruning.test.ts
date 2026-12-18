@@ -91,6 +91,18 @@ describe("BinaryTreePruning", () => {
         expect([...lines].sort((a, b) => a - b)).toEqual(mod.pseudocode!.map((_, i) => i));
     });
 
+    it("terminates on a cyclic child map", () => {
+        const frames = collect({
+            root: "A",
+            nodes: [
+                { id: "A", value: 0, left: "B", right: null },
+                { id: "B", value: 0, left: "A", right: null },
+            ],
+        });
+        expect(frames.length).toBeGreaterThan(0);
+        expect(frames[frames.length - 1]?.meta["kept"]).toEqual([]);
+    });
+
     it("terminates and is deterministic", () => {
         const first = collect(mod.defaultInput);
         expect(first.length).toBeGreaterThan(0);

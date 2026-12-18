@@ -76,9 +76,12 @@ interface FlatNode {
 function flatten(root: TreeNode): FlatNode[] {
     const result: FlatNode[] = [];
     const seen = new Set<string>();
-    const stack: Array<{ node: TreeNode; parent: string | null; side: FlatNode["side"]; depth: number }> = [
-        { node: root, parent: null, side: "root", depth: 0 },
-    ];
+    const stack: Array<{
+        node: TreeNode;
+        parent: string | null;
+        side: FlatNode["side"];
+        depth: number;
+    }> = [{ node: root, parent: null, side: "root", depth: 0 }];
     while (stack.length > 0) {
         const { node, parent, side, depth } = stack.pop() as {
             node: TreeNode;
@@ -168,6 +171,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     const queue: string[] = [root.id];
+    // Guard against cyclic or shared child links so the sweep always terminates.
+    const reached = new Set<string>([root.id]);
     nodeState.set(root.id, "highlight");
     yield snapshot(`Enqueue the root ${root.id}.`, 1, { queue: [...queue] });
 
@@ -184,17 +189,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nodeState.set(id, "comparing");
             level.push(id);
             for (const child of [node.left, node.right]) {
-                if (child !== null) {
+                if (child !== null && !reached.has(child)) {
+                    reached.add(child);
                     queue.push(child);
                     nodeState.set(child, "highlight");
                     edgeState.set(`edge-${id}-${child}`, "active");
                 }
             }
-            yield snapshot(
-                `Dequeue ${id} at depth ${node.depth} and enqueue its children.`,
-                2,
-                { node: id, level: [...level], queue: [...queue], direction: leftToRight ? "left-to-right" : "right-to-left" },
-            );
+            yield snapshot(`Dequeue ${id} at depth ${node.depth} and enqueue its children.`, 2, {
+                node: id,
+                level: [...level],
+                queue: [...queue],
+                direction: leftToRight ? "left-to-right" : "right-to-left",
+            });
             nodeState.set(id, "visited");
         }
 
@@ -218,10 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const node of flat) {
             if (node.parent === null) continue;
             const id = `edge-${node.parent}-${node.id}`;
-            edgeState.set(
-                id,
-                emitted.has(node.parent) && emitted.has(node.id) ? "path" : "active",
-            );
+            edgeState.set(id, emitted.has(node.parent) && emitted.has(node.id) ? "path" : "active");
         }
         yield snapshot(`Append level ${levels.length - 1} to the output.`, 4, {
             levels: levels.length,
@@ -234,10 +238,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         levels: levels.length,
         order: [...order],
     });
-    yield snapshot(`Done: ${levels.length} zigzag level(s): ${levels.map((level) => level.join("")).join(" | ")}.`, 6, {
-        levels,
-        order,
-    });
+    yield snapshot(
+        `Done: ${levels.length} zigzag level(s): ${levels.map((level) => level.join("")).join(" | ")}.`,
+        6,
+        {
+            levels,
+            order,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

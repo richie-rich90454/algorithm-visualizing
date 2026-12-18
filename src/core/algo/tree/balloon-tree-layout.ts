@@ -117,7 +117,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const touches = active !== null && (source === active || target === active);
             return {
                 ...edge,
-                state: touches ? "active" : placed.has(source) && placed.has(target) ? "path" : "idle",
+                state: touches
+                    ? "active"
+                    : placed.has(source) && placed.has(target)
+                      ? "path"
+                      : "idle",
             };
         });
 
@@ -162,19 +166,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const u of post) {
         const kids = children.get(u) ?? [];
-        const count = kids.length === 0 ? 1 : kids.reduce((sum, child) => sum + (leafCount.get(child) ?? 1), 0);
+        const count =
+            kids.length === 0
+                ? 1
+                : kids.reduce((sum, child) => sum + (leafCount.get(child) ?? 1), 0);
         leafCount.set(u, count);
-        yield snap(`Subtree of ${u} contains ${count} leaf/leaves.`, 1, u, { vertex: u, leafCount: count });
+        yield snap(`Subtree of ${u} contains ${count} leaf/leaves.`, 1, u, {
+            vertex: u,
+            leafCount: count,
+        });
     }
 
     sector.set(root, [0, TAU]);
     position.set(root, { x: 0, y: 0, angle: 0, depth: 0 });
     placed.add(root);
-    yield snap(`Place the root ${root} at the center and give it the full circle [0, 2π).`, 2, root, {
-        vertex: root,
-        spanStart: 0,
-        spanEnd: TAU,
-    });
+    yield snap(
+        `Place the root ${root} at the center and give it the full circle [0, 2π).`,
+        2,
+        root,
+        {
+            vertex: root,
+            spanStart: 0,
+            spanEnd: TAU,
+        },
+    );
 
     const queue: string[] = [root];
     for (let head = 0; head < queue.length; head += 1) {
@@ -193,6 +208,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         const parentPos = position.get(u) ?? { x: 0, y: 0, angle: 0, depth: 0 };
         for (const child of kids) {
+            if (placed.has(child)) {
+                // Cyclic or shared parent links would otherwise loop forever.
+                continue;
+            }
             const share = total > 0 ? ((end - start) * (leafCount.get(child) ?? 1)) / total : 0;
             sector.set(child, [cursor, cursor + share]);
             const angle = cursor + share / 2;
@@ -206,7 +225,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Place ${child} at radius ${RING} from ${u}, angle ${angle.toFixed(3)}: x ${x.toFixed(2)}, y ${y.toFixed(2)}.`,
                 4,
                 child,
-                { vertex: child, parent: u, angle, x: Number(x.toFixed(3)), y: Number(y.toFixed(3)) },
+                {
+                    vertex: child,
+                    parent: u,
+                    angle,
+                    x: Number(x.toFixed(3)),
+                    y: Number(y.toFixed(3)),
+                },
             );
         }
     }

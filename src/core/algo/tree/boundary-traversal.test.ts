@@ -24,7 +24,8 @@ function oracle(root: string, nodes: Spec[]): string[] {
         left.set(node.id, node.left);
         right.set(node.id, node.right);
     }
-    const isLeaf = (id: string) => (left.get(id) ?? null) === null && (right.get(id) ?? null) === null;
+    const isLeaf = (id: string) =>
+        (left.get(id) ?? null) === null && (right.get(id) ?? null) === null;
 
     const leftPart: string[] = [];
     const walkLeft = (id: string | null): void => {
@@ -73,7 +74,19 @@ describe("BoundaryTraversal", () => {
         const frames = collect({ root: "A", nodes: DEFAULT });
         const last = frames[frames.length - 1];
         expect(last?.meta["order"]).toEqual(oracle("A", DEFAULT));
-        expect(oracle("A", DEFAULT)).toEqual(["A", "B", "D", "H", "I", "E", "F", "J", "K", "G", "C"]);
+        expect(oracle("A", DEFAULT)).toEqual([
+            "A",
+            "B",
+            "D",
+            "H",
+            "I",
+            "E",
+            "F",
+            "J",
+            "K",
+            "G",
+            "C",
+        ]);
     });
 
     it("handles a single node and a path", () => {
@@ -107,6 +120,20 @@ describe("BoundaryTraversal", () => {
             }
         }
         expect([...lines].sort((a, b) => a - b)).toEqual(mod.pseudocode!.map((_, i) => i));
+    });
+
+    it("terminates on a cyclic child map", () => {
+        const frames = collect({
+            root: "A",
+            nodes: [
+                { id: "A", left: "B", right: null },
+                { id: "B", left: "A", right: null },
+            ],
+        });
+        expect(frames.length).toBeGreaterThan(0);
+        expect(new Set(frames[frames.length - 1]?.meta["order"] as string[])).toEqual(
+            new Set(["A", "B"]),
+        );
     });
 
     it("terminates and is deterministic", () => {

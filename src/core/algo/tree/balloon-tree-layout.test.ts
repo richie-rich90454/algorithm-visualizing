@@ -4,7 +4,13 @@ import balloon from "./balloon-tree-layout";
 const RING = 60;
 
 const PARENT_MAP: Record<string, string | null> = {
-    B: "A", C: "A", D: "A", E: "B", F: "B", G: "C", H: "C",
+    B: "A",
+    C: "A",
+    D: "A",
+    E: "B",
+    F: "B",
+    G: "C",
+    H: "C",
 };
 const IDS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
@@ -51,6 +57,12 @@ describe("BalloonTreeLayout", () => {
         for (let line = 0; line < balloon.pseudocode!.length; line += 1) {
             expect(seen.has(line)).toBe(true);
         }
+    });
+
+    it("terminates on a cyclic parent map", () => {
+        const all = [...balloon.run({ parentMap: { A: "B", B: "A" }, ids: ["A", "B"] })];
+        expect(all.length).toBeGreaterThan(0);
+        expect(all[all.length - 1]!.entities).toHaveLength(2);
     });
 
     it("terminates and is deterministic", () => {

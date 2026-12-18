@@ -31,7 +31,14 @@
  *   - For a single node the result is that node.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 import { makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface TreeNodeSpec {
@@ -62,7 +69,8 @@ const DEFAULT_ROOT = "A";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BoundaryInput | null) ?? {};
-    const rawNodes = Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
+    const rawNodes =
+        Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
     const nodes: Array<{ id: string; left: string | null; right: string | null }> = [];
     const seen = new Set<string>();
     for (const raw of rawNodes) {
@@ -112,7 +120,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stateOf.set(id, "unvisited");
     }
 
-    const snapshot = (description: string, codeLineNumber: number, meta: Record<string, MetaValue>): VisualFrame => ({
+    const snapshot = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, MetaValue>,
+    ): VisualFrame => ({
         stepNumber: 0,
         entities: baseNodes.map((n) => ({
             ...n,
@@ -127,20 +139,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     let step = 0;
-    const emit = (description: string, codeLineNumber: number, meta: Record<string, MetaValue> = {}): VisualFrame => {
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const frame = snapshot(description, codeLineNumber, meta);
         frame.stepNumber = step;
         step += 1;
         return frame;
     };
 
-    const isLeaf = (id: string): boolean => (leftOf.get(id) ?? null) === null && (rightOf.get(id) ?? null) === null;
+    const isLeaf = (id: string): boolean =>
+        (leftOf.get(id) ?? null) === null && (rightOf.get(id) ?? null) === null;
 
     yield emit(`Read the binary tree rooted at ${root}.`, 0, { root });
 
     const leftBoundary: string[] = [];
+    // Guards against cyclic or shared child links so every walk always terminates.
+    const leftSeen = new Set<string>();
     let cursor: string | null = root;
-    while (cursor !== null) {
+    while (cursor !== null && !leftSeen.has(cursor)) {
+        leftSeen.add(cursor);
         if (!isLeaf(cursor)) {
             leftBoundary.push(cursor);
             stateOf.set(cursor, "comparing");
@@ -153,11 +173,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const leaves: string[] = [];
     const leafStack: string[] = root === undefined ? [] : [root];
+    const leafSeen = new Set<string>();
     while (leafStack.length > 0) {
         const id = leafStack.pop();
-        if (id === undefined) {
+        if (id === undefined || leafSeen.has(id)) {
             continue;
         }
+        leafSeen.add(id);
         const right = rightOf.get(id) ?? null;
         const left = leftOf.get(id) ?? null;
         if (right !== null) {
@@ -176,20 +198,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(`Leaves are ${leaves.join(", ")}.`, 2, { leaves: [...leaves] });
 
     const rightBoundary: string[] = [];
+    const rightSeen = new Set<string>();
     cursor = root;
-    while (cursor !== null) {
+    while (cursor !== null && !rightSeen.has(cursor)) {
+        rightSeen.add(cursor);
         if (!isLeaf(cursor)) {
             rightBoundary.push(cursor);
             stateOf.set(cursor, "comparing");
-            yield emit(`Right boundary collects ${cursor} for reversal.`, 3, { side: "right", node: cursor });
+            yield emit(`Right boundary collects ${cursor} for reversal.`, 3, {
+                side: "right",
+                node: cursor,
+            });
             stateOf.set(cursor, "sorted");
         }
         cursor = rightOf.get(cursor) ?? leftOf.get(cursor) ?? null;
     }
     rightBoundary.reverse();
-    yield emit(`Right boundary bottom up is ${rightBoundary.filter((id) => id !== root).join(", ")}.`, 3, {
-        right: rightBoundary.filter((id) => id !== root),
-    });
+    yield emit(
+        `Right boundary bottom up is ${rightBoundary.filter((id) => id !== root).join(", ")}.`,
+        3,
+        {
+            right: rightBoundary.filter((id) => id !== root),
+        },
+    );
 
     const order: string[] = [];
     for (const id of [...leftBoundary, ...leaves, ...rightBoundary]) {

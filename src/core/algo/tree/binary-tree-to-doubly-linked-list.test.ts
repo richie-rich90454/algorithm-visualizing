@@ -96,6 +96,19 @@ describe("BinaryTreeToDoublyLinkedList", () => {
         expect([...lines].sort((a, b) => a - b)).toEqual(mod.pseudocode!.map((_, i) => i));
     });
 
+    it("terminates on a cyclic child map", () => {
+        const frames = collect({
+            root: "A",
+            nodes: [
+                { id: "A", left: "B", right: null },
+                { id: "B", left: "A", right: null },
+            ],
+        });
+        expect(frames.length).toBeGreaterThan(0);
+        const last = frames[frames.length - 1]!;
+        expect(new Set(last.meta["list"] as string[])).toEqual(new Set(["A", "B"]));
+    });
+
     it("terminates and is deterministic", () => {
         const first = collect(mod.defaultInput);
         expect(first.length).toBeGreaterThan(0);
