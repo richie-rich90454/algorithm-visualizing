@@ -143,19 +143,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             output: event.outLength,
         });
     }
+    yield emit(
+        new Map<number, EntityState>(),
+        `Input exhausted: ${trace.stack.length} value(s) still on the stack.`,
+        3,
+        { stackDepth: trace.stack.length, output: trace.output.length },
+    );
     if (trace.sortable) {
         const sorted = [...arr].sort((a, b) => a - b);
         yield emit(
             new Map<number, EntityState>(sorted.map((_, i) => [i, "sorted" as EntityState])),
             `Stack sortable: the stack drained in order, output ${sorted.join(", ")}.`,
-            3,
+            4,
             { sortable: true },
         );
     } else {
         yield emit(
             new Map<number, EntityState>(),
             `Not stack sortable: ${trace.stack.length} value(s) remain blocked on the stack, so no push schedule can produce sorted output.`,
-            3,
+            4,
             { sortable: false },
         );
     }
@@ -196,6 +202,7 @@ const module: AlgorithmModule = {
         "start with input queued before the stack",
         "push the next element onto the stack",
         "pop while the top matches the next needed value",
+        "after the input ends, check whether the stack drained completely",
         "done: report whether the stack drained to sorted output",
     ],
 };

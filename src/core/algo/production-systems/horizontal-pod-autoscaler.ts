@@ -169,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const recentCandidates = recent.slice(-window).map(clamp);
+    const recentCandidates = (window === 0 ? [] : recent.slice(-window)).map(clamp);
     const candidates = [...recentCandidates, afterClamp];
     const finalReplicas =
         afterClamp > current

@@ -208,19 +208,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const unowned = owners
         .map((owner, partition) => (owner === null ? partition : -1))
         .filter((partition) => partition >= 0);
-    for (const partition of unowned) {
-        const load = loads();
-        let best = 0;
-        for (let index = 1; index < members.length; index += 1) {
-            if (load[index]! < load[best]!) best = index;
+    if (members.length > 0) {
+        for (const partition of unowned) {
+            const load = loads();
+            let best = 0;
+            for (let index = 1; index < members.length; index += 1) {
+                if (load[index]! < load[best]!) best = index;
+            }
+            owners[partition] = members[best]!;
+            assigned.push(partition);
         }
-        owners[partition] = members[best]!;
-        assigned.push(partition);
     }
     yield emit(`Assign ${unowned.length} unowned partition(s) to the least-loaded consumers.`, 6);
 
     moved = owners.filter((owner, partition) => owner !== previousOwners[partition]).length;
-    const valid = owners.every((owner) => owner !== null) && owners.length === partitionCount;
+    const valid =
+        members.length > 0 &&
+        owners.every((owner) => owner !== null) &&
+        owners.length === partitionCount;
     yield emit(
         `Validate: every partition has exactly one owner and ${moved} partition(s) moved.`,
         7,

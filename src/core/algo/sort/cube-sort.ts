@@ -113,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const { passes, sorted } = bitonicPasses(arr);
     let budget = 40;
-    for (const pass of passes) {
+    for (const [passIndex, pass] of passes.entries()) {
         if (budget <= 0) break;
         budget -= 1;
         const states = new Map<number, EntityState>();
@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(pass.cube, states),
             edges: [],
             description: `Dimension ${pass.dimension}: merge bitonic blocks with ${pass.swapped.length / 2} exchange(s).`,
-            codeLineNumber: 1,
+            codeLineNumber: passIndex === passes.length - 1 ? 3 : passIndex % 2 === 0 ? 1 : 2,
             layout: "array",
             meta: { length: arr.length, exchanges: pass.swapped.length / 2 },
         };
@@ -144,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Cube sorted: ${sorted.join(", ")}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "array",
         meta: { length: sorted.length },
     };
@@ -185,6 +185,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with values sitting on cube vertices, padded to a power of two",
         "merge bitonic blocks along one cube dimension with compare-exchanges",
+        "swap every out-of-order neighbor pair found on that dimension",
         "repeat for every dimension and every block size",
         "done: cube order is sorted",
     ],

@@ -132,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const { phases, rows, cols, sorted } = shearSortMesh(arr);
-    for (const phase of phases) {
+    for (const [phaseIndex, phase] of phases.entries()) {
         const states = new Map<number, EntityState>();
         if (phase.kind === "rows") {
             for (let r = 0; r < rows; r += 1) {
@@ -151,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 phase.kind === "rows"
                     ? `Sort rows: even rows ascending, odd rows descending (${rows} by ${cols} mesh).`
                     : "Sort every column top to bottom.",
-            codeLineNumber: phase.kind === "rows" ? 1 : 2,
+            codeLineNumber: phaseIndex === phases.length - 1 ? 3 : phase.kind === "rows" ? 1 : 2,
             layout: "array",
             meta: { length: phase.mesh.length, changed: phase.changed.length },
         };
@@ -164,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Snake read of the mesh is sorted: ${sorted.join(", ")}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { length: sorted.length },
     };
@@ -206,6 +206,7 @@ const module: AlgorithmModule = {
         "start with the mesh in row-major order, padded with +∞",
         "sort rows alternately left-right and right-left",
         "sort every column top to bottom",
+        "repeat the row and column passes until the mesh is ordered",
         "read the mesh in snake order; done: the readout is fully sorted",
     ],
 };

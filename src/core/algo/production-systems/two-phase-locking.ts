@@ -393,6 +393,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let j = i + 1; j < granted.length; j += 1) {
             const left = granted[i] as LockOp;
             const right = granted[j] as LockOp;
+            if (aborted.has(left.tx) || aborted.has(right.tx)) continue;
             if (left.key !== right.key || left.tx === right.tx) continue;
             if (left.mode === "X" || right.mode === "X") precedence.push([left.tx, right.tx]);
         }
