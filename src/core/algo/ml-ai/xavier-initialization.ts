@@ -53,7 +53,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<XavierInput> | null) ?? {};
     const fanIn = Math.max(1, Math.floor(task.fanIn ?? 4));
     const fanOut = Math.max(1, Math.floor(task.fanOut ?? 6));
-    const count = Math.max(2, Math.floor(task.samples ?? 12));
+    const count = Math.min(1000, Math.max(2, Math.floor(task.samples ?? 12)));
     const bound = xavierUniformBound(fanIn, fanOut);
     const values = xavierSamples(fanIn, fanOut, count);
     const theoreticalVariance = 2 / (fanIn + fanOut);

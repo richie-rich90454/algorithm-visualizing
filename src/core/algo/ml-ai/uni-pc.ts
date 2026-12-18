@@ -88,7 +88,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const lambda = typeof task.lambda === "number" ? task.lambda : -1;
     const x0 = typeof task.x0 === "number" ? task.x0 : 1;
     const h = typeof task.h === "number" ? task.h : 0.1;
-    const steps = typeof task.steps === "number" ? Math.max(1, task.steps) : 6;
+    const steps =
+        typeof task.steps === "number" ? Math.min(1000, Math.max(1, Math.floor(task.steps))) : 6;
     const solution = uniPcSolve(lambda, x0, h, steps);
 
     let step = 0;

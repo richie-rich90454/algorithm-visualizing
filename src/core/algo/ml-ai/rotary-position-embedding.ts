@@ -98,7 +98,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [1, 1, -1, 0.5],
     ];
     const start = typeof task.startPosition === "number" ? task.startPosition : 0;
-    const base = typeof task.base === "number" ? task.base : 10000;
+    const base = typeof task.base === "number" && task.base > 0 ? task.base : 10000;
     const rotated = vectors.map((vec, i) => ropeRotate(vec, start + i, base));
     const scores = rotated.map((q, i) => rotated.map((k) => dot(q, k)));
     const d = vectors[0]?.length ?? 0;

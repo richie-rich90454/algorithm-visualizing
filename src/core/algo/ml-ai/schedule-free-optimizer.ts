@@ -69,7 +69,8 @@ export function scheduleFreeRun(input: FreeInput): FreeStep[] {
         t: 0,
     };
     const log: FreeStep[] = [];
-    for (let t = 1; t <= input.steps; t += 1) {
+    const steps = Math.min(2000, Math.max(1, Math.floor(input.steps)));
+    for (let t = 1; t <= steps; t += 1) {
         const before = state;
         state = scheduleFreeStep(state, input);
         const y = before.z.map((v, i) => (1 - input.beta) * v + input.beta * (before.x[i] ?? 0));

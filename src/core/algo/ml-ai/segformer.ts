@@ -126,12 +126,14 @@ function cells(values: number[][], phase: string): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SegformerInput | null) ?? {};
-    const grid: number[][] = (task.grid ?? [
-        [1, 1, 0, 0],
-        [1, 2, 1, 0],
-        [0, 1, 2, 1],
-        [0, 0, 1, 1],
-    ]).map((row) => row.slice());
+    const grid: number[][] = (
+        task.grid ?? [
+            [1, 1, 0, 0],
+            [1, 2, 1, 0],
+            [0, 1, 2, 1],
+            [0, 0, 1, 1],
+        ]
+    ).map((row) => row.slice());
     const rows = grid.length;
     const cols = grid[0]?.length ?? 0;
     const result = segformer(grid, task);
@@ -155,7 +157,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "A depthwise kernel mixes each cell with its eight neighbors.",
         codeLineNumber: 1,
         layout: "grid",
-        meta: { phase: "mixed", rows, cols, kernel: task.kernel ?? [[0, 1, 0], [1, -4, 1], [0, 1, 0]], mixed: result.mixed },
+        meta: {
+            phase: "mixed",
+            rows,
+            cols,
+            kernel: task.kernel ?? [
+                [0, 1, 0],
+                [1, -4, 1],
+                [0, 1, 0],
+            ],
+            mixed: result.mixed,
+        },
     };
     step += 1;
 
@@ -216,7 +228,7 @@ const module: AlgorithmModule = {
             "Tolstikhin et al., MLP-Mixer: An all-MLP Architecture for Vision, NeurIPS 2021",
         ],
         workedExample:
-            "On a two by two all-ones grid with the Laplacian kernel, the corner cell has two in-bounds neighbors contributing 1 each and an out-of-bounds neighbor skipped, giving a mixed value of 2. With w1 one half the hidden value is 1, the decoder logit is 1, and the cell is class 1; an isolated cell with mixed value zero gets logit zero and also class 1.",
+            "On a two by two all-ones grid with the Laplacian kernel, the corner cell sees its two in-bounds neighbors with weight one and itself with weight minus four, giving a mixed value of minus two. With w1 one half the rectifier clips the hidden value to zero, the decoder logit is zero, and the cell is class 1; an isolated cell with mixed value zero also gets logit zero and class 1.",
     },
     id: "segformer",
     name: "SegFormer Mix-MLP Block",

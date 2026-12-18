@@ -129,7 +129,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const target = Math.min(n - 1, Math.max(0, Math.floor(Number(task.target ?? 3))));
     const samples = Math.min(n - 1, Math.max(0, Math.floor(Number(task.samples ?? 4))));
     const seed = typeof task.seed === "number" ? task.seed : 13;
-    const temperature = typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 1;
+    const temperature =
+        typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 1;
 
     const negatives = sampleNegatives(n, samples, target, seed);
     const sampled = new Set(negatives);
@@ -283,7 +284,7 @@ const module: AlgorithmModule = {
             "Gutmann and Hyvarinen, Noise-Contrastive Estimation, AISTATS, 2010",
         ],
         workedExample:
-            "With ten logits and uniform negatives, q = 1/9, so a sampled negative with logit 1.0 contributes exp(1.0 - log(1/9)) = 9 e. If the target logit is 1.5, the sampled probability is e^{1.5} divided by e^{1.5} plus the corrected negatives, which is usually close to but not equal to the exact softmax probability 0.28.",
+            "With ten logits and uniform negatives, q = 1/9, so a sampled negative with logit 1.0 contributes exp(1.0 - log(1/9)) = 9 e. If the target logit is 1.5, the sampled probability is e^{1.5} divided by e^{1.5} plus the corrected negatives, which is usually close to but not equal to the exact softmax probability 0.21.",
     },
     id: "sampled-softmax",
     name: "Sampled Softmax",

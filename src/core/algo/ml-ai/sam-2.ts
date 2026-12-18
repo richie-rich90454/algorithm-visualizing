@@ -70,11 +70,13 @@ function makeCells(labels: Label[][], seeds: Set<number>): VisualEntity[] {
 /** Run the mask propagation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Sam2Input | null) ?? {};
-    const rows = typeof task.rows === "number" && task.rows > 0 ? Math.floor(task.rows) : 4;
-    const cols = typeof task.cols === "number" && task.cols > 0 ? Math.floor(task.cols) : 4;
+    const rows =
+        typeof task.rows === "number" && task.rows > 0 ? Math.min(64, Math.floor(task.rows)) : 4;
+    const cols =
+        typeof task.cols === "number" && task.cols > 0 ? Math.min(64, Math.floor(task.cols)) : 4;
     const iterations =
         typeof task.iterations === "number" && task.iterations >= 0
-            ? Math.floor(task.iterations)
+            ? Math.min(50, Math.floor(task.iterations))
             : 3;
     const prompt = Array.isArray(task.prompt)
         ? task.prompt

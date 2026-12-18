@@ -76,7 +76,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (hessian.length < dim) hessian.push(1);
     const theta = (task.initial?.length ? task.initial.slice() : target.map(() => 0)).slice(0, dim);
     while (theta.length < dim) theta.push(0);
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 25;
+    const steps =
+        typeof task.steps === "number" ? Math.min(1000, Math.max(1, Math.floor(task.steps))) : 25;
     const lr =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.2;
     const beta1 =

@@ -75,8 +75,14 @@ function extractPatches(image: number[], grid: number, patch: number): number[][
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<VitInput> | null) ?? {};
     const image: number[] = task.image ?? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
-    const gridSize = typeof task.gridSize === "number" ? task.gridSize : 4;
-    const patchSize = typeof task.patchSize === "number" ? task.patchSize : 2;
+    const gridSize = Math.min(
+        64,
+        Math.max(1, typeof task.gridSize === "number" ? Math.floor(task.gridSize) : 4),
+    );
+    const patchSize = Math.min(
+        gridSize,
+        Math.max(1, typeof task.patchSize === "number" ? Math.floor(task.patchSize) : 2),
+    );
     const projection: number[][] = task.projection ?? [
         [0.1, 0.0, 0.2],
         [0.0, 0.3, 0.1],

@@ -172,7 +172,7 @@ const module: AlgorithmModule = {
             "Razavi, van den Oord and Vinyals, Generating Diverse High-Fidelity Images with VQ-VAE-2, NeurIPS 2019",
         ],
         workedExample:
-            "For encoder output (1.1, -0.2) and codes (0,0), (1,0), (0,1), (1,1), the squared distances are about 1.25, 0.05, 2.10 and 0.90. Code 1 wins, so the quantized vector is (1, 0). With beta 0.25 the commitment loss is 1.25 times 0.05, about 0.0625.",
+            "For encoder output (1.1, -0.2) and codes (0,0), (1,0), (0,1), (1,1), the squared distances are about 1.25, 0.05, 2.65 and 1.45. Code 1 wins, so the quantized vector is (1, 0). With beta 0.25 the commitment loss is 1.25 times 0.05, about 0.0625.",
     },
     id: "vq-vae",
     name: "VQ-VAE Codebook Quantization",

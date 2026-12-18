@@ -323,7 +323,7 @@ const module: AlgorithmModule = {
             "Sylvester, Hadamard matrices and their applications, 1867",
         ],
         workedExample:
-            "For the single row [3, 1], the identity rotation has scale 3/7 at 4 bits and rounds to codes [7, 2], while a Hadamard rotation turns it into [4, 2] with scale 4/7, spreading the range. Rotating the dequantized values back and comparing squared errors picks the rotation with the smaller reconstruction error.",
+            "For the single row [3, 1], the identity rotation has scale 3/7 at 4 bits and rounds to codes [7, 2], while a Hadamard rotation turns it into [2, 1] with scale 2/7, spreading the range. Rotating the dequantized values back and comparing squared errors picks the rotation with the smaller reconstruction error.",
     },
     id: "spinquant",
     name: "SpinQuant Rotation-Based Quantization",

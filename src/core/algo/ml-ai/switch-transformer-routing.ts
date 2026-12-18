@@ -79,7 +79,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               ];
     const n = tokens.length;
     const d = tokens[0]?.length ?? 2;
-    const E = Math.max(1, typeof task.experts === "number" ? Math.trunc(task.experts) : 3);
+    const E = Math.min(64, Math.max(1, typeof task.experts === "number" ? Math.trunc(task.experts) : 3));
     const capacityFactor =
         typeof task.capacityFactor === "number" && task.capacityFactor > 0
             ? task.capacityFactor

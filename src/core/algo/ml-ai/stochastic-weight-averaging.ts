@@ -77,8 +77,10 @@ function objective(theta: number[], target: number[]): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SwaInput | null) ?? {};
     const target = task.target?.length ? task.target.slice() : [1, -2, 0.5, 3];
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 24;
-    const cycle = typeof task.cycle === "number" ? Math.max(1, Math.floor(task.cycle)) : 6;
+    const steps =
+        typeof task.steps === "number" ? Math.min(1000, Math.max(1, Math.floor(task.steps))) : 24;
+    const cycle =
+        typeof task.cycle === "number" ? Math.min(1000, Math.max(1, Math.floor(task.cycle))) : 6;
     const lrHigh = typeof task.lrHigh === "number" && task.lrHigh > 0 ? task.lrHigh : 0.3;
     const lrLow = typeof task.lrLow === "number" && task.lrLow >= 0 ? task.lrLow : 0.02;
     const noise = typeof task.noise === "number" && task.noise >= 0 ? task.noise : 0.4;

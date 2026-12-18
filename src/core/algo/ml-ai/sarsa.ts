@@ -60,9 +60,13 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SarsaInput | null) ?? {};
     const numStates =
-        typeof task.numStates === "number" ? Math.max(1, Math.floor(task.numStates)) : 4;
+        typeof task.numStates === "number"
+            ? Math.min(64, Math.max(1, Math.floor(task.numStates)))
+            : 4;
     const numActions =
-        typeof task.numActions === "number" ? Math.max(1, Math.floor(task.numActions)) : 2;
+        typeof task.numActions === "number"
+            ? Math.min(64, Math.max(1, Math.floor(task.numActions)))
+            : 2;
     const alpha = typeof task.alpha === "number" ? Math.min(1, Math.max(0, task.alpha)) : 0.5;
     const gamma = typeof task.gamma === "number" ? Math.min(1, Math.max(0, task.gamma)) : 0.9;
     const transitions: Transition[] =

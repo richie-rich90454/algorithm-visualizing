@@ -58,9 +58,10 @@ function objective(theta: Matrix, target: Matrix): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Sm3Input | null) ?? {};
-    const rows = Math.max(2, Math.floor(task.rows ?? 3));
-    const cols = Math.max(2, Math.floor(task.cols ?? 4));
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 20;
+    const rows = Math.min(64, Math.max(2, Math.floor(task.rows ?? 3)));
+    const cols = Math.min(64, Math.max(2, Math.floor(task.cols ?? 4)));
+    const steps =
+        typeof task.steps === "number" ? Math.min(1000, Math.max(1, Math.floor(task.steps))) : 20;
     const lr =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.1;
     const beta = typeof task.beta === "number" && task.beta >= 0 && task.beta < 1 ? task.beta : 0.9;

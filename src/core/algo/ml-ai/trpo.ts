@@ -192,10 +192,10 @@ function makeBars(theta: number[], states: EntityState[]): VisualEntity[] {
 /** The TRPO generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const horizon = typeof task.horizon === "number" ? Math.max(1, task.horizon) : 4;
+    const horizon = typeof task.horizon === "number" ? Math.min(100, Math.max(1, Math.floor(task.horizon))) : 4;
     const gamma = typeof task.gamma === "number" ? task.gamma : 0.9;
     const delta = typeof task.delta === "number" ? task.delta : 0.01;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 8;
+    const iterations = typeof task.iterations === "number" ? Math.min(100, Math.max(1, Math.floor(task.iterations))) : 8;
     const damping = typeof task.damping === "number" ? task.damping : 1e-3;
 
     let theta = [0, 0, 0, 0];

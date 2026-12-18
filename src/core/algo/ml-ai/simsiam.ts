@@ -89,7 +89,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const view1 = task.view1 ?? [1, 0.5, -0.5];
     const view2 = task.view2 ?? [0.8, 0.7, -0.4];
     const predictor = [...(task.predictor ?? [1, 1, 1])];
-    const steps = typeof task.steps === "number" ? Math.max(1, task.steps) : 3;
+    const steps =
+        typeof task.steps === "number" ? Math.min(1000, Math.max(1, Math.floor(task.steps))) : 3;
     const lr = typeof task.learningRate === "number" ? task.learningRate : 0.1;
 
     let step = 0;

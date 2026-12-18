@@ -106,7 +106,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } | null) ?? {};
     const xs: number[] = task.points ?? [0, 1, 2, 3, 4];
     const ys: number[] = task.targets ?? [1, 3, 5, 7, 9];
-    const epochs = typeof task.epochs === "number" ? Math.max(1, task.epochs) : 8;
+    const epochs =
+        typeof task.epochs === "number" ? Math.min(1000, Math.max(1, Math.floor(task.epochs))) : 8;
     const rate = typeof task.learningRate === "number" ? task.learningRate : 0.05;
 
     let w = 0;

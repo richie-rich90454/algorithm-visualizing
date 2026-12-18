@@ -93,7 +93,7 @@ function makeCells(
                 label = value.toFixed(2);
                 state = done ? "sorted" : "visited";
                 if (active === "groups") {
-                    const same = ((u?.[r] ?? 0) >= 0) === ((v?.[c] ?? 0) >= 0);
+                    const same = (u?.[r] ?? 0) >= 0 === (v?.[c] ?? 0) >= 0;
                     state = same ? "sorted" : "highlight";
                 }
             } else if (r < rows && c === cols) {
@@ -141,7 +141,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               [1, 0, 0, 4, 3, 4],
           ];
     const rng = makeRng(typeof task.seed === "number" ? task.seed : 11);
-    const maxIterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 30;
+    const maxIterations =
+        typeof task.iterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.iterations)))
+            : 30;
     const rows = matrix.length;
     const cols = matrix[0]?.length ?? 0;
 

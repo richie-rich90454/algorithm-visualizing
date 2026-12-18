@@ -113,7 +113,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels: number[] = task.labels ?? DEFAULT_LABELS;
     const lr = typeof task.lr === "number" ? task.lr : 0.01;
     const C = typeof task.C === "number" ? task.C : 1;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 20;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.iterations)))
+            : 20;
 
     const w = [0, 0];
     let b = 0;

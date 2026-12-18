@@ -125,11 +125,11 @@ function makeEdges(head: number, relation: number, tail: number, negative: numbe
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TranseInput | null) ?? {};
-    const entityCount = Math.max(2, Math.floor(Number(task.entities ?? 4)) || 4);
-    const relationCount = Math.max(1, Math.floor(Number(task.relations ?? 2)) || 2);
-    const dimension = Math.max(1, Math.floor(Number(task.dimension ?? 2)) || 2);
+    const entityCount = Math.min(64, Math.max(2, Math.floor(Number(task.entities ?? 4)) || 4));
+    const relationCount = Math.min(32, Math.max(1, Math.floor(Number(task.relations ?? 2)) || 2));
+    const dimension = Math.min(32, Math.max(1, Math.floor(Number(task.dimension ?? 2)) || 2));
     const triples = Array.isArray(task.triples) ? task.triples : DEFAULT_TRIPLES;
-    const epochs = Math.max(1, Math.floor(Number(task.epochs ?? 2)) || 2);
+    const epochs = Math.min(100, Math.max(1, Math.floor(Number(task.epochs ?? 2)) || 2));
     const margin = typeof task.margin === "number" ? task.margin : 1;
     const learningRate = typeof task.learningRate === "number" ? task.learningRate : 0.1;
     const seed = Math.max(1, Math.floor(Number(task.seed ?? 17)) || 17);

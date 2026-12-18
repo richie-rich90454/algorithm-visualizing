@@ -88,7 +88,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const k = typeof task.curvature === "number" ? task.curvature : 4;
     const lr = typeof task.lr === "number" ? task.lr : 0.5;
     const eps = typeof task.eps === "number" ? task.eps : 1e-8;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 10;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.iterations)))
+            : 10;
 
     const m = w.map(() => 0);
     const v = w.map(() => 0);
@@ -235,7 +238,7 @@ const module: AlgorithmModule = {
             "Kingma and Ba, Adam: A Method for Stochastic Optimization, ICLR, 2015",
         ],
         workedExample:
-            "On the quadratic with target (3, -2) and curvature 4, starting at (0, 0), the first gradient is (-3, -8). With s = (1, 1) the factors are r = (0.5, 0.5), so the memory is (-1.5, -4) and the second moment is (4.5, 32). The rate for each coordinate is min(lr, m^2 / v) = min(0.5, 0.5) = 0.5, and w moves to about (1.06, 0.71).",
+            "On the quadratic with target (3, -2) and curvature 4, starting at (0, 0), the first gradient is (-3, 8). With s = (1, 1) the factors are r = (0.5, 0.5), so the memory is (-1.5, 4) and the second moment is (4.5, 32). The rate for each coordinate is min(lr, m^2 / v) = min(0.5, 0.5) = 0.5, and w moves to about (0.71, -0.71).",
     },
     id: "smorms3",
     name: "SMORMS3 Optimizer",

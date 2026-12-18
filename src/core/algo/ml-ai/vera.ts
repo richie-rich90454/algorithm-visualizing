@@ -88,9 +88,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             seed?: number;
             lambda?: number[];
         } | null) ?? {};
-    const dim = typeof task.dim === "number" ? Math.max(1, Math.floor(task.dim)) : 5;
-    const rank = typeof task.rank === "number" ? Math.max(1, Math.floor(task.rank)) : 2;
-    const dout = typeof task.dout === "number" ? Math.max(1, Math.floor(task.dout)) : 4;
+    const dim = typeof task.dim === "number" ? Math.min(64, Math.max(1, Math.floor(task.dim))) : 5;
+    const rank =
+        typeof task.rank === "number" ? Math.min(32, Math.max(1, Math.floor(task.rank))) : 2;
+    const dout =
+        typeof task.dout === "number" ? Math.min(64, Math.max(1, Math.floor(task.dout))) : 4;
     const seed = typeof task.seed === "number" ? task.seed : 11;
     const lambda: number[] =
         Array.isArray(task.lambda) && task.lambda.length > 0

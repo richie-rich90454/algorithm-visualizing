@@ -113,7 +113,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<StarInput> | null) ?? {};
     const values = task.values ?? [1, 0.5, -1, 0.2, 1.5];
     const relay = typeof task.relay === "number" ? task.relay : 0;
-    const layers = typeof task.layers === "number" ? Math.max(1, task.layers) : 3;
+    const layers =
+        typeof task.layers === "number" ? Math.min(100, Math.max(1, Math.floor(task.layers))) : 3;
     const log = starTransform({ values, relay, layers });
     let step = 0;
     const initial = makeFrame(log, -1, values);
@@ -204,7 +205,7 @@ const module: AlgorithmModule = {
             "Vaswani et al., Attention Is All You Need, NeurIPS 2017",
         ],
         workedExample:
-            "On a four-node ring with values [1, 0.5, -1, 0.2] and relay 0, the first node attends to itself, nodes two and four, and the relay. Its attention scores are the products of 1 with those values, so the softmax favors the positive-self and fourth-node candidates. After the layer the relay has averaged all four nodes and becomes a global summary for the next layer.",
+            "On a four-node ring with values [1, 0.5, -1, 0.2] and relay 0, the first node attends to itself, nodes two and four, and the relay. Its attention scores are the products of 1 with those values, so the softmax gives the most weight to itself, then to the ring neighbor with value 0.5. After the layer the relay has averaged all four nodes and becomes a global summary for the next layer.",
     },
     id: "star-transformer",
     name: "Star-Transformer",

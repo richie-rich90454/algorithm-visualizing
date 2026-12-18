@@ -126,7 +126,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const tau =
         typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 0.1;
-    const iters = typeof task.sinkhornIters === "number" ? Math.max(1, task.sinkhornIters) : 5;
+    const iters =
+        typeof task.sinkhornIters === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.sinkhornIters)))
+            : 5;
 
     const b = Math.min(view1.length, view2.length);
     const k = prototypes.length;

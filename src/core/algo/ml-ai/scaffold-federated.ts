@@ -80,7 +80,9 @@ export function scaffoldRun(input: ScaffoldInput): ScaffoldRound[] {
         const objective =
             clients.reduce((acc, client) => {
                 const g = grad(client, x);
-                return acc + g.reduce((s, v, i) => s + v * (x[i] ?? 0), 0) / 2;
+                const gx = g.reduce((s, v, i) => s + v * (x[i] ?? 0), 0);
+                const bx = client.b.reduce((s, v, i) => s + v * (x[i] ?? 0), 0);
+                return acc + (gx - bx) / 2;
             }, 0) / clients.length;
         log.push({ round: round + 1, x: [...x], c: [...c], objective });
     }
@@ -116,9 +118,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { H: [[4]], b: [0] },
         { H: [[2]], b: [-2] },
     ];
-    const localSteps = typeof task.localSteps === "number" ? Math.max(1, task.localSteps) : 3;
+    const localSteps =
+        typeof task.localSteps === "number"
+            ? Math.min(100, Math.max(1, Math.floor(task.localSteps)))
+            : 3;
     const lr = typeof task.lr === "number" ? task.lr : 0.1;
-    const rounds = typeof task.rounds === "number" ? Math.max(1, task.rounds) : 20;
+    const rounds =
+        typeof task.rounds === "number" ? Math.min(1000, Math.max(1, Math.floor(task.rounds))) : 20;
     const log = scaffoldRun({ x0, clients, localSteps, lr, rounds });
     const d = x0.length;
     let step = 0;

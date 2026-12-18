@@ -102,12 +102,13 @@ function makeCells(weights: number[][], revealed: number, current: number): Visu
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        queries?: number[][];
-        keys?: number[][];
-        values?: number[][];
-        window?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            queries?: number[][];
+            keys?: number[][];
+            values?: number[][];
+            window?: number;
+        } | null) ?? {};
     const Q: number[][] = task.queries ?? [
         [1, 0],
         [0, 1],
@@ -121,7 +122,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const n = weights.length;
     const cols = weights[0]?.length ?? 0;
     const outDim = output[0]?.length ?? 0;
-    const flatten = (m: number[][]): number[] => m.reduce<number[]>((acc, row) => acc.concat(row), []);
+    const flatten = (m: number[][]): number[] =>
+        m.reduce<number[]>((acc, row) => acc.concat(row), []);
 
     let step = 0;
     yield {
@@ -157,7 +159,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Output ${i}: weighted average of values in the window = ${(output[i] ?? []).map((v) => v.toFixed(2)).join(", ")}.`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { phase: "output", rows: n, cols: outDim, n, window, output: flatten(output), weights: flatten(weights) },
+            meta: {
+                phase: "output",
+                rows: n,
+                cols: outDim,
+                n,
+                window,
+                output: flatten(output),
+                weights: flatten(weights),
+            },
         };
         step += 1;
     }
@@ -169,7 +179,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: ${n} outputs computed, each using at most ${window} local keys.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { phase: "output", rows: n, cols: outDim, n, window, output: flatten(output), weights: flatten(weights), done: true },
+        meta: {
+            phase: "output",
+            rows: n,
+            cols: outDim,
+            n,
+            window,
+            output: flatten(output),
+            weights: flatten(weights),
+            done: true,
+        },
     };
 }
 
@@ -196,16 +215,31 @@ const module: AlgorithmModule = {
             "Child et al., Generating Long Sequences with Sparse Transformers, 2019",
         ],
         workedExample:
-            "With four positions, window two, and identity keys, query 2 attends only to keys 1 and 2. Its two scaled scores are 0 and 1/sqrt(2), so softmax yields about 0.39 and 0.61 on those keys and exactly zero everywhere else.",
+            "With four positions, window two, and identity keys, query 2 attends only to keys 1 and 2. Its two scaled scores are 1/sqrt(2) and sqrt(2), so softmax yields about 0.33 and 0.67 on those keys and exactly zero everywhere else.",
     },
     id: "sliding-window-attention",
     name: "Sliding Window Attention",
     category: "ml-ai",
     complexity: { time: "O(n*w*d)", space: "O(n*w)" },
     defaultInput: {
-        queries: [[1, 0], [0, 1], [1, 1], [0, -1]],
-        keys: [[1, 0], [0, 1], [1, 1], [0, -1]],
-        values: [[1, 0], [0, 1], [1, 1], [0, -1]],
+        queries: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0, -1],
+        ],
+        keys: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0, -1],
+        ],
+        values: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0, -1],
+        ],
         window: 2,
     },
     visualType: "grid",

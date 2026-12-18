@@ -6,7 +6,7 @@
  * ---------------------------------------------------------------------------
  * RProp ignores the magnitude of a gradient and keeps a separate step size for
  * each parameter. If the gradient keeps its sign the step grows; if the sign
- * flips the step shrinks and the update is briefly suppressed. Only the sign of
+ * flips the step shrinks before the next move. Only the sign of
  * the gradient chooses the direction. This demo applies the resilient updates
  * to a least-squares line.
  *
@@ -123,7 +123,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         typeof task.decrease === "number" && task.decrease > 0 && task.decrease < 1
             ? task.decrease
             : 0.5;
-    const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 60;
+    const epochs =
+        typeof task.epochs === "number" ? Math.min(1000, Math.max(1, Math.floor(task.epochs))) : 60;
 
     let w = 0;
     let b = 0;

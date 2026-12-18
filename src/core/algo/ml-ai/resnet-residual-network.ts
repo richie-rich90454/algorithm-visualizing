@@ -113,7 +113,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Residual block stage ${step} (${stage.name}): activation [${stage.values.map((value) => value.toFixed(3)).join(", ")}].`,
             codeLineNumber: stage.line,
             layout: "array",
-            meta: { stage: stage.name, dimension: stage.values.length, values: stage.values.map((value) => Number(value.toFixed(6))) },
+            meta: {
+                stage: stage.name,
+                dimension: stage.values.length,
+                values: stage.values.map((value) => Number(value.toFixed(6))),
+            },
         };
     }
 }
@@ -142,7 +146,7 @@ const module: AlgorithmModule = {
             "He et al., Identity Mappings in Deep Residual Networks, ECCV 2016",
         ],
         workedExample:
-            "For x = [1, -0.5] the first affine transform gives [0.65, -0.2], ReLU gives [0.65, 0], the second affine gives [-0.21, 0.145], and adding the skip yields [0.79, -0.355]. A final ReLU produces [0.79, 0], the block output shown in the last frame.",
+            "For x = [1, -0.5] the first affine transform gives [0.75, -0.3], ReLU gives [0.75, 0], the second affine gives [-0.25, 0.275], and adding the skip yields [0.75, -0.225]. A final ReLU produces [0.75, 0], the block output shown in the last frame.",
     },
     id: "resnet-residual-network",
     name: "Residual Network Block",

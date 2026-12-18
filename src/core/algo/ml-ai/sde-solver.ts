@@ -94,10 +94,13 @@ function bars(values: number[], state: EntityState): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SdeInput | null) ?? {};
     const initial: number[] = (task.initial ?? [2, -1.5, 1]).slice();
-    const theta = task.theta ?? 1;
-    const diffusion = task.diffusion ?? 0.4;
-    const dt = task.dt ?? 0.1;
-    const steps = Math.max(1, Math.floor(task.steps ?? 6));
+    const theta = typeof task.theta === "number" && Number.isFinite(task.theta) ? task.theta : 1;
+    const diffusion =
+        typeof task.diffusion === "number" && Number.isFinite(task.diffusion)
+            ? task.diffusion
+            : 0.4;
+    const dt = typeof task.dt === "number" && task.dt > 0 ? task.dt : 0.1;
+    const steps = Math.min(500, Math.max(1, Math.floor(task.steps ?? 6)));
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
     const trajectory = eulerMaruyama(initial, theta, diffusion, dt, steps, seed);
     let step = 0;

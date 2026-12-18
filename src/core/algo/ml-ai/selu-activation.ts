@@ -145,7 +145,7 @@ const module: AlgorithmModule = {
             "Xu et al., Empirical Evaluation of Rectified Activations in Convolutional Network, 2015",
         ],
         workedExample:
-            "At x = 1 the output is scale times one, about 1.0507. At x = -1 the inner exponential linear unit is alpha times exp(-1) minus one, about -0.5486, and multiplying by scale gives about -0.5766; the slope there is scale times alpha times exp(-1), about 0.6462.",
+            "At x = 1 the output is scale times one, about 1.0507. At x = -1 the inner exponential linear unit is alpha times exp(-1) minus one, about -1.0577, and multiplying by scale gives about -1.1113; the slope there is scale times alpha times exp(-1), about 0.6468.",
     },
     id: "selu-activation",
     name: "Scaled Exponential Linear Unit",

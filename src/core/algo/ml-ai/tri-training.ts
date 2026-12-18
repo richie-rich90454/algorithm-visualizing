@@ -125,7 +125,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const labels: number[] = task.labels ?? [0, 0, 1, 1, -1, -1, -1, -1, -1, -1];
     const unlabeled: number[] = task.unlabeled ?? [4, 5, 6, 7, 8, 9];
-    const rounds = Math.max(1, typeof task.rounds === "number" ? Math.floor(task.rounds) : 3);
+    const rounds = Math.min(
+        50,
+        Math.max(1, typeof task.rounds === "number" ? Math.floor(task.rounds) : 3),
+    );
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 5;
     const random = mulberry32(seed);
 

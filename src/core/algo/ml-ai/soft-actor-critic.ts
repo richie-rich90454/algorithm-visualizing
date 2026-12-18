@@ -80,7 +80,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.2;
     const iterations =
-        typeof task.iterations === "number" ? Math.max(0, Math.floor(task.iterations)) : 12;
+        typeof task.iterations === "number"
+            ? Math.min(10000, Math.max(0, Math.floor(task.iterations)))
+            : 12;
 
     const q = rewards.map(() => 0);
     let step = 0;

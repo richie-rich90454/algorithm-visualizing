@@ -71,20 +71,20 @@ function makeBars(potentials: number[], counts: number[], active: number[]): Vis
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as
-            | {
-                  currents?: number[][];
-                  beta?: number;
-                  threshold?: number;
-                  neurons?: number;
-                  steps?: number;
-                  seed?: number;
-              }
-            | null) ?? {};
+        (input as {
+            currents?: number[][];
+            beta?: number;
+            threshold?: number;
+            neurons?: number;
+            steps?: number;
+            seed?: number;
+        } | null) ?? {};
     const beta = typeof task.beta === "number" && task.beta > 0 && task.beta < 1 ? task.beta : 0.8;
     const threshold = typeof task.threshold === "number" && task.threshold > 0 ? task.threshold : 1;
-    const neurons = typeof task.neurons === "number" ? Math.max(1, task.neurons) : 3;
-    const steps = typeof task.steps === "number" ? Math.max(1, task.steps) : 6;
+    let neurons =
+        typeof task.neurons === "number" ? Math.min(64, Math.max(1, Math.floor(task.neurons))) : 3;
+    const steps =
+        typeof task.steps === "number" ? Math.min(500, Math.max(1, Math.floor(task.steps))) : 6;
     const seed = typeof task.seed === "number" ? task.seed : 12345;
 
     let currents: number[][];
@@ -98,12 +98,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const trace = lifSimulate(currents, beta, threshold);
+    neurons = currents[0]?.length ?? neurons;
     const metaBase = { beta, threshold, currents, spikes: trace.spikes, counts: trace.counts };
 
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeBars(Array.from({ length: neurons }, () => 0), trace.counts, []),
+        entities: makeBars(
+            Array.from({ length: neurons }, () => 0),
+            trace.counts,
+            [],
+        ),
         edges: [],
         description: `Initialize ${neurons} leaky integrate-and-fire neurons with zero potential and threshold ${threshold}.`,
         codeLineNumber: 0,
@@ -115,7 +120,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let t = 0; t < currents.length; t += 1) {
         yield {
             stepNumber: step,
-            entities: makeBars(trace.potentials[t - 1] ?? Array.from({ length: neurons }, () => 0), trace.counts, []),
+            entities: makeBars(
+                trace.potentials[t - 1] ?? Array.from({ length: neurons }, () => 0),
+                trace.counts,
+                [],
+            ),
             edges: [],
             description: `Time step ${t}: process the next input currents.`,
             codeLineNumber: 1,
@@ -126,7 +135,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: step,
-            entities: makeBars(trace.potentials[t - 1] ?? Array.from({ length: neurons }, () => 0), trace.counts, []),
+            entities: makeBars(
+                trace.potentials[t - 1] ?? Array.from({ length: neurons }, () => 0),
+                trace.counts,
+                [],
+            ),
             edges: [],
             description: `Inject the input current ${currents[t]?.map((c) => c.toFixed(2)).join(", ")}.`,
             codeLineNumber: 2,
@@ -154,7 +167,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: [],
             description:
                 firedCount > 0
-                    ? `Threshold crossed by ${spiked.map((s, j) => (s ? `n${j}` : null)).filter(Boolean).join(", ")}; subtract the threshold from each potential.`
+                    ? `Threshold crossed by ${spiked
+                          .map((s, j) => (s ? `n${j}` : null))
+                          .filter(Boolean)
+                          .join(", ")}; subtract the threshold from each potential.`
                     : "No potential reached the threshold, so nothing is reset.",
             codeLineNumber: 4,
             layout: "array",

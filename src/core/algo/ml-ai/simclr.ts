@@ -52,7 +52,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const positive = typeof task.positiveSimilarity === "number" ? task.positiveSimilarity : 0.9;
     const negatives = (task.negativeSimilarities ?? [0.2, 0.1, -0.3, 0.4]).slice();
-    const temperature = typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 0.5;
+    const temperature =
+        typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 0.5;
     const all = [positive, ...negatives];
     const logits = all.map((value) => value / temperature);
 
@@ -75,7 +76,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Divide each cosine similarity by the temperature to obtain the logits.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { rows: 1, cols: all.length, temperature, logits: logits.map((v) => Number(v.toFixed(6))) },
+        meta: {
+            rows: 1,
+            cols: all.length,
+            temperature,
+            logits: logits.map((v) => Number(v.toFixed(6))),
+        },
     };
     step += 1;
 
@@ -92,7 +98,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Exponentiate each shifted logit and sum them for the softmax denominator.",
         codeLineNumber: 2,
         layout: "array",
-        meta: { rows: 1, cols: all.length, temperature, exponentials: exponentials.map((v) => Number(v.toFixed(6))), sumExp: Number(sumExp.toFixed(6)) },
+        meta: {
+            rows: 1,
+            cols: all.length,
+            temperature,
+            exponentials: exponentials.map((v) => Number(v.toFixed(6))),
+            sumExp: Number(sumExp.toFixed(6)),
+        },
     };
     step += 1;
 
@@ -103,7 +115,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Softmax gives the positive pair probability ${probability.toFixed(4)} of the ${all.length} pairs.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { rows: 1, cols: all.length, temperature, probability: Number(probability.toFixed(6)), probabilityLabel: probability.toFixed(6) },
+        meta: {
+            rows: 1,
+            cols: all.length,
+            temperature,
+            probability: Number(probability.toFixed(6)),
+            probabilityLabel: probability.toFixed(6),
+        },
     };
     step += 1;
 
@@ -114,7 +132,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: NT-Xent loss is ${loss.toFixed(4)}; a sharper temperature raises the positive probability.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { rows: 1, cols: all.length, temperature, probability: Number(probability.toFixed(6)), loss: Number(loss.toFixed(6)), positive, negatives },
+        meta: {
+            rows: 1,
+            cols: all.length,
+            temperature,
+            probability: Number(probability.toFixed(6)),
+            loss: Number(loss.toFixed(6)),
+            positive,
+            negatives,
+        },
     };
 }
 
@@ -141,7 +167,7 @@ const module: AlgorithmModule = {
             "Sohn, Improved Deep Metric Learning with Multi-class N-pair Loss, NeurIPS 2016",
         ],
         workedExample:
-            "With positive similarity 0.9, negatives [0.2, 0.1, -0.3, 0.4] and temperature 0.5, the logits are [1.8, 0.4, 0.2, -0.6, 0.8]. The positive exponentials dominate, giving a probability near 0.70 and a loss near 0.36. Lowering the temperature to 0.2 pushes the positive probability above 0.9 and lowers the loss, showing the sharpening effect.",
+            "With positive similarity 0.9, negatives [0.2, 0.1, -0.3, 0.4] and temperature 0.5, the logits are [1.8, 0.4, 0.2, -0.6, 0.8]. The positive exponential dominates, giving a probability near 0.52 and a loss near 0.65. Lowering the temperature to 0.2 pushes the positive probability to about 0.88 and lowers the loss, showing the sharpening effect.",
     },
     id: "simclr",
     name: "SimCLR NT-Xent Loss",

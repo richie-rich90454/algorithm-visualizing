@@ -220,7 +220,7 @@ const module: AlgorithmModule = {
             "Holtzman et al., Curious Case of Neural Text Degeneration, ICLR 2020",
         ],
         workedExample:
-            "For logits 2, 1, 0.5, 0.1, negative 1, negative 2 with k three, the kept tokens are the first three. Their softmax weights are exp of the differences from 2, which after normalization give roughly 0.67, 0.25 and 0.08. A seeded uniform of 0.5 falls in the first token's interval, so token zero is selected.",
+            "For logits 2, 1, 0.5, 0.1, negative 1, negative 2 with k three, the kept tokens are the first three. Their softmax weights are exp of the differences from 2, which after normalization give roughly 0.63, 0.23 and 0.14. The seeded uniform draw is about 0.239, which falls in the first token's interval, so token zero is selected.",
     },
     id: "top-k-sampling",
     name: "Top-k Sampling",

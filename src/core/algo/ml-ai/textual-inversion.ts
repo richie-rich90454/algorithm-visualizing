@@ -79,7 +79,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [1, 0.5],
         [0.2, 0.9],
     ];
-    const steps = typeof task.steps === "number" ? Math.max(1, task.steps) : 4;
+    const steps =
+        typeof task.steps === "number" ? Math.min(2000, Math.max(1, Math.floor(task.steps))) : 4;
     const lr = typeof task.learningRate === "number" ? task.learningRate : 0.1;
 
     const losses: number[] = [lossFor(embedding, model, target)];

@@ -28,12 +28,7 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 /** Build the two-view embedding grid with the measured dimensions highlighted. */
-function makeCells(
-    a: number[][],
-    b: number[][],
-    active: number[],
-    done: boolean,
-): VisualEntity[] {
+function makeCells(a: number[][], b: number[][], active: number[], done: boolean): VisualEntity[] {
     const n = a.length;
     const d = a[0]?.length ?? 0;
     const entities: VisualEntity[] = [];
@@ -81,31 +76,32 @@ function columnStd(centered: number[][], dim: number, n: number): number {
 
 /** The VICReg generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             embeddingsA?: number[][];
             embeddingsB?: number[][];
             lambdaInvariance?: number;
             lambdaVariance?: number;
             lambdaCovariance?: number;
-        } | null
-    ) ?? {};
-    const rawA = Array.isArray(task.embeddingsA) && task.embeddingsA.length > 0
-        ? task.embeddingsA
-        : [
-              [0.2, 0.4],
-              [0.5, 0.1],
-              [0.8, 0.9],
-              [1.1, 0.5],
-          ];
-    const rawB = Array.isArray(task.embeddingsB) && task.embeddingsB.length > 0
-        ? task.embeddingsB
-        : [
-              [0.3, 0.5],
-              [0.4, 0.2],
-              [0.9, 0.8],
-              [1.0, 0.6],
-          ];
+        } | null) ?? {};
+    const rawA =
+        Array.isArray(task.embeddingsA) && task.embeddingsA.length > 0
+            ? task.embeddingsA
+            : [
+                  [0.2, 0.4],
+                  [0.5, 0.1],
+                  [0.8, 0.9],
+                  [1.1, 0.5],
+              ];
+    const rawB =
+        Array.isArray(task.embeddingsB) && task.embeddingsB.length > 0
+            ? task.embeddingsB
+            : [
+                  [0.3, 0.5],
+                  [0.4, 0.2],
+                  [0.9, 0.8],
+                  [1.0, 0.6],
+              ];
     const n = Math.min(rawA.length, rawB.length);
     const d = Math.min(rawA[0]?.length ?? 0, rawB[0]?.length ?? 0);
     const a: number[][] = [];
@@ -146,7 +142,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     invariance = n * d > 0 ? invariance / (n * d) : 0;
 
-    const covariance: number[][] = Array.from({ length: d }, () => Array.from({ length: d }, () => 0));
+    const covariance: number[][] = Array.from({ length: d }, () =>
+        Array.from({ length: d }, () => 0),
+    );
     for (let j = 0; j < d; j += 1) {
         for (let k = 0; k < d; k += 1) {
             let total = 0;
@@ -167,7 +165,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const covarianceLoss = d > 0 ? offDiagonal / d : 0;
     const total =
-        lambdaInvariance * invariance + lambdaVariance * varianceLoss + lambdaCovariance * covarianceLoss;
+        lambdaInvariance * invariance +
+        lambdaVariance * varianceLoss +
+        lambdaCovariance * covarianceLoss;
 
     let step = 0;
     yield {
@@ -207,7 +207,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(a, b, Array.from({ length: d }, (_unused, j) => j), false),
+        entities: makeCells(
+            a,
+            b,
+            Array.from({ length: d }, (_unused, j) => j),
+            false,
+        ),
         edges: [],
         description: `Variance term: mean hinge max(0, 1 - std) over dimensions is ${varianceLoss.toFixed(5)}.`,
         codeLineNumber: 3,
@@ -218,7 +223,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(a, b, Array.from({ length: d }, (_unused, j) => j), false),
+        entities: makeCells(
+            a,
+            b,
+            Array.from({ length: d }, (_unused, j) => j),
+            false,
+        ),
         edges: [],
         description: `Covariance matrix of the centered view A embeddings (${d} by ${d}).`,
         codeLineNumber: 4,
@@ -229,7 +239,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(a, b, Array.from({ length: d }, (_unused, j) => j), false),
+        entities: makeCells(
+            a,
+            b,
+            Array.from({ length: d }, (_unused, j) => j),
+            false,
+        ),
         edges: [],
         description: `Covariance term: mean squared off-diagonal entry is ${covarianceLoss.toFixed(6)}.`,
         codeLineNumber: 5,
@@ -303,7 +318,7 @@ const module: AlgorithmModule = {
             "Hastie, Tibshirani, and Friedman, The Elements of Statistical Learning, for the covariance and variance background",
         ],
         workedExample:
-            "With four two-dimensional view A embeddings and their paired view B embeddings, the first dimension has standard deviation 0.387, so its variance hinge is 0.613. The paired mean squared distance is 0.02, and the only off-diagonal covariance is 0.055, contributing 0.003 after squaring and averaging. With both main weights at 25 the total is about 16.53.",
+            "With four two-dimensional view A embeddings and their paired view B embeddings, the first dimension has standard deviation 0.387, so its variance hinge is 0.613. The paired mean squared distance is 0.01, and the only off-diagonal covariance is 0.055, contributing 0.003 after squaring and averaging. With both main weights at 25 the total is about 16.28.",
     },
     id: "vicreg",
     name: "VICReg",

@@ -151,7 +151,7 @@ const module: AlgorithmModule = {
             "Rezende, Mohamed and Wierstra, Stochastic Backpropagation, ICML 2014",
         ],
         workedExample:
-            "For input (1, 2, -1) with encoder weights (0.5, -0.2, 0.3) and bias 0.1, the latent mean is about 1.2. With log variance near 0.06 and epsilon 0.5, the sample is about 1.72. A linear decoder maps it back to a three-dimensional reconstruction, and the ELBO subtracts the squared reconstruction error and the small KL penalty.",
+            "For input (1, 2, -1) with encoder weights (0.5, -0.2, 0.3) and bias 0.1, the latent mean is -0.1. With log variance 0.3 and epsilon 0.5, the sample is about 0.48. A linear decoder maps it back to a three-dimensional reconstruction, and the ELBO subtracts the squared reconstruction error and the small KL penalty.",
     },
     id: "variational-autoencoder",
     name: "Variational Autoencoder (VAE)",

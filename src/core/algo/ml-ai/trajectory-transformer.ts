@@ -257,7 +257,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 2,
         entities: setupCells.map((entity) => ({ ...entity, state: "sorted" as EntityState })),
         edges: [],
-        description: `Picked the most likely successor state and reward token for each pair.`,
+        description: `Recorded the observed successor state and reward token for each pair.`,
         codeLineNumber: 2,
         layout: "grid",
         meta: {
@@ -508,7 +508,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "discretize each trajectory value into a token bin",
         "count state-action-next-reward transitions from the data",
-        "pick the most likely successor and reward for each pair",
+        "record the observed successor and reward for each pair",
         "place the start state token in the initial beam",
         "for each planning step expand every beam entry by every action",
         "score each candidate by its cumulative reward",

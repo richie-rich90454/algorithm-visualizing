@@ -65,14 +65,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             trials?: number;
             seed?: number;
         } | null) ?? {};
-    const layers = typeof task.layers === "number" ? Math.max(1, Math.floor(task.layers)) : 8;
+    const layers =
+        typeof task.layers === "number" ? Math.min(256, Math.max(1, Math.floor(task.layers))) : 8;
     const initialProbability =
         typeof task.initialProbability === "number" ? task.initialProbability : 0.5;
     const probabilities: number[] =
         Array.isArray(task.probabilities) && task.probabilities.length > 0
             ? task.probabilities
             : survivalSchedule(layers, initialProbability);
-    const trials = typeof task.trials === "number" ? Math.max(1, Math.floor(task.trials)) : 6;
+    const trials =
+        typeof task.trials === "number" ? Math.min(1000, Math.max(1, Math.floor(task.trials))) : 6;
     const baseSeed = typeof task.seed === "number" ? task.seed : 3;
     const expected = expectedDepth(probabilities);
 

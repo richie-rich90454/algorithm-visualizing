@@ -120,7 +120,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : maxLabel + 1;
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.1;
-    const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 60;
+    const epochs =
+        typeof task.epochs === "number" ? Math.min(1000, Math.max(1, Math.floor(task.epochs))) : 60;
 
     const model: Model = {
         w: Array.from({ length: classCount }, () => [0, 0]),

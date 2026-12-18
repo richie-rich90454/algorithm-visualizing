@@ -76,7 +76,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         target.length,
     );
     while (theta.length < target.length) theta.push(0);
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 25;
+    const steps =
+        typeof task.steps === "number" ? Math.min(1000, Math.max(1, Math.floor(task.steps))) : 25;
     const lr =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.1;
     const mu =
@@ -182,7 +183,7 @@ const module: AlgorithmModule = {
             "Karimi et al., Signum: Hidden Battle of the Optimizers, 2021",
         ],
         workedExample:
-            "With target (1, minus 2) and zero momentum, the first gradients are minus 1 and plus 2, so momentum takes those values and the weights step to negative 0.1 and plus 0.1. Momentum keeps its sign for several steps, so each coordinate marches toward the target one learning rate at a time until it overshoots and the sign flips.",
+            "With target (1, minus 2) and zero momentum, the first gradients are minus 1 and plus 2, so momentum takes those values and the weights step to plus 0.1 and minus 0.1. Momentum keeps its sign for several steps, so each coordinate marches toward the target one learning rate at a time until it overshoots and the sign flips.",
     },
     id: "signum",
     name: "Signum Optimizer",

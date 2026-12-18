@@ -59,6 +59,20 @@ describe("SCAFFOLD Federated Optimization", () => {
             expect(entry.x.every(Number.isFinite)).toBe(true);
             expect(entry.c.every(Number.isFinite)).toBe(true);
             expect(Number.isFinite(entry.objective)).toBe(true);
+            const expected =
+                input.clients.reduce((acc, client) => {
+                    const Hx = client.H.map((row, r) =>
+                        row.reduce((sum, value, j) => sum + value * (entry.x[j] ?? 0), 0),
+                    );
+                    const quad =
+                        0.5 * Hx.reduce((sum, value, r) => sum + value * (entry.x[r] ?? 0), 0);
+                    const linear = client.b.reduce(
+                        (sum, value, r) => sum + value * (entry.x[r] ?? 0),
+                        0,
+                    );
+                    return acc + quad - linear;
+                }, 0) / input.clients.length;
+            expect(entry.objective).toBeCloseTo(expected, 10);
         });
     });
 

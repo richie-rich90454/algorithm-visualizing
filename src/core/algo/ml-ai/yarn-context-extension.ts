@@ -52,7 +52,7 @@ function bars(values: number[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as YarnInput | null) ?? {};
-    let dim = Math.max(4, typeof task.dim === "number" ? Math.trunc(task.dim) : 8);
+    let dim = Math.min(512, Math.max(4, typeof task.dim === "number" ? Math.trunc(task.dim) : 8));
     if (dim % 2 !== 0) dim += 1;
     const base = typeof task.base === "number" && task.base > 1 ? task.base : 10000;
     const scale = typeof task.scale === "number" && task.scale > 0 ? task.scale : 4;

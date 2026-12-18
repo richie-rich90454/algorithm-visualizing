@@ -63,16 +63,15 @@ function makeNodes(samples: number[], active: number): VisualEntity[] {
 /** The SGLD generator for a one-dimensional Gaussian target. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (
-            input as {
-                steps?: number;
-                stepSize?: number;
-                seed?: number;
-                mean?: number;
-                std?: number;
-            } | null
-        ) ?? {};
-    const steps = typeof task.steps === "number" ? Math.max(1, task.steps) : 30;
+        (input as {
+            steps?: number;
+            stepSize?: number;
+            seed?: number;
+            mean?: number;
+            std?: number;
+        } | null) ?? {};
+    const steps =
+        typeof task.steps === "number" ? Math.min(2000, Math.max(1, Math.floor(task.steps))) : 30;
     const baseStep = typeof task.stepSize === "number" ? task.stepSize : 0.1;
     const seed = typeof task.seed === "number" ? task.seed : 13;
     const mean = typeof task.mean === "number" ? task.mean : 0;

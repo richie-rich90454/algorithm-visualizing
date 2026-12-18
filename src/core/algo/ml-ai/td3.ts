@@ -96,7 +96,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const policyDelay =
         typeof task.policyDelay === "number" ? Math.max(1, Math.floor(task.policyDelay)) : 2;
     const noiseStd = typeof task.noiseStd === "number" && task.noiseStd > 0 ? task.noiseStd : 0.2;
-    const steps = typeof task.steps === "number" ? Math.max(0, Math.floor(task.steps)) : 8;
+    const steps =
+        typeof task.steps === "number" ? Math.min(1000, Math.max(0, Math.floor(task.steps))) : 8;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 11;
     const clip = 0.5;
     const random = mulberry32(seed);

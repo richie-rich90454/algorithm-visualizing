@@ -188,7 +188,7 @@ const module: AlgorithmModule = {
             "van den Oord et al., Neural Discrete Representation Learning, NeurIPS 2017",
         ],
         workedExample:
-            "For latent [1.9, 2.1] and codes [0,0], [2,2], [4,1], [1,4], the squared distances are about 8.02, 0.02, 4.82, and 4.10. Code 1 wins with distance near 0.02. With beta 0.25 the total loss is 1.25 times 0.02, about 0.025, confirming the latent is already close to its chosen code.",
+            "For latent [1.9, 2.1] and codes [0,0], [2,2], [4,1], [1,4], the squared distances are about 8.02, 0.02, 5.62, and 4.42. Code 1 wins with distance near 0.02. With beta 0.25 the total loss is 1.25 times 0.02, about 0.025, confirming the latent is already close to its chosen code.",
     },
     id: "vq-gan",
     name: "VQ-GAN Nearest-Code Quantization",

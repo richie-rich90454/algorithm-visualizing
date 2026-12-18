@@ -220,7 +220,7 @@ const module: AlgorithmModule = {
             "Hastie, Tibshirani, and Friedman, The Elements of Statistical Learning, Chapter 3",
         ],
         workedExample:
-            "For points (1,2), (2,3.8), (3,6.1), (4,8) with lambda = 1, sum(x*y) = 58.9 and sum(x^2) = 30, so the slope is 58.9 / 31, about 1.9. The penalty keeps the line slightly below the unregularized least-squares fit.",
+            "For points (1,2), (2,3.8), (3,6.1), (4,8) with lambda = 1, sum(x*y) = 59.9 and sum(x^2) = 30, so the slope is 59.9 / 31, about 1.93. The penalty keeps the line slightly below the unregularized least-squares fit.",
     },
     id: "ridge-regression",
     name: "Ridge Regression",

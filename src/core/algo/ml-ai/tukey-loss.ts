@@ -162,7 +162,7 @@ const module: AlgorithmModule = {
             "Huber and Ronchetti, Robust Statistics, Second Edition, 2009",
         ],
         workedExample:
-            "With cutoff 2 the cap is 4/6 = 0.6667. A residual of 1 gives (1 - (1 - 0.25)^3)*0.6667 = 0.3542. A residual of 3 exceeds the cutoff, so its loss is the full cap 0.6667 and its weight is zero, meaning it is ignored by the gradient.",
+            "With cutoff 2 the cap is 4/6 = 0.6667. A residual of 1 gives (1 - (1 - 0.25)^3)*0.6667 = 0.3854. A residual of 3 exceeds the cutoff, so its loss is the full cap 0.6667 and its weight is zero, meaning it is ignored by the gradient.",
     },
     id: "tukey-loss",
     name: "Tukey Biweight Loss",

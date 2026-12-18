@@ -124,14 +124,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<SindyInput> | null) ?? {};
     const system = task.system ?? { a: -0.5, b: 2, c: -2, d: -0.5 };
     const dt = typeof task.dt === "number" && task.dt > 0 ? task.dt : 0.05;
-    const steps = typeof task.steps === "number" && task.steps >= 8 ? Math.floor(task.steps) : 80;
+    const steps =
+        typeof task.steps === "number" && task.steps >= 8
+            ? Math.min(1000, Math.floor(task.steps))
+            : 80;
     const x0 = typeof task.x0 === "number" ? task.x0 : 1;
     const y0 = typeof task.y0 === "number" ? task.y0 : 0;
     const threshold =
         typeof task.threshold === "number" && task.threshold > 0 ? task.threshold : 0.1;
     const iterations =
         typeof task.iterations === "number" && task.iterations >= 1
-            ? Math.floor(task.iterations)
+            ? Math.min(20, Math.floor(task.iterations))
             : 4;
 
     const xs: number[] = [x0];

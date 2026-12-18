@@ -85,7 +85,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ]
     ).map((row) => row.slice());
     const iterations =
-        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 12;
+        typeof task.iterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.iterations)))
+            : 12;
     const transposed = transpose(matrix);
     const rightDim = matrix.length > 0 ? (matrix[0]?.length ?? 0) : 0;
 

@@ -97,9 +97,8 @@ const fitEdge: VisualEdge = {
 
 /** The SignSGD generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { points?: Point[]; learningRate?: number; epochs?: number } | null
-    ) ?? {};
+    const task =
+        (input as { points?: Point[]; learningRate?: number; epochs?: number } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -109,7 +108,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.05;
-    const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 40;
+    const epochs =
+        typeof task.epochs === "number" ? Math.min(1000, Math.max(1, Math.floor(task.epochs))) : 40;
 
     let w = 0;
     let b = 0;
@@ -134,7 +134,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const grad = gradient(points, w, b);
         const lines: Array<[number, string]> = [
             [1, `Epoch ${epoch}: begin the sign-based update.`],
-            [2, `Mean gradient over ${points.length} points: dw=${grad.dw.toFixed(4)}, db=${grad.db.toFixed(4)}, loss ${grad.loss.toFixed(4)}.`],
+            [
+                2,
+                `Mean gradient over ${points.length} points: dw=${grad.dw.toFixed(4)}, db=${grad.db.toFixed(4)}, loss ${grad.loss.toFixed(4)}.`,
+            ],
         ];
         for (const [line, description] of lines) {
             yield {

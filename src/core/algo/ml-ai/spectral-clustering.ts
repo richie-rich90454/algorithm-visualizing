@@ -89,7 +89,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0, 0, 0, 1, 0, 1],
         [0, 0, 0, 1, 1, 0],
     ];
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 300;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.min(2000, Math.max(1, Math.floor(task.iterations)))
+            : 300;
     const n = adjacency.length;
     const degrees = adjacency.map((row) => row.reduce((a, v) => a + v, 0));
     const maxDegree = Math.max(0, ...degrees);
