@@ -148,7 +148,7 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const clauses = readClauses(input);
-    const variables = variableCount(clauses);
+    const variables = Math.min(variableCount(clauses), 10);
 
     let current: boolean[] = Array.from({ length: variables }, () => false);
     let currentScore = satisfiedCount(clauses, current);

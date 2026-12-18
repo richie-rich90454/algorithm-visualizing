@@ -42,7 +42,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             start?: [number, number];
             goal?: [number, number];
         } | null) ?? {};
-    const size = task.size ?? 5;
+    const size = Math.max(2, Math.min(24, task.size ?? 5));
     const wall = task.wall ?? 2;
     const gap = task.gap ?? [2, 2];
     const sk = task.start ?? [0, 2];

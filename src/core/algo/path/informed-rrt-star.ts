@@ -84,7 +84,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             radius?: number;
             seed?: number;
         } | null) ?? {};
-    const [width, height] = task.bounds ?? [100, 100];
+    const bounds = task.bounds ?? [100, 100];
+    const width = Number.isFinite(bounds[0]) ? (bounds[0] as number) : 100;
+    const height = Number.isFinite(bounds[1]) ? (bounds[1] as number) : 100;
     const start = task.start ?? [10, 50];
     const goal = task.goal ?? [90, 50];
     const obstacles = task.obstacles ?? ([[38, 30, 24, 40]] as Rect[]);

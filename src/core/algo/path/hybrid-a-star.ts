@@ -57,7 +57,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             goal?: [number, number];
             maxExpansions?: number;
         } | null) ?? {};
-    const size = task.size ?? 6;
+    const size = Math.max(2, Math.min(24, task.size ?? 6));
     const obstacles = task.obstacles ?? [
         [3, 0],
         [3, 1],

@@ -41,6 +41,18 @@ function makeGrid(
     return entities;
 }
 
+const FRAME_LIMIT = 4990;
+
+function* capFrames<T>(gen: Generator<T, void, unknown>): Generator<T, void, unknown> {
+    let emitted = 0;
+    for (const frame of gen) {
+        if (emitted < FRAME_LIMIT) {
+            emitted += 1;
+            yield frame;
+        }
+    }
+}
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
     const requested = typeof task.n === "number" ? Math.trunc(task.n) : 3;
@@ -65,7 +77,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber,
         layout: "grid",
-        meta: { n, solutions, placements, backtracks, grid: grid.map((row) => row.slice()), ...meta },
+        meta: {
+            n,
+            solutions,
+            placements,
+            backtracks,
+            grid: grid.map((row) => row.slice()),
+            ...meta,
+        },
     });
 
     yield frame(-1, new Map(), `Count every ${n} by ${n} Latin square.`, 0);
@@ -86,7 +105,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let row = 0; row < n; row += 1) {
                 for (let col = 0; col < n; col += 1) states.set(`${row}-${col}`, "highlight");
             }
-            yield frame(-1, states, `Complete square number ${solutions}.`, 4, { solution: solutions });
+            yield frame(-1, states, `Complete square number ${solutions}.`, 4, {
+                solution: solutions,
+            });
             step += 1;
             return;
         }
@@ -125,7 +146,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield* solve(0);
+    yield* capFrames(solve(0));
+    step = Math.min(step, FRAME_LIMIT + 1);
 
     yield frame(
         -1,

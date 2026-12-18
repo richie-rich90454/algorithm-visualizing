@@ -67,8 +67,11 @@ function makeEdges(count: number, from: number): VisualEdge[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { processes?: number; rounds?: number } | null) ?? {};
     const processes =
-        typeof task.processes === "number" ? Math.max(2, Math.floor(task.processes)) : 4;
-    const rounds = typeof task.rounds === "number" ? Math.max(1, Math.floor(task.rounds)) : 2;
+        typeof task.processes === "number"
+            ? Math.max(2, Math.min(12, Math.floor(task.processes)))
+            : 4;
+    const rounds =
+        typeof task.rounds === "number" ? Math.max(1, Math.min(8, Math.floor(task.rounds))) : 2;
     const entries = Array.from({ length: processes }, () => 0);
     const visited = new Set<number>();
     let holder = 0;
