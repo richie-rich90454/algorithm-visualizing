@@ -170,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             N(verts, new Map(bestSide.map((i) => [verts[i], "sorted"] as [string, EntityState]))),
             ME(list),
             `Global min cut = ${best} (isolate {${bestSide.map((i) => verts[i]).join(", ")}}).`,
-            5,
+            4,
         ),
         meta: { cutValue: best, side: bestSide.map((i) => verts[i]) },
     };
@@ -218,9 +218,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize weighted graph with all vertices active",
         "grow maximum adjacency ordering from arbitrary start",
-        "measure phase cut of last added vertex pair",
+        "measure phase cut and track the lightest as the global candidate",
         "contract last pair into supernode and repeat phases",
-        "track lightest phase cut as global optimum",
         "report global minimum cut value with best partition",
     ],
 };

@@ -171,6 +171,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         if (cur === gkk) {
             found = true;
+            yield snap(`Reached the goal cell ${gkk}; the shortest corridor is settled.`, 3, {
+                settled: closed.size,
+                visits: closed.size,
+            });
+            step += 1;
             break;
         }
         const [cx, cy] = cur.split(",").map(Number) as [number, number];
@@ -278,9 +283,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "open holds the start with f ← heuristic to the goal",
         "pop the cell u with the smallest f-score",
-        "jump from u past cells with no forced neighbors",
+        "jump from u past cells, pushing jump points with g plus heuristic",
         "stop at a jump point, wall, or the goal cell",
-        "done: push it with g plus heuristic and rebuild the optimal corridor",
+        "done: rebuild and report the optimal corridor",
     ],
 };
 

@@ -45,9 +45,7 @@ describe("DirectedGlobalMinCut", () => {
             expect(frame.stepNumber).toBe(index);
             expect(frame.layout).toBe(directedGlobalMinCut.visualType);
             expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
-            expect(frame.codeLineNumber).toBeLessThan(
-                directedGlobalMinCut.pseudocode?.length ?? 0,
-            );
+            expect(frame.codeLineNumber).toBeLessThan(directedGlobalMinCut.pseudocode?.length ?? 0);
             expect(frame.entities.length).toBeGreaterThan(0);
             const ids = new Set(frame.entities.map((entity) => entity.id));
             for (const edge of frame.edges) {
@@ -65,7 +63,7 @@ describe("DirectedGlobalMinCut", () => {
     });
 
     it("keeps max-flow and cut capacity equal on every cut frame", () => {
-        const cutFrames = collect().filter((frame) => frame.codeLineNumber === 6);
+        const cutFrames = collect().filter((frame) => frame.codeLineNumber === 3);
         expect(cutFrames.length).toBeGreaterThan(0);
         for (const frame of cutFrames) {
             expect(frame.meta.flow).toBe(frame.meta.cut);
