@@ -111,7 +111,7 @@ const maxflow = (
     return { value, paths };
 };
 
-type In = { vertices: string[]; edges: [string, string, number, number][]; demand: number[] };
+type In = { vertices: string[]; edges: [string | number, string | number, number, number][]; demand: number[] };
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (isEmptyInput(input)) {
         yield EMPTY(0, "network");
