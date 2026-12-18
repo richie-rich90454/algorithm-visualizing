@@ -62,19 +62,34 @@ function sampleIndices(n: number, d: number): number[] {
     return values;
 }
 
-function makeCells(samples: number[], bits: number[], n: number, recovered: number, active: number, state: EntityState): VisualEntity[] {
+function makeCells(
+    samples: number[],
+    bits: number[],
+    n: number,
+    recovered: number,
+    active: number,
+    state: EntityState,
+): VisualEntity[] {
     const rows = samples.length + 1;
     const entities: VisualEntity[] = [];
     for (let i = 0; i < rows; i += 1) {
         const isRecovered = i === rows - 1;
-        const values = isRecovered ? [n / recovered, recovered] : [samples[i] ?? 0, bits[i] ?? 0];
+        const values = isRecovered
+            ? [recovered > 0 ? n / recovered : 0, recovered]
+            : [samples[i] ?? 0, bits[i] ?? 0];
         for (let c = 0; c < 2; c += 1) {
             entities.push({
                 id: `cell-${i}-${c}`,
                 type: "cell",
                 label: String(values[c] ?? 0),
                 value: values[c] ?? 0,
-                state: isRecovered ? state : i === active ? "comparing" : i < active ? "sorted" : "idle",
+                state: isRecovered
+                    ? state
+                    : i === active
+                      ? "comparing"
+                      : i < active
+                        ? "sorted"
+                        : "idle",
                 x: 0,
                 y: 0,
                 width: 0,
@@ -89,9 +104,10 @@ function makeCells(samples: number[], bits: number[], n: number, recovered: numb
 /** Dihedral hidden subgroup generator for rotation subgroups. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; d?: number } | null) ?? {};
-    const n = typeof task.n === "number" && task.n >= 4 && task.n <= 16 && task.n % 2 === 0
-        ? Math.floor(task.n)
-        : 8;
+    const n =
+        typeof task.n === "number" && task.n >= 4 && task.n <= 16 && task.n % 2 === 0
+            ? Math.floor(task.n)
+            : 8;
     const requested = typeof task.d === "number" ? Math.floor(task.d) : 2;
     const d = requested >= 2 && requested < n && n % requested === 0 ? requested : 2;
     const samples = sampleIndices(n, d);
@@ -141,7 +157,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(samples, bits, n, recovered(), -1, "unvisited"),
         edges: [],
-        description: "Measuring the oracle register collapses onto a coset; inverse Fourier sampling over the rotation index gives k.",
+        description:
+            "Measuring the oracle register collapses onto a coset; inverse Fourier sampling over the rotation index gives k.",
         codeLineNumber: 2,
         layout: "grid",
         meta: meta(step, 0, false),

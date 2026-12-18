@@ -219,7 +219,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 inputModes.push(mode);
         }
     }
-    while (inputModes.length < photons) inputModes.push(inputModes.length);
+    while (inputModes.length < photons) {
+        let mode = 0;
+        while (inputModes.includes(mode)) mode += 1;
+        inputModes.push(mode);
+    }
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 11;
     const unitary = fourierUnitary(modes);
     const outcomes = bosonDistribution(unitary, inputModes, photons);

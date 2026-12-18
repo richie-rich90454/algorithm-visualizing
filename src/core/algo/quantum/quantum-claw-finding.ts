@@ -67,8 +67,10 @@ function makeBars(probabilities: number[], marked: Set<number>, active: number):
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { f?: number[]; g?: number[]; iterations?: number } | null) ?? {};
-    const f = Array.isArray(task.f) && task.f.length > 0 ? task.f.map(Number) : [0, 1, 2, 3];
-    const g = Array.isArray(task.g) && task.g.length > 0 ? task.g.map(Number) : [3, 2, 1, 0];
+    const f =
+        Array.isArray(task.f) && task.f.length > 0 ? task.f.slice(0, 16).map(Number) : [0, 1, 2, 3];
+    const g =
+        Array.isArray(task.g) && task.g.length > 0 ? task.g.slice(0, 16).map(Number) : [3, 2, 1, 0];
     const pairs = clawPairs(f, g);
     const N = f.length * g.length;
     const markedIndices = pairs.map(([i, j]) => i * g.length + j);
@@ -77,7 +79,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const optimal =
         M === 0 || M === N ? 0 : Math.max(1, Math.floor((Math.PI / 4) * Math.sqrt(N / M)));
     const iterations =
-        typeof task.iterations === "number" ? Math.max(0, Math.floor(task.iterations)) : optimal;
+        typeof task.iterations === "number"
+            ? Math.min(64, Math.max(0, Math.floor(task.iterations)))
+            : optimal;
     const probabilities = amplify(N, markedIndices, iterations);
     const success = markedIndices.reduce((sum, index) => sum + (probabilities[index] as number), 0);
     let best = 0;

@@ -54,7 +54,10 @@ function chsh(e00: number, e01: number, e10: number, e11: number): number {
 
 function correlators(kind: "ideal" | "local" | "eve", phi: number): number[] {
     if (kind === "local") return [1, -1, 1, -1];
-    const fn = kind === "ideal" ? bellCorrelation : (a: number, b: number) => interceptedCorrelation(a, b, phi);
+    const fn =
+        kind === "ideal"
+            ? bellCorrelation
+            : (a: number, b: number) => interceptedCorrelation(a, b, phi);
     return [fn(A0, B0), fn(A0, B1), fn(A1, B0), fn(A1, B1)];
 }
 
@@ -86,9 +89,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const quantumBound = 2 * Math.SQRT2;
     const secure = sIdeal > 2 && sEve < 2;
 
-    const metaFor = (s: number, scenario: string) => ({
+    const metaFor = (s: number, scenario: string, correlators: number[] = ideal) => ({
         scenario,
-        correlators: ideal.slice(),
+        correlators: correlators.slice(),
         s,
         sIdeal,
         sLocal,
@@ -130,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Any deterministic local model reaches at most S = ${sLocal.toFixed(4)}.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: metaFor(sLocal, "local"),
+        meta: metaFor(sLocal, "local", local),
     };
     step += 1;
 
@@ -141,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `An intercept-resend attack at angle ${phi.toFixed(3)} collapses S to ${sEve.toFixed(4)}.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: metaFor(sEve, "intercept-resend"),
+        meta: metaFor(sEve, "intercept-resend", eve),
     };
     step += 1;
 

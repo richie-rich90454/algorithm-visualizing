@@ -71,15 +71,17 @@ export function gf2Rank(matrix: number[][]): number {
 
 /** All bit vectors of length n in the row space of a GF(2) matrix, as integers. */
 function rowSpace(matrix: number[][], n: number): Set<number> {
-    const generators = matrix.map((row) => {
-        let value = 0;
-        for (let j = 0; j < n; j += 1) {
-            if (((row[j] ?? 0) % 2) === 1) {
-                value |= 1 << j;
+    const generators = matrix
+        .map((row) => {
+            let value = 0;
+            for (let j = 0; j < n; j += 1) {
+                if ((row[j] ?? 0) % 2 === 1) {
+                    value |= 1 << j;
+                }
             }
-        }
-        return value;
-    }).filter((value) => value !== 0);
+            return value;
+        })
+        .filter((value) => value !== 0);
     const space = new Set<number>([0]);
     for (const generator of generators) {
         const additions = [...space];
@@ -98,7 +100,7 @@ function kernel(matrix: number[][], n: number): number[] {
         for (const row of matrix) {
             let parity = 0;
             for (let j = 0; j < n; j += 1) {
-                if (((row[j] ?? 0) % 2) === 1 && ((bits >> j) & 1) === 1) {
+                if ((row[j] ?? 0) % 2 === 1 && ((bits >> j) & 1) === 1) {
                     parity ^= 1;
                 }
             }
@@ -136,7 +138,8 @@ export interface CSSResult {
 
 /** Build and fully characterize a CSS code from two binary check matrices. */
 export function buildCssCode(hx: number[][], hz: number[][]): CSSResult {
-    const n = hx[0]?.length ?? 0;
+    // Distance search pairs two kernels, so cap n to keep it exhaustive but affordable.
+    const n = Math.min(12, hx[0]?.length ?? 0);
     const xRank = gf2Rank(hx);
     const zRank = gf2Rank(hz);
     let commuting = true;
@@ -181,11 +184,18 @@ export const HAMMING_H: number[][] = [
 ];
 
 function binaryString(value: number, width: number): string {
-    return Array.from({ length: width }, (_, j) => ((value >> (width - 1 - j)) & 1).toString()).join("");
+    return Array.from({ length: width }, (_, j) =>
+        ((value >> (width - 1 - j)) & 1).toString(),
+    ).join("");
 }
 
 /** Build grid cells for the check rows plus a distance witness row. */
-function makeCells(hx: number[][], hz: number[][], witness: CSSResult["distanceWitness"], showWitness: boolean): VisualEntity[] {
+function makeCells(
+    hx: number[][],
+    hz: number[][],
+    witness: CSSResult["distanceWitness"],
+    showWitness: boolean,
+): VisualEntity[] {
     const n = hx[0]?.length ?? 0;
     const entities: VisualEntity[] = [];
     hx.forEach((row, index) => {
@@ -244,8 +254,17 @@ function makeCells(hx: number[][], hz: number[][], witness: CSSResult["distanceW
 /** The CSS code generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { hx?: number[][]; hz?: number[][] } | null) ?? {};
-    const hx: number[][] = Array.isArray(task.hx) && task.hx.length > 0 ? task.hx.map((row) => [...row]) : HAMMING_H.map((row) => [...row]);
-    const hz: number[][] = Array.isArray(task.hz) && task.hz.length > 0 ? task.hz.map((row) => [...row]) : HAMMING_H.map((row) => [...row]);
+    const cap = (rows: number[][]): number[][] => rows.map((row) => row.slice(0, 12));
+    const hx: number[][] = cap(
+        Array.isArray(task.hx) && task.hx.length > 0
+            ? task.hx.map((row) => [...row])
+            : HAMMING_H.map((row) => [...row]),
+    );
+    const hz: number[][] = cap(
+        Array.isArray(task.hz) && task.hz.length > 0
+            ? task.hz.map((row) => [...row])
+            : HAMMING_H.map((row) => [...row]),
+    );
     const n = hx[0]?.length ?? 0;
     const rows = hx.length + hz.length;
     const result = buildCssCode(hx, hz);
@@ -267,10 +286,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: makeCells(hx, hz, result.distanceWitness, false),
             edges: [],
-            description: `X stabilizer ${index}: apply X on qubits ${row.map((bit, col) => (bit % 2 ? col : -1)).filter((col) => col >= 0).join(", ")}.`,
+            description: `X stabilizer ${index}: apply X on qubits ${row
+                .map((bit, col) => (bit % 2 ? col : -1))
+                .filter((col) => col >= 0)
+                .join(", ")}.`,
             codeLineNumber: 1,
             layout: "grid",
-            meta: { rows, cols: n, n, k: 0, d: 0, xRank: 0, zRank: 0, commuting: false, witness: "", check: `X ${binaryString(row.reduce((value, bit, col) => value | ((bit % 2) << col), 0), n)}` },
+            meta: {
+                rows,
+                cols: n,
+                n,
+                k: 0,
+                d: 0,
+                xRank: 0,
+                zRank: 0,
+                commuting: false,
+                witness: "",
+                check: `X ${binaryString(
+                    row.reduce((value, bit, col) => value | ((bit % 2) << col), 0),
+                    n,
+                )}`,
+            },
         };
     }
 
@@ -280,10 +316,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: makeCells(hx, hz, result.distanceWitness, false),
             edges: [],
-            description: `Z stabilizer ${index}: apply Z on qubits ${row.map((bit, col) => (bit % 2 ? col : -1)).filter((col) => col >= 0).join(", ")}.`,
+            description: `Z stabilizer ${index}: apply Z on qubits ${row
+                .map((bit, col) => (bit % 2 ? col : -1))
+                .filter((col) => col >= 0)
+                .join(", ")}.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { rows, cols: n, n, k: 0, d: 0, xRank: 0, zRank: 0, commuting: false, witness: "", check: `Z ${binaryString(row.reduce((value, bit, col) => value | ((bit % 2) << col), 0), n)}` },
+            meta: {
+                rows,
+                cols: n,
+                n,
+                k: 0,
+                d: 0,
+                xRank: 0,
+                zRank: 0,
+                commuting: false,
+                witness: "",
+                check: `Z ${binaryString(
+                    row.reduce((value, bit, col) => value | ((bit % 2) << col), 0),
+                    n,
+                )}`,
+            },
         };
     }
 
@@ -294,7 +347,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Commutation check: every X row has even overlap with every Z row - ${result.commuting ? "all commute" : "conflict found"}.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { rows, cols: n, n, k: result.k, d: 0, xRank: result.xRank, zRank: result.zRank, commuting: result.commuting, witness: "" },
+        meta: {
+            rows,
+            cols: n,
+            n,
+            k: result.k,
+            d: 0,
+            xRank: result.xRank,
+            zRank: result.zRank,
+            commuting: result.commuting,
+            witness: "",
+        },
     };
 
     const witness = result.distanceWitness;
@@ -307,7 +370,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : "No nontrivial commuting Pauli found.",
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows, cols: n, n, k: result.k, d: result.d, xRank: result.xRank, zRank: result.zRank, commuting: result.commuting, witness: witness ? `X ${binaryString(witness.xPart, n)} Z ${binaryString(witness.zPart, n)}` : "" },
+        meta: {
+            rows,
+            cols: n,
+            n,
+            k: result.k,
+            d: result.d,
+            xRank: result.xRank,
+            zRank: result.zRank,
+            commuting: result.commuting,
+            witness: witness
+                ? `X ${binaryString(witness.xPart, n)} Z ${binaryString(witness.zPart, n)}`
+                : "",
+        },
     };
 
     yield {
@@ -326,7 +401,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             xRank: result.xRank,
             zRank: result.zRank,
             commuting: result.commuting,
-            witness: witness ? `X ${binaryString(witness.xPart, n)} Z ${binaryString(witness.zPart, n)}` : "",
+            witness: witness
+                ? `X ${binaryString(witness.xPart, n)} Z ${binaryString(witness.zPart, n)}`
+                : "",
             note: "exact GF(2) simulation limited to at most 12 qubits for exhaustive search",
         },
     };

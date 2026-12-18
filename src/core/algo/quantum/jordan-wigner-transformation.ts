@@ -34,11 +34,15 @@ interface JordanWignerInput {
     qubits?: number;
 }
 
-function makeChars(n: number, site: number, kind: "Z" | "X" | "Y", activeState: EntityState): VisualEntity[] {
+function makeChars(
+    n: number,
+    site: number,
+    kind: "Z" | "X" | "Y",
+    activeState: EntityState,
+): VisualEntity[] {
     return Array.from({ length: n }, (_, index) => {
         const pauli = index < site ? "Z" : index === site ? kind : "I";
-        const state: EntityState =
-            index < site ? "visited" : index === site ? activeState : "idle";
+        const state: EntityState = index < site ? "visited" : index === site ? activeState : "idle";
         return {
             id: `qubit-${index}`,
             type: "character" as const,
@@ -77,9 +81,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             qubits: n,
             site,
             term: kind === "Z" ? "parity" : kind === "X" ? "lowering" : "raising",
-            pauli: Array.from({ length: n }, (_, index) => (index < site ? "Z" : index === site ? kind : "I")).join(""),
-            coefficientReal: kind === "X" ? 1 / 2 : kind === "Y" ? 0 : 0,
-            coefficientImag: kind === "Y" ? 1 / 2 : 0,
+            pauli: Array.from({ length: n }, (_, index) =>
+                index < site ? "Z" : index === site ? kind : "I",
+            ).join(""),
+            coefficientReal: kind === "X" ? 1 / 2 : 0,
+            coefficientImag: kind === "Y" ? -1 / 2 : 0,
             ...meta,
         },
     });
@@ -87,16 +93,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(`Label ${n} qubit(s) from site 0 to site ${n - 1}.`, 0, -1, "Z", "idle");
 
     for (let site = 0; site < n; site += 1) {
-        yield emit(`Site ${site}: put Z on qubits 0 through ${site - 1} to build the parity string.`, 1, site, "Z", "active");
-        yield emit(`The Z string on site ${site} flips the sign when a fermion on a lower site is crossed.`, 2, site, "Z", "visited");
-        yield emit(`Lowering term a[${site}] uses X on site ${site} with coefficient 1/2.`, 3, site, "X", "comparing", {
-            coefficientReal: 1 / 2,
-            coefficientImag: 0,
-        });
-        yield emit(`Raising term a[${site}]+ uses Y on site ${site} with coefficient i/2.`, 4, site, "Y", "comparing", {
-            coefficientReal: 0,
-            coefficientImag: 1 / 2,
-        });
+        yield emit(
+            `Site ${site}: put Z on qubits 0 through ${site - 1} to build the parity string.`,
+            1,
+            site,
+            "Z",
+            "active",
+        );
+        yield emit(
+            `The Z string on site ${site} flips the sign when a fermion on a lower site is crossed.`,
+            2,
+            site,
+            "Z",
+            "visited",
+        );
+        yield emit(
+            `Lowering term a[${site}] uses X on site ${site} with coefficient 1/2.`,
+            3,
+            site,
+            "X",
+            "comparing",
+            {
+                coefficientReal: 1 / 2,
+                coefficientImag: 0,
+            },
+        );
+        yield emit(
+            `Raising term a[${site}]+ uses Y on site ${site} with coefficient -i/2.`,
+            4,
+            site,
+            "Y",
+            "comparing",
+            {
+                coefficientReal: 0,
+                coefficientImag: -1 / 2,
+            },
+        );
     }
 
     yield emit(
@@ -115,7 +147,7 @@ const module: AlgorithmModule = {
             "A qubit flip looks like X and a phase flip looks like Z. A fermion is different: two operators on different sites must anticommute, meaning swapping them changes the sign. The Jordan-Wigner trick attaches a chain of Z operators to the left of each site, and those Z operators contribute a minus sign exactly when another fermion sits farther left. Locally the fermion is a mix of X and Y.",
         invariants: [
             "Site j carries Z on every site to its left and identity to its right.",
-            "The lowering term has coefficient one half and the raising term has coefficient i over two.",
+            "The lowering term is (X + iY) over two and the raising term is (X - iY) over two.",
             "The Pauli string for site j contains exactly j Z operators before the local X or Y.",
             "The number of qubits equals the number of fermionic modes.",
         ],

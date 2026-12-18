@@ -48,7 +48,11 @@ function bars(probabilities: number[], highlight: number[]): VisualEntity[] {
         type: "bar" as const,
         label: `j=${index}: ${probability.toFixed(3)}`,
         value: probability,
-        state: (highlight.includes(index) ? "active" : probability > 1e-12 ? "visited" : "idle") as VisualEntity["state"],
+        state: (highlight.includes(index)
+            ? "active"
+            : probability > 1e-12
+              ? "visited"
+              : "idle") as VisualEntity["state"],
         x: index,
         y: 0,
         width: 0,
@@ -93,8 +97,8 @@ function probabilities(amplitudes: Array<{ re: number; im: number }>): number[] 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HspInput | null) ?? {};
-    const n = Math.max(2, Math.min(16, typeof task.n === "number" ? task.n : 8));
-    let k = typeof task.k === "number" ? task.k : 2;
+    const n = Math.max(2, Math.min(16, Math.floor(typeof task.n === "number" ? task.n : 8)));
+    let k = typeof task.k === "number" ? Math.floor(task.k) : 2;
     if (k < 1 || k > n || n % k !== 0) {
         k = 2;
     }
@@ -161,7 +165,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Measuring returns a label orthogonal to the hidden subgroup; the labels share greatest common divisor ${common}.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { n, k, d, step: 3, common, support: support.join(","), total: measured.reduce((a, b) => a + b, 0) },
+        meta: {
+            n,
+            k,
+            d,
+            step: 3,
+            common,
+            support: support.join(","),
+            total: measured.reduce((a, b) => a + b, 0),
+        },
     };
     step += 1;
 
@@ -172,7 +184,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Recovered generator ${recoveredK}: the hidden subgroup is {${subgroup.join(", ")}} inside Z_${n}.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { n, k, d, step: 4, recoveredK, subgroup: subgroup.join(","), correct: recoveredK === k ? 1 : 0 },
+        meta: {
+            n,
+            k,
+            d,
+            step: 4,
+            recoveredK,
+            subgroup: subgroup.join(","),
+            correct: recoveredK === k ? 1 : 0,
+        },
     };
 }
 

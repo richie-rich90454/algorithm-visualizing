@@ -100,7 +100,8 @@ function makeBars(count: number, highlighted: number, done: boolean): VisualEnti
 /** The discrete logarithm generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DiscreteLogInput | null) ?? {};
-    const p = typeof task.p === "number" && task.p > 2 ? Math.floor(task.p) : 17;
+    // Enumerating q outcomes is linear in p, so cap p to keep the exact model small.
+    const p = typeof task.p === "number" && task.p > 2 && task.p <= 1021 ? Math.floor(task.p) : 17;
     const q = p - 1;
     const g = typeof task.g === "number" && task.g > 1 && task.g < p ? Math.floor(task.g) : 3;
     const secret = typeof task.x === "number" ? ((Math.floor(task.x) % q) + q) % q : 6;
@@ -119,10 +120,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               probability: 1 / q,
           }))
         : [];
-    const chosen = usableQ ? outcomes.find((outcome) => outcome.j > 0 && gcd(outcome.j, q) === 1) : undefined;
-    const recovered = chosen
-        ? (((chosen.d / stride) * inverseMod(chosen.j, q)) % q + q) % q
-        : -1;
+    const chosen = usableQ
+        ? outcomes.find((outcome) => outcome.j > 0 && gcd(outcome.j, q) === 1)
+        : undefined;
+    const recovered = chosen ? ((((chosen.d / stride) * inverseMod(chosen.j, q)) % q) + q) % q : -1;
     const verified = recovered >= 0 && powMod(g, recovered, p) === h;
     const highlighted = chosen?.j ?? -1;
 
@@ -136,7 +137,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `The group order ${q} does not divide the Fourier size; use a prime p with p-1 a power of two.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { p, g, h, q, t, fourierSize, usable: usableQ, chosenJ: -1, c: -1, d: -1, recovered: -1, verified: false, distribution: outcomes.map((o) => o.probability), secret },
+        meta: {
+            p,
+            g,
+            h,
+            q,
+            t,
+            fourierSize,
+            usable: usableQ,
+            chosenJ: -1,
+            c: -1,
+            d: -1,
+            recovered: -1,
+            verified: false,
+            distribution: outcomes.map((o) => o.probability),
+            secret,
+        },
     };
 
     yield {
@@ -146,7 +162,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Controlled powers write g^(a + x b) into the work register for all a and b below ${fourierSize}.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { p, g, h, q, t, fourierSize, usable: usableQ, chosenJ: -1, c: -1, d: -1, recovered: -1, verified: false, distribution: outcomes.map((o) => o.probability), secret },
+        meta: {
+            p,
+            g,
+            h,
+            q,
+            t,
+            fourierSize,
+            usable: usableQ,
+            chosenJ: -1,
+            c: -1,
+            d: -1,
+            recovered: -1,
+            verified: false,
+            distribution: outcomes.map((o) => o.probability),
+            secret,
+        },
     };
 
     yield {
@@ -156,7 +187,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The Fourier transforms give ${q} equally likely outcomes; each j has probability ${usableQ ? (1 / q).toFixed(4) : "undefined"}.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { p, g, h, q, t, fourierSize, usable: usableQ, chosenJ: highlighted, c: chosen?.c ?? -1, d: chosen?.d ?? -1, recovered: -1, verified: false, distribution: outcomes.map((o) => o.probability), secret },
+        meta: {
+            p,
+            g,
+            h,
+            q,
+            t,
+            fourierSize,
+            usable: usableQ,
+            chosenJ: highlighted,
+            c: chosen?.c ?? -1,
+            d: chosen?.d ?? -1,
+            recovered: -1,
+            verified: false,
+            distribution: outcomes.map((o) => o.probability),
+            secret,
+        },
     };
 
     yield {
@@ -168,7 +214,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : "No invertible Fourier outcome is available for this group order.",
         codeLineNumber: 3,
         layout: "array",
-        meta: { p, g, h, q, t, fourierSize, usable: usableQ, chosenJ: highlighted, c: chosen?.c ?? -1, d: chosen?.d ?? -1, recovered: -1, verified: false, distribution: outcomes.map((o) => o.probability), secret },
+        meta: {
+            p,
+            g,
+            h,
+            q,
+            t,
+            fourierSize,
+            usable: usableQ,
+            chosenJ: highlighted,
+            c: chosen?.c ?? -1,
+            d: chosen?.d ?? -1,
+            recovered: -1,
+            verified: false,
+            distribution: outcomes.map((o) => o.probability),
+            secret,
+        },
     };
 
     yield {
@@ -180,7 +241,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Could not verify an exponent for p = ${p} with this Fourier size.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { p, g, h, q, t, fourierSize, usable: usableQ, chosenJ: highlighted, c: chosen?.c ?? -1, d: chosen?.d ?? -1, recovered, verified, distribution: outcomes.map((o) => o.probability), secret },
+        meta: {
+            p,
+            g,
+            h,
+            q,
+            t,
+            fourierSize,
+            usable: usableQ,
+            chosenJ: highlighted,
+            c: chosen?.c ?? -1,
+            d: chosen?.d ?? -1,
+            recovered,
+            verified,
+            distribution: outcomes.map((o) => o.probability),
+            secret,
+        },
     };
 }
 
