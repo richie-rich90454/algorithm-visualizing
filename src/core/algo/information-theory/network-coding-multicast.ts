@@ -188,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Done: R1 has (${b1}, ${recovered1}) and R2 has (${b2}, ${recovered2}); ${success ? "both received both bits" : "a bit was lost"}.`,
         6,
         success ? ["sorted", "sorted"] : ["error", "error"],
-        { success, recovered: [recovered1, recovered2] },
+        { success, recovered1, recovered2 },
     );
 }
 

@@ -172,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         m = add(scale(m, momentum), gradient);
         yield {
             stepNumber: step,
-            entities: makeBars(m.flat(), "active"),
+            entities: makeBars(m, "active"),
             edges: [],
             description: `Step ${t + 1}: M = mu * M + G with mu = ${momentum}.`,
             codeLineNumber: 2,
@@ -186,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         yield {
             stepNumber: step,
-            entities: makeBars(normalized.flat(), "active"),
+            entities: makeBars(normalized, "active"),
             edges: [],
             description: `Step ${t + 1}: X = M / Frobenius norm ${frobenius.toFixed(4)}.`,
             codeLineNumber: 3,
@@ -204,7 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const error = residual(orthogonal);
         yield {
             stepNumber: step,
-            entities: makeBars(orthogonal.flat(), "active"),
+            entities: makeBars(orthogonal, "active"),
             edges: [],
             description: `Step ${t + 1}: ${iterations} Newton-Schulz iterations give orthogonality residual ${error.toFixed(4)}.`,
             codeLineNumber: 4,

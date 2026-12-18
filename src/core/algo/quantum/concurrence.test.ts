@@ -135,7 +135,7 @@ describe("Concurrence", () => {
         )!;
         const shown = diagonalFrame.entities
             .filter((entity) => entity.metadata["diagonal"] === true)
-            .map((entity) => entity.value)
+            .map((entity) => Number(entity.value))
             .sort((a, b) => b - a);
         const eigenvalues = (diagonalFrame.meta["eigenvalues"] as number[]).sort((a, b) => b - a);
         shown.forEach((value, index) => expect(value).toBeCloseTo(eigenvalues[index]!, 12));

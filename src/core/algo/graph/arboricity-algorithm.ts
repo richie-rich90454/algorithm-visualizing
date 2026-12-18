@@ -153,6 +153,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
+    // Declared before the cap branch, which also emits a frame.
+    let step = 0;
     const total = (1 << vertices.length) - 1;
     // shortcut: the exact scan is 2^V subsets, so refuse very large inputs.
     if (vertices.length > 20) {
@@ -176,7 +178,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const improvements: Array<{ mask: number; density: number }> = [];
     let considered = 0;
 
-    let step = 0;
     yield {
         ...snap(
             `Graph has ${vertices.length} vertices and ${edges.length} edges; ${total} subsets to inspect.`,

@@ -19,14 +19,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const FRAME_LIMIT = 4990;
     const NODE_LIMIT = 200000;
 
-    function* capFrames<T>(gen: Generator<T, void, unknown>): Generator<T, void, unknown> {
+    function* capFrames<T, R>(gen: Generator<T, R, unknown>): Generator<T, R, unknown> {
         let emitted = 0;
-        for (const frame of gen) {
+        let next = gen.next();
+        while (!next.done) {
             if (emitted < FRAME_LIMIT) {
                 emitted += 1;
-                yield frame;
+                yield next.value;
             }
+            next = gen.next();
         }
+        return next.value;
     }
 
     const frame = (

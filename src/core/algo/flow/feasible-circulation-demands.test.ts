@@ -3,7 +3,7 @@ import mod from "./feasible-circulation-demands";
 
 type Task = {
     vertices: string[];
-    edges: Array<[string, string, number, number]>;
+    edges: Array<[string | number, string | number, number, number]>;
     demand: number[];
 };
 

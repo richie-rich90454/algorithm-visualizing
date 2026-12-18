@@ -111,7 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edgeList: Array<[string, string]> = (
         Array.isArray(task.edges)
             ? task.edges
-            : [
+            : ([
                   ["A", "1"],
                   ["A", "2"],
                   ["B", "1"],
@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   ["C", "4"],
                   ["D", "3"],
                   ["D", "4"],
-              ]
+              ] as Array<[string, string]>)
     ).filter(([l, r]) => left.includes(l) && right.includes(r));
 
     const entities: VisualEntity[] = [

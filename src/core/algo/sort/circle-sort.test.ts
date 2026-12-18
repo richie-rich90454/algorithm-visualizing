@@ -25,7 +25,7 @@ describe("Circle Sort", () => {
             const values = frames[frames.length - 1]!.entities.map((entity) =>
                 Number(entity.value),
             );
-            expect(values).toEqual([...input].sort((a, b) => a - b));
+            expect(values).toEqual([...(input as number[])].sort((a, b) => a - b));
         }
     });
 });

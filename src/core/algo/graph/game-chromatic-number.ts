@@ -214,7 +214,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             -1,
             `Input has ${n} vertices; the exact minimax is capped at ${MAX_VERTICES}, so the game chromatic number is undecided.`,
             0,
-            { capped: true, gameChromaticNumber: null },
+            { capped: true, gameChromaticNumber: "undecided" },
         );
         return;
     }

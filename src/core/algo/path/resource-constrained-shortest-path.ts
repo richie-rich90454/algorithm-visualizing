@@ -185,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         while (cv !== null) {
             path.unshift(cv);
             if (cv === start) break;
-            const pv = (par.get(cv) as Array<string | null>)[cf];
+            const pv: string | null | undefined = (par.get(cv) as Array<string | null>)[cf];
             if (pv === null || pv === undefined) break;
             const e = (wadj[pv] ?? []).find(([t]) => t === cv);
             cf -= e ? e[2] : 0;

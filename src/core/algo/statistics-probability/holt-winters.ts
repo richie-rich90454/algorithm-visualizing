@@ -24,7 +24,7 @@
  *   - The final frame reports the one-step-ahead forecast.
  */
 
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 interface Task {
     series?: number[];
@@ -147,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const prediction = level + trend + (seasonal[slot] ?? 0);
         fitted[t] = prediction;
 
-        const frameMeta = (): Record<string, unknown> => ({
+        const frameMeta = (): Record<string, MetaValue> => ({
             ...metaAll,
             current: t,
             fitted: fitted.map((v) => Number(v.toFixed(6))),

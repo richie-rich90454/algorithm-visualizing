@@ -180,10 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     yield FR(
         step++,
-        N(
-            verts,
-            new Map(selected.map((v) => [v, "visited" as EntityState])) as [string, EntityState][],
-        ),
+        N(verts, new Map(selected.map((v) => [v, "visited" as EntityState]))),
         ME(show, new Map(), true),
         `Source side of the min cut is {${f.reachable.has(S) ? [...f.reachable].filter((v) => v !== S && v !== T).join(", ") : ""}}: these projects form the optimal closure.`,
         3,
@@ -191,13 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         ...FR(
             step++,
-            N(
-                verts,
-                new Map(selected.map((v) => [v, "visited" as EntityState])) as [
-                    string,
-                    EntityState,
-                ][],
-            ),
+            N(verts, new Map(selected.map((v) => [v, "visited" as EntityState]))),
             ME(show, new Map(), true),
             `Optimal selection {${selected.join(", ")}} with net profit ${profit}.`,
             4,

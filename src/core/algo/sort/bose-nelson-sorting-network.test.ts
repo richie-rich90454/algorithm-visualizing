@@ -24,7 +24,7 @@ describe("Bose-Nelson Sorting Network", () => {
             const frames = [...mod.run(input)];
             const final = frames[frames.length - 1]!;
             const values = final.entities.map((entity) => Number(entity.value));
-            expect(values).toEqual([...input].sort((a, b) => a - b));
+            expect(values).toEqual([...(input as number[])].sort((a, b) => a - b));
         }
     });
 });

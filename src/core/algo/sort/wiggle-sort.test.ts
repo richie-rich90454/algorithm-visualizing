@@ -25,7 +25,9 @@ describe("Wiggle Sort", () => {
             const values = frames[frames.length - 1]!.entities.map((entity) =>
                 Number(entity.value),
             );
-            expect([...values].sort((a, b) => a - b)).toEqual([...input].sort((a, b) => a - b));
+            expect([...values].sort((a, b) => a - b)).toEqual(
+                [...(input as number[])].sort((a, b) => a - b),
+            );
             values.forEach((value, index) => {
                 if (index % 2 === 1)
                     expect(value).toBeGreaterThanOrEqual(values[index - 1] as number);

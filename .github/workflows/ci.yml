@@ -76,6 +76,9 @@ jobs:
             - name: Quality gate
               run: bun scripts/quality-gate.ts
 
+            - name: Pseudocode coverage
+              run: bun scripts/quality/pseudocode-check.ts --strict
+
             - name: Frame integrity and determinism
               run: bun scripts/quality/frame-check.ts
 

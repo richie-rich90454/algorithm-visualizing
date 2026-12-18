@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         loss: h.loss,
         xs,
         ys,
-        fitted: h.fitted,
+        fitted: xs.map((x) => h.b0 + h.b1 * x),
         iteration: it,
     });
     for (let it = 0; it < history.length; it += 1) {
