@@ -63,7 +63,7 @@ export function ktoBatch(
         const ratios: number[] = [];
         for (let i = 0; i < policy.length; i += 1) {
             if ((desirable[i] ?? false) === flag)
-                ratios.push((policy[i] ?? 0) - (reference[i] ?? 0));
+                ratios.push(Math.max(-20, Math.min(20, (policy[i] ?? 0) - (reference[i] ?? 0))));
         }
         baselines[String(flag)] =
             ratios.length === 0 ? 0 : ratios.reduce((a, b) => a + b, 0) / ratios.length;

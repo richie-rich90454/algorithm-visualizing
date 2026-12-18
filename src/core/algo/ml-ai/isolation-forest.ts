@@ -97,6 +97,9 @@ export function expectedPathLength(n: number): number {
     if (n <= 1) {
         return 1;
     }
+    if (n === 2) {
+        return 1;
+    }
     const harmonic = Math.log(n - 1) + 0.5772156649015329;
     return 2 * harmonic - (2 * (n - 1)) / n;
 }

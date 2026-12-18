@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   { q: [-1, 0], k: [-1, 0.2], v: [0, 0] },
                   { q: [-0.9, 0.2], k: [-1, 0], v: [1, 1] },
               ];
-    const buckets = typeof task.buckets === "number" ? Math.max(1, task.buckets) : 2;
+    const buckets = typeof task.buckets === "number" ? Math.max(1, Math.floor(task.buckets)) : 2;
     const seed = typeof task.seed === "number" ? task.seed : 1;
     const result = lshAttention(tokens, buckets, seed);
     const n = tokens.length;

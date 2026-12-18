@@ -166,6 +166,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             let target = random() * total;
             for (let i = 0; i < points.length; i += 1) {
+                if (centers.includes(i)) {
+                    continue;
+                }
                 const weight = Number.isFinite(distances[i]!) ? distances[i]! : 0;
                 target -= weight;
                 if (target <= 0) {

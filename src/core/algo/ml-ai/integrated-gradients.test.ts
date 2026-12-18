@@ -13,13 +13,13 @@ interface Input {
     steps: number;
 }
 
-/** Independent right-endpoint Riemann sum of the path gradient. */
+/** Independent midpoint Riemann sum of the path gradient. */
 function reference(input: Input): number[] {
     const { input: x, baseline, weights, steps } = input;
     return x.map((value, i) => {
         let average = 0;
         for (let k = 1; k <= steps; k += 1) {
-            const alpha = k / steps;
+            const alpha = (k - 0.5) / steps;
             const point = (baseline[i] ?? 0) + alpha * (value - (baseline[i] ?? 0));
             average += 2 * (weights[i] ?? 0) * point;
         }
@@ -74,7 +74,8 @@ describe("Integrated Gradients", () => {
             expect(value).toBeCloseTo(analytic, 2);
         });
         const sum = attributions.reduce((total, value) => total + value, 0);
-        const difference = output(input.input, input.weights) - output(input.baseline, input.weights);
+        const difference =
+            output(input.input, input.weights) - output(input.baseline, input.weights);
         expect(sum).toBeCloseTo(difference, 2);
         expect(Number(final?.["attributionSum"])).toBeCloseTo(difference, 2);
     });

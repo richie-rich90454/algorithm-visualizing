@@ -93,12 +93,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const y = new Array<number>(n).fill(0);
     for (let i = 0; i < n; i += 1) {
         let contribution = (prefix[i] ?? 0) * h0;
-        for (let j = 0; j <= i; j += 1) {
-            const pj = prefix[j] ?? 0;
-            if (Math.abs(pj) < 1e-12) {
-                continue;
-            }
-            contribution += ((prefix[i] ?? 0) / pj) * (b[j] ?? 0) * (x[j] ?? 0);
+        // Walk backwards so a zero decay never forces a 0/0 prefix division.
+        let weight = 1;
+        for (let j = i; j >= 0; j -= 1) {
+            contribution += weight * (b[j] ?? 0) * (x[j] ?? 0);
+            weight *= a[j] ?? 0;
         }
         h[i] = Number(contribution.toFixed(9));
         y[i] = Number(((c[i] ?? 0) * contribution).toFixed(9));

@@ -59,7 +59,7 @@ export function iterativeMagnitudePruning(weights: number[], pruneRate: number, 
         if (active.length <= 1) break;
         const magnitudes = active.map((i) => Math.abs(weights[i] ?? 0));
         const rate = Math.max(0, Math.min(1, pruneRate));
-        const k = Math.min(active.length - 1, Math.max(1, Math.floor(active.length * rate)));
+        const k = Math.min(active.length - 1, Math.max(0, Math.floor(active.length * rate)));
         const localOrder = magnitudes
             .map((m, j) => ({ j, m }))
             .sort((a, b) => a.m - b.m || a.j - b.j);

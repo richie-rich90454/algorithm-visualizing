@@ -94,7 +94,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               ];
     const y: number[] = Array.isArray(task.y) && task.y.length > 0 ? task.y.slice() : [1, 2, 3, 5];
     const lambda = typeof task.lambda === "number" && task.lambda >= 0 ? task.lambda : 0.5;
-    const sweeps = Math.max(1, Math.min(typeof task.sweeps === "number" ? task.sweeps : 4, 50));
+    const sweeps = Math.max(
+        1,
+        Math.min(typeof task.sweeps === "number" ? Math.floor(task.sweeps) : 4, 50),
+    );
     const d = X[0]?.length ?? 0;
     const w = new Array<number>(d).fill(0);
     let step = 0;

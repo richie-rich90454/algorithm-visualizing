@@ -92,7 +92,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const labels: number[] = task.labels ?? [-1, -1, -1, 1, 1, 1];
     const query: Point = task.query ?? [1.4, 1.1];
-    const k = Math.max(1, Math.min(typeof task.k === "number" ? task.k : 3, points.length));
+    const k = Math.max(
+        1,
+        Math.min(typeof task.k === "number" ? Math.floor(task.k) : 3, points.length),
+    );
 
     let step = 0;
     yield {

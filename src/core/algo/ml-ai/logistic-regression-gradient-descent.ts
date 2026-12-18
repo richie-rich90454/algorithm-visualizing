@@ -101,7 +101,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [2, 2],
     ];
     const labels: number[] = task.labels ?? [0, 0, 0, 1, 1, 1];
-    const epochs = typeof task.epochs === "number" ? Math.max(1, task.epochs) : 60;
+    const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 60;
     const rate = typeof task.learningRate === "number" ? task.learningRate : 0.5;
 
     let w0 = 0;

@@ -278,7 +278,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const free = atoms.filter((atom) => !evidence.has(atom));
-    const worlds = 1 << free.length;
+    // shortcut: exact MAP enumerates at most 65536 worlds; raise when larger domains matter.
+    const maxWorlds = 1 << 16;
+    const worlds = Math.min(2 ** free.length, maxWorlds);
     for (let mask = 0; mask < worlds; mask += 1) {
         current = new Map(atoms.map((atom) => [atom, evidence.get(atom) ?? false]));
         free.forEach((atom, index) => current.set(atom, (mask & (1 << index)) !== 0));

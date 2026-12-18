@@ -8,16 +8,22 @@ import type { VisualFrame } from "@/types";
 
 interface InceptionInput {
     x: number[];
-    w1: number[][]; b1: number[];
-    w2: number[][]; b2: number[];
-    w3: number[][]; b3: number[];
-    w4: number[][]; b4: number[];
+    w1: number[][];
+    b1: number[];
+    w2: number[][];
+    b2: number[];
+    w3: number[][];
+    b3: number[];
+    w4: number[][];
+    b4: number[];
 }
 
 function affineRelu(w: number[][], b: number[], x: number[]): number[] {
     return w.map((row, index) => {
         let sum = b[index] ?? 0;
-        row.forEach((weight, j) => { sum += weight * (x[j] ?? 0); });
+        row.forEach((weight, j) => {
+            sum += weight * (x[j] ?? 0);
+        });
         return Math.max(0, sum);
     });
 }
@@ -50,10 +56,20 @@ describe("Inception module", () => {
     it("matches an independent branch-and-concatenate reference", () => {
         const cfg: InceptionInput = {
             x: [1, 0.5],
-            w1: [[0.6, 0.2]], b1: [0.1],
-            w2: [[0.3, -0.1], [0.2, 0.5]], b2: [0.05, -0.05],
-            w3: [[-0.2, 0.7]], b3: [0.0],
-            w4: [[0.5, 0.1], [-0.3, 0.4]], b4: [0.1, 0.0],
+            w1: [[0.6, 0.2]],
+            b1: [0.1],
+            w2: [
+                [0.3, -0.1],
+                [0.2, 0.5],
+            ],
+            b2: [0.05, -0.05],
+            w3: [[-0.2, 0.7]],
+            b3: [0.0],
+            w4: [
+                [0.5, 0.1],
+                [-0.3, 0.4],
+            ],
+            b4: [0.1, 0.0],
         };
         const frames = [...mod.run(cfg)];
         checkFrames(frames);
@@ -65,7 +81,9 @@ describe("Inception module", () => {
 
     it("concatenates a channel count equal to the sum of branch widths", () => {
         const frames = [...mod.run(mod.defaultInput)];
-        const total = frames.slice(0, 4).reduce((sum, frame) => sum + (frame.meta["channels"] as number), 0);
+        const total = frames
+            .slice(1, 5)
+            .reduce((sum, frame) => sum + (frame.meta["channels"] as number), 0);
         const finalChannels = frames[frames.length - 1]?.meta["channels"];
         expect(finalChannels).toBe(total);
     });
