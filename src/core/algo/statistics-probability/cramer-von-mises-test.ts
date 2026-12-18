@@ -70,7 +70,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const b = typeof task.b === "number" && task.b > a ? task.b : Math.max(...raw);
     const sorted = [...raw].sort((x, y) => x - y);
     const n = sorted.length;
-    const cdf = sorted.map((x) => Math.min(1, Math.max(0, (x - a) / (b - a))));
+    const span = b - a;
+    const cdf = sorted.map((x) =>
+        span > 0 ? Math.min(1, Math.max(0, (x - a) / span)) : x >= a ? 1 : 0,
+    );
     let w2 = 1 / (12 * n);
     for (let i = 0; i < n; i += 1) {
         const target = (2 * (i + 1) - 1) / (2 * n);

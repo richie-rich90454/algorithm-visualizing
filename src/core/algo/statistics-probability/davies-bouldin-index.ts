@@ -84,8 +84,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? task.labels
             : [0, 0, 0, 1, 1, 1, 2, 2];
     const k = Math.max(...labels) + 1;
+    const dims = Math.max(1, ...points.map((point) => point.length));
 
-    const centroids: number[][] = Array.from({ length: k }, () => [0, 0]);
+    const centroids: number[][] = Array.from({ length: k }, () => new Array<number>(dims).fill(0));
     const sizes: number[] = Array.from({ length: k }, () => 0);
     const totals: number[] = Array.from({ length: k }, () => 0);
     const scatters: number[] = Array.from({ length: k }, () => 0);
@@ -149,16 +150,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     points.forEach((point, index) => {
         const cluster = labels[index] ?? 0;
         sizes[cluster] = (sizes[cluster] ?? 0) + 1;
-        const centroid = centroids[cluster] ?? [0, 0];
-        centroid[0] = (centroid[0] ?? 0) + (point[0] ?? 0);
-        centroid[1] = (centroid[1] ?? 0) + (point[1] ?? 0);
+        const centroid = centroids[cluster] ?? [];
+        for (let d = 0; d < dims; d += 1) centroid[d] = (centroid[d] ?? 0) + (point[d] ?? 0);
         centroids[cluster] = centroid;
     });
     for (let i = 0; i < k; i += 1) {
         const size = Math.max(1, sizes[i] ?? 1);
-        const centroid = centroids[i] ?? [0, 0];
-        centroid[0] = (centroid[0] ?? 0) / size;
-        centroid[1] = (centroid[1] ?? 0) / size;
+        const centroid = centroids[i] ?? [];
+        for (let d = 0; d < dims; d += 1) centroid[d] = (centroid[d] ?? 0) / size;
         centroids[i] = centroid;
         yield {
             stepNumber: step,

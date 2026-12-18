@@ -35,8 +35,13 @@ interface GrangerInput {
     lag?: number;
 }
 
-const DEFAULT_Y = [0.5, -0.2, 0.8, 0.1, -0.4, 0.6, 0.3, -0.1, 0.7, 0.2, -0.3, 0.9, 0.4, 0.0, -0.5, 0.5, 0.1, 0.8, -0.2, 0.6];
-const DEFAULT_X = DEFAULT_Y.map((_value, t) => (t === 0 ? 0 : 0.9 * (DEFAULT_Y[t - 1] ?? 0) + 0.15 * Math.sin(t)));
+const DEFAULT_Y = [
+    0.5, -0.2, 0.8, 0.1, -0.4, 0.6, 0.3, -0.1, 0.7, 0.2, -0.3, 0.9, 0.4, 0.0, -0.5, 0.5, 0.1, 0.8,
+    -0.2, 0.6,
+];
+const DEFAULT_X = DEFAULT_Y.map((_value, t) =>
+    t === 0 ? 0 : 0.9 * (DEFAULT_Y[t - 1] ?? 0) + 0.15 * Math.sin(t),
+);
 
 function zeros(rows: number, cols: number): number[][] {
     return Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0));
@@ -44,7 +49,10 @@ function zeros(rows: number, cols: number): number[][] {
 
 function invert(matrix: number[][]): number[][] {
     const n = matrix.length;
-    const augmented = matrix.map((row, i) => [...row, ...Array.from({ length: n }, (_value, j) => (i === j ? 1 : 0))]);
+    const augmented = matrix.map((row, i) => [
+        ...row,
+        ...Array.from({ length: n }, (_value, j) => (i === j ? 1 : 0)),
+    ]);
     for (let col = 0; col < n; col += 1) {
         let pivot = col;
         for (let row = col + 1; row < n; row += 1) {
@@ -91,15 +99,22 @@ function leastSquares(design: number[][], response: number[]): OlsResult {
         }
     }
     const inverse = invert(xtx);
-    const beta = inverse.map((row) => row.reduce((sum, value, j) => sum + value * (xty[j] ?? 0), 0));
-    const residuals = response.map((value, i) => value - design[i]!.reduce((sum, entry, j) => sum + entry * (beta[j] ?? 0), 0));
+    const beta = inverse.map((row) =>
+        row.reduce((sum, value, j) => sum + value * (xty[j] ?? 0), 0),
+    );
+    const residuals = response.map(
+        (value, i) => value - design[i]!.reduce((sum, entry, j) => sum + entry * (beta[j] ?? 0), 0),
+    );
     const rss = residuals.reduce((sum, value) => sum + value * value, 0);
     return { beta, inverse, rss, sigma2: rss / Math.max(1, rows - cols) };
 }
 
 /** Lanczos approximation of the log-gamma function. */
 function logGamma(z: number): number {
-    const coefficients = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+    const coefficients = [
+        76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,
+        0.1208650973866179e-2, -0.5395239384953e-5,
+    ];
     let y = z;
     let tmp = z + 5.5;
     tmp -= (z + 0.5) * Math.log(tmp);
@@ -164,7 +179,9 @@ function regularizedBeta(x: number, a: number, b: number): number {
     if (x >= 1) {
         return 1;
     }
-    const front = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    const front = Math.exp(
+        logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x),
+    );
     if (x < (a + 1) / (a + b + 2)) {
         return (front * betaContinuedFraction(a, b, x)) / a;
     }
@@ -193,7 +210,12 @@ function fCritical(d1: number, d2: number): number {
     return (low + high) / 2;
 }
 
-function tableCells(terms: string[], values: (number | string)[][], columns: string[], activeRow: number): VisualEntity[] {
+function tableCells(
+    terms: string[],
+    values: (number | string)[][],
+    columns: string[],
+    activeRow: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     terms.forEach((term, r) => {
         (values[r] ?? []).forEach((value, c) => {
@@ -234,9 +256,15 @@ function summaryCells(entries: [string, number][]): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GrangerInput | null) ?? {};
     const x = Array.isArray(task.x) && task.x.length > 3 ? task.x.map(Number) : DEFAULT_X;
-    const y = Array.isArray(task.y) && task.y.length === x.length ? task.y.map(Number) : DEFAULT_Y.slice(0, x.length);
+    const y =
+        Array.isArray(task.y) && task.y.length === x.length
+            ? task.y.map(Number)
+            : DEFAULT_Y.slice(0, x.length);
     const n = x.length;
-    const lag = Math.min(Math.max(1, Math.floor(task.lag ?? 2)), Math.max(1, Math.floor((n - 3) / 3)));
+    const lag = Math.min(
+        Math.max(1, Math.floor(task.lag ?? 2)),
+        Math.max(1, Math.floor((n - 3) / 3)),
+    );
 
     const restrictedDesign: number[][] = [];
     const unrestrictedDesign: number[][] = [];
@@ -255,18 +283,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         response.push(x[t] ?? 0);
     }
 
-    const xTerms = ["constant", ...Array.from({ length: lag }, (_value, index) => `x_{t-${index + 1}}`)];
+    const xTerms = [
+        "constant",
+        ...Array.from({ length: lag }, (_value, index) => `x_{t-${index + 1}}`),
+    ];
     const yTerms = Array.from({ length: lag }, (_value, index) => `y_{t-${index + 1}}`);
     const restricted = leastSquares(restrictedDesign, response);
     const unrestricted = leastSquares(unrestrictedDesign, response);
     const dof = Math.max(1, response.length - unrestrictedDesign[0]!.length);
-    const fStatistic = Math.max(0, ((restricted.rss - unrestricted.rss) / lag) / (unrestricted.rss / dof));
+    const fStatistic = Math.max(
+        0,
+        (restricted.rss - unrestricted.rss) / lag / (unrestricted.rss / dof),
+    );
     const criticalValue = fCritical(lag, dof);
-    const pValue = 1 - fCdf(fStatistic, lag, dof);
+    const pValue = Math.min(1, Math.max(0, 1 - fCdf(fStatistic, lag, dof)));
     const reject = fStatistic > criticalValue;
 
     let step = 0;
-    const emit = (line: number, description: string, entities: VisualEntity[], extra: Record<string, number | boolean | string | number[]> = {}): VisualFrame => {
+    const emit = (
+        line: number,
+        description: string,
+        entities: VisualEntity[],
+        extra: Record<string, number | boolean | string | number[]> = {},
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities,
@@ -291,33 +330,79 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(0, `Using lag order ${lag} on ${n} observations of both series.`, summaryCells([["lag", lag], ["rows", response.length], ["n", n]]));
-    yield emit(1, `Built a restricted design with ${xTerms.length} terms and an unrestricted design with ${xTerms.length + yTerms.length} terms.`, summaryCells([["xTerms", xTerms.length], ["yTerms", yTerms.length]]));
+    yield emit(
+        0,
+        `Using lag order ${lag} on ${n} observations of both series.`,
+        summaryCells([
+            ["lag", lag],
+            ["rows", response.length],
+            ["n", n],
+        ]),
+    );
+    yield emit(
+        1,
+        `Built a restricted design with ${xTerms.length} terms and an unrestricted design with ${xTerms.length + yTerms.length} terms.`,
+        summaryCells([
+            ["xTerms", xTerms.length],
+            ["yTerms", yTerms.length],
+        ]),
+    );
 
     yield emit(
         2,
         "Fit the restricted model of X on its own lags.",
-        tableCells(xTerms, restricted.beta.map((value) => [value]), ["estimate"], -1),
+        tableCells(
+            xTerms,
+            restricted.beta.map((value) => [value]),
+            ["estimate"],
+            -1,
+        ),
     );
 
-    yield emit(3, `Restricted residual sum of squares is ${restricted.rss.toFixed(6)}.`, summaryCells([["rssRestricted", restricted.rss], ["sigma2Restricted", restricted.sigma2]]));
+    yield emit(
+        3,
+        `Restricted residual sum of squares is ${restricted.rss.toFixed(6)}.`,
+        summaryCells([
+            ["rssRestricted", restricted.rss],
+            ["sigma2Restricted", restricted.sigma2],
+        ]),
+    );
 
     const unrestrictedRows = unrestricted.beta.map((value, index) => {
-        const standardError = Math.sqrt(Math.max(0, unrestricted.sigma2 * (unrestricted.inverse[index]?.[index] ?? 0)));
+        const standardError = Math.sqrt(
+            Math.max(0, unrestricted.sigma2 * (unrestricted.inverse[index]?.[index] ?? 0)),
+        );
         return [value, standardError, value / Math.max(1e-12, standardError)];
     });
     yield emit(
         4,
         "Fit the unrestricted model adding the lags of Y.",
-        tableCells([...xTerms, ...yTerms], unrestrictedRows, ["estimate", "stdError", "t"], xTerms.length),
+        tableCells(
+            [...xTerms, ...yTerms],
+            unrestrictedRows,
+            ["estimate", "stdError", "t"],
+            xTerms.length,
+        ),
     );
 
-    yield emit(5, `Unrestricted residual sum of squares is ${unrestricted.rss.toFixed(6)}.`, summaryCells([["rssUnrestricted", unrestricted.rss], ["sigma2Unrestricted", unrestricted.sigma2], ["dof", dof]]));
+    yield emit(
+        5,
+        `Unrestricted residual sum of squares is ${unrestricted.rss.toFixed(6)}.`,
+        summaryCells([
+            ["rssUnrestricted", unrestricted.rss],
+            ["sigma2Unrestricted", unrestricted.sigma2],
+            ["dof", dof],
+        ]),
+    );
 
     yield emit(
         6,
         `F statistic is ${fStatistic.toFixed(6)} with p-value ${pValue.toFixed(6)}.`,
-        summaryCells([["F", fStatistic], ["pValue", pValue], ["critical", criticalValue]]),
+        summaryCells([
+            ["F", fStatistic],
+            ["pValue", pValue],
+            ["critical", criticalValue],
+        ]),
     );
 
     yield emit(
@@ -325,7 +410,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         reject
             ? `Done: F ${fStatistic.toFixed(4)} exceeds ${criticalValue.toFixed(4)}, so Y Granger-causes X.`
             : `Done: F ${fStatistic.toFixed(4)} does not exceed ${criticalValue.toFixed(4)}, so Y does not Granger-cause X.`,
-        summaryCells([["F", fStatistic], ["critical", criticalValue], ["reject", reject ? 1 : 0]]),
+        summaryCells([
+            ["F", fStatistic],
+            ["critical", criticalValue],
+            ["reject", reject ? 1 : 0],
+        ]),
         { done: true },
     );
 }

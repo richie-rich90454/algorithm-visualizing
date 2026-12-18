@@ -148,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         high,
         panels,
     );
-    const mode = eta > b ? (1 / b) * Math.log(eta / b) : 0;
+    const mode = b > eta ? (1 / b) * Math.log(b / eta) : 0;
 
     yield {
         stepNumber: step,

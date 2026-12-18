@@ -70,11 +70,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : 0.5;
     const threshold = typeof task.threshold === "number" && task.threshold > 0 ? task.threshold : 2;
     const n = chain.length;
-    const nA = Math.max(2, Math.min(n - 2, Math.floor(n * firstFraction)));
-    const nB = Math.max(2, Math.min(n - nA, Math.floor(n * lastFraction)));
+    const nA = n > 0 ? Math.min(n, Math.max(2, Math.floor(n * firstFraction))) : 0;
+    const nB = n - nA > 0 ? Math.min(n - nA, Math.max(2, Math.floor(n * lastFraction))) : 0;
 
     const mean = (values: number[]): number =>
-        values.reduce((sum, value) => sum + value, 0) / values.length;
+        values.length === 0 ? 0 : values.reduce((sum, value) => sum + value, 0) / values.length;
     const variance = (values: number[], mu: number): number => {
         if (values.length < 2) return 0;
         return (
@@ -88,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const meanB = mean(last);
     const varA = variance(first, meanA);
     const varB = variance(last, meanB);
-    const standardError = Math.sqrt(varA / nA + varB / nB);
+    const standardError = Math.sqrt(varA / Math.max(1, nA) + varB / Math.max(1, nB));
     const zScore = standardError > 0 ? (meanA - meanB) / standardError : 0;
     const converged = Math.abs(zScore) < threshold;
 

@@ -34,7 +34,14 @@ interface DemingInput {
     delta?: number;
 }
 
-function node(id: string, label: string, value: number, x: number, y: number, state: EntityState): VisualEntity {
+function node(
+    id: string,
+    label: string,
+    value: number,
+    x: number,
+    y: number,
+    state: EntityState,
+): VisualEntity {
     return {
         id,
         type: "node",
@@ -49,10 +56,25 @@ function node(id: string, label: string, value: number, x: number, y: number, st
     };
 }
 
-function makeEntities(points: Point[], mean: Point | null, line: [Point, Point] | null): VisualEntity[] {
-    const entities = points.map(([x, y], i) => node(`point-${i}`, `(${x}, ${y})`, y, x, y, "visited"));
+function makeEntities(
+    points: Point[],
+    mean: Point | null,
+    line: [Point, Point] | null,
+): VisualEntity[] {
+    const entities = points.map(([x, y], i) =>
+        node(`point-${i}`, `(${x}, ${y})`, y, x, y, "visited"),
+    );
     if (mean) {
-        entities.push(node("mean", `mean (${mean[0].toFixed(2)}, ${mean[1].toFixed(2)})`, mean[1], mean[0], mean[1], "comparing"));
+        entities.push(
+            node(
+                "mean",
+                `mean (${mean[0].toFixed(2)}, ${mean[1].toFixed(2)})`,
+                mean[1],
+                mean[0],
+                mean[1],
+                "comparing",
+            ),
+        );
     }
     if (line) {
         entities.push(node("line-start", "start", line[0][1], line[0][0], line[0][1], "sorted"));
@@ -77,18 +99,19 @@ function lineEdge(line: [Point, Point] | null): VisualEdge[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DemingInput | null) ?? {};
-    const points: Point[] = Array.isArray(task.points) && task.points.length > 1
-        ? task.points.map((p) => [Number(p[0]), Number(p[1])] as Point)
-        : [
-              [1, 3.2],
-              [2, 4.8],
-              [3, 7.1],
-              [4, 8.9],
-              [5, 11.2],
-              [6, 12.8],
-              [7, 15.1],
-              [8, 16.9],
-          ];
+    const points: Point[] =
+        Array.isArray(task.points) && task.points.length > 1
+            ? task.points.map((p) => [Number(p[0]), Number(p[1])] as Point)
+            : [
+                  [1, 3.2],
+                  [2, 4.8],
+                  [3, 7.1],
+                  [4, 8.9],
+                  [5, 11.2],
+                  [6, 12.8],
+                  [7, 15.1],
+                  [8, 16.9],
+              ];
     const delta = typeof task.delta === "number" && task.delta > 0 ? task.delta : 4;
     const n = points.length;
 
@@ -224,7 +247,7 @@ const module: AlgorithmModule = {
             "The slope is the minimizer of the weighted distance objective, not of vertical residuals.",
         ],
         correctness:
-            "For a line y = a + beta x the weighted distance from a point reduces to (y - a - beta x)^2 / (delta + beta^2). Minimizing over a gives a = y bar - beta x bar, and minimizing over beta yields the quadratic delta beta^2 - d beta - Sxy = 0 with d = Syy - delta Sxx. The positive root displayed is (d + sqrt(d^2 + 4 delta Sxy^2)) / (2 Sxy), which reduces to Sxy-appropriate values when d vanishes. The test compares it against a direct numerical minimization of the distance objective.",
+            "For a line y = a + beta x the weighted distance from a point reduces to (y - a - beta x)^2 / (delta + beta^2). Minimizing over a gives a = y bar - beta x bar, and minimizing over beta yields the quadratic Sxy beta^2 - d beta - delta Sxy = 0 with d = Syy - delta Sxx. The positive root displayed is (d + sqrt(d^2 + 4 delta Sxy^2)) / (2 Sxy), which reduces to Sxy-appropriate values when d vanishes. The test compares it against a direct numerical minimization of the distance objective.",
         complexityRationale:
             "Two passes over the points compute the means and the centered sums, and the slope and intercept are constant-time formulas, so time is O(n). The entities are O(n).",
         uses: [
