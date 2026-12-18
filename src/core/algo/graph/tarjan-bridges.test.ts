@@ -24,8 +24,7 @@ describe("TarjanBridges", () => {
     });
 
     it("matches a brute-force bridge count", () => {
-        const graph = (tarjanBridges.defaultInput as { graph: Record<string, string[]> })
-            .graph;
+        const graph = (tarjanBridges.defaultInput as { graph: Record<string, string[]> }).graph;
         const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])];
         const components = (skip: string | null): number => {
             const seen = new Set<string>();
@@ -55,5 +54,12 @@ describe("TarjanBridges", () => {
         const expected = [...pairs].filter((key) => components(key) > base).length;
         const frames = [...tarjanBridges.run(tarjanBridges.defaultInput)];
         expect(frames.at(-1)?.meta["bridges"]).toBe(expected);
+    });
+
+    it("treats a parallel edge as an alternate route, not a bridge", () => {
+        const frames = [
+            ...tarjanBridges.run({ graph: { A: ["B", "B"], B: ["A", "A"] } }),
+        ] as Array<{ meta: Record<string, unknown> }>;
+        expect(frames.at(-1)?.meta["bridges"]).toBe(0);
     });
 });

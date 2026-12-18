@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield snap(
         girth < Infinity
-            ? `Girth = ${girth}: the triangle closes at ${witness}.`
+            ? `Girth = ${girth}: the shortest cycle closes at ${witness}.`
             : "Acyclic – girth is infinite.",
         4,
         { girth: girth < Infinity ? girth : -1, witness: witness || "none" },

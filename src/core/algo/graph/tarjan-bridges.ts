@@ -52,7 +52,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["D"],
     };
 
-    const vertices = Object.keys(adjacency);
+    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
 
@@ -109,9 +109,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const edge of edges) {
             edge.state = "idle";
         }
+        let usedParentEdge = false;
         for (const neighbor of adjacency[v] ?? []) {
-            // Skip the edge back to the parent – it is not a back edge.
-            if (neighbor === parent) {
+            // Skip only the tree edge back to the parent; a parallel edge is a back edge.
+            if (neighbor === parent && !usedParentEdge) {
+                usedParentEdge = true;
                 continue;
             }
 

@@ -80,14 +80,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(`PageRank d=${d}: every node starts at ${(1 / n).toFixed(3)}.`, 0, {});
     step += 1;
     for (let k = 1; k <= iters; k += 1) {
-        const next = new Map<string, number>();
-        for (const v of labels) {
-            let s = 0;
-            for (const u of labels) {
-                const out = adjacency[u] ?? [];
-                if (out.includes(v)) s += (rank.get(u) as number) / out.length;
+        const next = new Map<string, number>(labels.map((v) => [v, (1 - d) / n]));
+        for (const u of labels) {
+            const out = adjacency[u] ?? [];
+            for (const v of out) {
+                next.set(v, (next.get(v) as number) + (d * (rank.get(u) as number)) / out.length);
             }
-            next.set(v, (1 - d) / n + d * s);
         }
         rank = next;
         clr();
