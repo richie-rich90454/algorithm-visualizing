@@ -111,7 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             [3, `Example ${i}: weight = (1 - u^2)^2 = ${(r?.weight ?? 0).toFixed(3)}.`],
             [
                 4,
-                `Example ${i}: loss = c^2/6 * (1 - weight^3) = ${(r?.loss ?? 0).toFixed(4)}${r?.rejected ? " - rejected as an outlier" : ""}.`,
+                `Example ${i}: loss = c^2/6 * (1 - (1 - u^2)^3) = ${(r?.loss ?? 0).toFixed(4)}${r?.rejected ? " - rejected as an outlier" : ""}.`,
             ],
         ];
         for (const [line, description] of lines) {

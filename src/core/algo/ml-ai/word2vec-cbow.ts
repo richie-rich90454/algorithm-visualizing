@@ -76,6 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const next = weightStream(19);
     const W1 = Array.from({ length: V }, () => Array.from({ length: dim }, next));
     let W2 = Array.from({ length: V }, () => Array.from({ length: dim }, next));
+    const W2Initial = W2.map((row) => row.slice());
 
     const contextIndices: number[] = [];
     for (let offset = 1; offset <= window; offset += 1) {
@@ -117,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dim,
             h,
             W1: W1.flat(),
-            W2Before: W2.flat(),
+            W2Before: W2Initial.flat(),
             W2After: W2.flat(),
             pBefore,
             pAfter: [],
@@ -135,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         dim,
         h,
         W1: W1.flat(),
-        W2Before: W2.flat(),
+        W2Before: W2Initial.flat(),
         W2After: W2.flat(),
         pBefore,
         pAfter: [],
@@ -236,7 +237,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dim,
             h,
             W1: W1.flat(),
-            W2Before: W2.flat(),
+            W2Before: W2Initial.flat(),
             W2After: W2.flat(),
             pBefore,
             pAfter,
@@ -261,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dim,
             h,
             W1: W1.flat(),
-            W2Before: W2.flat(),
+            W2Before: W2Initial.flat(),
             W2After: W2.flat(),
             pBefore,
             pAfter,

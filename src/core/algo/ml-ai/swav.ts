@@ -212,24 +212,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(q2, -1, true),
-        edges: [],
-        description: `Done: mean swapped-prediction loss ${loss.toFixed(6)} over ${b} samples.`,
-        codeLineNumber: 5,
-        layout: "grid",
-        meta: {
-            step,
-            rows: b,
-            cols: k,
-            loss,
-            sampleLosses,
-            assignments: q1.flat(),
-        },
-    };
-    step += 1;
-
-    yield {
-        stepNumber: step,
         entities: makeCells(q1, -1, false),
         edges: [],
         description: `Build log-softmax scores for each view over the ${k} prototypes.`,
@@ -243,6 +225,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sinkhornIters: iters,
             loss: 0,
             logSoftmax1: ls1.flat(),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(q2, -1, true),
+        edges: [],
+        description: `Mean swapped-prediction loss ${loss.toFixed(6)} over ${b} samples.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            step,
+            rows: b,
+            cols: k,
+            loss,
+            sampleLosses,
+            assignments: q1.flat(),
         },
     };
     step += 1;

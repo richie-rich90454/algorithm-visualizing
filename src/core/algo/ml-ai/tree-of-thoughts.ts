@@ -202,6 +202,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const id of frontier) {
             visited.add(id);
             for (const child of childrenOf.get(id) ?? []) {
+                if (visited.has(child.id)) {
+                    continue;
+                }
                 candidates.add(child.id);
                 next.push(child);
             }

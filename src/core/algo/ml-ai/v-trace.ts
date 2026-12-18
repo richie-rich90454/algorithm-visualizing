@@ -148,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(steps, T + 1),
         edges: [],
-        description: `Initialize the horizon target to the bootstrap value ${(steps[T - 1]?.target ?? 0).toFixed(3)}.`,
+        description: `Initialize the horizon target to the bootstrap value ${(nextValues[T - 1] ?? 0).toFixed(3)}.`,
         codeLineNumber: 3,
         layout: "grid",
         meta: { rows: T, cols, targets: steps.map((s) => s.target) },
