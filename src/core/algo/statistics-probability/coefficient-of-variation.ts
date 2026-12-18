@@ -49,7 +49,7 @@ function makeBars(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; sample?: boolean } | null) ?? {};
     const values: number[] = Array.isArray(task.values)
-        ? task.values.map((v) => Number(v) || 0)
+        ? task.values.slice(0, 500).map((v) => Number(v) || 0)
         : [2, 4, 4, 4, 5, 5, 7, 9];
     const sample = task.sample === true;
     const n = values.length;

@@ -52,7 +52,7 @@ function makeBars(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; lambda?: number } | null) ?? {};
     const values: number[] = Array.isArray(task.values)
-        ? task.values.map((v) => Math.max(1e-6, Number(v) || 1e-6))
+        ? task.values.slice(0, 500).map((v) => Math.max(1e-6, Number(v) || 1e-6))
         : [1, 2, 4, 8, 16, 32];
     const lambda = typeof task.lambda === "number" ? task.lambda : 0.5;
     const n = values.length;

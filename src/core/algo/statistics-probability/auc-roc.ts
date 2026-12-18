@@ -64,7 +64,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels: number[] = Array.isArray(task.labels)
         ? task.labels.map(Number)
         : [1, 1, 0, 1, 0, 1, 0, 0];
-    const n = Math.min(scores.length, labels.length);
+    const n = Math.min(500, scores.length, labels.length);
     const items: Item[] = Array.from({ length: n }, (_, index) => ({
         score: scores[index] ?? 0,
         label: labels[index] === 1 ? 1 : 0,

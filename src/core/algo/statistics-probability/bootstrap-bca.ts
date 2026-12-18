@@ -153,7 +153,10 @@ function makeBootNodes(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BcaInput | null) ?? {};
     const raw = Array.isArray(task.data)
-        ? task.data.map((value) => Number(value)).filter((value) => Number.isFinite(value))
+        ? task.data
+              .slice(0, 500)
+              .map((value) => Number(value))
+              .filter((value) => Number.isFinite(value))
         : [];
     const data = raw.length >= 3 ? raw : [2, 4, 4, 4, 5, 5, 7, 9];
     const n = data.length;

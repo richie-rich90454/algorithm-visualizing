@@ -62,7 +62,7 @@ function wrap(angle: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { angles?: number[] } | null) ?? {};
     const angles: number[] = Array.isArray(task.angles)
-        ? task.angles.slice()
+        ? task.angles.slice(0, 500)
         : [0.1, 0.4, 0.7, 1.0, 0.5, 1.3];
     const n = angles.length;
 

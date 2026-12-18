@@ -60,14 +60,20 @@ function groupStats(group: number[]): { n: number; variance: number } {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { groups?: number[][]; alpha?: number } | null) ?? {};
-    const groups: number[][] =
-        Array.isArray(task.groups) && task.groups.length >= 2
-            ? task.groups.filter((g) => Array.isArray(g) && g.length >= 2)
-            : [
-                  [4, 5, 6, 5, 4],
-                  [5, 6, 7, 6, 5],
-                  [4, 4, 5, 6, 6],
-              ];
+    const groups: number[][] = (() => {
+        if (Array.isArray(task.groups) && task.groups.length >= 2) {
+            const filtered = task.groups
+                .filter((g) => Array.isArray(g) && g.length >= 2)
+                .slice(0, 50)
+                .map((g) => g.map(Number));
+            if (filtered.length >= 2) return filtered;
+        }
+        return [
+            [4, 5, 6, 5, 4],
+            [5, 6, 7, 6, 5],
+            [4, 4, 5, 6, 6],
+        ];
+    })();
     const alpha =
         typeof task.alpha === "number" && task.alpha > 0 && task.alpha < 1 ? task.alpha : 0.05;
     const stats = groups.map(groupStats);

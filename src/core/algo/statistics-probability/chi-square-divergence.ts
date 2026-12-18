@@ -66,8 +66,8 @@ function makeBars(contributions: number[], current: number, done: boolean): Visu
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DivergenceInput | null) ?? {};
-    const rawP: number[] = Array.isArray(task.p) ? task.p : [0.5, 0.25, 0.25, 0];
-    const rawQ: number[] = Array.isArray(task.q) ? task.q : [0.1, 0.2, 0.3, 0.4];
+    const rawP: number[] = Array.isArray(task.p) ? task.p.slice(0, 500) : [0.5, 0.25, 0.25, 0];
+    const rawQ: number[] = Array.isArray(task.q) ? task.q.slice(0, 500) : [0.1, 0.2, 0.3, 0.4];
     const m = Math.max(rawP.length, rawQ.length);
     const p = normalize(Array.from({ length: m }, (_, i) => rawP[i] ?? 0));
     const q = normalize(

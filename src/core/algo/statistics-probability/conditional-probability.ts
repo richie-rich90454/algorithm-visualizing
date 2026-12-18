@@ -71,14 +71,17 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TableInput | null) ?? {};
     const table: number[][] = Array.isArray(task.table)
-        ? task.table.map((row) => [...row])
+        ? task.table.slice(0, 100).map((row) => (Array.isArray(row) ? row.slice(0, 100) : []))
         : [
               [80, 10],
               [5, 20],
           ];
     const rows = table.length;
     const cols = rows > 0 ? (table[0]?.length ?? 0) : 0;
-    const givenColumn = Math.max(0, Math.min(cols - 1, Math.floor(task.givenColumn ?? cols - 1)));
+    const givenColumn = Math.max(
+        0,
+        Math.min(cols - 1, Math.floor(Number(task.givenColumn ?? cols - 1)) || 0),
+    );
     let columnTotal = 0;
     for (let r = 0; r < rows; r += 1) {
         columnTotal += table[r]?.[givenColumn] ?? 0;
@@ -130,7 +133,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Conditional distribution given column ${givenColumn}: [${conditionals.map((v) => v.toFixed(3)).join(", ")}].`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows, cols, givenColumn, columnTotal, conditionals, total: conditionals.reduce((a, b) => a + b, 0) },
+        meta: {
+            rows,
+            cols,
+            givenColumn,
+            columnTotal,
+            conditionals,
+            total: conditionals.reduce((a, b) => a + b, 0),
+        },
     };
 }
 

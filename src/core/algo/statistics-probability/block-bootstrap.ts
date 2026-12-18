@@ -62,7 +62,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } | null) ?? {};
     const data =
         Array.isArray(task.data) && task.data.length > 0
-            ? task.data.map((value) => Number(value)).filter((value) => Number.isFinite(value))
+            ? task.data
+                  .slice(0, 500)
+                  .map((value) => Number(value))
+                  .filter((value) => Number.isFinite(value))
             : [3, 4, 4, 5, 6, 7, 9, 10, 12];
     const n = data.length;
     const blockLength = Math.min(

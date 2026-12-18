@@ -87,13 +87,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.isArray(task.series) ? task.series : [10, 12, 13, 15, 14, 17, 16, 19, 21, 20]
     )
         .map((v) => Number(v))
-        .filter((v) => Number.isFinite(v));
+        .filter((v) => Number.isFinite(v))
+        .slice(0, 500);
     const safeSeries = series.length >= 3 ? series : [10, 12, 13, 15, 14, 17, 16, 19, 21, 20];
     const d = Math.min(2, Math.max(0, Math.floor(Number(task.d ?? 1)) || 0));
-    const p = Math.max(0, (Array.isArray(task.phi) ? task.phi : [0.6]).length);
-    const q = Math.max(0, (Array.isArray(task.theta) ? task.theta : [0.4]).length);
-    const phi = Array.isArray(task.phi) ? task.phi.map((v) => Number(v)) : [0.6];
-    const theta = Array.isArray(task.theta) ? task.theta.map((v) => Number(v)) : [0.4];
+    const phiInput = Array.isArray(task.phi) ? task.phi.slice(0, 20) : [0.6];
+    const thetaInput = Array.isArray(task.theta) ? task.theta.slice(0, 20) : [0.4];
+    const p = phiInput.length;
+    const q = thetaInput.length;
+    const phi = phiInput.map((v) => Number(v));
+    const theta = thetaInput.map((v) => Number(v));
     const steps = Math.min(10, Math.max(0, Math.floor(Number(task.steps ?? 3)) || 0));
 
     // Differencing levels: levels[j] is the series differenced j times.

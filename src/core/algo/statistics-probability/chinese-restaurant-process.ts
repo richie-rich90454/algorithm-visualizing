@@ -38,9 +38,11 @@ function makeBars(sizes: number[], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { customers?: number; alpha?: number; seed?: number } | null) ?? {};
-    const customers = typeof task.customers === "number" ? Math.max(1, Math.floor(task.customers)) : 10;
+    const task = (input as { customers?: number; alpha?: number; seed?: number } | null) ?? {};
+    const customers =
+        typeof task.customers === "number"
+            ? Math.min(500, Math.max(1, Math.floor(task.customers)))
+            : 10;
     const alpha = typeof task.alpha === "number" && task.alpha > 0 ? task.alpha : 1;
     const seed = typeof task.seed === "number" ? task.seed : 2024;
     const random = mulberry32(seed);

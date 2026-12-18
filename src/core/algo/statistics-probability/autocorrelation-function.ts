@@ -43,12 +43,14 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { series?: number[]; maxLag?: number } | null) ?? {};
-    const series = task.series ?? [1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2];
+    const series = (task.series ?? [1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2]).slice(0, 1000);
     const n = series.length;
-    const maxLag =
+    const maxLag = Math.max(
+        0,
         typeof task.maxLag === "number"
-            ? Math.max(1, Math.min(Math.max(1, n - 1), Math.floor(task.maxLag)))
-            : Math.min(8, n - 1);
+            ? Math.min(200, Math.max(1, n - 1), Math.floor(task.maxLag))
+            : Math.min(8, Math.max(0, n - 1)),
+    );
     const mean = n > 0 ? series.reduce((a, b) => a + b, 0) / n : 0;
     const centered = series.map((value) => value - mean);
     const denominator = centered.reduce((a, value) => a + value * value, 0) || 1;
@@ -103,7 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(acf, maxLag + 1, true),
         edges: [],
-        description: `Autocorrelation complete: lag zero is ${(acf[0] as number).toFixed(4)}, variance ${(denominator / Math.max(1, n)).toFixed(4)}.`,
+        description: `Autocorrelation complete: lag zero is ${(acf[0] ?? 0).toFixed(4)}, variance ${(denominator / Math.max(1, n)).toFixed(4)}.`,
         codeLineNumber: 4,
         layout: "array",
         meta: { n, maxLag, mean, variance: denominator / Math.max(1, n), acf, complete: true },

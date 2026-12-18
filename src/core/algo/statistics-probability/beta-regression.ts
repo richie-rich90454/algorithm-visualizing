@@ -113,16 +113,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             learningRate?: number;
             iterations?: number;
         } | null) ?? {};
-    const xs: number[] = task.xs ?? [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];
-    const ys: number[] = task.ys ?? [0.18, 0.22, 0.3, 0.38, 0.42, 0.55, 0.62, 0.7, 0.78];
+    const rawXs: number[] = task.xs ?? [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];
+    const rawYs: number[] = task.ys ?? [0.18, 0.22, 0.3, 0.38, 0.42, 0.55, 0.62, 0.7, 0.78];
     const phi = typeof task.precision === "number" && task.precision > 0 ? task.precision : 8;
     const lr =
-        typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 1;
+        typeof task.learningRate === "number" &&
+        Number.isFinite(task.learningRate) &&
+        task.learningRate > 0
+            ? task.learningRate
+            : 1;
     const iterations =
         typeof task.iterations === "number" && task.iterations >= 1
-            ? Math.floor(task.iterations)
+            ? Math.min(500, Math.floor(task.iterations))
             : 40;
-    const n = xs.length;
+    const n = Math.min(rawXs.length, rawYs.length, 200);
+    const xs = rawXs.slice(0, n);
+    const ys = rawYs.slice(0, n);
 
     const meanAt = (b0: number, b1: number): number[] => xs.map((x) => sigmoid(b0 + b1 * x));
     const logLikelihood = (mus: number[]): number => {

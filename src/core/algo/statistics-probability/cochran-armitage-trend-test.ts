@@ -32,7 +32,10 @@ function erf(x: number): number {
     const sign = x < 0 ? -1 : 1;
     const ax = Math.abs(x);
     const t = 1 / (1 + 0.3275911 * ax);
-    const poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+    const poly =
+        ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
+            0.254829592) *
+        t;
     return sign * (1 - poly * Math.exp(-ax * ax));
 }
 
@@ -68,8 +71,12 @@ function makeCells(table: number[][], scores: number[], activeColumn: number): V
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { table?: number[][]; scores?: number[] } | null) ?? {};
     const table =
-        Array.isArray(task.table) && task.table.length >= 2 && task.table.every((row) => Array.isArray(row))
-            ? task.table.map((row) => row.map((value) => (Number.isFinite(value) ? value : 0)))
+        Array.isArray(task.table) &&
+        task.table.length >= 2 &&
+        task.table.every((row) => Array.isArray(row))
+            ? task.table.map((row) =>
+                  row.slice(0, 200).map((value) => (Number.isFinite(value) ? value : 0)),
+              )
             : [
                   [12, 18, 25],
                   [38, 32, 20],
@@ -87,9 +94,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const failureTotal = failures.reduce((acc, value) => acc + value, 0);
     const total = successTotal + failureTotal;
     const proportion = total > 0 ? successTotal / total : 0;
-    const scoreTotal = columnTotals.reduce((acc, value, index) => acc + value * (scores[index] ?? 0), 0);
+    const scoreTotal = columnTotals.reduce(
+        (acc, value, index) => acc + value * (scores[index] ?? 0),
+        0,
+    );
     const meanScore = total > 0 ? scoreTotal / total : 0;
-    const scoreSquares = columnTotals.reduce((acc, value, index) => acc + value * Math.pow(scores[index] ?? 0, 2), 0);
+    const scoreSquares = columnTotals.reduce(
+        (acc, value, index) => acc + value * Math.pow(scores[index] ?? 0, 2),
+        0,
+    );
 
     let statistic = 0;
     let variance = 0;
@@ -128,7 +141,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Column ${column + 1}: observed ${observed}, expected ${expected.toFixed(3)} under independence.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { statistic, variance, z: 0, pValue: 1, observed, expected, columnScore: scores[column] ?? 0 },
+            meta: {
+                statistic,
+                variance,
+                z: 0,
+                pValue: 1,
+                observed,
+                expected,
+                columnScore: scores[column] ?? 0,
+            },
         };
         step += 1;
 
@@ -137,17 +158,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(table, scores, column),
             edges: [],
-            description: `Add ${(scores[column] ?? 0)} times (${observed} - ${expected.toFixed(3)}) to the trend statistic: T = ${statistic.toFixed(4)}.`,
+            description: `Add ${scores[column] ?? 0} times (${observed} - ${expected.toFixed(3)}) to the trend statistic: T = ${statistic.toFixed(4)}.`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { statistic, variance, z: 0, pValue: 1, observed, expected, columnScore: scores[column] ?? 0 },
+            meta: {
+                statistic,
+                variance,
+                z: 0,
+                pValue: 1,
+                observed,
+                expected,
+                columnScore: scores[column] ?? 0,
+            },
         };
         step += 1;
     }
 
     variance =
         total > 1
-            ? proportion * (1 - proportion) * (total / (total - 1)) * (scoreSquares - total * meanScore * meanScore)
+            ? proportion *
+              (1 - proportion) *
+              (total / (total - 1)) *
+              (scoreSquares - total * meanScore * meanScore)
             : 0;
     yield {
         stepNumber: step,

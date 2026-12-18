@@ -118,7 +118,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [1, 0.3],
         [0.3, 1],
     ];
-    const steps = typeof task.steps === "number" && task.steps >= 10 ? Math.floor(task.steps) : 240;
+    const steps =
+        typeof task.steps === "number" && task.steps >= 10
+            ? Math.min(1000, Math.floor(task.steps))
+            : 240;
     const rng = makeRng(typeof task.seed === "number" ? Math.floor(task.seed) : 7);
     const adaptStart =
         typeof task.adaptStart === "number" ? Math.max(2, Math.floor(task.adaptStart)) : 20;

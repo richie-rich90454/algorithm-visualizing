@@ -28,7 +28,7 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { pValues?: number[]; q?: number } | null) ?? {};
-    const raw = task.pValues ?? [0.001, 0.012, 0.02, 0.03, 0.08, 0.2, 0.4, 0.9];
+    const raw = (task.pValues ?? [0.001, 0.012, 0.02, 0.03, 0.08, 0.2, 0.4, 0.9]).slice(0, 500);
     const pValues = raw.map((p) => Math.min(1, Math.max(0, p)));
     const q = typeof task.q === "number" ? Math.min(1, Math.max(0, task.q)) : 0.1;
     const m = pValues.length;

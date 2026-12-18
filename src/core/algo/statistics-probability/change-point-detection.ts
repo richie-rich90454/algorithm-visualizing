@@ -71,10 +71,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ChangePointInput | null) ?? {};
     const series: number[] =
         Array.isArray(task.series) && task.series.length > 0
-            ? task.series.map((value) => Number(value)).filter((value) => Number.isFinite(value))
+            ? task.series
+                  .slice(0, 500)
+                  .map((value) => Number(value))
+                  .filter((value) => Number.isFinite(value))
             : [1, 2, 2, 1, 9, 10, 9, 10, 8];
     const n = series.length;
-    const minLen = Math.max(1, Math.floor(task.minLen ?? 2));
+    const minLen = Math.max(1, Math.floor(Number(task.minLen ?? 2)) || 2);
 
     yield {
         stepNumber: 0,

@@ -74,7 +74,7 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { k?: number; points?: number; samples?: number; seed?: number } | null) ?? {};
-    const k = typeof task.k === "number" && task.k > 0 ? task.k : 3;
+    const k = typeof task.k === "number" && task.k > 0 ? Math.min(200, task.k) : 3;
     const points =
         typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 60;
     const samples =

@@ -171,11 +171,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as AdfInput | null) ?? {};
     const series =
         Array.isArray(task.series) && task.series.length > 4
-            ? task.series.map(Number)
+            ? task.series.slice(0, 400).map(Number)
             : DEFAULT_SERIES;
     const n = series.length;
     const requestedLag = Number.isFinite(Number(task.lag)) ? Math.floor(Number(task.lag)) : 2;
-    const lag = Math.min(Math.max(0, requestedLag), Math.max(0, Math.floor((n - 4) / 2)));
+    const lag = Math.min(Math.max(0, requestedLag), 20, Math.max(0, Math.floor((n - 4) / 2)));
 
     const differences = Array.from(
         { length: n - 1 },

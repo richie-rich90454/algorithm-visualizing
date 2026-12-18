@@ -73,14 +73,19 @@ function makeBars(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { pValues?: number[]; weights?: number[]; alpha?: number } | null) ?? {};
     const raw = Array.isArray(task.pValues)
-        ? task.pValues.map((value) => Number(value)).filter((value) => Number.isFinite(value))
+        ? task.pValues
+              .slice(0, 500)
+              .map((value) => Number(value))
+              .filter((value) => Number.isFinite(value))
         : [];
     const pValues = (raw.length > 0 ? raw : [0.01, 0.04, 0.2, 0.5]).map((value) =>
         Math.min(1 - 1e-12, Math.max(1e-12, value)),
     );
     const m = pValues.length;
     const rawWeights = Array.isArray(task.weights)
-        ? task.weights.map((value) => Math.max(0, Number(value))).filter((value) => Number.isFinite(value))
+        ? task.weights
+              .map((value) => Math.max(0, Number(value)))
+              .filter((value) => Number.isFinite(value))
         : [];
     const candidateWeights =
         rawWeights.length === m && rawWeights.some((value) => value > 0)
@@ -90,7 +95,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const weights = candidateWeights.map((value) => value / weightSum);
     const alpha = typeof task.alpha === "number" ? task.alpha : 0.05;
 
-    const terms = pValues.map((value, index) => weights[index]! * Math.tan((0.5 - value) * Math.PI));
+    const terms = pValues.map(
+        (value, index) => weights[index]! * Math.tan((0.5 - value) * Math.PI),
+    );
     const total = terms.reduce((sum, value) => sum + value, 0);
     const rawCombined = 0.5 - Math.atan(total) / Math.PI;
     const combined = clamp01(rawCombined);
@@ -104,7 +111,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Combining ${m} p-values with normalized weights ${weights.map((w) => w.toFixed(3)).join(", ")}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { m, weights, terms: [], total: 0, rawCombined: 0, combined: 0, alpha, reject: false },
+        meta: {
+            m,
+            weights,
+            terms: [],
+            total: 0,
+            rawCombined: 0,
+            combined: 0,
+            alpha,
+            reject: false,
+        },
     };
     step += 1;
 
@@ -113,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(pValues, 0, i, false),
             edges: [],
-            description: `p${i + 1} = ${pValues[i]!.toFixed(4)} maps to tan(${((0.5 - pValues[i]!) * Math.PI).toFixed(4)}) = ${(Math.tan((0.5 - pValues[i]!) * Math.PI)).toFixed(4)}, weighted to ${terms[i]!.toFixed(4)}.`,
+            description: `p${i + 1} = ${pValues[i]!.toFixed(4)} maps to tan(${((0.5 - pValues[i]!) * Math.PI).toFixed(4)}) = ${Math.tan((0.5 - pValues[i]!) * Math.PI).toFixed(4)}, weighted to ${terms[i]!.toFixed(4)}.`,
             codeLineNumber: 1,
             layout: "array",
             meta: {

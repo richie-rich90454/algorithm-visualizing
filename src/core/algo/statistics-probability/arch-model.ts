@@ -109,12 +109,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         {};
     const returns =
         Array.isArray(task.returns) && task.returns.length > 0
-            ? task.returns.map((v) => Number(v) || 0)
+            ? task.returns.slice(0, 500).map((v) => Number(v) || 0)
             : [0.01, -0.02, 0.015, -0.008, 0.02, -0.012, 0.006, -0.004];
     const mu = Number(task.mu ?? 0) || 0;
     const omega = Math.max(1e-9, Number(task.omega ?? 0.0002) || 0.0002);
     const alphasInput =
-        Array.isArray(task.alphas) && task.alphas.length > 0 ? task.alphas : [0.35, 0.25];
+        Array.isArray(task.alphas) && task.alphas.length > 0
+            ? task.alphas.slice(0, 20)
+            : [0.35, 0.25];
     const alphas = alphasInput.map((v) => Math.max(0, Number(v) || 0));
     const result = archFilter(returns, mu, omega, alphas);
     const n = returns.length;

@@ -81,7 +81,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const uniforms =
         Array.isArray(task.uniforms) && task.uniforms.length > 0
-            ? task.uniforms.map(Number)
+            ? task.uniforms.map(Number).slice(0, 500)
             : [0.05, 0.15, 0.28, 0.42, 0.55, 0.68, 0.81, 0.93];
     const fn = typeof task.fn === "string" ? task.fn : "square";
     const strike = typeof task.strike === "number" ? task.strike : 0.5;

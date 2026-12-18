@@ -33,8 +33,8 @@ type Point = [number, number];
 /** Log gamma via the Lanczos approximation. */
 function logGamma(z: number): number {
     const coefficients = [
-        76.18009172947146, -86.50532032941677, 24.01409824083091,
-        -1.231739572450155, 0.001208650973866179, -0.000005395239384953,
+        76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,
+        0.001208650973866179, -0.000005395239384953,
     ];
     let y = z;
     let series = 1.000000000190015;
@@ -184,20 +184,45 @@ function makeBars(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { groups?: Point[][] } | null) ?? {};
     const fallback: Point[][] = [
-        [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0], [0, -1]],
-        [[0, 0], [3, 0], [0, 3], [3, 3], [-3, 0], [0, -3]],
-        [[0, 0], [4, 0], [0, 1], [4, 1], [-4, 0], [0, -1]],
+        [
+            [0, 0],
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [-1, 0],
+            [0, -1],
+        ],
+        [
+            [0, 0],
+            [3, 0],
+            [0, 3],
+            [3, 3],
+            [-3, 0],
+            [0, -3],
+        ],
+        [
+            [0, 0],
+            [4, 0],
+            [0, 1],
+            [4, 1],
+            [-4, 0],
+            [0, -1],
+        ],
     ];
     const cleaned = Array.isArray(task.groups)
         ? task.groups
-            .map((group) =>
-                Array.isArray(group)
-                    ? group
-                        .map((point) => [Number(point?.[0]), Number(point?.[1])] as Point)
-                        .filter((point) => Number.isFinite(point[0]) && Number.isFinite(point[1]))
-                    : [],
-            )
-            .filter((group) => group.length >= 2)
+              .map((group) =>
+                  Array.isArray(group)
+                      ? group
+                            .slice(0, 500)
+                            .map((point) => [Number(point?.[0]), Number(point?.[1])] as Point)
+                            .filter(
+                                (point) => Number.isFinite(point[0]) && Number.isFinite(point[1]),
+                            )
+                      : [],
+              )
+              .filter((group) => group.length >= 2)
+              .slice(0, 100)
         : [];
     const groups = cleaned.length >= 2 ? cleaned : fallback;
     const summaries = groups.map((group) => summarize(group));
@@ -265,7 +290,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Group ${g + 1} mean is (${summary.mean[0].toFixed(3)}, ${summary.mean[1].toFixed(3)}) over ${summary.n} points.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { ...shared, pooledDet: 0, m: 0, correction: 1, correctedM: 0, pValue: 1, reject: false },
+            meta: {
+                ...shared,
+                pooledDet: 0,
+                m: 0,
+                correction: 1,
+                correctedM: 0,
+                pValue: 1,
+                reject: false,
+            },
         };
         step += 1;
     }
@@ -279,7 +312,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Group ${g + 1} covariance determinant is ${summary.determinant.toExponential(3)}; log determinant ${logDets[g]!.toFixed(3)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { ...shared, pooledDet: 0, m: 0, correction: 1, correctedM: 0, pValue: 1, reject: false },
+            meta: {
+                ...shared,
+                pooledDet: 0,
+                m: 0,
+                correction: 1,
+                correctedM: 0,
+                pValue: 1,
+                reject: false,
+            },
         };
         step += 1;
     }
@@ -359,9 +400,30 @@ const module: AlgorithmModule = {
     complexity: { time: "O(N p^2)", space: "O(N + k p^2)" },
     defaultInput: {
         groups: [
-            [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0], [0, -1]],
-            [[0, 0], [3, 0], [0, 3], [3, 3], [-3, 0], [0, -3]],
-            [[0, 0], [4, 0], [0, 1], [4, 1], [-4, 0], [0, -1]],
+            [
+                [0, 0],
+                [1, 0],
+                [0, 1],
+                [1, 1],
+                [-1, 0],
+                [0, -1],
+            ],
+            [
+                [0, 0],
+                [3, 0],
+                [0, 3],
+                [3, 3],
+                [-3, 0],
+                [0, -3],
+            ],
+            [
+                [0, 0],
+                [4, 0],
+                [0, 1],
+                [4, 1],
+                [-4, 0],
+                [0, -1],
+            ],
         ],
     },
     visualType: "array",

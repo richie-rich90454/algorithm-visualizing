@@ -233,7 +233,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [6, 7],
         [8, 7],
     ];
-    const rows = Math.max(2, Math.min(rawX.length, rawY.length));
+    const rows = Math.max(2, Math.min(rawX.length, rawY.length, 500));
     if (rawX.length === 0 || rawY.length === 0) {
         yield {
             stepNumber: 0,
@@ -247,8 +247,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
-    const x = center(rawX.slice(0, rows));
-    const y = center(rawY.slice(0, rows));
+    const x = center(rawX.slice(0, rows).map((row) => row.slice(0, 12)));
+    const y = center(rawY.slice(0, rows).map((row) => row.slice(0, 12)));
     const p = x[0]?.length ?? 1;
     const q = y[0]?.length ?? 1;
     const components = Math.max(1, Math.min(task.components ?? 2, Math.min(p, q)));

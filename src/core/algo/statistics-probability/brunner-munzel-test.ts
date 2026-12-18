@@ -112,11 +112,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { x?: number[]; y?: number[] } | null) ?? {};
     const x =
         Array.isArray(task.x) && task.x.length > 1
-            ? task.x.map(Number)
+            ? task.x.slice(0, 500).map(Number)
             : [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 4, 1, 1];
     const y =
         Array.isArray(task.y) && task.y.length > 1
-            ? task.y.map(Number)
+            ? task.y.slice(0, 500).map(Number)
             : [3, 3, 4, 3, 1, 2, 3, 1, 1, 5, 4];
     const nx = x.length;
     const ny = y.length;

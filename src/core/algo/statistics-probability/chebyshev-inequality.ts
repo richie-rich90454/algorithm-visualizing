@@ -75,11 +75,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const data =
         Array.isArray(task.data) && task.data.length > 0
-            ? task.data.map(Number)
+            ? task.data.slice(0, 500).map(Number)
             : [2, 3, 3, 4, 4, 5, 9, 1];
     const ks =
         Array.isArray(task.ks) && task.ks.length > 0
-            ? task.ks.map(Number).filter((k) => k > 0)
+            ? task.ks
+                  .slice(0, 100)
+                  .map(Number)
+                  .filter((k) => k > 0)
             : [1, 1.5, 2, 3];
 
     const n = data.length;

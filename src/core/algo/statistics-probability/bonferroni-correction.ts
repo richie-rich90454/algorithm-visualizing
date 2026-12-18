@@ -65,7 +65,7 @@ function makeBars(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BonferroniInput | null) ?? {};
     const pValues: number[] = Array.isArray(task.pValues)
-        ? task.pValues.map((p) => Math.min(1, Math.max(0, Number(p))))
+        ? task.pValues.slice(0, 500).map((p) => Math.min(1, Math.max(0, Number(p))))
         : [0.001, 0.01, 0.04, 0.2, 0.6];
     const m = Math.max(1, pValues.length);
     const alpha = typeof task.alpha === "number" ? Math.min(1, Math.max(0, task.alpha)) : 0.05;

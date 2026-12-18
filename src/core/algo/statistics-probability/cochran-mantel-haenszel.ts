@@ -70,13 +70,16 @@ function makeCells(strata: Table[], activeRow: number, done: boolean): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CmhInput | null) ?? {};
-    const raw = Array.isArray(task.strata) ? task.strata : DEFAULT_STRATA;
-    const strata: Table[] = raw.map((entry) => [
-        Math.max(0, Number(entry[0]) || 0),
-        Math.max(0, Number(entry[1]) || 0),
-        Math.max(0, Number(entry[2]) || 0),
-        Math.max(0, Number(entry[3]) || 0),
-    ]);
+    const raw = Array.isArray(task.strata) ? task.strata.slice(0, 200) : DEFAULT_STRATA;
+    const strata: Table[] = raw.map((entry) => {
+        const cells = Array.isArray(entry) ? entry : [];
+        return [
+            Math.max(0, Number(cells[0]) || 0),
+            Math.max(0, Number(cells[1]) || 0),
+            Math.max(0, Number(cells[2]) || 0),
+            Math.max(0, Number(cells[3]) || 0),
+        ];
+    });
 
     let aExpSum = 0;
     let varSum = 0;
@@ -84,7 +87,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let orDen = 0;
     let step = 0;
 
-    const emit = (line: number, description: string, activeRow: number, done: boolean, extra: Record<string, unknown> = {}): VisualFrame => {
+    const emit = (
+        line: number,
+        description: string,
+        activeRow: number,
+        done: boolean,
+        extra: Record<string, unknown> = {},
+    ): VisualFrame => {
         const oddsRatio = orDen !== 0 ? orNum / orDen : 0;
         const chiSquare = varSum > 0 ? Math.max(0, Math.abs(aExpSum) - 0.5) ** 2 / varSum : 0;
         const frame: VisualFrame = {
@@ -120,9 +129,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const n = a + b + c + d;
         yield emit(2, `Stratum ${row + 1} has ${n} observations.`, row, false, { n });
         const expected = n > 0 ? ((a + b) * (a + c)) / n : 0;
-        yield emit(3, `Expected count of cell a is ${expected.toFixed(4)}.`, row, false, { expected });
+        yield emit(3, `Expected count of cell a is ${expected.toFixed(4)}.`, row, false, {
+            expected,
+        });
         const variance = n > 1 ? ((a + b) * (a + c) * (b + d) * (c + d)) / (n * n * (n - 1)) : 0;
-        yield emit(4, `Hypergeometric variance of cell a is ${variance.toFixed(4)}.`, row, false, { variance });
+        yield emit(4, `Hypergeometric variance of cell a is ${variance.toFixed(4)}.`, row, false, {
+            variance,
+        });
 
         aExpSum += a - expected;
         varSum += variance;
@@ -130,12 +143,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             orNum += (a * d) / n;
             orDen += (b * c) / n;
         }
-        yield emit(5, `Accumulated a - expected = ${aExpSum.toFixed(4)} and variance ${varSum.toFixed(4)}.`, row, false);
+        yield emit(
+            5,
+            `Accumulated a - expected = ${aExpSum.toFixed(4)} and variance ${varSum.toFixed(4)}.`,
+            row,
+            false,
+        );
     }
 
     const oddsRatio = orDen !== 0 ? orNum / orDen : 0;
     const chiSquare = varSum > 0 ? Math.max(0, Math.abs(aExpSum) - 0.5) ** 2 / varSum : 0;
-    yield emit(6, `CMH statistic is ${chiSquare.toFixed(4)} with the pooled odds ratio ${oddsRatio.toFixed(4)}.`, -1, false);
+    yield emit(
+        6,
+        `CMH statistic is ${chiSquare.toFixed(4)} with the pooled odds ratio ${oddsRatio.toFixed(4)}.`,
+        -1,
+        false,
+    );
     yield emit(7, `Done: ${strata.length} strata combined into one conditional test.`, -1, true);
 }
 

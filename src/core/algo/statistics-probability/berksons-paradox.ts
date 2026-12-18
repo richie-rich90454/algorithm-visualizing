@@ -94,9 +94,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const survivors = counts.map((row, r) => row.map((value, c) => (selected[r]?.[c] ? value : 0)));
     const survivorTotal = survivors.reduce((acc, row) => acc + row.reduce((a, v) => a + v, 0), 0);
-    const pA = ((survivors[1]?.[0] ?? 0) + (survivors[1]?.[1] ?? 0)) / survivorTotal;
-    const pB = ((survivors[0]?.[1] ?? 0) + (survivors[1]?.[1] ?? 0)) / survivorTotal;
-    const pAB = (survivors[1]?.[1] ?? 0) / survivorTotal;
+    const pA =
+        survivorTotal > 0
+            ? ((survivors[1]?.[0] ?? 0) + (survivors[1]?.[1] ?? 0)) / survivorTotal
+            : 0;
+    const pB =
+        survivorTotal > 0
+            ? ((survivors[0]?.[1] ?? 0) + (survivors[1]?.[1] ?? 0)) / survivorTotal
+            : 0;
+    const pAB = survivorTotal > 0 ? (survivors[1]?.[1] ?? 0) / survivorTotal : 0;
     const conditional = pAB - pA * pB;
     const unconditional = covariance(counts);
     const denominator = Math.sqrt(pA * (1 - pA) * pB * (1 - pB));

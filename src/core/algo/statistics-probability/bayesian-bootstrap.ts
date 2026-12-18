@@ -53,7 +53,7 @@ function makeBars(weights: number[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { data?: number[]; draws?: number; seed?: number } | null) ?? {};
-    const data = task.data ?? [2, 4, 4, 4, 5, 5, 7, 9];
+    const data = (task.data ?? [2, 4, 4, 4, 5, 5, 7, 9]).slice(0, 500);
     const n = data.length;
     const draws =
         typeof task.draws === "number"

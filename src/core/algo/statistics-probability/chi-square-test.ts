@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         (input as { observed?: number[]; expected?: number[]; alpha?: number } | null) ?? {};
     const observed =
         Array.isArray(task.observed) && task.observed.length >= 2
-            ? task.observed.map(Number)
+            ? task.observed.slice(0, 500).map(Number)
             : [25, 20, 15, 10, 30];
     const total = observed.reduce((a, b) => a + b, 0);
     let expected =

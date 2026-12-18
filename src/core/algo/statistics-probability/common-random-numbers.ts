@@ -70,9 +70,9 @@ function sampleVariance(values: number[]): number {
 /** Compare paired and unpaired estimators built from the same uniforms. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CrnInput | null) ?? {};
-    const uniforms: number[] = (task.uniforms ?? [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 0.95]).filter(
-        (u) => typeof u === "number" && u > 0 && u < 1,
-    );
+    const uniforms: number[] = (task.uniforms ?? [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 0.95])
+        .slice(0, 500)
+        .filter((u) => typeof u === "number" && u > 0 && u < 1);
     const scaleA = typeof task.scaleA === "number" && task.scaleA > 0 ? task.scaleA : 2;
     const scaleB = typeof task.scaleB === "number" && task.scaleB > 0 ? task.scaleB : 1;
     const n = uniforms.length;

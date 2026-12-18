@@ -75,8 +75,12 @@ function makeCells(counts: Counts, active: number, done: boolean): VisualEntity[
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ConfusionInput | null) ?? {};
-    const actualRaw: number[] = Array.isArray(task.actual) ? task.actual : [1, 1, 0, 0, 1];
-    const predictedRaw: number[] = Array.isArray(task.predicted) ? task.predicted : [1, 0, 0, 0, 1];
+    const actualRaw: number[] = Array.isArray(task.actual)
+        ? task.actual.slice(0, 500)
+        : [1, 1, 0, 0, 1];
+    const predictedRaw: number[] = Array.isArray(task.predicted)
+        ? task.predicted.slice(0, 500)
+        : [1, 0, 0, 0, 1];
     const n = Math.min(actualRaw.length, predictedRaw.length);
     const actual = actualRaw.map((v) => ((Number(v) || 0) >= 0.5 ? 1 : 0));
     const predicted = predictedRaw.map((v) => ((Number(v) || 0) >= 0.5 ? 1 : 0));

@@ -153,7 +153,10 @@ function makeNodes(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ArmsInput | null) ?? {};
-    const target = Math.max(1, typeof task.samples === "number" ? Math.floor(task.samples) : 80);
+    const target = Math.min(
+        1000,
+        Math.max(1, typeof task.samples === "number" ? Math.floor(task.samples) : 80),
+    );
     const seed = typeof task.seed === "number" ? task.seed : 21;
     const rng = makeRng(seed);
     const initialSupport = task.initialSupport ?? [-2, 0, 2];

@@ -77,9 +77,11 @@ function makeBars(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as EntropyInput | null) ?? {};
     const rawX: Array<number | string> = Array.isArray(task.xs)
-        ? task.xs
+        ? task.xs.slice(0, 500)
         : ["a", "a", "b", "b", "c", "c"];
-    const rawY: Array<number | string> = Array.isArray(task.ys) ? task.ys : [0, 1, 0, 1, 0, 1];
+    const rawY: Array<number | string> = Array.isArray(task.ys)
+        ? task.ys.slice(0, 500)
+        : [0, 1, 0, 1, 0, 1];
     const n = Math.min(rawX.length, rawY.length);
 
     const joint = new Map<string, number>();

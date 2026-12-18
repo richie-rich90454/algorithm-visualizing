@@ -57,7 +57,7 @@ function makeCells(table: number[][], current: Pair | null, done: boolean): Visu
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { ratings?: Pair[]; categories?: number } | null) ?? {};
     const ratings: Pair[] = Array.isArray(task.ratings)
-        ? task.ratings.map((pair) => [pair[0], pair[1]] as Pair)
+        ? task.ratings.slice(0, 500).map((pair) => [pair[0], pair[1]] as Pair)
         : [
               [0, 0],
               [0, 0],
@@ -81,7 +81,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               [1, 1],
           ];
     const maxRating = ratings.reduce((max, pair) => Math.max(max, pair[0], pair[1]), 0);
-    const k = Math.max(1, Math.floor(task.categories ?? maxRating + 1));
+    const k = Math.min(50, Math.max(1, Math.floor(Number(task.categories ?? maxRating + 1)) || 1));
     const table: number[][] = Array.from({ length: k }, () => Array<number>(k).fill(0));
     const N = ratings.length;
 

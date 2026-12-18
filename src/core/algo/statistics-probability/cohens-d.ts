@@ -61,8 +61,8 @@ function sampleSumOfSquares(values: number[], center: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { group1?: number[]; group2?: number[] } | null) ?? {};
-    const group1: number[] = Array.isArray(task.group1) ? task.group1.slice() : [1, 2, 3, 4];
-    const group2: number[] = Array.isArray(task.group2) ? task.group2.slice() : [5, 6, 7, 8];
+    const group1: number[] = Array.isArray(task.group1) ? task.group1.slice(0, 500) : [1, 2, 3, 4];
+    const group2: number[] = Array.isArray(task.group2) ? task.group2.slice(0, 500) : [5, 6, 7, 8];
     const values = [...group1, ...group2];
     const groups = [...group1.map(() => 0), ...group2.map(() => 1)];
     const n = values.length;

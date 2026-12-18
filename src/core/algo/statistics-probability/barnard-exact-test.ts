@@ -88,7 +88,10 @@ function makeCells(
         return {
             id: `cell-${row}-${col}`,
             type: "cell",
-            label: index === 9 && tail !== null && barnard === null ? `tail=${tail.toFixed(4)}` : display,
+            label:
+                index === 9 && tail !== null && barnard === null
+                    ? `tail=${tail.toFixed(4)}`
+                    : display,
             value,
             state,
             x: 0,
@@ -104,13 +107,16 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BarnardInput | null) ?? {};
     const table = Array.isArray(task.table) ? task.table : [7, 3, 2, 8];
-    const a = table[0] ?? 0;
-    const b = table[1] ?? 0;
-    const c = table[2] ?? 0;
-    const d = table[3] ?? 0;
+    const count = (value: unknown): number =>
+        Math.max(0, Math.min(200, Math.floor(Number(value) || 0)));
+    const a = count(table[0]);
+    const b = count(table[1]);
+    const c = count(table[2]);
+    const d = count(table[3]);
     const n1 = a + b;
     const n2 = c + d;
-    const grid = typeof task.grid === "number" ? Math.max(3, task.grid) : 41;
+    const grid =
+        typeof task.grid === "number" ? Math.min(200, Math.max(3, Math.floor(task.grid))) : 41;
     const alpha = typeof task.alpha === "number" ? task.alpha : 0.05;
     const observedDiff = Math.abs((n1 === 0 ? 0 : a / n1) - (n2 === 0 ? 0 : c / n2));
 
@@ -180,7 +186,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(a, b, c, d, observedDiff, piGrid[0] ?? 0, Math.max(...tails), null, null, 7),
+        entities: makeCells(
+            a,
+            b,
+            c,
+            d,
+            observedDiff,
+            piGrid[0] ?? 0,
+            Math.max(...tails),
+            null,
+            null,
+            7,
+        ),
         edges: [],
         description: `Tail sums collected over the grid range from ${Math.min(...tails).toFixed(4)} to ${Math.max(...tails).toFixed(4)}.`,
         codeLineNumber: 4,
@@ -205,12 +222,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const total = n1 + n2;
     const successes = a + c;
     const observedProb =
-        choose(n1, a) * choose(n2, c) / Math.max(1e-300, choose(total, successes));
+        (choose(n1, a) * choose(n2, c)) / Math.max(1e-300, choose(total, successes));
     let fisher = 0;
     const lo = Math.max(0, successes - n2);
     const hi = Math.min(n1, successes);
     for (let aa = lo; aa <= hi; aa += 1) {
-        const prob = choose(n1, aa) * choose(n2, successes - aa) / Math.max(1e-300, choose(total, successes));
+        const prob =
+            (choose(n1, aa) * choose(n2, successes - aa)) /
+            Math.max(1e-300, choose(total, successes));
         if (prob <= observedProb + 1e-12) fisher += prob;
     }
     fisher = Math.min(1, fisher);

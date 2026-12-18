@@ -56,7 +56,7 @@ function makeBars(
 /** The binomial PMF generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; p?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.max(0, Math.floor(task.n)) : 10;
+    const n = typeof task.n === "number" ? Math.min(200, Math.max(0, Math.floor(task.n))) : 10;
     const p = typeof task.p === "number" ? Math.min(1, Math.max(0, task.p)) : 0.5;
     const unknown = new Array<number | null>(n + 1).fill(null);
 

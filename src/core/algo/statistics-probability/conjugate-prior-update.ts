@@ -91,7 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const priorAlpha = Math.max(1, Math.floor(Number(task.alpha ?? 2)) || 2);
     const priorBeta = Math.max(1, Math.floor(Number(task.beta ?? 2)) || 2);
     const observations = Array.isArray(task.observations)
-        ? task.observations.map((value) => (Number(value) >= 0.5 ? 1 : 0))
+        ? task.observations.slice(0, 500).map((value) => (Number(value) >= 0.5 ? 1 : 0))
         : [1, 1, 0, 1, 0, 0, 1];
     const samples = Math.min(81, Math.max(9, Math.floor(Number(task.samples ?? 41)) || 41));
 

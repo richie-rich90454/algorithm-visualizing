@@ -66,7 +66,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         {};
     const data =
         Array.isArray(task.data) && task.data.length > 0
-            ? task.data.map((value) => Number(value)).filter((value) => Number.isFinite(value))
+            ? task.data
+                  .slice(0, 500)
+                  .map((value) => Number(value))
+                  .filter((value) => Number.isFinite(value))
             : [2, 4, 4, 4, 5, 5, 7, 9];
     const n = Math.max(1, data.length);
     const b = Math.min(500, Math.max(2, Math.floor(Number(task.resamples ?? 200)) || 200));

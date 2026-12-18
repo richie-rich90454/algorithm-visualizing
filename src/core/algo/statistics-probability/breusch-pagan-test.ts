@@ -34,8 +34,8 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 /** Natural log of the gamma function via the Lanczos approximation. */
 function gammaLn(x: number): number {
     const coefficients = [
-        76.18009172947146, -86.50532032941677, 24.01409824083091,
-        -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5,
+        76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,
+        0.1208650973866179e-2, -0.5395239384953e-5,
     ];
     let series = 1.000000000190015;
     let tmp = x + 5.5;
@@ -188,8 +188,12 @@ function makeCells(rows: ObservationRow[], revealed: number, activeCol: number):
 /** The Breusch-Pagan generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { x?: number[]; y?: number[] } | null) ?? {};
-    const rawX = Array.isArray(task.x) ? task.x.filter((v): v is number => Number.isFinite(v)) : [];
-    const rawY = Array.isArray(task.y) ? task.y.filter((v): v is number => Number.isFinite(v)) : [];
+    const rawX = Array.isArray(task.x)
+        ? task.x.slice(0, 500).filter((v): v is number => Number.isFinite(v))
+        : [];
+    const rawY = Array.isArray(task.y)
+        ? task.y.slice(0, 500).filter((v): v is number => Number.isFinite(v))
+        : [];
     const n = Math.min(rawX.length, rawY.length);
     const xs = n >= 4 ? rawX.slice(0, n) : [1, 2, 3, 4, 5, 6, 7, 8];
     const ys = n >= 4 ? rawY.slice(0, n) : [1, 1.5, 1.2, 3, 2.6, 5.5, 5.1, 9];
@@ -256,7 +260,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Lagrange multiplier LM = n R^2 = ${result.lm.toFixed(4)}.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { ...metaBase, sigma2: result.sigma2, auxiliaryR2: result.auxiliaryR2, lm: result.lm },
+        meta: {
+            ...metaBase,
+            sigma2: result.sigma2,
+            auxiliaryR2: result.auxiliaryR2,
+            lm: result.lm,
+        },
     };
     step += 1;
 
@@ -267,7 +276,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Chi-square upper tail with one degree of freedom gives p = ${result.pValue.toFixed(5)}.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { ...metaBase, sigma2: result.sigma2, auxiliaryR2: result.auxiliaryR2, lm: result.lm, pValue: result.pValue },
+        meta: {
+            ...metaBase,
+            sigma2: result.sigma2,
+            auxiliaryR2: result.auxiliaryR2,
+            lm: result.lm,
+            pValue: result.pValue,
+        },
     };
     step += 1;
 
@@ -278,7 +293,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: LM = ${result.lm.toFixed(4)}, p = ${result.pValue.toFixed(5)}${result.pValue < 0.05 ? " (heteroskedasticity detected)" : " (no rejection of constant variance)"}.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { ...metaBase, sigma2: result.sigma2, auxiliaryR2: result.auxiliaryR2, lm: result.lm, pValue: result.pValue },
+        meta: {
+            ...metaBase,
+            sigma2: result.sigma2,
+            auxiliaryR2: result.auxiliaryR2,
+            lm: result.lm,
+            pValue: result.pValue,
+        },
     };
 }
 

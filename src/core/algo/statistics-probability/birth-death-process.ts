@@ -87,8 +87,11 @@ function makeCells(distribution: number[], active: number, done: boolean): Visua
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { lambda?: number[]; mu?: number[] } | null) ?? {};
     const lambdaInput =
-        Array.isArray(task.lambda) && task.lambda.length >= 2 ? task.lambda : [0.5, 0.5, 0.5, 0];
-    const muInput = Array.isArray(task.mu) && task.mu.length >= 2 ? task.mu : [0, 0.3, 0.3, 0.3];
+        Array.isArray(task.lambda) && task.lambda.length >= 2
+            ? task.lambda.slice(0, 200)
+            : [0.5, 0.5, 0.5, 0];
+    const muInput =
+        Array.isArray(task.mu) && task.mu.length >= 2 ? task.mu.slice(0, 200) : [0, 0.3, 0.3, 0.3];
     const lambda = lambdaInput.map((v) => Math.max(0, Number(v) || 0));
     const N = lambda.length - 1;
     const mu: number[] = [];

@@ -53,7 +53,7 @@ function makeCells(matrix: number[][], activeRow: number, done: boolean): Visual
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { subjects?: number[][] } | null) ?? {};
     const raw: number[][] = Array.isArray(task.subjects)
-        ? task.subjects.map((row) => row.slice())
+        ? task.subjects.slice(0, 200).map((row) => (Array.isArray(row) ? row.slice(0, 200) : []))
         : [
               [1, 1, 0, 1],
               [1, 0, 0, 1],

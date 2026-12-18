@@ -126,11 +126,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ConformalInput | null) ?? {};
     const x =
         Array.isArray(task.x) && task.x.length >= 6
-            ? task.x.map(Number)
+            ? task.x.slice(0, 500).map(Number)
             : Array.from({ length: 20 }, (_unused, i) => i);
     const y =
         Array.isArray(task.y) && task.y.length >= 6
-            ? task.y.map(Number)
+            ? task.y.slice(0, 500).map(Number)
             : [
                   1.2, 1.8, 2.7, 3.4, 4.1, 4.9, 5.7, 6.3, 7.2, 8.1, 8.8, 9.9, 10.4, 11.3, 12.1,
                   12.8, 13.9, 14.4, 15.3, 16.1,
@@ -138,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const n = Math.min(x.length, y.length);
     const testX =
         Array.isArray(task.testX) && task.testX.length > 0
-            ? task.testX.map(Number)
+            ? task.testX.slice(0, 100).map(Number)
             : [5.5, 10.5, 19.5];
     const alpha = Math.min(0.5, Math.max(0.01, Number(task.alpha ?? 0.2) || 0.2));
     const fraction = Math.min(0.8, Math.max(0.2, Number(task.calibrationFraction ?? 0.5) || 0.5));

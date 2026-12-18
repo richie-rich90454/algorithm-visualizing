@@ -75,10 +75,15 @@ function makeBars(
 /** The Chernoff bound generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ChernoffInput | null) ?? {};
-    const trials = Math.max(1, Math.min(60, Math.floor(task.trials ?? 10)));
+    const trials = Math.max(1, Math.min(60, Math.floor(Number(task.trials ?? 10)) || 10));
     const probability = Math.min(
         1,
-        Math.max(0, typeof task.probability === "number" ? task.probability : 0.4),
+        Math.max(
+            0,
+            typeof task.probability === "number" && Number.isFinite(task.probability)
+                ? task.probability
+                : 0.4,
+        ),
     );
     const mu = trials * probability;
     const ks = Array.from({ length: trials + 1 }, (_, i) => i);

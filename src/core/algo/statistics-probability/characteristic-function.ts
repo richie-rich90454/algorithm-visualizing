@@ -73,18 +73,20 @@ function makeBars(
 /** The characteristic function generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CharacteristicInput | null) ?? {};
-    const values: number[] = Array.isArray(task.values) ? [...task.values] : [0, 1];
+    const values: number[] = Array.isArray(task.values) ? [...task.values].slice(0, 100) : [0, 1];
     const rawProbabilities: number[] = Array.isArray(task.probabilities)
-        ? [...task.probabilities]
+        ? [...task.probabilities].slice(0, 100)
         : [0.4, 0.6];
     const probabilitySum = rawProbabilities.reduce((a, b) => a + b, 0);
     const probabilities =
-        probabilitySum === 0
-            ? rawProbabilities.map(() => 1 / rawProbabilities.length)
-            : rawProbabilities.map((p) => p / probabilitySum);
+        rawProbabilities.length === 0
+            ? values.map(() => 1 / Math.max(1, values.length))
+            : probabilitySum === 0
+              ? rawProbabilities.map(() => 1 / rawProbabilities.length)
+              : rawProbabilities.map((p) => p / probabilitySum);
     const tMin = typeof task.tMin === "number" ? task.tMin : -3;
     const tMax = typeof task.tMax === "number" ? task.tMax : 3;
-    const steps = Math.max(2, Math.floor(task.steps ?? 9));
+    const steps = Math.min(200, Math.max(2, Math.floor(Number(task.steps ?? 9)) || 9));
     const ts = Array.from({ length: steps }, (_, i) => tMin + ((tMax - tMin) * i) / (steps - 1));
     const mean = values.reduce((sum, x, i) => sum + x * (probabilities[i] ?? 0), 0);
 

@@ -71,9 +71,9 @@ function makeBars(
 /** Run Bayesian model averaging over the supplied candidate models. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BmaInput | null) ?? {};
-    const models: BmaModel[] = (task.models ?? []).filter(
-        (m) => m && typeof m.bic === "number" && typeof m.estimate === "number",
-    );
+    const models: BmaModel[] = (task.models ?? [])
+        .slice(0, 100)
+        .filter((m) => m && typeof m.bic === "number" && typeof m.estimate === "number");
     const names = models.map((m, i) => m.name || `model-${i}`);
     const bics = models.map((m) => m.bic);
     const estimates = models.map((m) => m.estimate);
@@ -97,8 +97,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return Math.log(prior) - 0.5 * m.bic;
     });
     const maxLog = Math.max(...logWeights);
-    const unnormalized = logWeights.map((v) => Math.exp(v - maxLog));
-    const total = unnormalized.reduce((a, b) => a + b, 0);
+    const unnormalized = logWeights.map((v) =>
+        Number.isFinite(maxLog) ? Math.exp(v - maxLog) : 1,
+    );
+    const total = unnormalized.reduce((a, b) => a + b, 0) || 1;
     const weights = unnormalized.map((v) => v / total);
     const estimate = weights.reduce((acc, w, i) => acc + w * (estimates[i] ?? 0), 0);
     let bestIndex = 0;

@@ -77,6 +77,27 @@ function exactPValue(scores: number[], n: number, observedT: number): number {
     return total === 0 ? 1 : extreme / total;
 }
 
+/** Two-sided normal-approximation p-value for the score sum. */
+function normalApproxPValue(scores: number[], n: number, observedT: number): number {
+    const N = scores.length;
+    if (N < 2) return 1;
+    const m = N - n;
+    const mean = scores.reduce((sum, s) => sum + s, 0) / N;
+    const spread = scores.reduce((sum, s) => sum + (s - mean) ** 2, 0);
+    const variance = ((n * m) / (N * (N - 1))) * spread;
+    if (!(variance > 0)) return 1;
+    const z = Math.abs(observedT - n * mean) / Math.sqrt(variance);
+    const x = z / Math.SQRT2;
+    const t = 1 / (1 + 0.3275911 * x);
+    const erf =
+        1 -
+        ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
+            0.254829592) *
+            t *
+            Math.exp(-x * x);
+    return Math.min(1, Math.max(0, 1 - erf));
+}
+
 function makeCells(
     ordered: Array<{ value: number; distance: number; score: number; group: string }>,
     revealed: number,
@@ -161,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < n; i += 1) tStat += scores[i] as number;
     const expectedT = (scores.reduce((sum, s) => sum + s, 0) * n) / N;
     const exact = N <= 16;
-    const pValue = exactPValue(scores, n, tStat);
+    const pValue = exact ? exactPValue(scores, n, tStat) : normalApproxPValue(scores, n, tStat);
 
     yield {
         stepNumber: 0,

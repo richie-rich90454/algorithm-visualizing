@@ -196,7 +196,10 @@ function ols(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const xs = Array.isArray(task.x)
-        ? task.x.map((value) => Number(value)).filter((value) => Number.isFinite(value))
+        ? task.x
+              .slice(0, 500)
+              .map((value) => Number(value))
+              .filter((value) => Number.isFinite(value))
         : X;
     const rawY = Array.isArray(task.y)
         ? task.y.map((value) => Number(value)).filter((value) => Number.isFinite(value))

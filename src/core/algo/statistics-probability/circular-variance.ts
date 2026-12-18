@@ -78,7 +78,7 @@ function makeNodes(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CircularInput | null) ?? {};
     const angles: number[] = Array.isArray(task.angles)
-        ? task.angles.map((a) => Number(a) || 0)
+        ? task.angles.slice(0, 500).map((a) => Number(a) || 0)
         : [0, 0.2, -0.1, 0.35, 0.05];
     const n = angles.length;
     const sumCos = angles.reduce((total, a) => total + Math.cos(a), 0);

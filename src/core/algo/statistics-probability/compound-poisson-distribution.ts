@@ -44,7 +44,7 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { lambda?: number; claims?: number[]; maxS?: number } | null) ?? {};
     const lambda = typeof task.lambda === "number" && task.lambda > 0 ? task.lambda : 3;
-    const rawClaims = task.claims ?? [0.5, 0.3, 0.2];
+    const rawClaims = (task.claims ?? [0.5, 0.3, 0.2]).slice(0, 100);
     const claimSum = rawClaims.reduce((a, b) => a + Math.max(0, b), 0) || 1;
     const claims = rawClaims.map((c) => Math.max(0, c) / claimSum);
     const support = claims.length;

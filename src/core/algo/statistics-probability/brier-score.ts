@@ -48,9 +48,11 @@ function makeBars(cases: Case[], states: Map<number, EntityState>, done: boolean
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { predictions?: number[]; outcomes?: number[] } | null) ?? {};
     const predictions: number[] = Array.isArray(task.predictions)
-        ? task.predictions
+        ? task.predictions.slice(0, 500)
         : [0.9, 0.7, 0.2, 0.6];
-    const outcomes: number[] = Array.isArray(task.outcomes) ? task.outcomes : [1, 1, 0, 0];
+    const outcomes: number[] = Array.isArray(task.outcomes)
+        ? task.outcomes.slice(0, 500)
+        : [1, 1, 0, 0];
     const n = Math.min(predictions.length, outcomes.length);
     const cases: Case[] = Array.from({ length: n }, (_, i) => ({
         probability: Math.min(1, Math.max(0, Number(predictions[i]) || 0)),

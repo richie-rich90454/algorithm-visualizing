@@ -48,7 +48,12 @@ function pmf(k: number, n: number, p: number, logChoose: (n: number, k: number) 
 }
 
 /** Bars of the binomial mass row with the observed count highlighted. */
-function makeBars(n: number, p: number, observed: number, logChoose: (n: number, k: number) => number): VisualEntity[] {
+function makeBars(
+    n: number,
+    p: number,
+    observed: number,
+    logChoose: (n: number, k: number) => number,
+): VisualEntity[] {
     const bars: VisualEntity[] = [];
     for (let k = 0; k <= n; k += 1) {
         const mass = pmf(k, n, p, logChoose);
@@ -72,9 +77,12 @@ function makeBars(n: number, p: number, observed: number, logChoose: (n: number,
 /** The Clopper-Pearson generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CpInput | null) ?? {};
-    const trials = Math.max(1, Math.floor(task.trials ?? 20));
-    const successes = Math.min(trials, Math.max(0, Math.floor(task.successes ?? 7)));
-    const confidence = typeof task.confidence === "number" ? Math.min(0.999, Math.max(0.5, task.confidence)) : 0.95;
+    const trials = Math.max(1, Math.min(200, Math.floor(Number(task.trials ?? 20)) || 20));
+    const successes = Math.min(trials, Math.max(0, Math.floor(Number(task.successes ?? 7)) || 0));
+    const confidence =
+        typeof task.confidence === "number" && Number.isFinite(task.confidence)
+            ? Math.min(0.999, Math.max(0.5, task.confidence))
+            : 0.95;
     const alpha = 1 - confidence;
 
     const logFactorial: number[] = [0];
@@ -139,13 +147,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(0, `Exact interval for ${successes} successes out of ${trials} trials at ${(confidence * 100).toFixed(1)}% confidence.`, successes / trials, 0, 1, 0, "init");
+    yield emit(
+        0,
+        `Exact interval for ${successes} successes out of ${trials} trials at ${(confidence * 100).toFixed(1)}% confidence.`,
+        successes / trials,
+        0,
+        1,
+        0,
+        "init",
+    );
 
     const maxShown = 8;
     if (successes === 0) {
         lower = 0;
-        yield emit(1, "With zero successes the lower tail bound is clamped to 0.", 0, 0, 0, 1, "lower");
-        yield emit(2, "The lower bracket is a single point, so the lower bound is 0.", 0, 0, 0, 1, "lower");
+        yield emit(
+            1,
+            "With zero successes the lower tail bound is clamped to 0.",
+            0,
+            0,
+            0,
+            1,
+            "lower",
+        );
+        yield emit(
+            2,
+            "The lower bracket is a single point, so the lower bound is 0.",
+            0,
+            0,
+            0,
+            1,
+            "lower",
+        );
     } else {
         let lo = 0;
         let hi = successes / trials;
@@ -154,7 +186,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const mid = (lo + hi) / 2;
             const tail = upperTail(successes, trials, mid);
             if (count < maxShown) {
-                yield emit(1, `Lower bound search: upper tail at p = ${mid.toFixed(6)} is ${tail.toFixed(6)}.`, mid, lo, hi, tail, "lower");
+                yield emit(
+                    1,
+                    `Lower bound search: upper tail at p = ${mid.toFixed(6)} is ${tail.toFixed(6)}.`,
+                    mid,
+                    lo,
+                    hi,
+                    tail,
+                    "lower",
+                );
             }
             if (tail < alpha / 2) {
                 lo = mid;
@@ -162,7 +202,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 hi = mid;
             }
             if (count < maxShown) {
-                yield emit(2, `Shrunk the lower bracket to [${lo.toFixed(6)}, ${hi.toFixed(6)}].`, mid, lo, hi, tail, "lower");
+                yield emit(
+                    2,
+                    `Shrunk the lower bracket to [${lo.toFixed(6)}, ${hi.toFixed(6)}].`,
+                    mid,
+                    lo,
+                    hi,
+                    tail,
+                    "lower",
+                );
             }
             count += 1;
         }
@@ -171,8 +219,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (successes === trials) {
         upper = 1;
-        yield emit(3, "With all successes the upper tail bound is clamped to 1.", 1, 1, 1, 1, "upper");
-        yield emit(4, "The upper bracket is a single point, so the upper bound is 1.", 1, 1, 1, 1, "upper");
+        yield emit(
+            3,
+            "With all successes the upper tail bound is clamped to 1.",
+            1,
+            1,
+            1,
+            1,
+            "upper",
+        );
+        yield emit(
+            4,
+            "The upper bracket is a single point, so the upper bound is 1.",
+            1,
+            1,
+            1,
+            1,
+            "upper",
+        );
     } else {
         let lo = successes / trials;
         let hi = 1;
@@ -181,7 +245,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const mid = (lo + hi) / 2;
             const tail = lowerTail(successes, trials, mid);
             if (count < maxShown) {
-                yield emit(3, `Upper bound search: lower tail at p = ${mid.toFixed(6)} is ${tail.toFixed(6)}.`, mid, lo, hi, tail, "upper");
+                yield emit(
+                    3,
+                    `Upper bound search: lower tail at p = ${mid.toFixed(6)} is ${tail.toFixed(6)}.`,
+                    mid,
+                    lo,
+                    hi,
+                    tail,
+                    "upper",
+                );
             }
             if (tail > alpha / 2) {
                 lo = mid;
@@ -189,19 +261,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 hi = mid;
             }
             if (count < maxShown) {
-                yield emit(4, `Shrunk the upper bracket to [${lo.toFixed(6)}, ${hi.toFixed(6)}].`, mid, lo, hi, tail, "upper");
+                yield emit(
+                    4,
+                    `Shrunk the upper bracket to [${lo.toFixed(6)}, ${hi.toFixed(6)}].`,
+                    mid,
+                    lo,
+                    hi,
+                    tail,
+                    "upper",
+                );
             }
             count += 1;
         }
         upper = (lo + hi) / 2;
     }
 
-    yield emit(5, `Clamped interval: [${lower.toFixed(6)}, ${upper.toFixed(6)}] around ${(successes / trials).toFixed(6)}.`, successes / trials, lower, upper, 0, "report", {
-        finished: true,
-    });
-    yield emit(6, `Done: the exact ${(confidence * 100).toFixed(1)}% interval is [${lower.toFixed(6)}, ${upper.toFixed(6)}].`, successes / trials, lower, upper, 0, "done", {
-        done: true,
-    });
+    yield emit(
+        5,
+        `Clamped interval: [${lower.toFixed(6)}, ${upper.toFixed(6)}] around ${(successes / trials).toFixed(6)}.`,
+        successes / trials,
+        lower,
+        upper,
+        0,
+        "report",
+        {
+            finished: true,
+        },
+    );
+    yield emit(
+        6,
+        `Done: the exact ${(confidence * 100).toFixed(1)}% interval is [${lower.toFixed(6)}, ${upper.toFixed(6)}].`,
+        successes / trials,
+        lower,
+        upper,
+        0,
+        "done",
+        {
+            done: true,
+        },
+    );
 }
 
 /** The Clopper-Pearson module. */
