@@ -169,6 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
         }
         for (const key of writtenKeys) {
+            if (!keys.includes(key)) keys.push(key);
             state[key] = txn.writes[key]!;
         }
         committed.push(txn.id);

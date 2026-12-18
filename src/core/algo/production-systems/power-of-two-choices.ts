@@ -155,7 +155,7 @@ const module: AlgorithmModule = {
             "Berenbrink, Czumaj, Steger, and Vocking, Balanced Allocations, 2006",
         ],
         workedExample:
-            "With four bins and seed 12345 the first probes might be bins 3 and 0, both empty, so the tie goes to bin 0, which reaches load one. The next probes compare that load with an empty bin and choose the empty one. Over twelve balls the loads stay within a small band instead of piling onto a single bin.",
+            "With four bins and seed 12345 the first probes might be bins 3 and 0, both empty, so the tie goes to the first probe, bin 3, which reaches load one. The next probes compare that load with an empty bin and choose the empty one. Over twelve balls the loads stay within a small band instead of piling onto a single bin.",
     },
     id: "power-of-two-choices",
     name: "Power of Two Choices Load Balancing",
@@ -169,7 +169,7 @@ const module: AlgorithmModule = {
         "for each incoming ball",
         "pick two bin indices uniformly at random",
         "if the two indices are the same, use that bin",
-        "otherwise choose the bin with the smaller load (ties to lower index)",
+        "otherwise choose the bin with the smaller load (ties to the first probe)",
         "increment the chosen bin's load",
         "done: report the final loads and the maximum load",
     ],

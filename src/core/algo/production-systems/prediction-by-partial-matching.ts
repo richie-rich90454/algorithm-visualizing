@@ -223,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 const module: AlgorithmModule = {
     education: {
         intuition:
-            "Common text repeats short patterns. PPM keeps a table of what tends to follow each recently seen suffix, then predicts the next character with the longest suffix it recognizes. If a character is new in that context the model escapes to a shorter context, paying a small penalty. Coding a character costs fewer bits when the prediction was confident, which is why PPM compresses natural text well.",
+            "Common text repeats short patterns. PPM keeps a table of what tends to follow each recently seen suffix, then predicts the next character with the longest suffix it recognizes. If a character is new in that context the model escapes with a small penalty instead of a confident prediction. Coding a character costs fewer bits when the prediction was confident, which is why PPM compresses natural text well.",
         invariants: [
             "A context table only contains symbols that actually followed that context in the past.",
             "Counts in a context sum to the number of times the context has been observed.",
