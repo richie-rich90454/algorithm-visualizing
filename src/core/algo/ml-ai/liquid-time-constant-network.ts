@@ -87,7 +87,11 @@ function makePath(
 /** The liquid time-constant generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LtcInput | null) ?? {};
-    const steps = Math.max(1, Math.floor(typeof task.steps === "number" ? task.steps : 20));
+    // shortcut: steps capped at 200 to bound the frame count, raise for longer integrations
+    const steps = Math.min(
+        200,
+        Math.max(1, Math.floor(typeof task.steps === "number" ? task.steps : 20)),
+    );
     const dt = typeof task.dt === "number" && task.dt > 0 ? task.dt : 0.1;
     const w = task.w ?? [
         [0.5, -0.4],
@@ -101,7 +105,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const q = task.q ?? [0.4, -0.2];
     const a = task.a ?? [0, 0];
-    let x = Array.isArray(task.x0) && task.x0.length >= 2 ? [task.x0[0] ?? 0, task.x0[1] ?? 0] : [0.1, -0.1];
+    let x =
+        Array.isArray(task.x0) && task.x0.length >= 2
+            ? [task.x0[0] ?? 0, task.x0[1] ?? 0]
+            : [0.1, -0.1];
     const inputs = Array.isArray(task.input) ? task.input : null;
 
     const path: number[][] = [x.slice()];
@@ -120,9 +127,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let t = 0; t < steps; t += 1) {
-        const driveInput = inputs ? inputs[t] ?? 0 : Math.sin(0.4 * t);
-        const tau = [0, 1].map((i) =>
-            1 / (1 + Math.exp(-((a[i] ?? 0) + dot(v[i] ?? [], x) + (q[i] ?? 0) * driveInput))),
+        const driveInput = inputs ? (inputs[t] ?? 0) : Math.sin(0.4 * t);
+        const tau = [0, 1].map(
+            (i) =>
+                1 / (1 + Math.exp(-((a[i] ?? 0) + dot(v[i] ?? [], x) + (q[i] ?? 0) * driveInput))),
         );
         lastTau = tau;
         const tauView = makePath(path, "comparing");
@@ -146,7 +154,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
-        const drive = [0, 1].map((i) => Math.tanh(dot(w[i] ?? [], x) + (u[i] ?? 0) * driveInput + (b[i] ?? 0)));
+        const drive = [0, 1].map((i) =>
+            Math.tanh(dot(w[i] ?? [], x) + (u[i] ?? 0) * driveInput + (b[i] ?? 0)),
+        );
         const dx = [0, 1].map((i) => -(x[i] ?? 0) / (tau[i] ?? 1) + (drive[i] ?? 0));
         const derivativeView = makePath(path, "comparing");
         yield {
@@ -203,7 +213,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Finished after ${steps} steps: final state (${(x[0] ?? 0).toFixed(4)}, ${(x[1] ?? 0).toFixed(4)}).`,
         codeLineNumber: 4,
         layout: "point",
-        meta: { t: steps, u: 0, x0: x[0], x1: x[1], tau0: lastTau[0], tau1: lastTau[1], dx0: 0, dx1: 0, done: true },
+        meta: {
+            t: steps,
+            u: 0,
+            x0: x[0],
+            x1: x[1],
+            tau0: lastTau[0],
+            tau1: lastTau[1],
+            dx0: 0,
+            dx1: 0,
+            done: true,
+        },
     };
 }
 
@@ -231,7 +251,7 @@ const module: AlgorithmModule = {
             "Lechner et al., Neural Circuit Policies Enabling Auditable Autonomy, Nature Machine Intelligence, 2020",
         ],
         workedExample:
-            "At t = 0 with state (0.1, -0.1) and input 0, the logistic terms give time constants near one half. The drive is tanh of a small linear combination, so the derivative is close to minus twice the state, and the first Euler step shrinks the state by about ten percent.",
+            "At t = 0 with state (0.1, -0.1) and input 0, the logistic terms give time constants near one half. The drive is tanh of a small linear combination, so the derivative is close to minus twice the state plus a small drive, and the first Euler step moves each coordinate by about a tenth of that derivative.",
     },
     id: "liquid-time-constant-network",
     name: "Liquid Time-Constant Network",

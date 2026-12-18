@@ -89,7 +89,7 @@ export function llmInt8(input: Int8Input): Int8Result {
 function makeCells(result: Int8Result, revealedFrom: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
     result.rowScales.forEach((scale, i) => {
-        const shown = i >= revealedFrom;
+        const shown = i <= revealedFrom;
         entities.push({
             id: `cell-${i}-0`,
             type: "cell",
@@ -124,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeCells(result, rows),
+        entities: makeCells(result, -1),
         edges: [],
         description: `LLM.int8 on ${rows} rows: ${result.outlierCols.length} outlier column(s) kept in half precision.`,
         codeLineNumber: 0,
@@ -197,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
-        entities: makeCells(result, 0),
+        entities: makeCells(result, rows - 1),
         edges: [],
         description: `Done: int8 product with outlier correction; max absolute error ${result.maxAbsError.toFixed(4)}.`,
         codeLineNumber: 4,

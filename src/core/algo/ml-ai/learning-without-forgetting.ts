@@ -159,11 +159,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { x: [0.8, -1.2], y: 1 },
         { x: [1.2, -0.8], y: 1 },
     ];
-    const oldSteps = Math.max(
-        0,
-        typeof task.oldSteps === "number" ? Math.floor(task.oldSteps) : 20,
+    // shortcut: training steps capped at 200 to bound the frame count, raise for longer runs
+    const oldSteps = Math.min(
+        200,
+        Math.max(0, typeof task.oldSteps === "number" ? Math.floor(task.oldSteps) : 20),
     );
-    const steps = Math.max(1, typeof task.steps === "number" ? Math.floor(task.steps) : 15);
+    const steps = Math.min(
+        200,
+        Math.max(1, typeof task.steps === "number" ? Math.floor(task.steps) : 15),
+    );
     const learningRate = typeof task.learningRate === "number" ? task.learningRate : 0.5;
     const lambda = typeof task.lambda === "number" ? task.lambda : 1;
     const temperature =

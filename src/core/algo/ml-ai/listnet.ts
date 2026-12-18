@@ -99,7 +99,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { features: [-1, 0.5], grade: 0 },
         { features: [0.5, 0.5], grade: 1 },
     ];
-    const steps = Math.max(1, typeof task.steps === "number" ? Math.floor(task.steps) : 12);
+    // shortcut: steps capped at 200 to bound the frame count, raise for longer training runs
+    const steps = Math.min(
+        200,
+        Math.max(1, typeof task.steps === "number" ? Math.floor(task.steps) : 12),
+    );
     const learningRate = typeof task.learningRate === "number" ? task.learningRate : 0.5;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
     const random = mulberry32(seed);

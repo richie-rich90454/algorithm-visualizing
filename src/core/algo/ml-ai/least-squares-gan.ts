@@ -179,7 +179,7 @@ const module: AlgorithmModule = {
             "Goodfellow et al., Generative Adversarial Networks, NeurIPS, 2014",
         ],
         workedExample:
-            "With real samples 0.8, 1.0, 1.2 and fake samples 0.2, 0.4, 0.6, slope 0.4, and learning rate 0.1, the discriminator scores real samples below one and fake samples near zero. The gradient of the squared objective is positive, so the slope increases toward about 0.82. At that optimum the average real score is about 0.82 and the average fake score about 0.33, so the two groups are clearly separated and the discriminator loss is minimized.",
+            "With real samples 0.8, 1.0, 1.2 and fake samples 0.2, 0.4, 0.6, slope 0.4, and learning rate 0.1, the discriminator scores real samples below one and fake samples near zero. The gradient of the squared objective is negative at this slope, so the slope increases toward about 0.82. At that optimum the average real score is about 0.82 and the average fake score about 0.33, so the two groups are clearly separated and the discriminator loss is minimized.",
     },
     id: "least-squares-gan",
     name: "Least-Squares GAN",

@@ -58,6 +58,31 @@ describe("Linear Recurrent Unit", () => {
         );
     });
 
+    it("final frame matches an independent step-by-step recurrence", () => {
+        const input = mod.defaultInput as {
+            sequence: number[];
+            a: number;
+            b: number;
+            c: number;
+            d: number;
+        };
+        const final = [...mod.run(input)].at(-1)?.meta;
+        let h = 0;
+        const states: number[] = [];
+        const outputs: number[] = [];
+        for (const x of input.sequence) {
+            h = input.a * h + input.b * x;
+            states.push(h);
+            outputs.push(input.c * h + input.d * x);
+        }
+        (final?.["states"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(states[i] ?? 0, 12),
+        );
+        (final?.["outputs"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(outputs[i] ?? 0, 12),
+        );
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;

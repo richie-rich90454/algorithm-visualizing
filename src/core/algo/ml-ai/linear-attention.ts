@@ -141,13 +141,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const partialF: number[][] = Array.from({ length: d }, () =>
+        Array.from({ length: dv }, () => 0),
+    );
+    const partialZ: number[] = Array.from({ length: d }, () => 0);
     for (let j = 0; j < K.length; j += 1) {
+        const phiK = featureMap(K[j] ?? []);
+        for (let a = 0; a < d; a += 1) {
+            partialZ[a] = (partialZ[a] ?? 0) + (phiK[a] ?? 0);
+            for (let b = 0; b < dv; b += 1) {
+                partialF[a]![b] = (partialF[a]![b] ?? 0) + (phiK[a] ?? 0) * ((V[j] ?? [])[b] ?? 0);
+            }
+        }
         yield {
             stepNumber: step,
-            entities: makeCells(F, 0, (r, c) => (F[r]?.[c] ?? 0).toFixed(2)).map((cell) => ({
-                ...cell,
-                state: "comparing" as EntityState,
-            })),
+            entities: makeCells(partialF, 0, (r, c) => (partialF[r]?.[c] ?? 0).toFixed(2)).map(
+                (cell) => ({
+                    ...cell,
+                    state: "comparing" as EntityState,
+                }),
+            ),
             edges: [],
             description: `Add phi(key ${j}) outer product with value ${j} into F and into Z.`,
             codeLineNumber: 1,
@@ -160,8 +173,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 dv,
                 n: K.length,
                 currentKey: j,
-                F: flatten(F),
-                Z,
+                F: flatten(partialF),
+                Z: [...partialZ],
             },
         };
         step += 1;
