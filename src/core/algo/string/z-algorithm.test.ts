@@ -31,5 +31,7 @@ describe("ZAlgorithm", () => {
         }
         const frames = [...zAlgorithm.run(zAlgorithm.defaultInput)];
         expect(frames[frames.length - 1]?.meta["matches"]).toBe(naive.length);
+        // Positions, not just the count, must agree with the independent scan.
+        expect(frames[frames.length - 1]?.meta["positions"]).toEqual(naive);
     });
 });

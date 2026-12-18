@@ -35,7 +35,8 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 import { makeCharacters } from "./string-util";
 
 /** The ZeroMQ Z85 alphabet, in its specified order. */
-const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#";
+const ALPHABET =
+    "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#";
 
 /**
  * Build the frame entities for the input and the output produced so far.
@@ -52,7 +53,8 @@ function makeView(text: string, output: string, activeFrom = -1): VisualEntity[]
         const index = Number(char.metadata["index"]);
         let state: EntityState = "idle";
         if (index >= outputStart) {
-            const isNew = activeFrom >= 0 && index >= activeFrom;
+            // activeFrom is an index into the output, not the display string.
+            const isNew = activeFrom >= 0 && index - outputStart >= activeFrom;
             state = isNew ? "comparing" : "sorted";
         }
         return { ...char, state };
@@ -179,13 +181,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 /** The Z85 module, registered with the engine. */
 const module: AlgorithmModule = {
     education: {
-        intuition: "Treat every four bytes as one big number, then write that number in base 85. Five base-85 digits always fit a 32-bit number, so the text grows by five symbols for every four bytes of input.",
+        intuition:
+            "Treat every four bytes as one big number, then write that number in base 85. Five base-85 digits always fit a 32-bit number, so the text grows by five symbols for every four bytes of input.",
         invariants: [
             "After each group, the output is the base-85 form of the groups consumed so far.",
             "Every group value is below 2^32, which is below 85^5, so five digits always suffice.",
         ],
-        correctness: "Reading four bytes big-endian gives a unique value in [0, 2^32). Base-85 representation is unique for values below 85^5, and 85^5 exceeds 2^32, so the five digits recover the value exactly. Since the alphabet maps digits to symbols one-to-one, concatenating the groups is reversible, with the padding zeros only affecting the final group.",
-        complexityRationale: "Each input byte is shifted into a group once, and each group performs exactly five divisions by 85. The output has 5/4 symbols per byte, so both time and output size are linear in the input length.",
+        correctness:
+            "Reading four bytes big-endian gives a unique value in [0, 2^32). Base-85 representation is unique for values below 85^5, and 85^5 exceeds 2^32, so the five digits recover the value exactly. Since the alphabet maps digits to symbols one-to-one, concatenating the groups is reversible, with the padding zeros only affecting the final group.",
+        complexityRationale:
+            "Each input byte is shifted into a group once, and each group performs exactly five divisions by 85. The output has 5/4 symbols per byte, so both time and output size are linear in the input length.",
         uses: [
             "Embedding binary data in ZeroMQ configuration strings",
             "Text-safe transport of binary payloads",
@@ -195,7 +200,8 @@ const module: AlgorithmModule = {
             "ZeroMQ RFC 32: Z85 – ZeroMQ Base-85 Encoding",
             "Josefsson, RFC 1924: A Compact Representation of IPv6 Addresses (base85 idea)",
         ],
-        workedExample: "For \"ZeroMQ\" the first four bytes are 5A 65 72 6F, which form 1517503087. Dividing by 85 repeatedly gives the digits 29, 6, 0, 2, 42, which spell \"t602q\"; the remaining two bytes are padded with zeros and encoded as \"o&g(<\", so the full output is \"t602qo&g(<\".",
+        workedExample:
+            'For "ZeroMQ" the first four bytes are 5A 65 72 6F, which form 1517503087. Dividing by 85 repeatedly gives the digits 29, 6, 0, 2, 42, which spell "t602q"; the remaining two bytes are padded with zeros and encoded as "o&g(<", so the full output is "t602qo&g(<".',
     },
     id: "z85-encoding",
     name: "Z85 Encoding",

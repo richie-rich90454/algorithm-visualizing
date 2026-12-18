@@ -18,7 +18,8 @@ function collect(generator: Generator<VisualFrame, void, unknown>): VisualFrame[
     return frames;
 }
 
-const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#";
+const ALPHABET =
+    "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#";
 
 /** Independent base-85 oracle using powers of 85 instead of repeated division. */
 function oracle(bytes: number[]): string {
@@ -37,7 +38,9 @@ function oracle(bytes: number[]): string {
 
 describe("Z85Encoding", () => {
     it("encodes the ZeroMQ specification vector", () => {
-        const frames = collect(z85.run({ bytes: [0x86, 0x4f, 0xd2, 0x6f, 0xb5, 0x59, 0xf7, 0x5b] }));
+        const frames = collect(
+            z85.run({ bytes: [0x86, 0x4f, 0xd2, 0x6f, 0xb5, 0x59, 0xf7, 0x5b] }),
+        );
         expect(frames[frames.length - 1]?.meta["output"]).toBe("HelloWorld");
     });
 
@@ -46,6 +49,18 @@ describe("Z85Encoding", () => {
             const bytes = [...new TextEncoder().encode(text)];
             const frames = collect(z85.run({ text }));
             expect(frames[frames.length - 1]?.meta["output"]).toBe(oracle(bytes));
+        }
+    });
+
+    it("highlights only the five symbols appended by each group", () => {
+        const frames = collect(
+            z85.run({ bytes: [0x86, 0x4f, 0xd2, 0x6f, 0xb5, 0x59, 0xf7, 0x5b] }),
+        );
+        const appends = frames.filter((frame) => frame.codeLineNumber === 4);
+        expect(appends.length).toBe(2);
+        for (const frame of appends) {
+            const comparing = frame.entities.filter((entity) => entity.state === "comparing");
+            expect(comparing.length).toBe(5);
         }
     });
 

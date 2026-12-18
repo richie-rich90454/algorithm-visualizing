@@ -190,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 : `"${pattern}" occurs at ${matches.join(", ")}.`,
         codeLineNumber: 4,
         layout: "text",
-        meta: { comparisons, matches: matches.length },
+        meta: { comparisons, matches: matches.length, positions: matches.slice() },
     };
 }
 

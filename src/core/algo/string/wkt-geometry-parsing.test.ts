@@ -15,7 +15,8 @@ function last(input: unknown = mod.defaultInput): VisualFrame {
 function oraclePoints(wkt: string): Array<[number, number]> {
     const numbers = (wkt.match(/[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?/g) ?? []).map(Number);
     const points: Array<[number, number]> = [];
-    for (let i = 0; i + 1 < numbers.length; i += 2) points.push([numbers[i] as number, numbers[i + 1] as number]);
+    for (let i = 0; i + 1 < numbers.length; i += 2)
+        points.push([numbers[i] as number, numbers[i + 1] as number]);
     return points;
 }
 
@@ -47,6 +48,16 @@ describe("Well-Known Text Geometry Parsing", () => {
         expect(line.meta["ringSizes"]).toEqual([3]);
     });
 
+    it("accepts both legal MULTIPOINT forms", () => {
+        const flat = last({ wkt: "MULTIPOINT (10 40, 40 30)" });
+        expect(flat.meta["type"]).toBe("MULTIPOINT");
+        expect(flat.meta["valid"]).toBe(true);
+        expect(flat.meta["ringSizes"]).toEqual([1, 1]);
+        const nested = last({ wkt: "MULTIPOINT ((10 40), (40 30))" });
+        expect(nested.meta["valid"]).toBe(true);
+        expect(nested.meta["ringSizes"]).toEqual([1, 1]);
+    });
+
     it("flags an open polygon ring", () => {
         const final = last({ wkt: "POLYGON ((0 0, 4 0, 4 4, 0 4))" });
         expect(final.meta["closed"]).toBe(false);
@@ -74,7 +85,8 @@ describe("Well-Known Text Geometry Parsing", () => {
             expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
             used.add(frame.codeLineNumber as number);
         });
-        for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) expect(used.has(line)).toBe(true);
+        for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1)
+            expect(used.has(line)).toBe(true);
     });
 
     it("terminates and is deterministic", () => {

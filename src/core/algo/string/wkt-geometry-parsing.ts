@@ -144,7 +144,7 @@ function parse(tokens: Token[]): { parsed: Parsed; events: Event[] } {
         }
         punctuation(")", 5, "Close the geometry.");
         rings.push(points);
-    } else if (type === "POLYGON" || type === "MULTIPOINT") {
+    } else if (type === "POLYGON") {
         if (punctuation("(", 1, "Open the geometry.")) {
             while (tokens[index]?.text === "(") {
                 const open = tokens[index] as Token;
@@ -162,6 +162,36 @@ function parse(tokens: Token[]): { parsed: Parsed; events: Event[] } {
                 punctuation(")", 5, "Close the ring.");
                 rings.push(points);
                 if (!comma()) break;
+            }
+            punctuation(")", 5, "Close the geometry.");
+        }
+    } else if (type === "MULTIPOINT") {
+        // Both WKT forms are legal: (10 40, 40 30) and ((10 40), (40 30)).
+        if (punctuation("(", 1, "Open the geometry.")) {
+            if (tokens[index]?.text === "(") {
+                while (tokens[index]?.text === "(") {
+                    const open = tokens[index] as Token;
+                    events.push({
+                        line: 4,
+                        description: "Open a point group.",
+                        start: open.start,
+                        end: open.end,
+                    });
+                    index += 1;
+                    points = [];
+                    while (pair(2)) {
+                        if (!comma()) break;
+                    }
+                    punctuation(")", 5, "Close the point group.");
+                    rings.push(points);
+                    if (!comma()) break;
+                }
+            } else {
+                while (pair(2)) {
+                    rings.push(points);
+                    points = [];
+                    if (!comma()) break;
+                }
             }
             punctuation(")", 5, "Close the geometry.");
         }

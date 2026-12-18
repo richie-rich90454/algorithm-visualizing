@@ -105,17 +105,33 @@ function expandValue(spec: VariableSpec, value: unknown, operator: string): stri
                     ? ";"
                     : "&"
                 : ",";
-    const items = valueItems(value).map((item) =>
-        encode(spec.prefix === null ? item : item.slice(0, spec.prefix), allowReserved),
-    );
+    const encodeWithPrefix = (item: string): string =>
+        encode(spec.prefix === null ? item : item.slice(0, spec.prefix), allowReserved);
+    const items = valueItems(value).map(encodeWithPrefix);
+    const entries =
+        value !== null && typeof value === "object" && !Array.isArray(value)
+            ? Object.entries(value as Record<string, unknown>).map(
+                  ([key, item]) =>
+                      [encode(key, allowReserved), encodeWithPrefix(String(item))] as const,
+              )
+            : null;
 
     if (named) {
+        if (spec.explode && entries !== null)
+            return entries.map(([key, item]) => `${key}=${item}`).join(separator);
         if (spec.explode && Array.isArray(value))
             return items.map((item) => `${spec.name}=${item}`).join(separator);
-        const joined = items.join(",");
+        const joined =
+            entries !== null
+                ? entries.map(([key, item]) => `${key},${item}`).join(",")
+                : items.join(",");
         if (joined.length === 0) return operator === ";" ? spec.name : `${spec.name}=`;
         return `${spec.name}=${joined}`;
     }
+    if (entries !== null)
+        return entries
+            .map(([key, item]) => (spec.explode ? `${key}=${item}` : `${key},${item}`))
+            .join(spec.explode ? separator : ",");
     return spec.explode ? items.join(separator) : items.join(",");
 }
 
@@ -234,7 +250,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                       ? "&"
                       : ",";
         const prefix = ["#", ".", "/", ";", "?", "&"].includes(operator) ? operator : "";
-        const expression = prefix + parts.join(separator);
+        const joined = parts.join(separator);
+        const expression = joined.length === 0 ? "" : prefix + joined;
         yield frame(`Join the values with "${separator}" to get "${expression}".`, 5);
 
         output += expression;

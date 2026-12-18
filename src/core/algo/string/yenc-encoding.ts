@@ -113,8 +113,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; bytes?: number[] } | null) ?? {};
     const bytes = Array.isArray(task.bytes)
         ? task.bytes.map((b) => b & 0xff).slice(0, 256)
-        : [...(typeof task.text === "string" ? task.text : "Hello\nyEnc!")].map(
-              (ch) => ch.charCodeAt(0) & 0xff,
+        : Array.from(
+              new TextEncoder().encode(typeof task.text === "string" ? task.text : "Hello\nyEnc!"),
           );
     const encoded = encodeYenc(bytes);
     const decoded = decodeYenc(encoded);
