@@ -49,7 +49,13 @@ function node(id: string, label: string, x: number, y: number, state: EntityStat
     };
 }
 
-function edge(id: string, sourceId: string, targetId: string, label: string, state: EntityState): VisualEdge {
+function edge(
+    id: string,
+    sourceId: string,
+    targetId: string,
+    label: string,
+    state: EntityState,
+): VisualEdge {
     return { id, sourceId, targetId, label, state, directed: true };
 }
 
@@ -75,7 +81,8 @@ function nodes(receiverStates: [EntityState, EntityState]): VisualEntity[] {
     ];
     return ids.map(([id, label]) => {
         const [x, y] = POSITIONS[id] ?? [0, 0];
-        const state: EntityState = id === "R1" ? receiverStates[0] : id === "R2" ? receiverStates[1] : "idle";
+        const state: EntityState =
+            id === "R1" ? receiverStates[0] : id === "R2" ? receiverStates[1] : "idle";
         return node(id, label, x, y, state);
     });
 }
@@ -155,7 +162,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     active.clear();
     labels["M-N"] = String(xor);
     active.add("M-N");
-    yield frame(`M computes ${b1} xor ${b2} = ${xor} and sends it on the shared edge.`, 3, ["idle", "idle"]);
+    yield frame(`M computes ${b1} xor ${b2} = ${xor} and sends it on the shared edge.`, 3, [
+        "idle",
+        "idle",
+    ]);
 
     active.clear();
     labels["N-R1"] = String(xor);
@@ -178,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Done: R1 has (${b1}, ${recovered1}) and R2 has (${b2}, ${recovered2}); ${success ? "both received both bits" : "a bit was lost"}.`,
         6,
         success ? ["sorted", "sorted"] : ["error", "error"],
-        { success },
+        { success, recovered: [recovered1, recovered2] },
     );
 }
 

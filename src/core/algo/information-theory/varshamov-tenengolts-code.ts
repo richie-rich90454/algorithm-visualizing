@@ -59,14 +59,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const modulus = n + 1;
     const dataLength = Math.max(0, n - r);
     const rawData = Array.isArray(task.data) ? task.data : DEFAULT_DATA;
-    const data = Array.from({ length: dataLength }, (_unused, index) => (Number(rawData[index] ?? 0) ? 1 : 0));
+    const data = Array.from({ length: dataLength }, (_unused, index) =>
+        Number(rawData[index] ?? 0) ? 1 : 0,
+    );
 
+    const checkPositions = Array.from({ length: r }, (_unused, bit) => 2 ** bit);
+    const dataPositions = Array.from({ length: n }, (_unused, index) => index + 1).filter(
+        (position) => !checkPositions.includes(position),
+    );
     const word: number[] = new Array<number>(n).fill(0);
-    for (let index = 0; index < dataLength; index += 1) word[r + index] = data[index] ?? 0;
+    for (let index = 0; index < dataLength; index += 1) {
+        word[(dataPositions[index] as number) - 1] = data[index] ?? 0;
+    }
 
     const checksum = (bits: number[]): number => {
         let sum = 0;
-        for (let index = 0; index < bits.length; index += 1) sum += (index + 1) * (bits[index] ?? 0);
+        for (let index = 0; index < bits.length; index += 1)
+            sum += (index + 1) * (bits[index] ?? 0);
         return sum % modulus;
     };
 
@@ -121,34 +130,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         word,
-        `r = ceil(log2(${n} + 1)) = ${r}; the data bits occupy positions ${r + 1}..${n}.`,
+        `r = ceil(log2(${n} + 1)) = ${r}; the check bits sit at positions ${checkPositions.join(", ")} and the data bits fill the rest.`,
         1,
         { data },
     );
 
-    let chosen = -1;
-    for (let mask = 0; mask < 1 << r; mask += 1) {
-        for (let bit = 0; bit < r; bit += 1) word[bit] = (mask >> bit) & 1;
-        active = -1;
-        yield frame(word, `Try check bits for mask ${mask}.`, 2, { mask });
-        const value = checksum(word);
-        yield frame(word, `Checksum of this assignment is ${value} mod ${modulus}.`, 3, { mask, checksum: value });
-        if (value === 0) {
-            chosen = mask;
-            yield frame(word, `Checksum is 0, so keep mask ${mask} as the check bits.`, 4, { mask });
-            break;
-        }
-    }
+    const dataChecksum = checksum(word);
+    const target = (modulus - dataChecksum) % modulus;
+    for (let bit = 0; bit < r; bit += 1)
+        word[(checkPositions[bit] as number) - 1] = (target >> bit) & 1;
+    yield frame(
+        word,
+        `Write the data bits and compute their checksum ${dataChecksum} mod ${modulus}.`,
+        2,
+        {
+            dataChecksum,
+        },
+    );
+    yield frame(word, `The check bits must supply ${target} to reach 0 mod ${modulus}.`, 3, {
+        target,
+    });
+    yield frame(
+        word,
+        `Set check bit j (weight 2^j) to bit j of ${target.toString(2).padStart(r, "0")}.`,
+        4,
+        {
+            target,
+        },
+    );
 
     const codeword = [...word];
-    yield frame(codeword, `Codeword x = [${codeword.join(", ")}] with a(x) = 0.`, 5, { chosen });
+    yield frame(
+        codeword,
+        `Codeword x = [${codeword.join(", ")}] with a(x) = ${checksum(codeword)}.`,
+        5,
+    );
 
     const deletion = clampInt(task.deletion, DEFAULT_DELETION, 1, n);
     deleted = deletion - 1;
     const received = codeword.filter((_bit, index) => index !== deleted);
-    yield frame(received, `Delete the bit at position ${deletion}: y has length ${received.length}.`, 6, {
-        deletion,
-    });
+    yield frame(
+        received,
+        `Delete the bit at position ${deletion}: y has length ${received.length}.`,
+        6,
+        {
+            deletion,
+        },
+    );
 
     const suffixCount = new Array<number>(n + 1).fill(0);
     for (let position = n - 1; position >= 1; position -= 1) {
@@ -188,9 +216,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const recovered =
         insertPosition > 0
-            ? [...received.slice(0, insertPosition - 1), insertBit, ...received.slice(insertPosition - 1)]
+            ? [
+                  ...received.slice(0, insertPosition - 1),
+                  insertBit,
+                  ...received.slice(insertPosition - 1),
+              ]
             : [...received];
-    const matches = recovered.length === codeword.length && recovered.every((bit, index) => bit === codeword[index]);
+    const matches =
+        recovered.length === codeword.length &&
+        recovered.every((bit, index) => bit === codeword[index]);
     yield frame(
         recovered,
         matches
@@ -211,10 +245,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read n and the data bits",
-        "r <- ceil(log2(n + 1)); write the data bits into the last n - r positions",
-        "for each of the 2^r assignments of the check bits",
-        "checksum <- sum of i · x_i mod (n + 1)",
-        "keep the first assignment whose checksum is 0",
+        "r <- ceil(log2(n + 1)); the check bits sit at positions 1, 2, 4, ..., 2^(r-1)",
+        "write the data bits into the remaining positions",
+        "c <- sum of i · x_i over the data bits, mod (n + 1)",
+        "set the check bits to (n + 1 - c) mod (n + 1), which makes the checksum 0",
         "emit the codeword x",
         "delete one bit at a chosen position to obtain the received word y",
         "d <- -a(y) mod (n + 1), the syndrome",
@@ -231,7 +265,7 @@ const module: AlgorithmModule = {
             "At most one corrected word satisfies the syndrome equation for a valid single deletion.",
         ],
         correctness:
-            "Inserting bit b at position p into y gives a(x) = a(y) + S(p) + p·b, because every bit at or after p shifts one position to the right and the new bit contributes p·b. Requiring a(x) = 0 yields the tested congruence. The VT code is known to have minimum deletion distance two, so two distinct codewords cannot both be one insertion away from the same y; hence the reconstructed word is the unique true one, even when several positions inside a run of zeros report the same word, and reinserting it restores x exactly. The encoder is correct because r check bits can realize every residue mod n+1, so some assignment reaches 0.",
+            "Inserting bit b at position p into y gives a(x) = a(y) + S(p) + p·b, because every bit at or after p shifts one position to the right and the new bit contributes p·b. Requiring a(x) = 0 yields the tested congruence. The VT code is known to have minimum deletion distance two, so two distinct codewords cannot both be one insertion away from the same y; hence the reconstructed word is the unique true one, even when several positions inside a run of zeros report the same word, and reinserting it restores x exactly. The encoder is correct because the check bits sit at positions 1, 2, 4, ..., 2^(r-1), whose subset sums are exactly every residue from 0 to 2^r - 1, and 2^r - 1 >= n since r = ceil(log2(n + 1)); some assignment therefore reaches 0.",
         complexityRationale:
             "Encoding tries up to 2^r check assignments, each costing a scan of n bits. Decoding builds the suffix counts in one pass and then tests at most 2n position-bit pairs, each in constant time after the precomputation, so it is linear in n. Only the word and the suffix array are stored.",
         uses: [

@@ -71,8 +71,14 @@ function makeCells(
 }
 
 /** Flatten the t table for the frame metadata. */
-function tableOf(sourceVocabulary: string[], targetVocabulary: string[], t: Map<string, number>): number[][] {
-    return sourceVocabulary.map((source) => targetVocabulary.map((target) => t.get(key(source, target)) ?? 0));
+function tableOf(
+    sourceVocabulary: string[],
+    targetVocabulary: string[],
+    t: Map<string, number>,
+): number[][] {
+    return sourceVocabulary.map((source) =>
+        targetVocabulary.map((target) => t.get(key(source, target)) ?? 0),
+    );
 }
 
 /** Corpus log-likelihood of the source sentences under the current t table. */
@@ -99,14 +105,15 @@ function logLikelihood(pairs: Pair[], t: Map<string, number>): number {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<IbmInput> | null) ?? {};
-    const pairs: Pair[] = Array.isArray(task.pairs) && task.pairs.length > 0
-        ? task.pairs
-        : [
-            { source: ["das", "haus"], target: ["the", "house"] },
-            { source: ["das", "buch"], target: ["the", "book"] },
-            { source: ["ein", "haus"], target: ["a", "house"] },
-        ];
-    const iterations = Math.max(1, Math.floor(task.iterations ?? 4));
+    const pairs: Pair[] =
+        Array.isArray(task.pairs) && task.pairs.length > 0
+            ? task.pairs
+            : [
+                  { source: ["das", "haus"], target: ["the", "house"] },
+                  { source: ["das", "buch"], target: ["the", "book"] },
+                  { source: ["ein", "haus"], target: ["a", "house"] },
+              ];
+    const iterations = Math.max(1, Math.min(20, Math.floor(task.iterations ?? 4)));
 
     const sourceVocabulary = [...new Set(pairs.flatMap((pair) => pair.source))].sort();
     const targetVocabulary = [...new Set(pairs.flatMap((pair) => pair.target))].sort();
@@ -185,9 +192,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 columnTotal += delta.get(key(source, target)) ?? 0;
             }
             for (const source of sourceVocabulary) {
-                const value = columnTotal > 0
-                    ? (delta.get(key(source, target)) ?? 0) / columnTotal
-                    : 1 / sourceVocabulary.length;
+                const value =
+                    columnTotal > 0
+                        ? (delta.get(key(source, target)) ?? 0) / columnTotal
+                        : 1 / sourceVocabulary.length;
                 t.set(key(source, target), value);
             }
         }
@@ -260,7 +268,10 @@ const module: AlgorithmModule = {
     id: "ibm-model-1-alignment",
     name: "IBM Model 1 Word Alignment",
     category: "natural-language-processing",
-    complexity: { time: "O(iterations * pairs * sentenceLength^2)", space: "O(sourceVocabulary * targetVocabulary)" },
+    complexity: {
+        time: "O(iterations * pairs * sentenceLength^2)",
+        space: "O(sourceVocabulary * targetVocabulary)",
+    },
     defaultInput: {
         pairs: [
             { source: ["das", "haus"], target: ["the", "house"] },
@@ -300,7 +311,7 @@ const module: AlgorithmModule = {
             "Koehn, Statistical Machine Translation, Cambridge University Press, 2010",
         ],
         workedExample:
-            "With \"das haus\" paired with \"the house\" and \"das buch\" with \"the book\", das co-occurs with the in both pairs, so its probability mass concentrates on the. haus appears only beside house, so it aligns there, and buch aligns to book.",
+            'With "das haus" paired with "the house" and "das buch" with "the book", das co-occurs with the in both pairs, so its probability mass concentrates on the. haus appears only beside house, so it aligns there, and buch aligns to book.',
     },
 };
 

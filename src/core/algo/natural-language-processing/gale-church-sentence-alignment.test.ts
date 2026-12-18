@@ -37,7 +37,7 @@ function oracle({ source, target }: Input): number {
         const diff = b - ratio * a;
         return 0.5 * Math.log(2 * Math.PI * variance) + (diff * diff) / (2 * variance);
     };
-    const nullCost = (length: number): number => NULL_PENALTY + pair(length, 0);
+    const nullCost = (a: number, b: number): number => NULL_PENALTY + pair(a, b);
     const moves: Array<[number, number]> = [
         [1, 1],
         [1, 2],
@@ -57,7 +57,7 @@ function oracle({ source, target }: Input): number {
             if (i + di > ss.length || j + dj > ts.length) continue;
             const a = ss.slice(i, i + di).reduce((sum, length) => sum + length, 0);
             const b = ts.slice(j, j + dj).reduce((sum, length) => sum + length, 0);
-            const step = di === 0 || dj === 0 ? nullCost(di === 0 ? b : a) : pair(a, b);
+            const step = di === 0 || dj === 0 ? nullCost(a, b) : pair(a, b);
             walk(i + di, j + dj, cost + step);
         }
     };

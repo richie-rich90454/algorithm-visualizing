@@ -131,15 +131,36 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<BrillInput> | null) ?? {};
-    const corpus: TaggedToken[][] = Array.isArray(task.corpus) && task.corpus.length > 0
-        ? task.corpus
-        : [
-            [["the", "DT"], ["light", "NN"], ["is", "VBZ"], ["bright", "JJ"]],
-            [["the", "DT"], ["light", "NN"], ["burns", "VBZ"], ["bright", "JJ"]],
-            [["they", "PRP"], ["light", "VB"], ["the", "DT"], ["room", "NN"]],
-            [["we", "PRP"], ["light", "VB"], ["the", "DT"], ["fire", "NN"]],
-        ];
-    const maxRules = Math.max(1, Math.floor(task.maxRules ?? 3));
+    const corpus: TaggedToken[][] =
+        Array.isArray(task.corpus) && task.corpus.length > 0
+            ? task.corpus
+            : [
+                  [
+                      ["the", "DT"],
+                      ["light", "NN"],
+                      ["is", "VBZ"],
+                      ["bright", "JJ"],
+                  ],
+                  [
+                      ["the", "DT"],
+                      ["light", "NN"],
+                      ["burns", "VBZ"],
+                      ["bright", "JJ"],
+                  ],
+                  [
+                      ["they", "PRP"],
+                      ["light", "VB"],
+                      ["the", "DT"],
+                      ["room", "NN"],
+                  ],
+                  [
+                      ["we", "PRP"],
+                      ["light", "VB"],
+                      ["the", "DT"],
+                      ["fire", "NN"],
+                  ],
+              ];
+    const maxRules = Math.max(1, Math.min(20, Math.floor(task.maxRules ?? 3)));
 
     const tokens = flatten(corpus);
     const cols = Math.max(1, ...corpus.map((sentence) => sentence.length));
@@ -186,7 +207,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Round ${round + 1}: ${[...fixes.values()].reduce((sum, value) => sum + value, 0)} error(s) suggest ${fixes.size} candidate rule(s).`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { rows: corpus.length, cols, tags: tags.slice(), accuracy: accuracy(tokens, tags), round },
+            meta: {
+                rows: corpus.length,
+                cols,
+                tags: tags.slice(),
+                accuracy: accuracy(tokens, tags),
+                round,
+            },
         };
         step += 1;
 
@@ -196,12 +223,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const [prev, from, to] = key.split("|");
             let broken = 0;
             for (let i = 0; i < tokens.length; i += 1) {
-                if (tags[i] === tokens[i]!.gold && previousTag(tokens, tags, i) === prev && tags[i] === from && tokens[i]!.gold !== to) {
+                if (
+                    tags[i] === tokens[i]!.gold &&
+                    previousTag(tokens, tags, i) === prev &&
+                    tags[i] === from &&
+                    tokens[i]!.gold !== to
+                ) {
                     broken += 1;
                 }
             }
             const score = fixCount - broken;
-            if (score > bestScore || (score === bestScore && score > 0 && bestKey !== null && key < bestKey)) {
+            if (
+                score > bestScore ||
+                (score === bestScore && score > 0 && bestKey !== null && key < bestKey)
+            ) {
                 bestScore = score;
                 bestKey = key;
             }
@@ -215,7 +250,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `No rule improves the score; stop at ${(accuracy(tokens, tags) * 100).toFixed(1)}% accuracy.`,
                 codeLineNumber: 5,
                 layout: "grid",
-                meta: { rows: corpus.length, cols, tags: tags.slice(), accuracy: accuracy(tokens, tags), rule: null },
+                meta: {
+                    rows: corpus.length,
+                    cols,
+                    tags: tags.slice(),
+                    accuracy: accuracy(tokens, tags),
+                    rule: null,
+                },
             };
             step += 1;
             break;
@@ -235,7 +276,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Best rule (score ${bestScore}): if previous tag is ${prev}, change ${from} to ${to}.`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { rows: corpus.length, cols, tags: tags.slice(), accuracy: accuracy(tokens, tags), rule: `${prev}: ${from} -> ${to}`, score: bestScore },
+            meta: {
+                rows: corpus.length,
+                cols,
+                tags: tags.slice(),
+                accuracy: accuracy(tokens, tags),
+                rule: `${prev}: ${from} -> ${to}`,
+                score: bestScore,
+            },
         };
         step += 1;
 
@@ -253,7 +301,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Applied the rule: accuracy now ${(accuracy(tokens, tags) * 100).toFixed(1)}%.`,
             codeLineNumber: 4,
             layout: "grid",
-            meta: { rows: corpus.length, cols, tags: tags.slice(), accuracy: accuracy(tokens, tags), rule: `${prev}: ${from} -> ${to}` },
+            meta: {
+                rows: corpus.length,
+                cols,
+                tags: tags.slice(),
+                accuracy: accuracy(tokens, tags),
+                rule: `${prev}: ${from} -> ${to}`,
+            },
         };
         step += 1;
     }
@@ -269,7 +323,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: final accuracy ${(accuracy(tokens, tags) * 100).toFixed(1)}% on ${tokens.length} tokens.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: corpus.length, cols, tags: tags.slice(), gold: tokens.map((token) => token.gold), accuracy: accuracy(tokens, tags), done: true },
+        meta: {
+            rows: corpus.length,
+            cols,
+            tags: tags.slice(),
+            gold: tokens.map((token) => token.gold),
+            accuracy: accuracy(tokens, tags),
+            done: true,
+        },
     };
 }
 
@@ -280,10 +341,30 @@ const module: AlgorithmModule = {
     complexity: { time: "O(R * n)", space: "O(n)" },
     defaultInput: {
         corpus: [
-            [["the", "DT"], ["light", "NN"], ["is", "VBZ"], ["bright", "JJ"]],
-            [["the", "DT"], ["light", "NN"], ["burns", "VBZ"], ["bright", "JJ"]],
-            [["they", "PRP"], ["light", "VB"], ["the", "DT"], ["room", "NN"]],
-            [["we", "PRP"], ["light", "VB"], ["the", "DT"], ["fire", "NN"]],
+            [
+                ["the", "DT"],
+                ["light", "NN"],
+                ["is", "VBZ"],
+                ["bright", "JJ"],
+            ],
+            [
+                ["the", "DT"],
+                ["light", "NN"],
+                ["burns", "VBZ"],
+                ["bright", "JJ"],
+            ],
+            [
+                ["they", "PRP"],
+                ["light", "VB"],
+                ["the", "DT"],
+                ["room", "NN"],
+            ],
+            [
+                ["we", "PRP"],
+                ["light", "VB"],
+                ["the", "DT"],
+                ["fire", "NN"],
+            ],
         ],
         maxRules: 3,
     },
@@ -320,7 +401,7 @@ const module: AlgorithmModule = {
             "Brill, Transformation-Based Error-Driven Learning and Natural Language Processing, Computational Linguistics, 1995",
         ],
         workedExample:
-            "The word \"light\" is noun twice and verb twice, so the baseline picks the first-seen noun tag. Two occurrences after the pronoun \"they\" or \"we\" are wrong. The rule \"if previous tag is PRP, change NN to VB\" fixes both and breaks none, so it is learned and raises accuracy to one hundred percent.",
+            'The word "light" is noun twice and verb twice, so the baseline picks the first-seen noun tag. Two occurrences after the pronoun "they" or "we" are wrong. The rule "if previous tag is PRP, change NN to VB" fixes both and breaks none, so it is learned and raises accuracy to one hundred percent.',
     },
 };
 

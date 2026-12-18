@@ -36,7 +36,10 @@ describe("Network Coding Multicast", () => {
                 const final = frames[frames.length - 1];
                 expect(final?.meta["success"]).toBe(true);
                 expect(final?.meta["xor"]).toBe(b1 ^ b2);
-                expect(final?.entities.filter((entity) => entity.state === "sorted")).toHaveLength(2);
+                expect(final?.meta["recovered"]).toEqual([b2, b1]);
+                expect(final?.entities.filter((entity) => entity.state === "sorted")).toHaveLength(
+                    2,
+                );
             }
         }
     });

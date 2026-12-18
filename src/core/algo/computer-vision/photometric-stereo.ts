@@ -292,7 +292,12 @@ const module: AlgorithmModule = {
     name: "Photometric Stereo",
     category: "computer-vision",
     complexity: { time: "O(W·H·k)", space: "O(W·H)" },
-    defaultInput: { images: defaultImages(), lights: DEFAULT_LIGHTS.map((row) => [...row]) },
+    defaultInput: {
+        images: defaultImages(),
+        lights: DEFAULT_LIGHTS.map((row) =>
+            normalize3([row[0] as number, row[1] as number, row[2] as number]),
+        ),
+    },
     visualType: "grid",
     run,
     pseudocode: [
