@@ -180,10 +180,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return effective;
     };
 
-    const systemCeiling = (): number => {
+    const systemCeiling = (excludeOwner: number | null = null): number => {
         let ceiling = -1;
-        for (const resource of held.keys())
+        for (const [resource, owner] of held) {
+            if (owner === excludeOwner) continue;
             ceiling = Math.max(ceiling, ceilings.get(resource) ?? 0);
+        }
         return ceiling;
     };
 
@@ -341,7 +343,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (op.startsWith("L")) {
             const resource = op.slice(2);
             const holder = held.get(resource);
-            const ceiling = systemCeiling();
+            const ceiling = systemCeiling(chosen);
             if (holder !== undefined && holder !== chosen) {
                 task.status = "blocked";
                 task.waiting = resource;
@@ -363,10 +365,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     },
                 );
             } else if (holder === undefined && held.size > 0 && task.priority <= ceiling) {
-                const culprit = [...held.entries()].sort(
-                    ([a], [b]) =>
-                        (ceilings.get(b) ?? 0) - (ceilings.get(a) ?? 0) || a.localeCompare(b),
-                )[0] as [string, number];
+                const culprit = [...held.entries()]
+                    .filter(([, owner]) => owner !== chosen)
+                    .sort(
+                        ([a], [b]) =>
+                            (ceilings.get(b) ?? 0) - (ceilings.get(a) ?? 0) || a.localeCompare(b),
+                    )[0] as [string, number];
                 task.status = "blocked";
                 task.waiting = culprit[0];
                 task.blockedBy = culprit[1];

@@ -179,6 +179,26 @@ describe("Priority ceiling protocol", () => {
         expect(boosted).toBe(true);
     });
 
+    it("lets one task nest locks it already outranks", () => {
+        const frames = [
+            ...mod.run({
+                tasks: [
+                    {
+                        id: "T0",
+                        priority: 3,
+                        release: 0,
+                        ops: ["L:R1", "L:R2", "C", "U:R2", "U:R1"],
+                    },
+                ],
+                resources: ["R1", "R2"],
+            }),
+        ];
+        const last = frames.at(-1)!;
+        expect(last.meta["completed"]).toBe(true);
+        expect(last.meta["deadlocked"]).toBe(false);
+        expect(last.meta["completionOrder"]).toEqual(["T0"]);
+    });
+
     it("emits well-formed frames covering every pseudocode line", () => {
         const frames = collect();
         const lines = mod.pseudocode ?? [];
