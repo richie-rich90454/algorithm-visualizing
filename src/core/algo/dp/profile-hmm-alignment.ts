@@ -45,8 +45,7 @@ function bestOf(...values: number[]): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { consensus?: string; sequence?: string } | null) ?? {};
+    const task = (input as { consensus?: string; sequence?: string } | null) ?? {};
     const consensus = (task.consensus ?? "ACGT").toUpperCase().slice(0, 6);
     const sequence = (task.sequence ?? "ACGTAC").toUpperCase().slice(0, 9);
     const m = consensus.length;
@@ -127,13 +126,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let k = 1; k <= m; k += 1) {
         D[k]![0] = bestOf(
             (M[k - 1]?.[0] ?? NEG) - GAP_OPEN,
+            (I[k - 1]?.[0] ?? NEG) - GAP_OPEN,
             (D[k - 1]?.[0] ?? NEG) - GAP_EXTEND,
         );
         computed.add(cellId("M", k, 0));
         computed.add(cellId("I", k, 0));
         computed.add(cellId("D", k, 0));
     }
-    yield frame(1, "Fill the borders: leading deletes and leading inserts carry the gap penalties.");
+    yield frame(
+        1,
+        "Fill the borders: leading deletes and leading inserts carry the gap penalties.",
+    );
 
     const matchScore = (k: number, i: number): number =>
         consensus[k - 1] === sequence[i - 1] ? 2 : -1;
@@ -143,24 +146,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(2, `Process profile column ${k} (consensus ${consensus[k - 1]}).`, { k });
         for (let i = 1; i <= n; i += 1) {
             highlight = "";
-            yield frame(3, `Align sequence prefix ${sequence.slice(0, i)} ending at position ${i}.`, {
-                k,
-                i,
-            });
+            yield frame(
+                3,
+                `Align sequence prefix ${sequence.slice(0, i)} ending at position ${i}.`,
+                {
+                    k,
+                    i,
+                },
+            );
 
             const score = matchScore(k, i);
-            M[k]![i] = score + bestOf(
-                M[k - 1]?.[i - 1] ?? NEG,
-                I[k - 1]?.[i - 1] ?? NEG,
-                D[k - 1]?.[i - 1] ?? NEG,
-            );
+            M[k]![i] =
+                score +
+                bestOf(
+                    M[k - 1]?.[i - 1] ?? NEG,
+                    I[k - 1]?.[i - 1] ?? NEG,
+                    D[k - 1]?.[i - 1] ?? NEG,
+                );
             highlight = cellId("M", k, i);
             computed.add(highlight);
-            yield frame(
-                4,
-                `M[${k}][${i}] = ${score} + best predecessor = ${M[k]?.[i]}.`,
-                { k, i, score, value: M[k]?.[i] ?? NEG },
-            );
+            yield frame(4, `M[${k}][${i}] = ${score} + best predecessor = ${M[k]?.[i]}.`, {
+                k,
+                i,
+                score,
+                value: M[k]?.[i] ?? NEG,
+            });
 
             I[k]![i] = bestOf(
                 (M[k]?.[i - 1] ?? NEG) - GAP_OPEN,

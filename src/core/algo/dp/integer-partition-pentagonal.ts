@@ -87,7 +87,7 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
     const requested = task.n ?? 12;
-    const n = Number.isFinite(requested) ? Math.max(0, Math.floor(requested)) : 12;
+    const n = Number.isFinite(requested) ? Math.max(0, Math.min(200, Math.floor(requested))) : 12;
     let step = 0;
 
     // -1 marks entries that have not been computed yet.

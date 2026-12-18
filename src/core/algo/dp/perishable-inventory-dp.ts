@@ -59,18 +59,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             maxInventory?: number;
             costs?: Partial<Costs>;
         } | null) ?? {};
-    const demand = (task.demand ?? [1, 2, 1])
+    const demand = (Array.isArray(task.demand) ? task.demand : [1, 2, 1])
         .filter((value) => Number.isFinite(value) && value >= 0)
         .map((value) => Math.trunc(value))
         .slice(0, 6);
     if (demand.length === 0) demand.push(1);
-    const shelfLife = Math.min(Math.max(Math.trunc(task.shelfLife ?? 2), 1), 3);
-    const maxOrder = Math.min(Math.max(Math.trunc(task.maxOrder ?? 2), 1), 4);
-    const maxInventory = Math.min(Math.max(Math.trunc(task.maxInventory ?? 3), 1), 6);
+    const shelfLife = Math.min(Math.max(Math.trunc(task.shelfLife ?? 2) || 2, 1), 3);
+    const maxOrder = Math.min(Math.max(Math.trunc(task.maxOrder ?? 2) || 2, 1), 4);
+    const maxInventory = Math.min(Math.max(Math.trunc(task.maxInventory ?? 3) || 3, 1), 6);
+    const costOf = (value: unknown, fallback: number): number =>
+        typeof value === "number" && Number.isFinite(value) ? Math.max(value, 0) : fallback;
     const costs: Costs = {
-        order: Math.max(task.costs?.order ?? 2, 0),
-        holding: Math.max(task.costs?.holding ?? 1, 0),
-        stockout: Math.max(task.costs?.stockout ?? 5, 0),
+        order: costOf(task.costs?.order, 2),
+        holding: costOf(task.costs?.holding, 1),
+        stockout: costOf(task.costs?.stockout, 5),
     };
     const periods = demand.length;
 

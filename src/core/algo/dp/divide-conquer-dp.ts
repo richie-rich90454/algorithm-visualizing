@@ -98,11 +98,16 @@ function costSum(arr: number[], l: number, r: number): number {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { array?: number[]; groups?: number } | null) ?? {};
-    const arr = task.array ?? [1, 2, 6, 8, 10, 20];
-    const groups = typeof task.groups === "number" ? task.groups : 3;
+    const arr = (
+        Array.isArray(task.array) ? task.array.map((v) => Number(v) || 0) : [1, 2, 6, 8, 10, 20]
+    ).slice(0, 40);
+    const requested =
+        typeof task.groups === "number" && Number.isFinite(task.groups)
+            ? Math.floor(task.groups)
+            : 3;
 
     const n = arr.length;
-    const m = groups;
+    const m = Math.max(1, Math.min(requested, n || 1, 20));
     let step = 0;
 
     // Edge case: nothing to split, or no groups to split into.
@@ -132,7 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(dp),
         edges: [],
-        description: `Split [${arr.join(", ")}] into ${groups} groups, minimizing cost.`,
+        description: `Split [${arr.join(", ")}] into ${m} groups, minimizing cost.`,
         codeLineNumber: 0,
         layout: "grid",
         meta: { rows: m + 1, cols: n },
@@ -152,10 +157,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const mid = Math.floor((l + r) / 2);
 
-            // Search k in [optL, min(optR, mid)].
+            // Search k in [optL, min(optR, mid - 1)] so the last group is non-empty.
             let best = Infinity;
             let bestK = optL;
-            for (let k = optL; k <= Math.min(optR, mid); k += 1) {
+            for (let k = optL; k <= Math.min(optR, mid - 1); k += 1) {
                 const prev = dp[g - 1]?.[k] ?? Infinity;
                 const cost = costSum(arr, k + 1, mid);
                 const total = prev + cost;
@@ -214,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(dp),
         edges: [],
-        description: `Minimum total cost with ${groups} groups = ${dp[m]?.[n - 1]}.`,
+        description: `Minimum total cost with ${m} groups = ${dp[m]?.[n - 1]}.`,
         codeLineNumber: 4,
         layout: "grid",
         meta: { rows: m + 1, cols: n, minCost: dp[m]?.[n - 1] },
@@ -223,26 +228,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Divide-and-Conquer DP module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Divide and conquer DP speeds up recurrences whose optimal split index is monotone in the interval endpoint. Instead of scanning every possible split for each cell, a recursive solve limits the search to a bounded k range and passes narrowed ranges to its children. This cuts O(n^2) work per row to O(n log n).",
-        "invariants": [
+        intuition:
+            "Divide and conquer DP speeds up recurrences whose optimal split index is monotone in the interval endpoint. Instead of scanning every possible split for each cell, a recursive solve limits the search to a bounded k range and passes narrowed ranges to its children. This cuts O(n^2) work per row to O(n log n).",
+        invariants: [
             "The optimal split for a midpoint lies within the current search window.",
             "opt[g][j-1] <= opt[g][j] monotonicity keeps windows valid.",
-            "Left and right recursive calls use disjoint index ranges."
+            "Left and right recursive calls use disjoint index ranges.",
         ],
-        "correctness": "The monotonicity property guarantees the optimum for a midpoint is bracketed by the optima of neighboring endpoints, so searching only that window cannot miss it. Solving the midpoint then restricts children appropriately. By induction every cell receives a search window containing its true optimum, so all values are correct.",
-        "complexityRationale": "At each recursion level the windows across all midpoints are disjoint in total size O(n log n) per row, giving O(m*n log n) time versus O(m*n^2). Two rows of dp values use O(n) space.",
-        "uses": [
+        correctness:
+            "The monotonicity property guarantees the optimum for a midpoint is bracketed by the optima of neighboring endpoints, so searching only that window cannot miss it. Solving the midpoint then restricts children appropriately. By induction every cell receives a search window containing its true optimum, so all values are correct.",
+        complexityRationale:
+            "At each recursion level the windows across all midpoints are disjoint in total size O(n log n) per row, giving O(m*n log n) time versus O(m*n^2). Two rows of dp values use O(n) space.",
+        uses: [
             "Partitioning arrays into groups with monotone costs",
             "Optimal layout and segmentation problems",
-            "Knuth-style DP speedups when quadrangle inequalities fail"
+            "Knuth-style DP speedups when quadrangle inequalities fail",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 3, Section 6.5",
-            "KACTL handbook, Divide and Conquer DP chapter"
+            "KACTL handbook, Divide and Conquer DP chapter",
         ],
-        "workedExample": "Partition [1,2,6,8,10,20] into three groups. For each group count the DP restricts the split search using the previous row's optimal indices, evaluating far fewer split candidates than a full quadratic scan."
+        workedExample:
+            "Partition [1,2,6,8,10,20] into three groups. For each group count the DP restricts the split search using the previous row's optimal indices, evaluating far fewer split candidates than a full quadratic scan.",
     },
     id: "divide-conquer-dp",
     name: "Divide & Conquer DP",

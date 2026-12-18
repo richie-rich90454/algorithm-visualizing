@@ -31,7 +31,13 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function makeCells(e: number[][], n: number, activeI: number, activeJ: number, done: Set<string>): VisualEntity[] {
+function makeCells(
+    e: number[][],
+    n: number,
+    activeI: number,
+    activeJ: number,
+    done: Set<string>,
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let i = 0; i < n; i += 1) {
         for (let j = 0; j < n; j += 1) {
@@ -58,8 +64,12 @@ function makeCells(e: number[][], n: number, activeI: number, activeJ: number, d
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { p?: number[]; q?: number[] } | null) ?? {};
-    const p: number[] = Array.isArray(task.p) ? task.p.map((v) => Number(v)) : [0.1, 0.2, 0.1, 0.3];
-    const q: number[] = Array.isArray(task.q) ? task.q.map((v) => Number(v)) : [0.05, 0.05, 0.05, 0.05, 0.05];
+    const p: number[] = (Array.isArray(task.p) ? task.p : [0.1, 0.2, 0.1, 0.3])
+        .slice(0, 20)
+        .map((v) => Number(v) || 0);
+    const q: number[] = (Array.isArray(task.q) ? task.q : [0.05, 0.05, 0.05, 0.05, 0.05])
+        .slice(0, 21)
+        .map((v) => Number(v) || 0);
     const n = p.length;
     let step = 0;
 
@@ -137,7 +147,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Interval keys ${i} to ${j}: minimum cost ${best.toFixed(3)} with root ${bestRoot}.`,
                 codeLineNumber: 2,
                 layout: "grid",
-                meta: { n, rows: n, cols: n, bestCost: Number(best.toFixed(6)), root: bestRoot, i, j },
+                meta: {
+                    n,
+                    rows: n,
+                    cols: n,
+                    bestCost: Number(best.toFixed(6)),
+                    root: bestRoot,
+                    i,
+                    j,
+                },
             };
             step += 1;
         }

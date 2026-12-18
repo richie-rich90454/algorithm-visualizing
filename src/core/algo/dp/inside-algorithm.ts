@@ -84,10 +84,11 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { grammar?: Grammar; word?: string } | null) ?? {};
-    const word = typeof task.word === "string" ? task.word : "aa";
-    const grammar: Grammar = task.grammar && Array.isArray(task.grammar.terminals) && Array.isArray(task.grammar.binary)
-        ? task.grammar
-        : DEFAULT_GRAMMAR;
+    const word = typeof task.word === "string" ? task.word.slice(0, 16) : "aa";
+    const grammar: Grammar =
+        task.grammar && Array.isArray(task.grammar.terminals) && Array.isArray(task.grammar.binary)
+            ? task.grammar
+            : DEFAULT_GRAMMAR;
     const n = word.length;
     const nts: string[] = [];
     for (const [lhs] of grammar.terminals) {
@@ -124,7 +125,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: "Empty word: there is no nonempty span to score.",
             codeLineNumber: 0,
             layout: "grid",
-            meta: { n: 0, rows: 0, cols: 0, probability: 0, nts: nts.join(","), ntCount: nts.length, inside: [] },
+            meta: {
+                n: 0,
+                rows: 0,
+                cols: 0,
+                probability: 0,
+                nts: nts.join(","),
+                ntCount: nts.length,
+                inside: [],
+            },
         };
         return;
     }
@@ -137,7 +146,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Inside algorithm on "${word}" with ${nts.length} nonterminal(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { n, rows: n, cols: n, probability: 0, nts: nts.join(","), ntCount: nts.length, inside: flatInside() },
+        meta: {
+            n,
+            rows: n,
+            cols: n,
+            probability: 0,
+            nts: nts.join(","),
+            ntCount: nts.length,
+            inside: flatInside(),
+        },
     };
     step += 1;
 
@@ -157,7 +174,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Length-one spans scored from the terminal productions.",
         codeLineNumber: 1,
         layout: "grid",
-        meta: { n, rows: n, cols: n, probability: 0, nts: nts.join(","), ntCount: nts.length, inside: flatInside() },
+        meta: {
+            n,
+            rows: n,
+            cols: n,
+            probability: 0,
+            nts: nts.join(","),
+            ntCount: nts.length,
+            inside: flatInside(),
+        },
     };
     step += 1;
 
@@ -183,7 +208,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Spans of length ${length} combined over every split and binary rule.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { n, rows: n, cols: n, probability: 0, nts: nts.join(","), ntCount: nts.length, inside: flatInside() },
+            meta: {
+                n,
+                rows: n,
+                cols: n,
+                probability: 0,
+                nts: nts.join(","),
+                ntCount: nts.length,
+                inside: flatInside(),
+            },
         };
         step += 1;
     }
@@ -196,7 +229,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `All spans up to length ${n} are computed; the start symbol covers the whole word.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { n, rows: n, cols: n, probability, nts: nts.join(","), ntCount: nts.length, inside: flatInside() },
+        meta: {
+            n,
+            rows: n,
+            cols: n,
+            probability,
+            nts: nts.join(","),
+            ntCount: nts.length,
+            inside: flatInside(),
+        },
     };
     step += 1;
     yield {
@@ -206,7 +247,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Probability that the start symbol derives "${word}" is ${probability.toFixed(6)}.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { n, rows: n, cols: n, probability, nts: nts.join(","), ntCount: nts.length, inside: flatInside() },
+        meta: {
+            n,
+            rows: n,
+            cols: n,
+            probability,
+            nts: nts.join(","),
+            ntCount: nts.length,
+            inside: flatInside(),
+        },
     };
 }
 

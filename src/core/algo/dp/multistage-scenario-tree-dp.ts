@@ -39,22 +39,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         ),
     );
-    const ids = task.ids ?? ["n0", "n1", "n2", "n3", "n4", "n5", "n6"];
+    const ids = (
+        Array.isArray(task.ids) ? task.ids : ["n0", "n1", "n2", "n3", "n4", "n5", "n6"]
+    ).slice(0, 30);
     const returns = task.returns ?? { n1: 0.2, n2: -0.1, n3: 0.1, n4: -0.05, n5: 0.05, n6: -0.15 };
     const probabilities = task.probabilities ?? {};
     const riskFree = typeof task.riskFree === "number" ? task.riskFree : 0.02;
-    const allocations = task.allocations ?? [0, 0.25, 0.5, 0.75, 1];
-    const maxWealth = Math.max(2, Math.floor(task.wealthLevels ?? 8));
-    const initialWealth = Math.min(maxWealth, Math.max(1, Math.floor(task.initialWealth ?? 4)));
+    const allocations = (
+        Array.isArray(task.allocations) ? task.allocations : [0, 0.25, 0.5, 0.75, 1]
+    ).slice(0, 10);
+    const maxWealth = Math.max(2, Math.min(30, Math.floor(task.wealthLevels ?? 8) || 8));
+    const initialWealth = Math.min(
+        maxWealth,
+        Math.max(1, Math.floor(task.initialWealth ?? 4) || 4),
+    );
 
     const children = new Map<string, string[]>();
     for (const id of ids) children.set(id, []);
-    for (const [child, parent] of parentMap) {
-        if (parent) children.get(parent)?.push(child);
+    for (const id of ids) {
+        const parent = parentMap.get(id);
+        if (parent && children.has(parent)) children.get(parent)!.push(id);
     }
     const root = ids.find((id) => (parentMap.get(id) ?? null) === null) ?? ids[0] ?? "n0";
     const stageOf = new Map<string, number>();
     const assignStage = (id: string, stage: number): void => {
+        if (stageOf.has(id)) return;
         stageOf.set(id, stage);
         for (const child of children.get(id) ?? []) assignStage(child, stage + 1);
     };
@@ -111,7 +120,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const decisionOrder: string[] = [];
+    const walked = new Set<string>();
     const postorder = (id: string): void => {
+        if (walked.has(id)) return;
+        walked.add(id);
         const kids = children.get(id) ?? [];
         for (const child of kids) postorder(child);
         if (kids.length > 0) decisionOrder.push(id);
@@ -136,7 +148,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if ((stageOf.get(id) ?? 0) >= 2 && line >= 1) state = "sorted";
                 if (kids.includes(id)) state = "active";
                 if (current === id) state = "comparing";
-                if (current && value.get(current)?.[wealth] !== undefined && state === "comparing") {
+                if (
+                    current &&
+                    value.get(current)?.[wealth] !== undefined &&
+                    state === "comparing"
+                ) {
                     return {
                         ...nd,
                         label: `${id} v=${(value.get(current)?.[wealth] ?? 0).toFixed(2)}`,
@@ -147,7 +163,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }),
             edges: edges.map((e) => ({
                 ...e,
-                state: (current && e.sourceId === `node-${current}` ? "comparing" : "idle") as EntityState,
+                state: (current && e.sourceId === `node-${current}`
+                    ? "comparing"
+                    : "idle") as EntityState,
             })),
             description,
             codeLineNumber: line,
@@ -156,7 +174,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(0, `Scenario tree with ${ids.length} nodes, risk-free rate ${riskFree}, wealth 1..${maxWealth}.`, null, initialWealth);
+    yield frame(
+        0,
+        `Scenario tree with ${ids.length} nodes, risk-free rate ${riskFree}, wealth 1..${maxWealth}.`,
+        null,
+        initialWealth,
+    );
 
     // Terminal utility at every leaf.
     for (const id of ids) {
@@ -164,16 +187,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const row = value.get(id);
         if (row) for (let w = 1; w <= maxWealth; w += 1) row[w] = utility(w);
     }
-    yield frame(1, "Leaves are valued by terminal utility U(w) = ln(w) for every wealth level.", null, initialWealth);
+    yield frame(
+        1,
+        "Leaves are valued by terminal utility U(w) = ln(w) for every wealth level.",
+        null,
+        initialWealth,
+    );
 
     for (const node of decisionOrder) {
         const kids = children.get(node) ?? [];
         const row = value.get(node);
         const bestRow = bestAllocation.get(node);
         if (!row || !bestRow) continue;
-        yield frame(2, `Backward induction at ${node}: its children are already solved.`, node, initialWealth, { stage: stageOf.get(node) ?? 0 });
+        yield frame(
+            2,
+            `Backward induction at ${node}: its children are already solved.`,
+            node,
+            initialWealth,
+            { stage: stageOf.get(node) ?? 0 },
+        );
         for (let w = 1; w <= maxWealth; w += 1) {
-            yield frame(3, `${node}, wealth ${w}: try every allocation in [${allocations.join(", ")}].`, node, w);
+            yield frame(
+                3,
+                `${node}, wealth ${w}: try every allocation in [${allocations.join(", ")}].`,
+                node,
+                w,
+            );
             let best = -Infinity;
             let bestA = allocations[0] ?? 0;
             for (const a of allocations) {

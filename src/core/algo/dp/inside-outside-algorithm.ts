@@ -94,7 +94,8 @@ interface Passes {
 function computePasses(grammar: Grammar, word: string, nts: string[]): Passes {
     const n = word.length;
     const inside = new Map<string, number>();
-    const getIn = (i: number, j: number, symbol: string): number => inside.get(`${i},${j},${symbol}`) ?? 0;
+    const getIn = (i: number, j: number, symbol: string): number =>
+        inside.get(`${i},${j},${symbol}`) ?? 0;
 
     for (let i = 0; i < n; i += 1) {
         for (const [lhs, terminal, probability] of grammar.terminals) {
@@ -125,7 +126,8 @@ function computePasses(grammar: Grammar, word: string, nts: string[]): Passes {
     const outside = new Map<string, number>();
     if (n > 0 && probability > 0) {
         outside.set(`0,${n - 1},${grammar.start}`, 1);
-        const getOut = (i: number, j: number, symbol: string): number => outside.get(`${i},${j},${symbol}`) ?? 0;
+        const getOut = (i: number, j: number, symbol: string): number =>
+            outside.get(`${i},${j},${symbol}`) ?? 0;
         const setOut = (i: number, j: number, symbol: string, value: number): void => {
             outside.set(`${i},${j},${symbol}`, value);
         };
@@ -196,11 +198,18 @@ function reestimate(grammar: Grammar, counts: Passes): Grammar {
     };
     return {
         start: grammar.start,
-        terminals: grammar.terminals.map(([lhs, ch, oldProb], index) =>
-            [lhs, ch, scale(lhs, counts.terminalCounts[index] ?? 0, oldProb)] as TerminalRule,
+        terminals: grammar.terminals.map(
+            ([lhs, ch, oldProb], index) =>
+                [lhs, ch, scale(lhs, counts.terminalCounts[index] ?? 0, oldProb)] as TerminalRule,
         ),
-        binary: grammar.binary.map(([lhs, left, right, oldProb], index) =>
-            [lhs, left, right, scale(lhs, counts.binaryCounts[index] ?? 0, oldProb)] as BinaryRule,
+        binary: grammar.binary.map(
+            ([lhs, left, right, oldProb], index) =>
+                [
+                    lhs,
+                    left,
+                    right,
+                    scale(lhs, counts.binaryCounts[index] ?? 0, oldProb),
+                ] as BinaryRule,
         ),
     };
 }
@@ -219,11 +228,15 @@ function flatTable(values: Map<string, number>, nts: string[], n: number): numbe
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { grammar?: Grammar; word?: string; iterations?: number } | null) ?? {};
-    const word = typeof task.word === "string" ? task.word : "ab";
-    let grammar: Grammar = task.grammar && Array.isArray(task.grammar.terminals) && Array.isArray(task.grammar.binary)
-        ? task.grammar
-        : DEFAULT_GRAMMAR;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 1;
+    const word = typeof task.word === "string" ? task.word.slice(0, 16) : "ab";
+    let grammar: Grammar =
+        task.grammar && Array.isArray(task.grammar.terminals) && Array.isArray(task.grammar.binary)
+            ? task.grammar
+            : DEFAULT_GRAMMAR;
+    const iterations =
+        typeof task.iterations === "number" && Number.isFinite(task.iterations)
+            ? Math.max(1, Math.min(10, Math.floor(task.iterations)))
+            : 1;
     const n = word.length;
     const nts: string[] = [];
     for (const [lhs] of grammar.terminals) if (!nts.includes(lhs)) nts.push(lhs);
@@ -269,8 +282,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 codeLineNumber: 1,
                 layout: "grid",
                 meta: {
-                    n, rows: n, cols: n, iteration, mode: "inside", probability: passes.probability,
-                    nts: nts.join(","), ntCount: nts.length, inside: flatTable(passes.inside, nts, n),
+                    n,
+                    rows: n,
+                    cols: n,
+                    iteration,
+                    mode: "inside",
+                    probability: passes.probability,
+                    nts: nts.join(","),
+                    ntCount: nts.length,
+                    inside: flatTable(passes.inside, nts, n),
                 },
             };
             step += 1;
@@ -282,8 +302,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 codeLineNumber: 2,
                 layout: "grid",
                 meta: {
-                    n, rows: n, cols: n, iteration, mode: "outside", probability: passes.probability,
-                    nts: nts.join(","), ntCount: nts.length, outside: flatTable(passes.outside, nts, n),
+                    n,
+                    rows: n,
+                    cols: n,
+                    iteration,
+                    mode: "outside",
+                    probability: passes.probability,
+                    nts: nts.join(","),
+                    ntCount: nts.length,
+                    outside: flatTable(passes.outside, nts, n),
                 },
             };
             step += 1;
@@ -298,11 +325,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: 3,
             layout: "grid",
             meta: {
-                n, rows: n, cols: n, iteration, mode: "reestimate", probability: passes.probability,
-                nts: nts.join(","), ntCount: nts.length,
-                binaryCounts: passes.binaryCounts, terminalCounts: passes.terminalCounts,
-                newTerminals: grammar.terminals.map(([lhs, ch, p]) => `${lhs},${ch},${p.toFixed(6)}`),
-                newBinary: grammar.binary.map(([lhs, left, right, p]) => `${lhs},${left},${right},${p.toFixed(6)}`),
+                n,
+                rows: n,
+                cols: n,
+                iteration,
+                mode: "reestimate",
+                probability: passes.probability,
+                nts: nts.join(","),
+                ntCount: nts.length,
+                binaryCounts: passes.binaryCounts,
+                terminalCounts: passes.terminalCounts,
+                newTerminals: grammar.terminals.map(
+                    ([lhs, ch, p]) => `${lhs},${ch},${p.toFixed(6)}`,
+                ),
+                newBinary: grammar.binary.map(
+                    ([lhs, left, right, p]) => `${lhs},${left},${right},${p.toFixed(6)}`,
+                ),
             },
         };
         step += 1;
@@ -317,10 +355,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 4,
         layout: "grid",
         meta: {
-            n, rows: n, cols: n, iteration: iterations, mode: "final", probability: finalPass.probability,
-            nts: nts.join(","), ntCount: nts.length,
+            n,
+            rows: n,
+            cols: n,
+            iteration: iterations,
+            mode: "final",
+            probability: finalPass.probability,
+            nts: nts.join(","),
+            ntCount: nts.length,
             newTerminals: grammar.terminals.map(([lhs, ch, p]) => `${lhs},${ch},${p.toFixed(6)}`),
-            newBinary: grammar.binary.map(([lhs, left, right, p]) => `${lhs},${left},${right},${p.toFixed(6)}`),
+            newBinary: grammar.binary.map(
+                ([lhs, left, right, p]) => `${lhs},${left},${right},${p.toFixed(6)}`,
+            ),
         },
     };
 }

@@ -119,12 +119,10 @@ function* solve(items: Item[], frame: FrameFn): Generator<VisualFrame, number, u
 
     const waysLeft = yield* solve(less, frame);
     const waysRight = yield* solve(greater, frame);
-    yield frame(
-        3,
-        segmentStates(),
-        `Subtrees solved: left = ${waysLeft}, right = ${waysRight}.`,
-        { waysLeft, waysRight },
-    );
+    yield frame(3, segmentStates(), `Subtrees solved: left = ${waysLeft}, right = ${waysRight}.`, {
+        waysLeft,
+        waysRight,
+    });
 
     const choose = binomial(less.length + greater.length, less.length);
     const ways = (((choose * waysLeft) % MOD) * waysRight) % MOD;
@@ -173,7 +171,9 @@ function binomial(n: number, k: number): number {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { nums?: number[] } | null) ?? {};
-    const nums = (task.nums ?? [3, 4, 5, 1, 2]).map((value) => Math.trunc(value));
+    const nums = (Array.isArray(task.nums) ? task.nums : [3, 4, 5, 1, 2])
+        .slice(0, 60)
+        .map((value) => Math.trunc(Number(value)) || 0);
     const items: Item[] = nums.map((value, index) => ({ value, index }));
     let step = 0;
 

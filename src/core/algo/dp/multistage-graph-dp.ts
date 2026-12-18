@@ -93,18 +93,28 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { edges?: WeightedEdge[]; source?: number; sink?: number } | null) ?? {};
-    const edges: WeightedEdge[] = Array.isArray(task.edges) && task.edges.length > 0
-        ? task.edges
-              .filter((e) => Array.isArray(e) && e.length >= 3)
-              .map((e) => [Number(e[0]), Number(e[1]), Number(e[2])] as WeightedEdge)
-        : [
-              [0, 1, 2], [0, 2, 5], [0, 3, 1],
-              [1, 4, 4], [1, 5, 7], [2, 4, 2], [2, 5, 3],
-              [3, 5, 6], [4, 6, 3], [5, 6, 2],
-          ];
+    const edges: WeightedEdge[] =
+        Array.isArray(task.edges) && task.edges.length > 0
+            ? task.edges
+                  .filter((e) => Array.isArray(e) && e.length >= 3)
+                  .slice(0, 100)
+                  .map((e) => [Number(e[0]), Number(e[1]), Number(e[2])] as WeightedEdge)
+            : [
+                  [0, 1, 2],
+                  [0, 2, 5],
+                  [0, 3, 1],
+                  [1, 4, 4],
+                  [1, 5, 7],
+                  [2, 4, 2],
+                  [2, 5, 3],
+                  [3, 5, 6],
+                  [4, 6, 3],
+                  [5, 6, 2],
+              ];
     const info = prepare(edges);
     const source = typeof task.source === "number" ? task.source : (info.nodes[0] ?? 0);
-    const sink = typeof task.sink === "number" ? task.sink : (info.nodes[info.nodes.length - 1] ?? 0);
+    const sink =
+        typeof task.sink === "number" ? task.sink : (info.nodes[info.nodes.length - 1] ?? 0);
     const cost = new Map<number, number>();
     const next = new Map<number, number>();
     const computed = new Set<number>();
@@ -153,7 +163,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
         if (bestTo >= 0) {
-            const stored = makeEntities(info, edges, cost, computed, bestTo, new Set([`${u}-${bestTo}`]));
+            const stored = makeEntities(
+                info,
+                edges,
+                cost,
+                computed,
+                bestTo,
+                new Set([`${u}-${bestTo}`]),
+            );
             yield {
                 stepNumber: step,
                 entities: stored.entities,
@@ -238,9 +255,16 @@ const module: AlgorithmModule = {
     complexity: { time: "O(V + E)", space: "O(V + E)" },
     defaultInput: {
         edges: [
-            [0, 1, 2], [0, 2, 5], [0, 3, 1],
-            [1, 4, 4], [1, 5, 7], [2, 4, 2], [2, 5, 3],
-            [3, 5, 6], [4, 6, 3], [5, 6, 2],
+            [0, 1, 2],
+            [0, 2, 5],
+            [0, 3, 1],
+            [1, 4, 4],
+            [1, 5, 7],
+            [2, 4, 2],
+            [2, 5, 3],
+            [3, 5, 6],
+            [4, 6, 3],
+            [5, 6, 2],
         ],
         source: 0,
         sink: 6,

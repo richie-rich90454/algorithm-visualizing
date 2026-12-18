@@ -86,9 +86,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             policy?: number[];
             sweeps?: number;
         } | null) ?? {};
-    const transition =
-        task.transition ??
-        [
+    const transition = (
+        task.transition ?? [
             [
                 [0.7, 0.3, 0],
                 [0.2, 0.5, 0.3],
@@ -101,19 +100,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 [0.3, 0, 0.7],
                 [0.4, 0.4, 0.2],
             ],
-        ];
-    const reward =
-        task.reward ??
-        [
+        ]
+    ).slice(0, 20);
+    const reward = (
+        task.reward ?? [
             [1, 0],
             [0, 2],
             [1, 1],
-        ];
-    const gamma = task.gamma ?? 0.9;
-    const policy = task.policy ?? [0, 1, 0];
-    const sweeps = task.sweeps ?? 3;
+        ]
+    ).slice(0, 20);
+    const gamma =
+        typeof task.gamma === "number" && Number.isFinite(task.gamma)
+            ? Math.max(0, Math.min(0.999, task.gamma))
+            : 0.9;
+    const policy = (task.policy ?? [0, 1, 0]).slice(0, 20);
+    const sweeps =
+        typeof task.sweeps === "number" && Number.isFinite(task.sweeps)
+            ? Math.max(1, Math.min(1000, Math.floor(task.sweeps)))
+            : 3;
     const S = reward.length;
-    const A = reward[0]?.length ?? 0;
+    const A = Math.min(6, reward[0]?.length ?? 0);
     const V = new Array<number>(S).fill(0);
     const Q: number[][] = Array.from({ length: S }, () => new Array<number>(A).fill(0));
     const improved = [...policy];
@@ -152,7 +158,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let sweep = 1; sweep <= sweeps; sweep += 1) {
         yield frame(
             1,
-            new Map(Array.from({ length: S }, (_, s) => [`${s},0`, "active"] as [string, EntityState])),
+            new Map(
+                Array.from({ length: S }, (_, s) => [`${s},0`, "active"] as [string, EntityState]),
+            ),
             `Policy evaluation sweep ${sweep} of ${sweeps}.`,
             { sweep },
         );
@@ -160,13 +168,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let s = 0; s < S; s += 1) {
             const action = policy[s] ?? 0;
             let expected = 0;
-            for (let t = 0; t < S; t += 1) expected += (transition[s]?.[action]?.[t] ?? 0) * (V[t] ?? 0);
+            for (let t = 0; t < S; t += 1)
+                expected += (transition[s]?.[action]?.[t] ?? 0) * (V[t] ?? 0);
             next[s] = (reward[s]?.[action] ?? 0) + gamma * expected;
             yield frame(
                 2,
-                new Map([
-                    [`${s},0`, "sorted"],
-                ]),
+                new Map([[`${s},0`, "sorted"]]),
                 `V[${s}] = ${reward[s]?.[action] ?? 0} + ${gamma} * ${expected.toFixed(3)} = ${next[s]!.toFixed(3)}.`,
                 { s, action, value: next[s] ?? 0 },
             );

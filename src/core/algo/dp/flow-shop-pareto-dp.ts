@@ -69,7 +69,9 @@ function prune(vectors: Vector[]): Vector[] {
     }
     return unique.filter(
         (vector, index) =>
-            !unique.some((other, otherIndex) => otherIndex !== index && dominates(other.times, vector.times)),
+            !unique.some(
+                (other, otherIndex) => otherIndex !== index && dominates(other.times, vector.times),
+            ),
     );
 }
 
@@ -143,16 +145,20 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { jobs?: number[][] } | null) ?? {};
     const raw = Array.isArray(task.jobs) && task.jobs.length > 0 ? task.jobs : [];
-    const jobs: number[][] = (raw.length > 0
-        ? raw
-        : [
-              [2, 3, 2],
-              [3, 1, 4],
-              [1, 4, 2],
-              [4, 2, 1],
-          ]
+    // shortcut: subset enumeration is exponential, cap the job count
+    const jobs: number[][] = (
+        raw.length > 0
+            ? raw.slice(0, 7)
+            : [
+                  [2, 3, 2],
+                  [3, 1, 4],
+                  [1, 4, 2],
+                  [4, 2, 1],
+              ]
     ).map((times) =>
-        (Array.isArray(times) ? times : []).map((value) => Math.max(0, Math.floor(Number(value) || 0))),
+        (Array.isArray(times) ? times : []).map((value) =>
+            Math.max(0, Math.floor(Number(value) || 0)),
+        ),
     );
     const n = jobs.length;
     const m = Math.max(1, ...jobs.map((times) => times.length));
@@ -187,12 +193,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `${n} jobs over ${m} machines; each job visits the machines in the same order.`,
     );
 
-    yield frame(1, 0, frontiers[0] ?? [], null, "Empty subset: the only completion vector is all zeros.");
+    yield frame(
+        1,
+        0,
+        frontiers[0] ?? [],
+        null,
+        "Empty subset: the only completion vector is all zeros.",
+    );
 
     for (let size = 1; size <= n; size += 1) {
         for (let mask = 0; mask <= full; mask += 1) {
             if (popcount(mask) !== size) continue;
-            yield frame(2, mask, frontiers[mask] ?? [], null, `Extend the ${size}-job subset ${mask.toString(2).padStart(n, "0")}.`);
+            yield frame(
+                2,
+                mask,
+                frontiers[mask] ?? [],
+                null,
+                `Extend the ${size}-job subset ${mask.toString(2).padStart(n, "0")}.`,
+            );
 
             for (let job = 0; job < n; job += 1) {
                 if ((mask & (1 << job)) === 0) continue;

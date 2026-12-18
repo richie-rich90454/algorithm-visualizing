@@ -66,15 +66,17 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { matrix?: number[][]; rows?: number; cols?: number } | null) ?? {};
+    const task = (input as { matrix?: number[][]; rows?: number; cols?: number } | null) ?? {};
     const rows = task.rows ?? 4;
     const cols = task.cols ?? 5;
-    const matrix: number[][] =
-        task.matrix ??
-        Array.from({ length: rows }, (_, i) =>
-            Array.from({ length: cols }, (_, j) => (i - j) * (i - j)),
-        );
+    const matrix: number[][] = Array.isArray(task.matrix)
+        ? task.matrix.slice(0, 30).map((row) => (Array.isArray(row) ? row.slice(0, 30) : []))
+        : Array.from({ length: Math.min(30, Math.max(1, Math.floor(rows))) }, (_, i) =>
+              Array.from(
+                  { length: Math.min(30, Math.max(1, Math.floor(cols))) },
+                  (_, j) => (i - j) * (i - j),
+              ),
+          );
     const r = matrix.length;
     const c = r > 0 ? (matrix[0]?.length ?? 0) : 0;
     const answers = new Map<number, number>();
@@ -135,8 +137,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     /** Scan a bracket of columns, returning the first column with the smallest value. */
     const scan = (row: number, activeCols: number[], lo: number, hi: number): number => {
-        let bestCol = activeCols[0] as number;
-        let bestVal = value(row, bestCol);
+        let bestCol = lo;
+        let bestVal = Infinity;
         for (const col of activeCols) {
             if (col < lo || col > hi) {
                 continue;
@@ -150,7 +152,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return bestCol;
     };
 
-    function* solve(rowList: number[], activeCols: number[], depth: number): Generator<VisualFrame, void, unknown> {
+    function* solve(
+        rowList: number[],
+        activeCols: number[],
+        depth: number,
+    ): Generator<VisualFrame, void, unknown> {
         if (rowList.length === 0) {
             return;
         }
@@ -191,12 +197,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         if (oddRows.length > 0) {
-            emit(new Map(), `Recurse on ${oddRows.length} odd-indexed row(s) over ${reduced.length} reduced column(s).`, 2);
+            emit(
+                new Map(),
+                `Recurse on ${oddRows.length} odd-indexed row(s) over ${reduced.length} reduced column(s).`,
+                2,
+            );
             yield* solve(oddRows, reduced, depth + 1);
         }
 
         const firstRow = rowList[0] as number;
-        const firstUpper = oddRows.length > 0 ? (answers.get(oddRows[0] as number) ?? reduced[reduced.length - 1] as number) : (reduced[reduced.length - 1] as number);
+        const firstUpper =
+            oddRows.length > 0
+                ? (answers.get(oddRows[0] as number) ?? (reduced[reduced.length - 1] as number))
+                : (reduced[reduced.length - 1] as number);
         const firstAnswer = scan(firstRow, reduced, reduced[0] as number, firstUpper);
         answers.set(firstRow, firstAnswer);
         emit(
@@ -213,7 +226,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const evenRow = rowList[evenIndex] as number;
             const lo = answers.get(oddRows[i] as number) ?? (reduced[0] as number);
-            const hi = answers.get(oddRows[i + 1] as number) ?? (reduced[reduced.length - 1] as number);
+            const hi =
+                answers.get(oddRows[i + 1] as number) ?? (reduced[reduced.length - 1] as number);
             const answer = scan(evenRow, reduced, lo, hi);
             answers.set(evenRow, answer);
             emit(

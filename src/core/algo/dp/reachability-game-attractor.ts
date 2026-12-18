@@ -24,8 +24,11 @@ type Input = {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const names = task.nodes ?? ["s0", "s1", "s2", "s3", "s4", "s5"];
-    const adjacency = task.adjacency ?? {
+    const names = (
+        Array.isArray(task.nodes) ? task.nodes : ["s0", "s1", "s2", "s3", "s4", "s5"]
+    ).slice(0, 20);
+    const known = new Set(names);
+    const rawAdjacency = task.adjacency ?? {
         s0: ["s1", "s2"],
         s1: ["s3"],
         s2: ["s4"],
@@ -33,8 +36,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         s4: ["s5"],
         s5: ["s5"],
     };
+    const adjacency: Record<string, string[]> = {};
+    for (const [source, neighbors] of Object.entries(rawAdjacency)) {
+        if (!known.has(source)) continue;
+        adjacency[source] = (Array.isArray(neighbors) ? neighbors : [])
+            .filter((v): v is string => typeof v === "string" && known.has(v))
+            .slice(0, 60);
+    }
     const owner = task.owner ?? { s0: 0, s1: 1, s2: 0, s3: 1, s4: 1, s5: 0 };
-    const target = task.target ?? ["s5"];
+    const target = (Array.isArray(task.target) ? task.target : ["s5"]).slice(0, 20);
 
     const nodes: VisualEntity[] = names.map((name, index) => ({
         id: `node-${name}`,
@@ -99,9 +109,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(0, `Reachability game on ${names.length} nodes with target {${target.join(", ")}}.`, null, 0);
+    yield frame(
+        0,
+        `Reachability game on ${names.length} nodes with target {${target.join(", ")}}.`,
+        null,
+        0,
+    );
 
-    yield frame(1, `Initialize the attractor with the target set: {${[...attractor].join(", ")}}.`, null, 0);
+    yield frame(
+        1,
+        `Initialize the attractor with the target set: {${[...attractor].join(", ")}}.`,
+        null,
+        0,
+    );
 
     let iteration = 0;
     for (;;) {

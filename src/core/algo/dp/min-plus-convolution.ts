@@ -96,8 +96,8 @@ function isConvex(values: number[]): boolean {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number[]; b?: number[] } | null) ?? {};
-    const a = task.a ?? [0, 1, 4, 9];
-    const b = task.b ?? [0, 2, 6, 12];
+    const a = (Array.isArray(task.a) ? task.a : [0, 1, 4, 9]).slice(0, 200);
+    const b = (Array.isArray(task.b) ? task.b : [0, 2, 6, 12]).slice(0, 200);
     const n = a.length;
     const m = b.length;
     let step = 0;
@@ -162,7 +162,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 meta: { n, m, k, i, strategy },
             };
             step += 1;
-            while (i < hi && (a[i + 1] as number) + (b[k - i - 1] as number) <= (a[i] as number) + (b[k - i] as number)) {
+            while (
+                i < hi &&
+                (a[i + 1] as number) + (b[k - i - 1] as number) <=
+                    (a[i] as number) + (b[k - i] as number)
+            ) {
                 i += 1;
             }
             yield {
@@ -178,10 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             result[k] = (a[i] as number) + (b[k - i] as number);
             yield {
                 stepNumber: step,
-                entities: makeCells(
-                    [result.slice(0, k + 1)],
-                    new Map([["0," + k, "comparing"]]),
-                ),
+                entities: makeCells([result.slice(0, k + 1)], new Map([["0," + k, "comparing"]])),
                 edges: [],
                 description: `c[${k}] = a[${i}] + b[${k - i}] = ${result[k]}.`,
                 codeLineNumber: 4,
@@ -206,10 +207,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             result[k] = best;
             yield {
                 stepNumber: step,
-                entities: makeCells(
-                    [result.slice(0, k + 1)],
-                    new Map([["0," + k, "comparing"]]),
-                ),
+                entities: makeCells([result.slice(0, k + 1)], new Map([["0," + k, "comparing"]])),
                 edges: [],
                 description: `c[${k}] = min over i = ${lo}..${hi}; best i = ${bestI} gives ${best}.`,
                 codeLineNumber: 3,

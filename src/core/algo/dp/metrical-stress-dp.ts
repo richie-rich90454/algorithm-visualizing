@@ -41,10 +41,7 @@ interface Input {
 
 const DEFAULT_WEIGHTS = [1, 0, 0, 1, 0, 1];
 
-function makeCells(
-    dp: number[],
-    states: Map<string, EntityState> = new Map(),
-): VisualEntity[] {
+function makeCells(dp: number[], states: Map<string, EntityState> = new Map()): VisualEntity[] {
     return dp.map((value, index) => ({
         id: `cell-${index}`,
         type: "cell" as const,
@@ -61,10 +58,14 @@ function makeCells(
 
 function normalize(input: unknown): { weights: number[]; footPenalty: number } {
     const task = (input as Input | null) ?? {};
-    const weights = Array.isArray(task.weights) && task.weights.length > 0
-        ? task.weights
-        : DEFAULT_WEIGHTS;
-    const footPenalty = typeof task.footPenalty === "number" ? task.footPenalty : 1;
+    const weights =
+        Array.isArray(task.weights) && task.weights.length > 0
+            ? task.weights.slice(0, 100).map((v) => Number(v) || 0)
+            : DEFAULT_WEIGHTS;
+    const footPenalty =
+        typeof task.footPenalty === "number" && Number.isFinite(task.footPenalty)
+            ? task.footPenalty
+            : 1;
     return { weights, footPenalty };
 }
 
@@ -108,9 +109,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const start = i - size;
             const base = dp[start] ?? Number.NEGATIVE_INFINITY;
             if (!Number.isFinite(base)) continue;
-            const stressed = size === 1
-                ? (weights[start] ?? 0)
-                : Math.max(weights[start] ?? 0, weights[start + 1] ?? 0);
+            const stressed =
+                size === 1
+                    ? (weights[start] ?? 0)
+                    : Math.max(weights[start] ?? 0, weights[start + 1] ?? 0);
             const reward = stressed - footPenalty;
             const candidate = base + reward;
             const active = new Map<string, EntityState>([
@@ -119,11 +121,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ]);
             yield {
                 stepNumber: step,
-                entities: makeCells(dp.map((v) => (Number.isFinite(v) ? v : 0)), active),
+                entities: makeCells(
+                    dp.map((v) => (Number.isFinite(v) ? v : 0)),
+                    active,
+                ),
                 edges: [],
-                description: size === 1
-                    ? `One-syllable foot at ${start}: ${base} + ${stressed} - ${footPenalty} = ${candidate}.`
-                    : `Two-syllable foot at ${start}: ${base} + ${stressed} - ${footPenalty} = ${candidate}.`,
+                description:
+                    size === 1
+                        ? `One-syllable foot at ${start}: ${base} + ${stressed} - ${footPenalty} = ${candidate}.`
+                        : `Two-syllable foot at ${start}: ${base} + ${stressed} - ${footPenalty} = ${candidate}.`,
                 codeLineNumber: size === 1 ? 2 : 3,
                 layout: "grid",
                 meta: { prefix: i, size, start, candidate },
@@ -156,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const feet: number[] = [];
     let cursor = n;
     while (cursor > 0) {
-        const size = choice[cursor] ?? 1;
+        const size = Math.max(1, choice[cursor] ?? 1);
         feet.unshift(size);
         cursor -= size;
     }
@@ -168,7 +174,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
-        entities: makeCells(dp.map((v) => (Number.isFinite(v) ? v : 0)), states),
+        entities: makeCells(
+            dp.map((v) => (Number.isFinite(v) ? v : 0)),
+            states,
+        ),
         edges: [],
         description: `Best parse uses feet [${feet.join(", ")}] with score ${dp[n]}.`,
         codeLineNumber: 5,

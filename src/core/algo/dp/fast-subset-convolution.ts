@@ -60,7 +60,13 @@ function mobius(arr: number[], n: number): void {
     }
 }
 
-function makeCells(rows: number, size: number, activeRow: number, doneRows: Set<number>, highlight: Set<number>): VisualEntity[] {
+function makeCells(
+    rows: number,
+    size: number,
+    activeRow: number,
+    doneRows: Set<number>,
+    highlight: Set<number>,
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let rank = 0; rank < rows; rank += 1) {
         for (let mask = 0; mask < size; mask += 1) {
@@ -93,8 +99,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; f?: number[]; g?: number[] } | null) ?? {};
     const fInput = Array.isArray(task.f) ? [...task.f] : [1, 2, 3, 4];
     const gInput = Array.isArray(task.g) ? [...task.g] : [1, 1, 2, 2];
-    const size = fInput.length;
-    const n = typeof task.n === "number" ? task.n : Math.round(Math.log2(size));
+    // The convolution universe is the largest power of two the inputs cover.
+    const n = Math.max(
+        0,
+        Math.min(12, Math.floor(Math.log2(Math.max(1, Math.min(fInput.length, gInput.length))))),
+    );
+    const size = 1 << n;
     const g = Array.isArray(task.g) ? [...gInput] : Array<number>(size).fill(0);
 
     const ranks: number[][] = Array.from({ length: n + 1 }, () => Array<number>(size).fill(0));
@@ -134,12 +144,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             table[rank]![mask] = sum;
         }
-        const shown: VisualEntity[] = makeCells(n + 1, size, rank, doneRows, new Set()).map((entity) => {
-            const r = Number(entity.metadata.row);
-            const c = Number(entity.metadata.col);
-            const value = table[r]?.[c] ?? 0;
-            return { ...entity, label: value.toFixed(2), value } as VisualEntity;
-        });
+        const shown: VisualEntity[] = makeCells(n + 1, size, rank, doneRows, new Set()).map(
+            (entity) => {
+                const r = Number(entity.metadata.row);
+                const c = Number(entity.metadata.col);
+                const value = table[r]?.[c] ?? 0;
+                return { ...entity, label: value.toFixed(2), value } as VisualEntity;
+            },
+        );
         yield {
             stepNumber: step,
             entities: shown,
@@ -153,12 +165,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         mobius(table[rank] as number[], n);
         doneRows.add(rank);
-        const inverted: VisualEntity[] = makeCells(n + 1, size, -1, doneRows, new Set()).map((entity) => {
-            const r = Number(entity.metadata.row);
-            const c = Number(entity.metadata.col);
-            const value = table[r]?.[c] ?? 0;
-            return { ...entity, label: value.toFixed(2), value } as VisualEntity;
-        });
+        const inverted: VisualEntity[] = makeCells(n + 1, size, -1, doneRows, new Set()).map(
+            (entity) => {
+                const r = Number(entity.metadata.row);
+                const c = Number(entity.metadata.col);
+                const value = table[r]?.[c] ?? 0;
+                return { ...entity, label: value.toFixed(2), value } as VisualEntity;
+            },
+        );
         yield {
             stepNumber: step,
             entities: inverted,

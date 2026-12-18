@@ -79,12 +79,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const services =
         rawServices.length > 0 &&
         rawServices.every((s) => typeof s === "number" && Number.isFinite(s) && s >= 0)
-            ? rawServices
+            ? rawServices.slice(0, 200)
             : [3, 1, 4, 1, 5];
     const arrivals =
         rawArrivals.length > 0 &&
         rawArrivals.every((a) => typeof a === "number" && Number.isFinite(a) && a >= 0)
-            ? rawArrivals
+            ? rawArrivals.slice(0, 200)
             : [2, 4, 1, 3, 2];
 
     const m = Math.min(services.length, arrivals.length);
@@ -133,11 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         waits[n + 1] = Math.max(0, backlog);
         yield {
             stepNumber: step,
-            entities: makeBars(
-                waits,
-                n + 1,
-                new Map<number, EntityState>([[n + 1, "highlight"]]),
-            ),
+            entities: makeBars(waits, n + 1, new Map<number, EntityState>([[n + 1, "highlight"]])),
             edges: [],
             description: `W[${n + 1}] = max(0, ${backlog}) = ${waits[n + 1]}.`,
             codeLineNumber: 3,

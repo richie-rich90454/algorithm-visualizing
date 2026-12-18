@@ -42,7 +42,14 @@
  *   - The optimal period is a maximum cycle ratio, a min-max theorem.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface CircuitEdge {
     from: string;
@@ -67,19 +74,30 @@ interface RelaxResult {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CircuitInput | null) ?? {};
-    const vertices = task.vertices ?? ["A", "B", "C"];
+    const vertices = (Array.isArray(task.vertices) ? task.vertices : ["A", "B", "C"]).slice(0, 30);
     const delays = task.delays ?? { A: 2, B: 3, C: 1 };
-    const edgeSpecs: CircuitEdge[] = task.edges ?? [
-        { from: "A", to: "B", registers: 1 },
-        { from: "B", to: "A", registers: 0 },
-        { from: "A", to: "C", registers: 2 },
-        { from: "C", to: "A", registers: 0 },
-    ];
+    const edgeSpecs: CircuitEdge[] = (
+        Array.isArray(task.edges)
+            ? task.edges
+            : [
+                  { from: "A", to: "B", registers: 1 },
+                  { from: "B", to: "A", registers: 0 },
+                  { from: "A", to: "C", registers: 2 },
+                  { from: "C", to: "A", registers: 0 },
+              ]
+    ).slice(0, 200);
     const index = new Map(vertices.map((name, i) => [name, i]));
     const n = vertices.length;
-    const delay = vertices.map((name) => delays[name] ?? 1);
+    const delay = vertices.map((name) => {
+        const value = Number(delays[name]);
+        return Number.isFinite(value) ? value : 1;
+    });
     const edgeList = edgeSpecs
-        .map((edge) => ({ from: index.get(edge.from) ?? -1, to: index.get(edge.to) ?? -1, registers: edge.registers }))
+        .map((edge) => ({
+            from: index.get(edge.from) ?? -1,
+            to: index.get(edge.to) ?? -1,
+            registers: Math.max(0, Math.floor(Number(edge.registers) || 0)),
+        }))
         .filter((edge) => edge.from >= 0 && edge.to >= 0);
 
     let step = 0;
@@ -160,7 +178,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     if (zeroCycle) {
-        yield emit("Answer: optimal clock period is infinite because the combinational loop cannot be broken by retiming.", 7, { optimalPeriod: null });
+        yield emit(
+            "Answer: optimal clock period is infinite because the combinational loop cannot be broken by retiming.",
+            7,
+            { optimalPeriod: null },
+        );
         return;
     }
 
@@ -191,7 +213,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let low = 0;
-    let high = Math.max(1, delay.reduce((sum, d) => sum + d, 0));
+    let high = Math.max(
+        1,
+        delay.reduce((sum, d) => sum + d, 0),
+    );
     for (let iter = 0; iter < SEARCH_ITERATIONS; iter += 1) {
         const mid = (low + high) / 2;
         const weights = edgeList.map((edge) => (delay[edge.to] ?? 0) - mid * edge.registers);

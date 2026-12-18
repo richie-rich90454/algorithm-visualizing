@@ -86,17 +86,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             transition?: number[][];
             emission?: number[][];
         } | null) ?? {};
-    const initial = task.initial ?? [0, 0];
+    const initial = (task.initial ?? [0, 0]).slice(0, 20);
     const transition = task.transition ?? [
         [1, 0],
         [0, 1],
     ];
-    const emission = task.emission ?? [
-        [0, 1],
-        [1, 0],
-        [0, 2],
-        [2, 0],
-    ];
+    const emission = (
+        task.emission ?? [
+            [0, 1],
+            [1, 0],
+            [0, 2],
+            [2, 0],
+        ]
+    ).slice(0, 40);
     const T = emission.length;
     const S = initial.length;
     const alpha: number[][] = Array.from({ length: T }, () => new Array<number>(S).fill(0));
@@ -141,7 +143,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let t = 1; t < T; t += 1) {
         yield frame(
             1,
-            new Map(Array.from({ length: S }, (_, s) => [`${t},${s}`, "active"] as [string, EntityState])),
+            new Map(
+                Array.from(
+                    { length: S },
+                    (_, s) => [`${t},${s}`, "active"] as [string, EntityState],
+                ),
+            ),
             `Forward step ${t}: extend every path from step ${t - 1}.`,
             { t },
         );
@@ -171,7 +178,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let s = 0; s < S; s += 1) beta[T - 1]![s] = 0;
     yield frame(
         3,
-        new Map(Array.from({ length: S }, (_, s) => [`${T + T - 1},${s}`, "sorted"] as [string, EntityState])),
+        new Map(
+            Array.from(
+                { length: S },
+                (_, s) => [`${T + T - 1},${s}`, "sorted"] as [string, EntityState],
+            ),
+        ),
         "The backward pass starts with beta equal to zero at the final step.",
         { T },
     );
@@ -205,9 +217,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let t = 0; t < T; t += 1) {
         for (let s = 0; s < S; s += 1) through[t]![s] = (alpha[t]?.[s] ?? 0) + (beta[t]?.[s] ?? 0);
-        const ordered = Array.from({ length: S }, (_, s) => ({ s, score: through[t]?.[s] ?? 0 })).sort(
-            (a, b) => b.score - a.score || a.s - b.s,
-        );
+        const ordered = Array.from({ length: S }, (_, s) => ({
+            s,
+            score: through[t]?.[s] ?? 0,
+        })).sort((a, b) => b.score - a.score || a.s - b.s);
         const best = ordered[0]?.score ?? 0;
         const second = ordered[1]?.score ?? best;
         margins[t] = best - second;
@@ -230,7 +243,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const totalBest = Math.max(...Array.from({ length: S }, (_, s) => through[T - 1]?.[s] ?? 0));
     yield frame(
         6,
-        new Map(Array.from({ length: T }, (_, t) => [`${t},${bestStates[t]}`, "sorted"] as [string, EntityState])),
+        new Map(
+            Array.from(
+                { length: T },
+                (_, t) => [`${t},${bestStates[t]}`, "sorted"] as [string, EntityState],
+            ),
+        ),
         `Done: best path score ${totalBest}, states ${bestStates.join(" -> ")}, margins ${margins.join(", ")}.`,
         {
             bestScore: totalBest,

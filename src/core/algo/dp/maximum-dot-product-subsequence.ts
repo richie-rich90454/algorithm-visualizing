@@ -84,8 +84,8 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number[]; b?: number[] } | null) ?? {};
-    const a = task.a ?? [2, 1, -2, 5];
-    const b = task.b ?? [3, 0, -6];
+    const a = (Array.isArray(task.a) ? task.a : [2, 1, -2, 5]).slice(0, 30);
+    const b = (Array.isArray(task.b) ? task.b : [3, 0, -6]).slice(0, 30);
     const n = a.length;
     const m = b.length;
     let step = 0;
@@ -122,10 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let j = 1; j <= m; j += 1) {
             yield {
                 stepNumber: step,
-                entities: makeCells(
-                    dp,
-                    new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
-                ),
+                entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
                 edges: [],
                 description: `dp[${i}][${j}] uses a[${i - 1}] = ${a[i - 1]} and b[${j - 1}] = ${b[j - 1]}.`,
                 codeLineNumber: 1,
@@ -159,10 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dp[i][j] = Math.max(pair, extend, skipA, skipB);
             yield {
                 stepNumber: step,
-                entities: makeCells(
-                    dp,
-                    new Map<string, EntityState>([[`${i},${j}`, "sorted"]]),
-                ),
+                entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "sorted"]])),
                 edges: [],
                 description: `dp[${i}][${j}] = max(${pair}, ${extend === NEG_INF ? "-inf" : extend}, ${skipA === NEG_INF ? "-inf" : skipA}, ${skipB === NEG_INF ? "-inf" : skipB}) = ${dp[i]?.[j]}.`,
                 codeLineNumber: 3,
@@ -176,10 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answer = dp[n]?.[m] ?? NEG_INF;
     yield {
         stepNumber: step,
-        entities: makeCells(
-            dp,
-            new Map<string, EntityState>([[`${n},${m}`, "sorted"]]),
-        ),
+        entities: makeCells(dp, new Map<string, EntityState>([[`${n},${m}`, "sorted"]])),
         edges: [],
         description: `Answer: the maximum dot product is ${answer === NEG_INF ? "-inf" : answer}.`,
         codeLineNumber: 4,
@@ -190,26 +181,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Maximum Dot Product module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        intuition: "Choose one subsequence from each array, keep them the same length, and pair them in order. At each pair of prefixes either the current elements are matched, extending the best diagonal answer, or one side is skipped. The table takes the best of those four options, including starting a fresh pair.",
+        intuition:
+            "Choose one subsequence from each array, keep them the same length, and pair them in order. At each pair of prefixes either the current elements are matched, extending the best diagonal answer, or one side is skipped. The table takes the best of those four options, including starting a fresh pair.",
         invariants: [
             "dp[i][j] is the best dot product using prefixes a[:i] and b[:j] with equal nonempty subsequences.",
             "The diagonal transition preserves equal lengths.",
-            "Row and column zero are negative infinity to forbid empty pairs."
+            "Row and column zero are negative infinity to forbid empty pairs.",
         ],
-        correctness: "Take optimal subsequences for prefixes i and j. If their last elements are matched, the rest is optimal for i-1 and j-1; otherwise the last element of one subsequence is unused and the answer is dp[i-1][j] or dp[i][j-1]. These cases are exhaustive, so the maximum is optimal, and induction over the table proves correctness.",
-        complexityRationale: "Each of the n*m cells does constant work, giving O(n*m) time. The table needs O(n*m) space.",
+        correctness:
+            "Take optimal subsequences for prefixes i and j. If their last elements are matched, the rest is optimal for i-1 and j-1; otherwise the last element of one subsequence is unused and the answer is dp[i-1][j] or dp[i][j-1]. These cases are exhaustive, so the maximum is optimal, and induction over the table proves correctness.",
+        complexityRationale:
+            "Each of the n*m cells does constant work, giving O(n*m) time. The table needs O(n*m) space.",
         uses: [
             "Similarity scoring between embeddings",
             "Aligning weighted signals",
-            "A compact example of two-sequence DP"
+            "A compact example of two-sequence DP",
         ],
         references: [
             "LeetCode problem 1458, Max Dot Product of Two Subsequences",
-            "Cormen et al., Introduction to Algorithms, Chapter 15"
+            "Cormen et al., Introduction to Algorithms, Chapter 15",
         ],
-        workedExample: "For [2,1,-2,5] and [3,0,-6], pairing [2,1,-2] with [3,0,-6] gives 6 + 0 + 12 = 18, which is optimal. Pairing [2,5] with [3,-6] gives only -24."
+        workedExample:
+            "For [2,1,-2,5] and [3,0,-6], pairing [2,1,-2] with [3,0,-6] gives 6 + 0 + 12 = 18, which is optimal. Pairing [2,5] with [3,-6] gives only -24.",
     },
     id: "maximum-dot-product-subsequence",
     name: "Maximum Dot Product of Two Subsequences",

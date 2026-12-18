@@ -109,7 +109,10 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const source = typeof task.text === "string" && task.text.length > 0 ? task.text : "ATATATCGATAT";
+    const source =
+        typeof task.text === "string" && task.text.length > 0
+            ? task.text.slice(0, 100)
+            : "ATATATCGATAT";
     const text = [...source];
     const n = text.length;
     const match = new Array<number>(n).fill(-1);
@@ -142,9 +145,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let period = 1; period <= Math.floor(n / 2); period += 1) {
         for (let index = 0; index < n; index += 1) match[index] = 0;
-        yield frame(1, period, `Period ${period}: suffixes shorter than ${period} cannot match, so their entries start at 0.`);
+        yield frame(
+            1,
+            period,
+            `Period ${period}: suffixes shorter than ${period} cannot match, so their entries start at 0.`,
+        );
 
-        yield frame(2, period, `Scan i from ${n - period - 1} down to 0 comparing text[i] with text[i+${period}].`);
+        yield frame(
+            2,
+            period,
+            `Scan i from ${n - period - 1} down to 0 comparing text[i] with text[i+${period}].`,
+        );
         for (let i = n - period - 1; i >= 0; i -= 1) {
             match[i] = text[i] === text[i + period] ? (match[i + 1] ?? 0) + 1 : 0;
             yield frame(

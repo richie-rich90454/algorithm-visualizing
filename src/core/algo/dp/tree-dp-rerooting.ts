@@ -58,7 +58,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         ),
     );
-    const ids = task.ids ?? ["A", "B", "C", "D", "E", "F", "G", "H"];
+    const ids = (
+        Array.isArray(task.ids) ? task.ids : ["A", "B", "C", "D", "E", "F", "G", "H"]
+    ).slice(0, 100);
+    const totalNodes = ids.length;
 
     const nodes = makeTreeNodes(parentMap, ids);
     const edges = makeTreeEdges(parentMap, ids);
@@ -104,6 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const subDist = new Map<string, number>();
 
     const down = function* (node: string): Generator<VisualFrame, [number, number], unknown> {
+        if (subSize.has(node)) return [0, 0];
         let size = 1;
         let dist = 0;
         for (const child of children.get(node) ?? []) {
@@ -128,7 +132,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     outside.set(root, 0);
     answer.set(root, subDist.get(root) ?? 0);
 
+    const upSeen = new Set<string>();
     const up = function* (node: string): Generator<VisualFrame, void, unknown> {
+        if (upSeen.has(node)) return;
+        upSeen.add(node);
         const nodeSize = subSize.get(node) ?? 0;
         const nodeOutside = outside.get(node) ?? 0;
         const nodeSubDist = subDist.get(node) ?? 0;
@@ -147,7 +154,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             // outside[child] = (node's other-subtree distances) + node's outside + (#other nodes)·1
             const otherNodes = nodeSize - childSize;
             const childOutside =
-                nodeSubDist - (childSubDist + childSize) + nodeOutside + otherNodes;
+                nodeSubDist -
+                (childSubDist + childSize) +
+                nodeOutside +
+                otherNodes +
+                (totalNodes - nodeSize);
             outside.set(child, childOutside);
             answer.set(child, childSubDist + childOutside);
 
@@ -178,26 +189,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Tree DP Rerooting module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Rerooting DP computes a tree DP answer for every possible root in linear time. The first pass gathers subtree information bottom-up, such as sizes and distance sums. The second pass pushes a parent's full answer into each child, adjusting for the part of the tree that lies outside that child's subtree, so each new root is evaluated in constant time.",
-        "invariants": [
+        intuition:
+            "Rerooting DP computes a tree DP answer for every possible root in linear time. The first pass gathers subtree information bottom-up, such as sizes and distance sums. The second pass pushes a parent's full answer into each child, adjusting for the part of the tree that lies outside that child's subtree, so each new root is evaluated in constant time.",
+        invariants: [
             "down[v] is the contribution from vertices inside v's subtree.",
             "up[child] is the contribution from all vertices outside the child's subtree.",
-            "At the root the full answer equals down[root]."
+            "At the root the full answer equals down[root].",
         ],
-        "correctness": "When the root moves across an edge from parent to child, every node in the child's subtree becomes one hop closer and every other node one hop farther, so the distance sum can be updated from subtree sizes alone. The down pass supplies those sizes and sums, and the up pass applies the shift exactly. By induction every vertex receives the correct total.",
-        "complexityRationale": "Each pass visits every vertex and edge once, giving O(V) time. Storing down values, sizes, and per-node answers uses O(V) space.",
-        "uses": [
+        correctness:
+            "When the root moves across an edge from parent to child, every node in the child's subtree becomes one hop closer and every other node one hop farther, so the distance sum can be updated from subtree sizes alone. The down pass supplies those sizes and sums, and the up pass applies the shift exactly. By induction every vertex receives the correct total.",
+        complexityRationale:
+            "Each pass visits every vertex and edge once, giving O(V) time. Storing down values, sizes, and per-node answers uses O(V) space.",
+        uses: [
             "Computing eccentricity and distance sums from every node",
             "Facility location on trees",
-            "A two-pass template for many tree DP problems"
+            "A two-pass template for many tree DP problems",
         ],
-        "references": [
+        references: [
             "Competitive Programming handbook, rerooting chapter",
-            "Cormen et al., Introduction to Algorithms, Section 22.3"
+            "Cormen et al., Introduction to Algorithms, Section 22.3",
         ],
-        "workedExample": "For the sample tree, the down pass computes subtree distance sums from root A. The up pass shifts those sums across each edge using subtree sizes, so the final table reports the sum of distances from every vertex to all others."
+        workedExample:
+            "For the sample tree, the down pass computes subtree distance sums from root A. The up pass shifts those sums across each edge using subtree sizes, so the final table reports the sum of distances from every vertex to all others.",
     },
     id: "tree-dp-rerooting",
     name: "Tree DP (Rerooting)",

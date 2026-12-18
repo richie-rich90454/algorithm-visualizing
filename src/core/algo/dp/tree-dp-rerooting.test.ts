@@ -22,4 +22,37 @@ describe("TreeDpRerooting", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches a BFS distance-sum oracle for every root", () => {
+        const input = treeDpRerooting.defaultInput as {
+            parentMap: Record<string, string | null>;
+            ids: string[];
+        };
+        const adjacency = new Map<string, string[]>(input.ids.map((id) => [id, []]));
+        for (const [child, parent] of Object.entries(input.parentMap)) {
+            if (!parent) continue;
+            adjacency.get(parent)?.push(child);
+            adjacency.get(child)?.push(parent);
+        }
+        const expected = input.ids
+            .map((start) => {
+                const dist = new Map<string, number>([[start, 0]]);
+                const queue = [start];
+                while (queue.length > 0) {
+                    const u = queue.shift() as string;
+                    for (const v of adjacency.get(u) ?? []) {
+                        if (dist.has(v)) continue;
+                        dist.set(v, (dist.get(u) ?? 0) + 1);
+                        queue.push(v);
+                    }
+                }
+                return [...dist.values()].reduce((a, b) => a + b, 0);
+            })
+            .sort((a, b) => a - b);
+        const frames = [...treeDpRerooting.run(treeDpRerooting.defaultInput)];
+        const reported = ((frames[frames.length - 1]?.meta["answers"] as number[]) ?? [])
+            .slice()
+            .sort((a, b) => a - b);
+        expect(reported).toEqual(expected);
+    });
 });

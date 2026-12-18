@@ -117,7 +117,7 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<SimplificationInput> | null) ?? {};
-    const points = task.points ?? DEFAULT_POINTS;
+    const points = (Array.isArray(task.points) ? task.points : DEFAULT_POINTS).slice(0, 40);
     const tolerance = task.tolerance ?? DEFAULT_TOLERANCE;
     const n = points.length;
 
@@ -181,12 +181,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             `Endpoint ${j}: find the best start for the last segment.`,
             { end: j },
         );
-        yield frame(
-            2,
-            new Map([[`0,${j}`, "active"]]),
-            `Try every start i from 0 to ${j - 1}.`,
-            { end: j },
-        );
+        yield frame(2, new Map([[`0,${j}`, "active"]]), `Try every start i from 0 to ${j - 1}.`, {
+            end: j,
+        });
 
         for (let i = 0; i < j; i += 1) {
             const deviation = segmentError(points, i, j);

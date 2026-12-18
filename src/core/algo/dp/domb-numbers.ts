@@ -35,7 +35,13 @@
  */
 import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
-function makeCell(row: number, col: number, value: number, shown: boolean, state: EntityState): VisualEntity {
+function makeCell(
+    row: number,
+    col: number,
+    value: number,
+    shown: boolean,
+    state: EntityState,
+): VisualEntity {
     return {
         id: `cell-${row}-${col}`,
         type: "cell" as const,
@@ -52,7 +58,7 @@ function makeCell(row: number, col: number, value: number, shown: boolean, state
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const requested = typeof task.n === "number" ? Math.floor(task.n) : 8;
+    const requested = Number.isFinite(task.n) ? Math.floor(task.n as number) : 8;
     const n = Math.max(0, Math.min(requested, 10));
 
     // Pascal's triangle up to row 2n, the shared subproblem table.
@@ -81,7 +87,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const entities: VisualEntity[] = [];
         for (let i = 0; i <= n; i += 1) {
             const shown = i < currentM || (i === currentM && line === 4) || line === 5;
-            entities.push(makeCell(0, i, domb[i] ?? 0, shown, states.get(`0,${i}`) ?? (shown ? "sorted" : "unvisited")));
+            entities.push(
+                makeCell(
+                    0,
+                    i,
+                    domb[i] ?? 0,
+                    shown,
+                    states.get(`0,${i}`) ?? (shown ? "sorted" : "unvisited"),
+                ),
+            );
         }
         for (let k = 0; k <= currentK; k += 1) {
             entities.push(makeCell(1, k, terms[k] ?? 0, true, states.get(`1,${k}`) ?? "idle"));
@@ -108,7 +122,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         currentM = m;
         currentK = -1;
         running = 0;
-        yield frame(1, new Map([[`0,${m}`, "active"]]), `Compute D[${m}] by summing its ${m + 1} terms.`, { m });
+        yield frame(
+            1,
+            new Map([[`0,${m}`, "active"]]),
+            `Compute D[${m}] by summing its ${m + 1} terms.`,
+            { m },
+        );
 
         for (let k = 0; k <= m; k += 1) {
             currentK = k;
@@ -134,7 +153,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         domb[m] = running;
-        yield frame(4, new Map([[`0,${m}`, "sorted"]]), `D[${m}] = ${running} completes the ${m}-th Domb number.`, { m, value: running });
+        yield frame(
+            4,
+            new Map([[`0,${m}`, "sorted"]]),
+            `D[${m}] = ${running} completes the ${m}-th Domb number.`,
+            { m, value: running },
+        );
     }
 
     yield frame(

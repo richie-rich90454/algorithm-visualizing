@@ -59,7 +59,7 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const requested = typeof task.n === "number" ? Math.floor(task.n) : 8;
+    const requested = Number.isFinite(task.n) ? Math.floor(task.n as number) : 8;
     const n = Math.max(0, Math.min(requested, 16));
     const values = new Array<number>(n + 1).fill(0);
     values[0] = 1;

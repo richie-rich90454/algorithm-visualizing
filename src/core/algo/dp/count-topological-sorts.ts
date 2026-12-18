@@ -36,7 +36,7 @@ type Edge = [number, number];
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; edges?: Edge[] } | null) ?? {};
     // shortcut: subset DP is exponential, cap n so frame count stays bounded
-    const n = Math.min(Math.max(task.n ?? 5, 0), 18);
+    const n = Math.min(Math.max(Math.floor(Number(task.n ?? 5)) || 0, 0), 18);
     const rawEdges: Edge[] = task.edges ?? [
         [0, 2],
         [1, 2],
@@ -79,7 +79,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         perLevel.set(depth, seen + 1);
     }
 
-    const nodeState = (v: number, mask: number, current: number, eligible: Set<number>): EntityState => {
+    const nodeState = (
+        v: number,
+        mask: number,
+        current: number,
+        eligible: Set<number>,
+    ): EntityState => {
         if (v === current) return "comparing";
         if ((mask & (1 << v)) !== 0) return "visited";
         if (eligible.has(v)) return "highlight";
@@ -140,7 +145,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let mask = 0; mask < size; mask += 1) {
         const ways = dp[mask] ?? 0;
-        yield emit(mask, -1, new Set(), `Mask ${mask.toString(2).padStart(n, "0")}: ${ways} ordering(s) so far.`, 2, ways);
+        yield emit(
+            mask,
+            -1,
+            new Set(),
+            `Mask ${mask.toString(2).padStart(n, "0")}: ${ways} ordering(s) so far.`,
+            2,
+            ways,
+        );
         if (ways === 0) continue;
 
         const eligible: number[] = [];

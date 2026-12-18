@@ -61,7 +61,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const raw = Array.isArray(input)
         ? (input as number[])
         : ((input as { arr?: number[] } | null)?.arr ?? fallback);
-    const arr = raw.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0)).slice();
+    const arr = raw.slice(0, 100).map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
     let step = 0;
 
     yield {
@@ -107,7 +107,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (largest !== undefined && largest > value) {
             yield {
                 stepNumber: step,
-                entities: makeBars(breakpoints, new Map<number, EntityState>([[breakpoints.length - 1, "swapped"]])),
+                entities: makeBars(
+                    breakpoints,
+                    new Map<number, EntityState>([[breakpoints.length - 1, "swapped"]]),
+                ),
                 edges: [],
                 description: `Largest breakpoint ${largest} exceeds ${value}: delete it.`,
                 codeLineNumber: 2,

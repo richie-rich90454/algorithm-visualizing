@@ -62,8 +62,19 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { costs?: number[][] } | null) ?? {};
-    const raw = Array.isArray(task.costs) ? task.costs : [[17, 2, 17], [16, 16, 5], [14, 3, 19]];
-    const costs = raw.map((row) => [Number(row[0]) || 0, Number(row[1]) || 0, Number(row[2]) || 0]);
+    const raw = (
+        Array.isArray(task.costs)
+            ? task.costs
+            : [
+                  [17, 2, 17],
+                  [16, 16, 5],
+                  [14, 3, 19],
+              ]
+    ).slice(0, 100);
+    const costs = raw.map((row) => {
+        const line = Array.isArray(row) ? row : [];
+        return [Number(line[0]) || 0, Number(line[1]) || 0, Number(line[2]) || 0];
+    });
     const n = costs.length;
     const dp: number[][] = costs.map((row) => [...row]);
     const choice: number[][] = costs.map(() => [-1, -1, -1]);
@@ -90,7 +101,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(-1, [], false, `Painting ${n} house(s) with three colors and no equal neighbors.`, 0);
+    yield frame(
+        -1,
+        [],
+        false,
+        `Painting ${n} house(s) with three colors and no equal neighbors.`,
+        0,
+    );
     if (n === 0) {
         yield frame(-1, [], true, "No houses to paint, so the minimum cost is zero.", 1);
         return;
@@ -117,7 +134,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             dp[i]![c] = best;
             choice[i]![c] = from;
-            yield frame(i, [], false, `dp[${i}][${c}] = ${best} from house ${i - 1} color ${from}.`, 4);
+            yield frame(
+                i,
+                [],
+                false,
+                `dp[${i}][${c}] = ${best} from house ${i - 1} color ${from}.`,
+                4,
+            );
         }
         yield frame(
             i,
@@ -179,7 +202,13 @@ const module: AlgorithmModule = {
     name: "Paint House (DP)",
     category: "dynamic-programming",
     complexity: { time: "O(n)", space: "O(n)" },
-    defaultInput: { costs: [[17, 2, 17], [16, 16, 5], [14, 3, 19]] },
+    defaultInput: {
+        costs: [
+            [17, 2, 17],
+            [16, 16, 5],
+            [14, 3, 19],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [

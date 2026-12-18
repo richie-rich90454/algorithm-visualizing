@@ -155,11 +155,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
-    let answer = 0;
+    let answer = Number.NEGATIVE_INFINITY;
     let bestIndex = 0;
     for (let i = 0; i < n; i += 1) {
-        if ((msis[i] ?? 0) > answer) {
-            answer = msis[i] ?? 0;
+        if ((msis[i] ?? Number.NEGATIVE_INFINITY) > answer) {
+            answer = msis[i] ?? Number.NEGATIVE_INFINITY;
             bestIndex = i;
         }
     }

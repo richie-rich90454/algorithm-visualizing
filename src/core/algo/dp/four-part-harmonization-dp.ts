@@ -92,9 +92,17 @@ function enumerateVoicings(chord: number[], soprano: number, ranges: Ranges): Vo
     }
     for (let bass = ranges.bass[0]; bass <= ranges.bass[1]; bass += 1) {
         if (!allowed.has(((bass % 12) + 12) % 12)) continue;
-        for (let tenor = Math.max(ranges.tenor[0], bass + 1); tenor <= ranges.tenor[1]; tenor += 1) {
+        for (
+            let tenor = Math.max(ranges.tenor[0], bass + 1);
+            tenor <= ranges.tenor[1];
+            tenor += 1
+        ) {
             if (!allowed.has(((tenor % 12) + 12) % 12)) continue;
-            for (let alto = Math.max(ranges.alto[0], tenor + 1); alto <= ranges.alto[1]; alto += 1) {
+            for (
+                let alto = Math.max(ranges.alto[0], tenor + 1);
+                alto <= ranges.alto[1];
+                alto += 1
+            ) {
                 if (!allowed.has(((alto % 12) + 12) % 12)) continue;
                 const low = Math.max(ranges.soprano[0], alto + 1);
                 const high = ranges.soprano[1];
@@ -214,25 +222,40 @@ function makeEntities(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const chords = (task.chords ?? [
-        [0, 4, 7],
-        [5, 9, 0],
-        [7, 11, 2],
-        [0, 4, 7],
-    ])
+    const chords = (
+        Array.isArray(task.chords)
+            ? task.chords
+            : [
+                  [0, 4, 7],
+                  [5, 9, 0],
+                  [7, 11, 2],
+                  [0, 4, 7],
+              ]
+    )
         .slice(0, 6)
-        .map((chord) => chord.map((pc) => Math.floor(Number(pc))));
-    const melody = (task.melody ?? [64, 65, 67, 64]).slice(0, chords.length);
+        .map((chord) => (Array.isArray(chord) ? chord : []).map((pc) => Math.floor(Number(pc))));
+    const melody = (Array.isArray(task.melody) ? task.melody : [64, 65, 67, 64]).slice(
+        0,
+        chords.length,
+    );
+    const clampRange = (range: unknown, fallback: Range): Range => {
+        if (!Array.isArray(range)) return fallback;
+        const lo = Math.max(0, Math.min(127, Math.floor(Number(range[0]))));
+        const hiRaw = Math.max(0, Math.min(127, Math.floor(Number(range[1]))));
+        const hi = Math.max(lo, Math.min(hiRaw, lo + 24));
+        return [lo, hi];
+    };
     const ranges: Ranges = {
-        bass: task.ranges?.bass ?? [48, 60],
-        tenor: task.ranges?.tenor ?? [52, 64],
-        alto: task.ranges?.alto ?? [55, 67],
-        soprano: task.ranges?.soprano ?? [60, 72],
+        bass: clampRange(task.ranges?.bass, [48, 60]),
+        tenor: clampRange(task.ranges?.tenor, [52, 64]),
+        alto: clampRange(task.ranges?.alto, [55, 67]),
+        soprano: clampRange(task.ranges?.soprano, [60, 72]),
     };
 
     const n = chords.length;
+    // shortcut: voicing count drives the O(V^2) frames, cap it for display
     const voicings: Voicing[][] = chords.map((chord, t) =>
-        enumerateVoicings(chord, melody[t] ?? -1, ranges),
+        enumerateVoicings(chord, melody[t] ?? -1, ranges).slice(0, 50),
     );
     const maxVoices = Math.max(1, ...voicings.map((list) => list.length));
     const dp: number[][] = Array.from({ length: n }, () =>
@@ -261,9 +284,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows, cols, chords: chords.length, maxVoices, ...meta },
     });
 
-    yield frame(0, `${n} chord(s); soprano melody ${melody.map((m) => noteName(m)).join(" ")}.`, {}, {
-        answer: n === 0 ? 0 : -1,
-    });
+    yield frame(
+        0,
+        `${n} chord(s); soprano melody ${melody.map((m) => noteName(m)).join(" ")}.`,
+        {},
+        {
+            answer: n === 0 ? 0 : -1,
+        },
+    );
 
     if (n === 0) {
         yield frame(7, "No chords: the harmonization cost is 0.", {}, { answer: 0 });
@@ -273,25 +301,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let v = 0; v < (voicings[0]?.length ?? 0); v += 1) {
         dp[0]![v] = 0;
         const voicing = voicings[0]?.[v] ?? [0, 0, 0, 0];
-        yield frame(1, `Seed voicing ${v} of chord 0: ${voicingName(voicing as Voicing)} with cost 0.`, {
-            chord: new Map<number, EntityState>([[0, "active"]]),
-            dp: new Map<string, EntityState>([[`0,${v}`, "highlight"]]),
-        }, { chord: 0, voicing: v });
+        yield frame(
+            1,
+            `Seed voicing ${v} of chord 0: ${voicingName(voicing as Voicing)} with cost 0.`,
+            {
+                chord: new Map<number, EntityState>([[0, "active"]]),
+                dp: new Map<string, EntityState>([[`0,${v}`, "highlight"]]),
+            },
+            { chord: 0, voicing: v },
+        );
     }
 
     for (let t = 1; t < n; t += 1) {
-        yield frame(3, `Chord ${t}: enumerate its ${voicings[t]?.length ?? 0} legal voicing(s).`, {
-            chord: new Map<number, EntityState>([[t, "active"]]),
-        }, { chord: t });
+        yield frame(
+            3,
+            `Chord ${t}: enumerate its ${voicings[t]?.length ?? 0} legal voicing(s).`,
+            {
+                chord: new Map<number, EntityState>([[t, "active"]]),
+            },
+            { chord: t },
+        );
 
         for (let v = 0; v < (voicings[t]?.length ?? 0); v += 1) {
             const current = voicings[t]?.[v];
             if (!current) {
                 continue;
             }
-            yield frame(2, `dp[${t}][${v}]: best cost ending at ${voicingName(current)}.`, {
-                dp: new Map<string, EntityState>([[`${t},${v}`, "comparing"]]),
-            }, { chord: t, voicing: v, notes: voicingName(current) });
+            yield frame(
+                2,
+                `dp[${t}][${v}]: best cost ending at ${voicingName(current)}.`,
+                {
+                    dp: new Map<string, EntityState>([[`${t},${v}`, "comparing"]]),
+                },
+                { chord: t, voicing: v, notes: voicingName(current) },
+            );
 
             let best = Infinity;
             let bestU = -1;
@@ -324,18 +367,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     },
                 );
                 const candidate = prev + cost.total;
-                yield frame(4, `Candidate ${prev.toFixed(2)} + ${cost.total.toFixed(2)} = ${candidate.toFixed(2)}.`, {
-                    dp: new Map<string, EntityState>([
-                        [`${t - 1},${u}`, "active"],
-                        [`${t},${v}`, "comparing"],
-                    ]),
-                }, { chord: t, voicing: v, previous: u, candidate });
+                yield frame(
+                    4,
+                    `Candidate ${prev.toFixed(2)} + ${cost.total.toFixed(2)} = ${candidate.toFixed(2)}.`,
+                    {
+                        dp: new Map<string, EntityState>([
+                            [`${t - 1},${u}`, "active"],
+                            [`${t},${v}`, "comparing"],
+                        ]),
+                    },
+                    { chord: t, voicing: v, previous: u, candidate },
+                );
                 if (candidate < best) {
                     best = candidate;
                     bestU = u;
-                    yield frame(6, `New best dp[${t}][${v}] = ${best.toFixed(2)} from voicing ${u}.`, {
-                        dp: new Map<string, EntityState>([[`${t},${v}`, "highlight"]]),
-                    }, { chord: t, voicing: v, best });
+                    yield frame(
+                        6,
+                        `New best dp[${t}][${v}] = ${best.toFixed(2)} from voicing ${u}.`,
+                        {
+                            dp: new Map<string, EntityState>([[`${t},${v}`, "highlight"]]),
+                        },
+                        { chord: t, voicing: v, best },
+                    );
                 }
             }
             dp[t]![v] = best;

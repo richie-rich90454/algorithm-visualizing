@@ -64,7 +64,7 @@ function makeChars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { s?: string } | null) ?? {};
-    const s = typeof task.s === "string" ? task.s : "aab";
+    const s = typeof task.s === "string" ? task.s.slice(0, 12) : "aab";
     const chars = [...s];
     const n = chars.length;
     let step = 0;
@@ -105,7 +105,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const partitions: string[] = [];
 
-    function* search(start: number, pieces: string[], committed: number): Generator<VisualFrame, void, unknown> {
+    function* search(
+        start: number,
+        pieces: string[],
+        committed: number,
+    ): Generator<VisualFrame, void, unknown> {
         if (start === n) {
             partitions.push(pieces.join("|"));
             yield {

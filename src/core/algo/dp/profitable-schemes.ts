@@ -46,10 +46,7 @@ const MOD = 1_000_000_007;
  * @param states Optional "row,col" to state overrides.
  * @returns Cell entities for the grid layout.
  */
-function makeCells(
-    dp: number[][],
-    states: Map<string, EntityState> = new Map(),
-): VisualEntity[] {
+function makeCells(dp: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < dp.length; row += 1) {
         const line = dp[row];
@@ -91,9 +88,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Number.isInteger(task.minProfit) && (task.minProfit ?? 0) >= 0
             ? Math.min(task.minProfit as number, 20)
             : 3;
-    const group = Array.isArray(task.group) && task.group.length > 0 ? task.group.slice(0, 12) : [2, 2];
-    const profit = Array.isArray(task.profit) && task.profit.length === group.length ? task.profit : [2, 3];
-    const crimes = group.map((g, index) => ({ g: Math.max(0, g), p: Math.max(0, profit[index] ?? 0) }));
+    const group =
+        Array.isArray(task.group) && task.group.length > 0 ? task.group.slice(0, 12) : [2, 2];
+    const profit =
+        Array.isArray(task.profit) && task.profit.length === group.length ? task.profit : [2, 3];
+    const crimes = group.map((g, index) => ({
+        g: Math.max(0, Math.floor(Number(g)) || 0),
+        p: Math.max(0, Math.floor(Number(profit[index] ?? 0)) || 0),
+    }));
     const cols = minProfit + 1;
     let dp: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(cols).fill(0));
     dp[0]![0] = 1;
@@ -165,7 +167,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Take the crime: next[${m + g}][${targetProfit}] += dp[${m}][${q}] = ${value}, now ${next[m + g]?.[targetProfit]}.`,
                     codeLineNumber: 4,
                     layout: "grid",
-                    meta: { crime: c, fromMembers: m, fromProfit: q, toMembers: m + g, toProfit: targetProfit },
+                    meta: {
+                        crime: c,
+                        fromMembers: m,
+                        fromProfit: q,
+                        toMembers: m + g,
+                        toProfit: targetProfit,
+                    },
                 };
                 step += 1;
             }

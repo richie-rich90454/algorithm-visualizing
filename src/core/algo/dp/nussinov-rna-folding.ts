@@ -97,7 +97,9 @@ function canPair(a: string, b: string): boolean {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { sequence?: string } | null) ?? {};
-    const sequence = (task.sequence ?? "GCACGU").toUpperCase();
+    const sequence = (typeof task.sequence === "string" ? task.sequence : "GCACGU")
+        .toUpperCase()
+        .slice(0, 24);
     const n = sequence.length;
     let step = 0;
 
@@ -142,7 +144,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 best = Math.max(best, (dp[i + 1]?.[j - 1] ?? 0) + 1);
                 yield {
                     stepNumber: step,
-                    entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
+                    entities: makeCells(
+                        dp,
+                        new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
+                    ),
                     edges: [],
                     description: `"${sequence[i]}" pairs with "${sequence[j]}": inner ${dp[i + 1]?.[j - 1] ?? 0} + 1 = ${best}.`,
                     codeLineNumber: 2,
@@ -157,7 +162,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 best = Math.max(best, (dp[i]?.[k] ?? 0) + (dp[k + 1]?.[j] ?? 0));
                 yield {
                     stepNumber: step,
-                    entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
+                    entities: makeCells(
+                        dp,
+                        new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
+                    ),
                     edges: [],
                     description: `Split ${k}: dp[${i}][${k}] + dp[${k + 1}][${j}] = ${best}.`,
                     codeLineNumber: 3,

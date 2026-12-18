@@ -78,7 +78,9 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const maxN = Math.max(0, Math.min(7, Math.floor(task.n ?? 5)));
+    const maxN = Number.isFinite(task.n)
+        ? Math.max(0, Math.min(7, Math.floor(task.n as number)))
+        : 5;
     const triangle: number[][] = [[1]];
     const euler: number[] = [1];
     let step = 0;

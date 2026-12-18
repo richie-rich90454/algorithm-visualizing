@@ -119,7 +119,9 @@ function makeScene(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { signal?: number[] } | null) ?? {};
-    const raw = Array.isArray(task.signal) && task.signal.length > 0 ? task.signal : DEFAULT_SIGNAL;
+    const raw = (
+        Array.isArray(task.signal) && task.signal.length > 0 ? task.signal : DEFAULT_SIGNAL
+    ).slice(0, 128);
     let length = 1;
     while (length < raw.length) length *= 2;
     const signal: number[] = [];
@@ -269,7 +271,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Compare ${packet.key}: keep ${packet.cost.toFixed(4)} versus split ${splitCost.toFixed(4)}.`,
                     codeLineNumber: 4,
                     layout: "tree",
-                    meta: { length, keep: Number(packet.cost.toFixed(4)), split: Number(splitCost.toFixed(4)) },
+                    meta: {
+                        length,
+                        keep: Number(packet.cost.toFixed(4)),
+                        split: Number(splitCost.toFixed(4)),
+                    },
                 };
                 step += 1;
             }

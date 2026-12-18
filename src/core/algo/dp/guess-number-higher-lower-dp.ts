@@ -54,7 +54,7 @@ function makeCells(dp: number[][], n: number, active: [number, number] | null): 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { costs?: number[] } | null) ?? {};
     const costs = Array.isArray(task.costs)
-        ? task.costs.map((v) => Math.max(0, Number(v) || 0))
+        ? task.costs.slice(0, 30).map((v) => Math.max(0, Number(v) || 0))
         : [1, 3, 2, 4];
     const n = costs.length;
     const dp: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
@@ -77,7 +77,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: n, cols: n, costs: [...costs], answer },
     });
 
-    yield frame(null, false, `Minimizing worst-case cost to find a hidden number in 1 through ${n}.`, 0, null);
+    yield frame(
+        null,
+        false,
+        `Minimizing worst-case cost to find a hidden number in 1 through ${n}.`,
+        0,
+        null,
+    );
     if (n === 0) {
         const empty = frame(null, true, "No candidates, so the cost is zero.", 1, null);
         empty.meta["answer"] = 0;
@@ -100,7 +106,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const left = g === i ? 0 : (dp[i]?.[g - 1] ?? 0);
                 const right = g === j ? 0 : (dp[g + 1]?.[j] ?? 0);
                 const worst = (costs[g] ?? 0) + Math.max(left, right);
-                yield frame([i, j], false, `Worst case for g = ${g}: fee ${costs[g]} + max(${left}, ${right}) = ${worst}.`, 6, null);
+                yield frame(
+                    [i, j],
+                    false,
+                    `Worst case for g = ${g}: fee ${costs[g]} + max(${left}, ${right}) = ${worst}.`,
+                    6,
+                    null,
+                );
                 if (worst < best) {
                     best = worst;
                     chosen = g;

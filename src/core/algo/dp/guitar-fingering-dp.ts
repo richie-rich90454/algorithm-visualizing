@@ -40,10 +40,7 @@ const DEFAULT_FRETS = [3, 3, 5, 5, 4, 3];
 const DEFAULT_STRINGS = [6, 5, 4, 3, 2, 1];
 const FINGERS = 5;
 
-function makeCells(
-    dp: number[][],
-    states: Map<string, EntityState> = new Map(),
-): VisualEntity[] {
+function makeCells(dp: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < dp.length; row += 1) {
         const line = dp[row];
@@ -70,10 +67,13 @@ function makeCells(
 
 function normalize(input: unknown): { frets: number[]; strings: number[] } {
     const task = (input as Input | null) ?? {};
-    const frets = Array.isArray(task.frets) && task.frets.length > 0 ? task.frets : DEFAULT_FRETS;
-    const strings = Array.isArray(task.strings) && task.strings.length === frets.length
-        ? task.strings
-        : frets.map((_f, i) => DEFAULT_STRINGS[i % DEFAULT_STRINGS.length] ?? 1);
+    const frets = (Array.isArray(task.frets) && task.frets.length > 0 ? task.frets : DEFAULT_FRETS)
+        .slice(0, 60)
+        .map((v) => Math.max(0, Math.floor(Number(v) || 0)));
+    const strings =
+        Array.isArray(task.strings) && task.strings.length === frets.length
+            ? task.strings
+            : frets.map((_f, i) => DEFAULT_STRINGS[i % DEFAULT_STRINGS.length] ?? 1);
     return { frets, strings };
 }
 
@@ -86,7 +86,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const { frets, strings } = normalize(input);
     const notes = frets.length;
     const dp: number[][] = Array.from({ length: notes }, () => new Array<number>(FINGERS).fill(-1));
-    const prev: number[][] = Array.from({ length: notes }, () => new Array<number>(FINGERS).fill(-1));
+    const prev: number[][] = Array.from({ length: notes }, () =>
+        new Array<number>(FINGERS).fill(-1),
+    );
     let step = 0;
 
     yield {

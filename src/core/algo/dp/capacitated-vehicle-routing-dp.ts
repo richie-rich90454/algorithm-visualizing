@@ -29,15 +29,17 @@ function distance(a: Point, b: Point): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const depot = task.depot ?? [0, 0];
-    const customers = task.customers ?? [
+    const rawCustomers = task.customers ?? [
         [2, 1],
         [4, 1],
         [3, 4],
         [1, 3],
         [4, 4],
     ];
+    // shortcut: caps keep the exponential table small, upgrade for larger fleets.
+    const customers = rawCustomers.slice(0, 10);
     const demands = task.demands ?? [1, 1, 2, 1, 2];
-    const capacity = Math.max(0, Math.floor(task.capacity ?? 4));
+    const capacity = Math.max(0, Math.min(20, Math.floor(task.capacity ?? 4)));
     const n = customers.length;
     const points: Point[] = [depot, ...customers];
     const labels = ["D", ...customers.map((_, i) => String(i + 1))];
@@ -73,8 +75,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const edgeId = (u: number, v: number): string =>
-        `edge-${Math.min(u, v)}-${Math.max(u, v)}`;
+    const edgeId = (u: number, v: number): string => `edge-${Math.min(u, v)}-${Math.max(u, v)}`;
 
     const key = (mask: number, last: number, load: number): string => `${mask}|${last}|${load}`;
     const parse = (k: string): [number, number, number] => {
@@ -138,17 +139,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(0, `Set up ${n} customers, capacity ${capacity}, and the depot as the base state.`, [0]);
+    yield frame(
+        0,
+        `Set up ${n} customers, capacity ${capacity}, and the depot as the base state.`,
+        [0],
+    );
 
     if (n === 0) {
-        yield frame(5, "No customers to serve, so the optimal route cost is 0.", [0], { bestCost: 0 });
+        yield frame(5, "No customers to serve, so the optimal route cost is 0.", [0], {
+            bestCost: 0,
+        });
         return;
     }
 
     const full = (1 << n) - 1;
 
     for (let mask = 0; mask <= full; mask += 1) {
-        yield frame(1, `Subset ${mask.toString(2).padStart(n, "0")}: allow the open route to close at the depot.`, routeFor(key(mask, 0, 0)));
+        yield frame(
+            1,
+            `Subset ${mask.toString(2).padStart(n, "0")}: allow the open route to close at the depot.`,
+            routeFor(key(mask, 0, 0)),
+        );
 
         // Depot return: same subset, empty load, ready for a fresh route.
         for (let last = 1; last <= n; last += 1) {
@@ -171,7 +182,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
-        yield frame(2, `Extend every state in subset ${mask.toString(2).padStart(n, "0")} to an unvisited customer.`, routeFor(key(mask, 0, 0)));
+        yield frame(
+            2,
+            `Extend every state in subset ${mask.toString(2).padStart(n, "0")} to an unvisited customer.`,
+            routeFor(key(mask, 0, 0)),
+        );
 
         for (let last = 0; last <= n; last += 1) {
             for (let load = 0; load <= capacity; load += 1) {

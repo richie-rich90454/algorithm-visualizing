@@ -75,7 +75,7 @@ function bestTarget(arr: number[], i: number, odd: boolean): number {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { array?: number[] } | null) ?? {};
-    const arr = task.array ?? [10, 13, 12, 14, 15];
+    const arr = (Array.isArray(task.array) ? task.array : [10, 13, 12, 14, 15]).slice(0, 100);
     const n = arr.length;
     const oddTarget = new Array<number>(n).fill(-1);
     const evenTarget = new Array<number>(n).fill(-1);

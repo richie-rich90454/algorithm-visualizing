@@ -83,8 +83,11 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { nums?: number[]; parts?: number } | null) ?? {};
-    const nums = task.nums ?? [7, 2, 5, 10, 8];
-    const parts = typeof task.parts === "number" ? task.parts : 2;
+    const nums = (Array.isArray(task.nums) ? task.nums : [7, 2, 5, 10, 8])
+        .slice(0, 30)
+        .map((v) => Math.max(0, Number(v) || 0));
+    const parts =
+        typeof task.parts === "number" && Number.isFinite(task.parts) ? Math.floor(task.parts) : 2;
     const n = nums.length;
     let step = 0;
 
@@ -107,9 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         prefix[i] = (prefix[i - 1] ?? 0) + (nums[i - 1] ?? 0);
     }
 
-    const dp: number[][] = Array.from({ length: k + 1 }, () =>
-        new Array<number>(n + 1).fill(INF),
-    );
+    const dp: number[][] = Array.from({ length: k + 1 }, () => new Array<number>(n + 1).fill(INF));
     dp[0][0] = 0;
 
     yield {
@@ -138,10 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 1; i <= n; i += 1) {
             yield {
                 stepNumber: step,
-                entities: makeCells(
-                    dp,
-                    new Map<string, EntityState>([[`${p},${i}`, "comparing"]]),
-                ),
+                entities: makeCells(dp, new Map<string, EntityState>([[`${p},${i}`, "comparing"]])),
                 edges: [],
                 description: `Compute dp[${p}][${i}]: try every split of the first ${i} items.`,
                 codeLineNumber: 2,
@@ -167,7 +165,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Split after ${j}: max(earlier ${earlier === INF ? "inf" : earlier}, suffix ${suffix}) = ${candidate === INF ? "inf" : candidate}.`,
                     codeLineNumber: 3,
                     layout: "grid",
-                    meta: { parts: k, items: n, p, i, j, candidate: candidate === INF ? "inf" : candidate },
+                    meta: {
+                        parts: k,
+                        items: n,
+                        p,
+                        i,
+                        j,
+                        candidate: candidate === INF ? "inf" : candidate,
+                    },
                 };
                 step += 1;
                 if (candidate < best) {
@@ -179,10 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dp[p][i] = best;
             yield {
                 stepNumber: step,
-                entities: makeCells(
-                    dp,
-                    new Map<string, EntityState>([[`${p},${i}`, "sorted"]]),
-                ),
+                entities: makeCells(dp, new Map<string, EntityState>([[`${p},${i}`, "sorted"]])),
                 edges: [],
                 description: `dp[${p}][${i}] = ${best === INF ? "inf" : best} using the split after ${bestJ}.`,
                 codeLineNumber: 4,
@@ -207,26 +209,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Linear Partition module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        intuition: "Linear partition splits a sequence into a fixed number of contiguous blocks so that the heaviest block is as light as possible. dp[p][i] considers the first i items in p parts: the last part is some suffix j..i, so the candidate is the larger of the best earlier split and that suffix sum. Trying every j and keeping the smallest candidate yields the optimum.",
+        intuition:
+            "Linear partition splits a sequence into a fixed number of contiguous blocks so that the heaviest block is as light as possible. dp[p][i] considers the first i items in p parts: the last part is some suffix j..i, so the candidate is the larger of the best earlier split and that suffix sum. Trying every j and keeping the smallest candidate yields the optimum.",
         invariants: [
             "dp[p][i] is the minimum possible largest part when the first i items are split into p nonempty parts.",
             "Prefix sums turn every suffix weight into a single subtraction.",
-            "Cells with fewer items than parts are unreachable and stay at infinity."
+            "Cells with fewer items than parts are unreachable and stay at infinity.",
         ],
-        correctness: "In any optimal p-part split of the first i items the last block starts after some j. The first j items are split optimally into p-1 parts and the last block weighs prefix[i] - prefix[j], so enumerating j considers every split. Taking the minimum over j is therefore optimal, and induction on p and i proves the whole table correct.",
-        complexityRationale: "There are k rows and n columns, and each cell tries up to n split points, for O(k*n^2) time. The table stores O(k*n) values.",
+        correctness:
+            "In any optimal p-part split of the first i items the last block starts after some j. The first j items are split optimally into p-1 parts and the last block weighs prefix[i] - prefix[j], so enumerating j considers every split. Taking the minimum over j is therefore optimal, and induction on p and i proves the whole table correct.",
+        complexityRationale:
+            "There are k rows and n columns, and each cell tries up to n split points, for O(k*n^2) time. The table stores O(k*n) values.",
         uses: [
             "Distributing contiguous work across a fixed number of machines",
             "Balancing memory or disk segments",
-            "Splitting a sorted stream into k near-equal ranges"
+            "Splitting a sorted stream into k near-equal ranges",
         ],
         references: [
             "Skiena, The Algorithm Design Manual, linear partition",
-            "LeetCode problem 410, Split Array Largest Sum"
+            "LeetCode problem 410, Split Array Largest Sum",
         ],
-        workedExample: "For [7,2,5,10,8] in 2 parts the best split is [7,2,5] and [10,8], whose heavier part is 18. Every other split has a part of at least 23."
+        workedExample:
+            "For [7,2,5,10,8] in 2 parts the best split is [7,2,5] and [10,8], whose heavier part is 18. Every other split has a part of at least 23.",
     },
     id: "linear-partition-dp",
     name: "Linear Partition",

@@ -58,7 +58,8 @@ function makeCells(labels: string[], states: Map<number, EntityState> = new Map(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; edges?: Array<[number, number]> } | null) ?? {};
-    const n = Math.max(1, Math.min(7, Math.floor(task.n ?? 5)));
+    const requestedN = Number(task.n ?? 5);
+    const n = Number.isFinite(requestedN) ? Math.max(1, Math.min(7, Math.floor(requestedN))) : 5;
     const rawEdges = task.edges ?? [
         [0, 1],
         [1, 2],
@@ -97,8 +98,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const low = mask & -mask;
             const v = bitIndex(low);
             const rest = mask ^ low;
-            independent[mask] =
-                (independent[rest] ?? false) && ((adj[v] ?? 0) & rest) === 0;
+            independent[mask] = (independent[rest] ?? false) && ((adj[v] ?? 0) & rest) === 0;
         }
         const labels = new Array<string>(size).fill("N");
         for (let m = 0; m <= mask; m += 1) {
@@ -108,9 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(
                 labels,
-                new Map<number, EntityState>([
-                    [mask, independent[mask] ? "sorted" : "comparing"],
-                ]),
+                new Map<number, EntityState>([[mask, independent[mask] ? "sorted" : "comparing"]]),
             ),
             edges: [],
             description: independent[mask]
@@ -129,10 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const dpLabels = () => dp.map((value) => (value >= INF ? "\u221e" : String(value)));
     yield {
         stepNumber: step,
-        entities: makeCells(
-            dpLabels(),
-            new Map<number, EntityState>([[0, "sorted"]]),
-        ),
+        entities: makeCells(dpLabels(), new Map<number, EntityState>([[0, "sorted"]])),
         edges: [],
         description: "Initialize dp[empty] = 0 and dp[S] = infinity for every other subset.",
         codeLineNumber: 2,
@@ -214,10 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: step,
-            entities: makeCells(
-                dpLabels(),
-                new Map<number, EntityState>([[mask, "sorted"]]),
-            ),
+            entities: makeCells(dpLabels(), new Map<number, EntityState>([[mask, "sorted"]])),
             edges: [],
             description: `dp[${mask}] = dp[${mask ^ bestSub}] + 1 = ${best}.`,
             codeLineNumber: 6,
@@ -229,10 +221,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(
-            dpLabels(),
-            new Map<number, EntityState>([[full, "sorted"]]),
-        ),
+        entities: makeCells(dpLabels(), new Map<number, EntityState>([[full, "sorted"]])),
         edges: [],
         description: `Chromatic number of the whole graph = dp[${full}] = ${dp[full] ?? 0}.`,
         codeLineNumber: 7,

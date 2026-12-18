@@ -51,10 +51,7 @@ const DEFAULT_TENSORS: Tensor[] = [
 ];
 const DEFAULT_DIMENSIONS = [2, 3, 2, 3];
 
-function makeCells(
-    cost: number[],
-    states: Map<string, EntityState> = new Map(),
-): VisualEntity[] {
+function makeCells(cost: number[], states: Map<string, EntityState> = new Map()): VisualEntity[] {
     return cost.map((value, index) => ({
         id: `cell-${index}`,
         type: "cell" as const,
@@ -89,12 +86,13 @@ function product(indices: Set<number>, dimensions: number[]): number {
 
 function normalize(input: unknown): { tensors: Tensor[]; dimensions: number[] } {
     const task = (input as Input | null) ?? {};
-    const tensors = Array.isArray(task.tensors) && task.tensors.length > 0
-        ? task.tensors
-        : DEFAULT_TENSORS;
-    const dimensions = Array.isArray(task.dimensions) && task.dimensions.length > 0
-        ? task.dimensions
-        : DEFAULT_DIMENSIONS;
+    const tensors = (
+        Array.isArray(task.tensors) && task.tensors.length > 0 ? task.tensors : DEFAULT_TENSORS
+    ).slice(0, 8);
+    const dimensions =
+        Array.isArray(task.dimensions) && task.dimensions.length > 0
+            ? task.dimensions
+            : DEFAULT_DIMENSIONS;
     return { tensors, dimensions };
 }
 
@@ -102,7 +100,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const { tensors, dimensions } = normalize(input);
     const n = tensors.length;
     const total = 1 << n;
-    const bounds: Set<number>[] = Array.from({ length: total }, (_v, mask) => boundary(mask, tensors));
+    const bounds: Set<number>[] = Array.from({ length: total }, (_v, mask) =>
+        boundary(mask, tensors),
+    );
     const sizes: number[] = bounds.map((set) => product(set, dimensions));
     const cost = new Array<number>(total).fill(-1);
     const split = new Array<number>(total).fill(-1);
@@ -185,7 +185,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     stepNumber: step,
                     entities: makeCells(
                         cost,
-                        new Map<string, EntityState>([[String(mask), "sorted"]])),
+                        new Map<string, EntityState>([[String(mask), "sorted"]]),
+                    ),
                     edges: [],
                     description: `cost[${mask.toString(2)}] improved to ${best}.`,
                     codeLineNumber: 4,

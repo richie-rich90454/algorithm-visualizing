@@ -64,7 +64,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const parentMap = new Map<string, string | null>();
     const children = new Map<string, string[]>();
     for (let i = 0; i < n; i += 1) {
-        const p = i === 0 ? -1 : parentArr[i] ?? -1;
+        const p = i === 0 ? -1 : (parentArr[i] ?? -1);
         parentMap.set(String(i), p >= 0 && p < n ? String(p) : null);
         children.set(String(i), []);
     }
@@ -85,13 +85,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const buildEntities = (current: string, final = false): VisualEntity[] =>
         nodes.map((node) => {
             const id = node.id.replace(/^node-/, "");
-            const state: EntityState = final && id === root
-                ? "sorted"
-                : id === current
-                  ? "comparing"
-                  : done.has(id)
-                    ? "visited"
-                    : "unvisited";
+            const state: EntityState =
+                final && id === root
+                    ? "sorted"
+                    : id === current
+                      ? "comparing"
+                      : done.has(id)
+                        ? "visited"
+                        : "unvisited";
             const label = ways.has(id)
                 ? `${id}:${ways.get(id)}`
                 : size.has(id)
@@ -121,7 +122,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const visiting = new Set<string>();
     const visit = function* (id: string): Generator<VisualFrame, void, unknown> {
+        if (visiting.has(id)) return;
+        visiting.add(id);
         for (const child of children.get(id) ?? []) {
             yield* visit(child);
         }
@@ -148,7 +152,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         ways.set(id, totalWays);
         done.add(id);
-        yield frame(id, 3, `Room ${id}: ways = ${interleavings} interleavings times the child counts = ${totalWays}.`);
+        yield frame(
+            id,
+            3,
+            `Room ${id}: ways = ${interleavings} interleavings times the child counts = ${totalWays}.`,
+        );
     };
 
     yield* visit(root);

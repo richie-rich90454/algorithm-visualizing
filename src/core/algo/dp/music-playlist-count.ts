@@ -90,18 +90,19 @@ function makeCells(
  * @param input `{ songs, length, distinct, gap }`.
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        songs?: number;
-        length?: number;
-        distinct?: number;
-        gap?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            songs?: number;
+            length?: number;
+            distinct?: number;
+            gap?: number;
+        } | null) ?? {};
     const clamp = (value: number | undefined, fallback: number): number =>
         Number.isFinite(value) ? Math.max(0, Math.floor(value as number)) : fallback;
-    const songs = clamp(task.songs, 3);
-    const length = clamp(task.length, 3);
-    const distinct = clamp(task.distinct, 3);
-    const gap = clamp(task.gap, 1);
+    const songs = Math.min(30, clamp(task.songs, 3));
+    const length = Math.min(60, clamp(task.length, 3));
+    const distinct = Math.min(30, clamp(task.distinct, 3));
+    const gap = Math.min(30, clamp(task.gap, 1));
     let step = 0;
 
     const dp: number[][] = Array.from({ length: length + 1 }, () =>
@@ -124,7 +125,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(dp, new Map([[`0,0`, "highlight"]])),
         edges: [],
-        description: "dp[i][j] counts playlists of length i that use exactly j distinct songs; the empty playlist is one way.",
+        description:
+            "dp[i][j] counts playlists of length i that use exactly j distinct songs; the empty playlist is one way.",
         codeLineNumber: 1,
         layout: "grid",
         meta: { songs, length, distinct, gap },
@@ -137,10 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             yield {
                 stepNumber: step,
-                entities: makeCells(
-                    dp,
-                    new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
-                ),
+                entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
                 edges: [],
                 description: `Expand dp[${i}][${j}] = ${ways}.`,
                 codeLineNumber: 2,
@@ -152,10 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (ways === 0) {
                 yield {
                     stepNumber: step,
-                    entities: makeCells(
-                        dp,
-                        new Map<string, EntityState>([[`${i},${j}`, "error"]]),
-                    ),
+                    entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "error"]])),
                     edges: [],
                     description: `dp[${i}][${j}] is zero – no playlist reaches this state, so it contributes nothing.`,
                     codeLineNumber: 5,

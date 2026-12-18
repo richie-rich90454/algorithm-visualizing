@@ -63,11 +63,17 @@ function alignUp(offset: number, alignment: number): number {
 function sanitize(input: unknown): Field[] {
     const task = (input as Input | null) ?? {};
     if (!Array.isArray(task.fields) || task.fields.length === 0) return DEFAULTS;
-    const fields = task.fields.slice(0, 8).map((f, i) => ({
-        name: typeof f.name === "string" && f.name.length > 0 ? f.name : String.fromCharCode(97 + i),
-        size: Math.max(1, Math.min(8, Math.floor(f.size ?? 1))),
-        align: Math.max(1, Math.min(8, Math.floor(f.align ?? 1))),
-    }));
+    const fields = task.fields.slice(0, 8).map((raw, i) => {
+        const f = (raw as { name?: unknown; size?: unknown; align?: unknown } | null) ?? {};
+        return {
+            name:
+                typeof f.name === "string" && f.name.length > 0
+                    ? f.name
+                    : String.fromCharCode(97 + i),
+            size: Math.max(1, Math.min(8, Math.floor(Number(f.size ?? 1)) || 1)),
+            align: Math.max(1, Math.min(8, Math.floor(Number(f.align ?? 1)) || 1)),
+        };
+    });
     return fields.length > 0 ? fields : DEFAULTS;
 }
 

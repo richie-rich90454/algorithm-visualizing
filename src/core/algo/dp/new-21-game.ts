@@ -45,10 +45,7 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
  * @param states Optional index to state overrides.
  * @returns Bar entities carrying index metadata.
  */
-function makeBars(
-    values: number[],
-    states: Map<number, EntityState> = new Map(),
-): VisualEntity[] {
+function makeBars(values: number[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -70,9 +67,13 @@ function makeBars(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; k?: number; w?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? task.n : 21;
-    const k = typeof task.k === "number" ? task.k : 17;
-    const w = typeof task.w === "number" ? task.w : 10;
+    const clampInt = (value: unknown, fallback: number, hi: number): number => {
+        const num = Number(value);
+        return Number.isFinite(num) ? Math.max(0, Math.min(hi, Math.floor(num))) : fallback;
+    };
+    const n = clampInt(task.n, 21, 200);
+    const k = clampInt(task.k, 17, 400);
+    const w = clampInt(task.w, 10, 200);
     let step = 0;
 
     if (w <= 0 || n < 0) {
@@ -207,26 +208,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The New 21 Game module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        intuition: "Track the probability of reaching each score. From a score below K you draw uniformly from 1 to W, so the probability of landing on i is the average of the last W reach probabilities. Once a score reaches K the game stops, and its probability is added directly to the answer.",
+        intuition:
+            "Track the probability of reaching each score. From a score below K you draw uniformly from 1 to W, so the probability of landing on i is the average of the last W reach probabilities. Once a score reaches K the game stops, and its probability is added directly to the answer.",
         invariants: [
             "reach[i] is the probability of arriving at i without having stopped earlier.",
             "The sliding window holds the sum of reach over the last W scores.",
-            "Every stopping score is between K and N, inclusive."
+            "Every stopping score is between K and N, inclusive.",
         ],
-        correctness: "The only way to reach i is from one of the W scores i-W..i-1, each with probability 1/W, so reach[i] equals their average. A score at or above K has no successors and must be counted as final. Summing the stopping probabilities partitions all completed games, so the answer is exact.",
-        complexityRationale: "Each score is added to and removed from the window once, so all N steps cost O(N) time. Storing the reach array takes O(N) space, or O(W) with a circular buffer.",
+        correctness:
+            "The only way to reach i is from one of the W scores i-W..i-1, each with probability 1/W, so reach[i] equals their average. A score at or above K has no successors and must be counted as final. Summing the stopping probabilities partitions all completed games, so the answer is exact.",
+        complexityRationale:
+            "Each score is added to and removed from the window once, so all N steps cost O(N) time. Storing the reach array takes O(N) space, or O(W) with a circular buffer.",
         uses: [
             "Analyzing simple board and card games",
             "Modeling bounded random walks",
-            "A compact example of probability DP with a sliding window"
+            "A compact example of probability DP with a sliding window",
         ],
         references: [
             "LeetCode problem 837, New 21 Game",
-            "Ross, Introduction to Probability Models"
+            "Ross, Introduction to Probability Models",
         ],
-        workedExample: "With N = 21, K = 17, and W = 10, most games stop between 17 and 26, and roughly 0.733 of them finish at or below 21."
+        workedExample:
+            "With N = 21, K = 17, and W = 10, most games stop between 17 and 26, and roughly 0.733 of them finish at or below 21.",
     },
     id: "new-21-game",
     name: "New 21 Game",

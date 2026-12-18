@@ -80,6 +80,22 @@ function stateId(q1: number, q2: number, filter: number): string {
     return `state-${q1}-${q2}-${filter}`;
 }
 
+/** Keep the product construction small and drop malformed arcs. */
+function capWfst(w: Wfst): Wfst {
+    const states = Math.max(1, Math.min(10, Math.floor(Number(w.states)) || 1));
+    return {
+        ...w,
+        states,
+        start: Math.max(0, Math.min(states - 1, Math.floor(Number(w.start)) || 0)),
+        finals: (Array.isArray(w.finals) ? w.finals : [])
+            .filter((q) => Number.isInteger(q) && q >= 0 && q < states)
+            .slice(0, 10),
+        arcs: (Array.isArray(w.arcs) ? w.arcs : [])
+            .filter((a): a is Arc => !!a && typeof a === "object")
+            .slice(0, 10),
+    };
+}
+
 function buildProductArcs(t1: Wfst, t2: Wfst): ProductArc[] {
     const arcs: ProductArc[] = [];
     for (const a1 of t1.arcs) {
@@ -218,8 +234,8 @@ function makeEdges(arcs: ProductArc[], active: number, visible: string[]): Visua
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const t1 = task.t1 ?? DEFAULT_T1;
-    const t2 = task.t2 ?? DEFAULT_T2;
+    const t1 = capWfst(task.t1 ?? DEFAULT_T1);
+    const t2 = capWfst(task.t2 ?? DEFAULT_T2);
     const start = stateId(t1.start, t2.start, 0);
     const product: ProductArc[] = [];
     const distances = new Map<string, number>([[start, 0]]);
@@ -335,7 +351,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: {
                 round: round + 1,
                 improved: improved.size,
-                distances: Object.fromEntries([...distances.entries()].filter(([, d]) => Number.isFinite(d))),
+                distances: Object.fromEntries(
+                    [...distances.entries()].filter(([, d]) => Number.isFinite(d)),
+                ),
             },
         };
     }

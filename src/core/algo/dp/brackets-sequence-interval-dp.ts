@@ -80,7 +80,7 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { sequence?: string } | null) ?? {};
-    const seq = task.sequence ?? "())(";
+    const seq = String(task.sequence ?? "())(").slice(0, 32);
     const n = seq.length;
     const dp: number[][] = Array.from({ length: n }, () =>
         new Array<number>(n).fill(Number.POSITIVE_INFINITY),
@@ -113,7 +113,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield frame(
         0,
-        new Map(Array.from({ length: n }, (_, i) => [`${i},${i}`, "sorted"] as [string, EntityState])),
+        new Map(
+            Array.from({ length: n }, (_, i) => [`${i},${i}`, "sorted"] as [string, EntityState]),
+        ),
         `Set up dp[i][i] = 1 for each of the ${n} brackets: a lone bracket needs one partner.`,
         { n },
     );
@@ -123,9 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const j = i + length - 1;
             yield frame(
                 1,
-                new Map([
-                    [`${i},${j}`, "active"],
-                ]),
+                new Map([[`${i},${j}`, "active"]]),
                 `Interval [${i},${j}] of length ${length}: find the cheapest way to balance it.`,
                 { i, j, length },
             );
@@ -145,9 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             } else {
                 yield frame(
                     3,
-                    new Map([
-                        [`${i},${j}`, "active"],
-                    ]),
+                    new Map([[`${i},${j}`, "active"]]),
                     `${seq[i]} and ${seq[j]} do not match, so start from infinity and try splits.`,
                     { i, j },
                 );
@@ -187,10 +185,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         6,
         new Map(
-            Array.from({ length: n }, (_, i) => [
-                `0,${i}`,
-                i === n - 1 ? "sorted" : "highlight",
-            ] as [string, EntityState]),
+            Array.from(
+                { length: n },
+                (_, i) => [`0,${i}`, i === n - 1 ? "sorted" : "highlight"] as [string, EntityState],
+            ),
         ),
         `Done: ${get(0, n - 1)} brackets must be added to balance ${seq}.`,
         { answer: get(0, n - 1), split: split[0]?.[n - 1] ?? -1 },
@@ -237,7 +235,7 @@ const module: AlgorithmModule = {
             "LeetCode problem 678 and the classic bracket-sequence interval recurrence",
         ],
         workedExample:
-            "For \"())(\", the final table gives 2. One optimal completion inserts '(' after the first character and ')' at the end, producing the balanced string \"(())()\", which contains \"())(\" as a subsequence.",
+            'For "())(", the final table gives 2. One optimal completion inserts \'(\' after the first character and \')\' at the end, producing the balanced string "(())()", which contains "())(" as a subsequence.',
     },
 };
 

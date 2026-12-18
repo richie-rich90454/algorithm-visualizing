@@ -54,12 +54,14 @@ import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { balances?: number[] } | null) ?? {};
     const raw = task.balances ?? [6, -4, -2, 3, -1, -2];
-    const ledger = raw.filter((value) => Number.isFinite(value)).map((value) => Math.trunc(value));
+    const ledger = raw
+        .filter((value) => Number.isFinite(value))
+        .map((value) => Math.trunc(value))
+        .slice(0, 10);
     if (ledger.length === 0) ledger.push(0);
     const total = ledger.reduce((sum, value) => sum + value, 0);
     if (total !== 0) ledger[ledger.length - 1] = (ledger[ledger.length - 1] ?? 0) - total;
-    const n = Math.min(ledger.length, 12);
-    ledger.length = n;
+    const n = ledger.length;
 
     let step = 0;
     const snapshot = (

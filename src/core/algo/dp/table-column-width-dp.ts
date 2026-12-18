@@ -35,10 +35,7 @@ const DEFAULTS = {
     heightPenalty: 2,
 };
 
-function makeCells(
-    dp: number[][],
-    states: Map<string, EntityState> = new Map(),
-): VisualEntity[] {
+function makeCells(dp: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < dp.length; row += 1) {
         const line = dp[row];
@@ -79,15 +76,26 @@ function lineCount(words: number[], width: number): number {
     return lines;
 }
 
-function normalize(input: unknown): { columns: number[][]; maxWidth: number; heightPenalty: number } {
+function normalize(input: unknown): {
+    columns: number[][];
+    maxWidth: number;
+    heightPenalty: number;
+} {
     const task = (input as Input | null) ?? {};
-    const raw = Array.isArray(task.columns) && task.columns.length > 0 ? task.columns : DEFAULTS.columns;
-    const columns = raw.slice(0, 5).map((column) =>
-        (Array.isArray(column) && column.length > 0 ? column : [1])
-            .slice(0, 6)
-            .map((length) => Math.max(1, Math.min(16, Math.floor(Number(length))))));
+    const raw =
+        Array.isArray(task.columns) && task.columns.length > 0 ? task.columns : DEFAULTS.columns;
+    const columns = raw
+        .slice(0, 5)
+        .map((column) =>
+            (Array.isArray(column) && column.length > 0 ? column : [1])
+                .slice(0, 6)
+                .map((length) => Math.max(1, Math.min(16, Math.floor(Number(length))))),
+        );
     const longest = Math.max(...columns.map((column) => Math.max(...column)));
-    const maxWidth = Math.max(longest, Math.min(20, Math.floor(task.maxWidth ?? DEFAULTS.maxWidth)));
+    const maxWidth = Math.max(
+        longest,
+        Math.min(20, Math.floor(task.maxWidth ?? DEFAULTS.maxWidth)),
+    );
     const heightPenalty = Math.max(0, task.heightPenalty ?? DEFAULTS.heightPenalty);
     return { columns, maxWidth, heightPenalty };
 }
@@ -96,13 +104,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const { columns, maxWidth, heightPenalty } = normalize(input);
     const k = columns.length;
     const maxHeight = Math.max(...columns.map((column) => column.length));
-    const dp: number[][] = Array.from(
-        { length: k + 1 },
-        () => new Array<number>(maxHeight + 1).fill(Number.POSITIVE_INFINITY),
+    const dp: number[][] = Array.from({ length: k + 1 }, () =>
+        new Array<number>(maxHeight + 1).fill(Number.POSITIVE_INFINITY),
     );
-    const choice: ({ from: number; width: number } | null)[][] = Array.from(
-        { length: k + 1 },
-        () => new Array<{ from: number; width: number } | null>(maxHeight + 1).fill(null),
+    const choice: ({ from: number; width: number } | null)[][] = Array.from({ length: k + 1 }, () =>
+        new Array<{ from: number; width: number } | null>(maxHeight + 1).fill(null),
     );
     dp[0]![0] = 0;
     let step = 0;
@@ -122,7 +128,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(dp, new Map<string, EntityState>([["0,0", "sorted"]])),
         edges: [],
-        description: "Base case: zero columns have width 0 and height 0; every other state is unreachable.",
+        description:
+            "Base case: zero columns have width 0 and height 0; every other state is unreachable.",
         codeLineNumber: 1,
         layout: "grid",
         meta: { rows: k + 1, cols: maxHeight + 1 },
@@ -147,7 +154,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!Number.isFinite(dp[j - 1]?.[h])) continue;
             yield {
                 stepNumber: step,
-                entities: makeCells(dp, new Map<string, EntityState>([[`${j - 1},${h}`, "comparing"]])),
+                entities: makeCells(
+                    dp,
+                    new Map<string, EntityState>([[`${j - 1},${h}`, "comparing"]]),
+                ),
                 edges: [],
                 description: `Column ${j} can start from height ${h}, reached with width ${dp[j - 1]?.[h]}.`,
                 codeLineNumber: 3,
@@ -159,7 +169,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let w = minWidth; w <= maxWidth; w += 1) {
                 yield {
                     stepNumber: step,
-                    entities: makeCells(dp, new Map<string, EntityState>([[`${j - 1},${h}`, "comparing"]])),
+                    entities: makeCells(
+                        dp,
+                        new Map<string, EntityState>([[`${j - 1},${h}`, "comparing"]]),
+                    ),
                     edges: [],
                     description: `Try width ${w} for column ${j}.`,
                     codeLineNumber: 4,
@@ -172,7 +185,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (w === minWidth) {
                     yield {
                         stepNumber: step,
-                        entities: makeCells(dp, new Map<string, EntityState>([[`${j - 1},${h}`, "active"]])),
+                        entities: makeCells(
+                            dp,
+                            new Map<string, EntityState>([[`${j - 1},${h}`, "active"]]),
+                        ),
                         edges: [],
                         description: `At the narrowest width ${w}, column ${j} wraps into ${lines} lines.`,
                         codeLineNumber: 5,
@@ -189,7 +205,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     choice[j]![nextHeight] = { from: h, width: w };
                     yield {
                         stepNumber: step,
-                        entities: makeCells(dp, new Map<string, EntityState>([[`${j},${nextHeight}`, "sorted"]])),
+                        entities: makeCells(
+                            dp,
+                            new Map<string, EntityState>([[`${j},${nextHeight}`, "sorted"]]),
+                        ),
                         edges: [],
                         description: `Width ${w} gives height ${nextHeight} at total width ${candidate}; this improves the state.`,
                         codeLineNumber: 6,

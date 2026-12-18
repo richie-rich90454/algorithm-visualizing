@@ -60,10 +60,7 @@ const DEFAULT_LAYERS: Candidate[][] = [
     ],
 ];
 
-function makeCells(
-    dp: number[][],
-    states: Map<string, EntityState> = new Map(),
-): VisualEntity[] {
+function makeCells(dp: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < dp.length; row += 1) {
         const line = dp[row];
@@ -92,7 +89,18 @@ function normalize(input: unknown): Candidate[][] {
     const task = (input as Input | null) ?? {};
     const layers = task.layers;
     if (!Array.isArray(layers) || layers.length === 0) return DEFAULT_LAYERS;
-    return layers;
+    return layers.slice(0, 20).map((layer) =>
+        (Array.isArray(layer) ? layer : []).slice(0, 10).map((candidate) => {
+            const record = (candidate as { target?: unknown; join?: unknown } | null) ?? {};
+            const target = Number(record.target);
+            return {
+                target: Number.isFinite(target) ? target : 0,
+                join: Array.isArray(record.join)
+                    ? record.join.slice(0, 10).map((v) => Number(v) || 0)
+                    : [],
+            };
+        }),
+    );
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {

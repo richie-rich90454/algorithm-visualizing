@@ -73,11 +73,19 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { strs?: string[]; zeros?: number; ones?: number } | null) ?? {};
-    const strs = Array.isArray(task.strs) ? task.strs : DEFAULT_INPUT.strs;
-    const maxZeros = Number.isInteger(task.zeros) && (task.zeros ?? 0) >= 0 ? (task.zeros as number) : DEFAULT_INPUT.zeros;
-    const maxOnes = Number.isInteger(task.ones) && (task.ones ?? 0) >= 0 ? (task.ones as number) : DEFAULT_INPUT.ones;
+    const strs = (Array.isArray(task.strs) ? task.strs : DEFAULT_INPUT.strs).slice(0, 50);
+    const maxZeros =
+        Number.isInteger(task.zeros) && (task.zeros ?? 0) >= 0
+            ? Math.min(task.zeros as number, 30)
+            : DEFAULT_INPUT.zeros;
+    const maxOnes =
+        Number.isInteger(task.ones) && (task.ones ?? 0) >= 0
+            ? Math.min(task.ones as number, 30)
+            : DEFAULT_INPUT.ones;
 
-    const dp: number[][] = Array.from({ length: maxZeros + 1 }, () => new Array<number>(maxOnes + 1).fill(0));
+    const dp: number[][] = Array.from({ length: maxZeros + 1 }, () =>
+        new Array<number>(maxOnes + 1).fill(0),
+    );
     let step = 0;
 
     const frame = (
@@ -153,9 +161,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const answer = dp[maxZeros]?.[maxOnes] ?? 0;
-    yield frame(7, new Map<string, EntityState>([[`${maxZeros},${maxOnes}`, "sorted"]]), `Largest valid subset has ${answer} strings.`, {
-        answer,
-    });
+    yield frame(
+        7,
+        new Map<string, EntityState>([[`${maxZeros},${maxOnes}`, "sorted"]]),
+        `Largest valid subset has ${answer} strings.`,
+        {
+            answer,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

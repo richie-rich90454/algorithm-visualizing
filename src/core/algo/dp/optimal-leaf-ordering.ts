@@ -69,7 +69,10 @@ function childrenOf(parent: number[]): number[][] {
 /** Postorder node list starting from the root. */
 function postorder(children: number[][], root: number): number[] {
     const out: number[] = [];
+    const walked = new Set<number>();
     const visit = (node: number): void => {
+        if (walked.has(node) || node < 0 || node >= children.length) return;
+        walked.add(node);
         for (const child of children[node] ?? []) {
             visit(child);
         }
@@ -139,16 +142,16 @@ function makeEntities(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const parent = (task.parent ?? [5, 5, 6, 6, 7, 7, 8, 8, -1]).slice();
-    const similarity =
-        task.similarity ??
-        [
-            [0, 8, 2, 1, 3],
-            [8, 0, 4, 2, 1],
-            [2, 4, 0, 7, 5],
-            [1, 2, 7, 0, 6],
-            [3, 1, 5, 6, 0],
-        ];
+    const parent = (Array.isArray(task.parent) ? task.parent : [5, 5, 6, 6, 7, 7, 8, 8, -1])
+        .slice(0, 16)
+        .map((p) => Math.trunc(Number(p)) || 0);
+    const similarity = task.similarity ?? [
+        [0, 8, 2, 1, 3],
+        [8, 0, 4, 2, 1],
+        [2, 4, 0, 7, 5],
+        [1, 2, 7, 0, 6],
+        [3, 1, 5, 6, 0],
+    ];
 
     let step = 0;
     if (parent.length === 0) {

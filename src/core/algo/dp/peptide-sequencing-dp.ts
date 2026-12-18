@@ -89,11 +89,18 @@ function makeCells(
 
 function normalize(input: unknown): { peaks: Peak[]; residues: Residue[]; precursor: number } {
     const task = (input as Input | null) ?? {};
-    const residues = Array.isArray(task.residues) && task.residues.length > 0
-        ? task.residues
-        : DEFAULT_RESIDUES;
-    const peaks = Array.isArray(task.peaks) && task.peaks.length > 0 ? task.peaks : DEFAULT_PEAKS;
-    const precursor = typeof task.precursor === "number" ? task.precursor : 227;
+    const residues = (
+        Array.isArray(task.residues) && task.residues.length > 0 ? task.residues : DEFAULT_RESIDUES
+    )
+        .filter((r) => typeof r?.mass === "number" && Number.isFinite(r.mass) && r.mass > 0)
+        .slice(0, 20);
+    const peaks = (Array.isArray(task.peaks) && task.peaks.length > 0 ? task.peaks : DEFAULT_PEAKS)
+        .filter((p) => typeof p?.mass === "number" && Number.isFinite(p.mass))
+        .slice(0, 50);
+    const precursor =
+        typeof task.precursor === "number" && Number.isFinite(task.precursor)
+            ? task.precursor
+            : 227;
     return { peaks, residues, precursor };
 }
 
@@ -190,7 +197,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(
                         masses,
                         score,
-                        new Map<string, EntityState>([[String(ni), "sorted"]])),
+                        new Map<string, EntityState>([[String(ni), "sorted"]]),
+                    ),
                     edges: [],
                     description: `dp[${next}] improved to ${candidate} via residue ${residue.code}.`,
                     codeLineNumber: 4,
@@ -203,7 +211,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const endIndex = indexOf.get(precursor) ?? -1;
-    const best = endIndex >= 0 ? score[endIndex] ?? Number.NEGATIVE_INFINITY : Number.NEGATIVE_INFINITY;
+    const best =
+        endIndex >= 0 ? (score[endIndex] ?? Number.NEGATIVE_INFINITY) : Number.NEGATIVE_INFINITY;
     const peptide: string[] = [];
     let cursor = endIndex;
     while (cursor >= 0) {

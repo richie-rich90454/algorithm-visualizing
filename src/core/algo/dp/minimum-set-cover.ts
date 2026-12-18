@@ -52,12 +52,26 @@ function makeCells(dp: number[], states: Map<number, EntityState> = new Map()): 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { universe?: number; sets?: number[][] } | null) ?? {};
-    const universe = Math.min(Math.max(task.universe ?? 5, 0), 12);
-    const rawSets: number[][] = task.sets ?? [[0, 1, 2], [2, 3], [3, 4], [0, 4], [1, 2, 3, 4]];
+    const requestedUniverse = Number(task.universe ?? 5);
+    const universe = Number.isFinite(requestedUniverse)
+        ? Math.min(Math.max(Math.floor(requestedUniverse), 0), 12)
+        : 5;
+    const rawSets: number[][] = (
+        Array.isArray(task.sets)
+            ? task.sets
+            : [
+                  [0, 1, 2],
+                  [2, 3],
+                  [3, 4],
+                  [0, 4],
+                  [1, 2, 3, 4],
+              ]
+    ).slice(0, 50);
 
     const masks: number[] = [];
     const seen = new Set<number>();
     for (const set of rawSets) {
+        if (!Array.isArray(set)) continue;
         let bits = 0;
         for (const element of set) {
             if (element >= 0 && element < universe) bits |= 1 << element;
@@ -144,7 +158,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answer = dp[full] ?? Infinity;
     yield emit(
         new Map([[full, Number.isFinite(answer) ? "sorted" : "error"]]),
-        Number.isFinite(answer) ? `Minimum cover uses ${answer} set(s).` : "No cover of the universe exists.",
+        Number.isFinite(answer)
+            ? `Minimum cover uses ${answer} set(s).`
+            : "No cover of the universe exists.",
         6,
         { answer: Number.isFinite(answer) ? answer : null },
     );

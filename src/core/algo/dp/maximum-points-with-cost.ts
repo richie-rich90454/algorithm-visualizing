@@ -83,7 +83,17 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: number[][] } | null) ?? {};
-    const points = task.points ?? [[1, 2, 3], [1, 5, 1], [3, 1, 1]];
+    const points = (
+        Array.isArray(task.points)
+            ? task.points
+            : [
+                  [1, 2, 3],
+                  [1, 5, 1],
+                  [3, 1, 1],
+              ]
+    )
+        .slice(0, 12)
+        .map((row) => (Array.isArray(row) ? row : []).slice(0, 12).map((v) => Number(v) || 0));
     const rows = points.length;
     const cols = points[0]?.length ?? 0;
     let step = 0;
@@ -108,9 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(
             dp,
-            new Map<string, EntityState>(
-                (dp[0] ?? []).map((_, col) => [`0,${col}`, "sorted"]),
-            ),
+            new Map<string, EntityState>((dp[0] ?? []).map((_, col) => [`0,${col}`, "sorted"])),
         ),
         edges: [],
         description: `First row is free: dp[0] = [${(dp[0] ?? []).join(", ")}].`,
@@ -124,10 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let c = 0; c < cols; c += 1) {
             yield {
                 stepNumber: step,
-                entities: makeCells(
-                    dp,
-                    new Map<string, EntityState>([[`${r},${c}`, "comparing"]]),
-                ),
+                entities: makeCells(dp, new Map<string, EntityState>([[`${r},${c}`, "comparing"]])),
                 edges: [],
                 description: `Compute dp[${r}][${c}] from every column of row ${r - 1}.`,
                 codeLineNumber: 1,
@@ -155,7 +160,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `From column ${source}: ${previous === NEG_INF ? "-inf" : previous} - ${travel} = ${candidate === NEG_INF ? "-inf" : candidate}.`,
                     codeLineNumber: 2,
                     layout: "grid",
-                    meta: { rows, cols, r, c, source, candidate: candidate === NEG_INF ? "-inf" : candidate },
+                    meta: {
+                        rows,
+                        cols,
+                        r,
+                        c,
+                        source,
+                        candidate: candidate === NEG_INF ? "-inf" : candidate,
+                    },
                 };
                 step += 1;
                 if (candidate > best) {
@@ -167,10 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dp[r][c] = (points[r]?.[c] ?? 0) + best;
             yield {
                 stepNumber: step,
-                entities: makeCells(
-                    dp,
-                    new Map<string, EntityState>([[`${r},${c}`, "sorted"]]),
-                ),
+                entities: makeCells(dp, new Map<string, EntityState>([[`${r},${c}`, "sorted"]])),
                 edges: [],
                 description: `dp[${r}][${c}] = ${points[r]?.[c]} + (${best === NEG_INF ? "-inf" : best}) = ${dp[r]?.[c]} from column ${bestCol}.`,
                 codeLineNumber: 3,
@@ -199,32 +208,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Maximum Points with Cost module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        intuition: "Choose one cell per row and pay for horizontal movement between consecutive choices. The best score ending at a cell is its value plus the best previous-row score after subtracting the column distance. Enumerating the source column makes the trade-off between a strong earlier score and a short move explicit.",
+        intuition:
+            "Choose one cell per row and pay for horizontal movement between consecutive choices. The best score ending at a cell is its value plus the best previous-row score after subtracting the column distance. Enumerating the source column makes the trade-off between a strong earlier score and a short move explicit.",
         invariants: [
             "dp[r][c] is the best score for rows 0..r ending at column c in row r.",
             "The first row carries no travel cost.",
-            "The answer is the maximum entry of the last row."
+            "The answer is the maximum entry of the last row.",
         ],
-        correctness: "Any optimal plan ending at (r, c) came from some column c' in row r-1. Its score is dp[r-1][c'] - |c-c'| plus the cell value, and every c' is tried. Taking the maximum therefore yields the optimal value, and induction over rows proves the table correct.",
-        complexityRationale: "Each of R*C cells scans C source columns, for O(R*C^2) time. The table uses O(R*C) space. Left and right prefix passes reduce the time to O(R*C).",
+        correctness:
+            "Any optimal plan ending at (r, c) came from some column c' in row r-1. Its score is dp[r-1][c'] - |c-c'| plus the cell value, and every c' is tried. Taking the maximum therefore yields the optimal value, and induction over rows proves the table correct.",
+        complexityRationale:
+            "Each of R*C cells scans C source columns, for O(R*C^2) time. The table uses O(R*C) space. Left and right prefix passes reduce the time to O(R*C).",
         uses: [
             "Scoring paths with movement penalties",
             "Selecting one option per stage with switching cost",
-            "A basis for the optimized two-pass variant"
+            "A basis for the optimized two-pass variant",
         ],
         references: [
             "LeetCode problem 1937, Maximum Number of Points with Cost",
-            "Bellman, Dynamic Programming (1957)"
+            "Bellman, Dynamic Programming (1957)",
         ],
-        workedExample: "For [[1,2,3],[1,5,1],[3,1,1]], the best path is 3 in row 0, 5 in row 1 (cost 1), and 3 in row 2 (cost 2), for 3 + 5 - 1 + 3 - 2 = 9."
+        workedExample:
+            "For [[1,2,3],[1,5,1],[3,1,1]], the best path is 3 in row 0, 5 in row 1 (cost 1), and 3 in row 2 (cost 2), for 3 + 5 - 1 + 3 - 2 = 9.",
     },
     id: "maximum-points-with-cost",
     name: "Maximum Points with Cost",
     category: "dynamic-programming",
     complexity: { time: "O(R·C²)", space: "O(R·C)" },
-    defaultInput: { points: [[1, 2, 3], [1, 5, 1], [3, 1, 1]] },
+    defaultInput: {
+        points: [
+            [1, 2, 3],
+            [1, 5, 1],
+            [3, 1, 1],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [

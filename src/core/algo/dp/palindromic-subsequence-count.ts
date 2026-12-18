@@ -69,7 +69,8 @@ function makeCells(
             }
             const override = states.get(`${row},${col}`);
             const state: EntityState =
-                override ?? (col < row ? "idle" : solved.has(`${row},${col}`) ? "visited" : "unvisited");
+                override ??
+                (col < row ? "idle" : solved.has(`${row},${col}`) ? "visited" : "unvisited");
             cells.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
@@ -94,7 +95,7 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { s?: string } | null) ?? {};
-    const s = typeof task.s === "string" ? task.s : "abaab";
+    const s = typeof task.s === "string" ? task.s.slice(0, 20) : "abaab";
     const n = s.length;
     let step = 0;
 
@@ -155,10 +156,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 [`${i},${j - 1}`, "active"],
                 [`${i + 1},${j - 1}`, "highlight"],
             ]);
-            yield emit(2, `Count palindromes inside "${s.slice(i, j + 1)}" (interval ${i}..${j}).`, states, {
-                i,
-                j,
-            });
+            yield emit(
+                2,
+                `Count palindromes inside "${s.slice(i, j + 1)}" (interval ${i}..${j}).`,
+                states,
+                {
+                    i,
+                    j,
+                },
+            );
 
             dp[i]![j] = (dp[i + 1]?.[j] ?? 0) + (dp[i]?.[j - 1] ?? 0);
             yield emit(

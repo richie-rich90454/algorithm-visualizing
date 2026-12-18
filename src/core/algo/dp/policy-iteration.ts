@@ -37,14 +37,32 @@ interface MDPInput {
 }
 
 const DEFAULT_TRANSITIONS = [
-    [[1, 0, 0], [0, 1, 0]],
-    [[1, 0, 0], [0, 0, 1]],
-    [[0, 1, 0], [0, 0, 1]],
+    [
+        [1, 0, 0],
+        [0, 1, 0],
+    ],
+    [
+        [1, 0, 0],
+        [0, 0, 1],
+    ],
+    [
+        [0, 1, 0],
+        [0, 0, 1],
+    ],
 ];
 const DEFAULT_REWARDS = [
-    [[0, 0, 0], [5, 5, 5]],
-    [[1, 1, 1], [2, 2, 2]],
-    [[0, 0, 0], [10, 10, 10]],
+    [
+        [0, 0, 0],
+        [5, 5, 5],
+    ],
+    [
+        [1, 1, 1],
+        [2, 2, 2],
+    ],
+    [
+        [0, 0, 0],
+        [10, 10, 10],
+    ],
 ];
 
 function makeCells(q: number[][], policy: number[], nS: number, nA: number): VisualEntity[] {
@@ -72,13 +90,21 @@ function makeCells(q: number[][], policy: number[], nS: number, nA: number): Vis
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MDPInput | null) ?? {};
-    const transitions = Array.isArray(task.transitions) ? task.transitions : DEFAULT_TRANSITIONS;
-    const rewards = Array.isArray(task.rewards) ? task.rewards : DEFAULT_REWARDS;
-    const gamma = typeof task.discount === "number" ? task.discount : 0.9;
+    const transitions = (
+        Array.isArray(task.transitions) ? task.transitions : DEFAULT_TRANSITIONS
+    ).slice(0, 20);
+    const rewards = (Array.isArray(task.rewards) ? task.rewards : DEFAULT_REWARDS).slice(0, 20);
+    const gamma =
+        typeof task.discount === "number" && Number.isFinite(task.discount)
+            ? Math.max(0, Math.min(0.999, task.discount))
+            : 0.9;
     const theta = typeof task.theta === "number" && task.theta > 0 ? task.theta : 1e-8;
-    const maxIterations = typeof task.maxIterations === "number" ? Math.max(1, Math.floor(task.maxIterations)) : 50;
+    const maxIterations =
+        typeof task.maxIterations === "number" && Number.isFinite(task.maxIterations)
+            ? Math.max(1, Math.min(100, Math.floor(task.maxIterations)))
+            : 50;
     const nS = transitions.length;
-    const nA = transitions[0]?.length ?? 0;
+    const nA = Math.min(10, transitions[0]?.length ?? 0);
 
     if (nS === 0 || nA === 0) {
         yield {
@@ -93,9 +119,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    const policy: number[] = Array.isArray(task.policy) && task.policy.length === nS
-        ? task.policy.map((a) => Math.max(0, Math.min(nA - 1, Math.floor(a))))
-        : Array<number>(nS).fill(0);
+    const policy: number[] =
+        Array.isArray(task.policy) && task.policy.length === nS
+            ? task.policy.map((a) => Math.max(0, Math.min(nA - 1, Math.floor(a))))
+            : Array<number>(nS).fill(0);
     const V = Array<number>(nS).fill(0);
 
     const actionValue = (s: number, a: number, values: number[]): number => {
@@ -108,7 +135,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return sum;
     };
     const qTable = (values: number[]): number[][] =>
-        Array.from({ length: nS }, (_, s) => Array.from({ length: nA }, (_, a) => actionValue(s, a, values)));
+        Array.from({ length: nS }, (_, s) =>
+            Array.from({ length: nA }, (_, a) => actionValue(s, a, values)),
+        );
 
     let step = 0;
     yield {
@@ -199,7 +228,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(q, policy, nS, nA),
             edges: [],
-            description: stable ? "Converged: stop iterating." : "Repeat evaluation and improvement.",
+            description: stable
+                ? "Converged: stop iterating."
+                : "Repeat evaluation and improvement.",
             codeLineNumber: 4,
             layout: "grid",
             meta: { rows: nS, cols: nA, V: [...V], policy: [...policy], iteration, stable },

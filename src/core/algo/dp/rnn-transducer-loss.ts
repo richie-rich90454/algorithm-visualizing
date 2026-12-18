@@ -49,10 +49,7 @@ const DEFAULT_LABEL = [
     [0.3, 0.5, 0],
 ];
 
-function makeCells(
-    alpha: number[][],
-    states: Map<string, EntityState>,
-): VisualEntity[] {
+function makeCells(alpha: number[][], states: Map<string, EntityState>): VisualEntity[] {
     const cells: VisualEntity[] = [];
     alpha.forEach((row, t) => {
         row.forEach((value, u) => {
@@ -75,12 +72,14 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const targets = Array.isArray(task.targets) && task.targets.length > 0
-        ? task.targets.map((v) => Math.floor(v))
-        : DEFAULT_TARGETS;
+    const targets = (
+        Array.isArray(task.targets) && task.targets.length > 0 ? task.targets : DEFAULT_TARGETS
+    )
+        .slice(0, 20)
+        .map((v) => Math.floor(Number(v)) || 0);
     const U = targets.length;
-    const blank = Array.isArray(task.blank) ? task.blank : DEFAULT_BLANK;
-    const label = Array.isArray(task.label) ? task.label : DEFAULT_LABEL;
+    const blank = (Array.isArray(task.blank) ? task.blank : DEFAULT_BLANK).slice(0, 30);
+    const label = (Array.isArray(task.label) ? task.label : DEFAULT_LABEL).slice(0, 30);
     const T = blank.length;
 
     const alpha: number[][] = Array.from({ length: T + 1 }, () => new Array<number>(U + 1).fill(0));

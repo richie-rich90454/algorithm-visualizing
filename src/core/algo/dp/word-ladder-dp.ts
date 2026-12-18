@@ -57,15 +57,22 @@ function makeCells(
         y: 0,
         width: 0,
         height: 0,
-        metadata: { row: 0, col: index, word, distance: dist[index] === Infinity ? -1 : dist[index] },
+        metadata: {
+            row: 0,
+            col: index,
+            word,
+            distance: dist[index] === Infinity ? -1 : dist[index],
+        },
     }));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { start?: string; target?: string; words?: string[] } | null) ?? {};
-    const words = Array.isArray(task.words) && task.words.length > 0
-        ? [...new Set(task.words.filter((w) => typeof w === "string"))]
-        : ["hit", "hot", "dot", "dog", "lot", "log", "cog"];
+    const words = (
+        Array.isArray(task.words) && task.words.length > 0
+            ? [...new Set(task.words.filter((w) => typeof w === "string"))]
+            : ["hit", "hot", "dot", "dog", "lot", "log", "cog"]
+    ).slice(0, 50);
     const start = typeof task.start === "string" ? task.start : "hit";
     const target = typeof task.target === "string" ? task.target : "cog";
     const cols = words.length;
@@ -78,7 +85,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: 0,
             entities: makeCells(words, new Array<number>(cols).fill(Infinity)),
             edges: [],
-            description: "Start and target must both appear in the dictionary to form a word ladder.",
+            description:
+                "Start and target must both appear in the dictionary to form a word ladder.",
             codeLineNumber: 0,
             layout: "grid",
             meta: { rows: 1, cols, path: [], length: -1 },
@@ -225,9 +233,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(words, dist, finalStates),
         edges: [],
-        description: path.length > 0
-            ? `Followed predecessors from "${target}" back to "${start}": ${path.join(" -> ")}.`
-            : `No predecessor chain reaches "${target}" from "${start}".`,
+        description:
+            path.length > 0
+                ? `Followed predecessors from "${target}" back to "${start}": ${path.join(" -> ")}.`
+                : `No predecessor chain reaches "${target}" from "${start}".`,
         codeLineNumber: 7,
         layout: "grid",
         meta: { rows: 1, cols, path, length: path.length > 0 ? path.length - 1 : -1, relaxations },
@@ -237,9 +246,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(words, dist, finalStates),
         edges: [],
-        description: path.length > 0
-            ? `Shortest ladder has ${path.length - 1} steps: ${path.join(" -> ")}.`
-            : `No ladder connects "${start}" to "${target}" in this dictionary.`,
+        description:
+            path.length > 0
+                ? `Shortest ladder has ${path.length - 1} steps: ${path.join(" -> ")}.`
+                : `No ladder connects "${start}" to "${target}" in this dictionary.`,
         codeLineNumber: 8,
         layout: "grid",
         meta: {

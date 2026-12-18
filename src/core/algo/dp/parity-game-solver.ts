@@ -30,7 +30,10 @@ function difference(allowed: Set<string>, removed: Set<string>): Set<string> {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const vertices = task.vertices ?? ["A", "B", "C", "D"];
+    const vertices = (Array.isArray(task.vertices) ? task.vertices : ["A", "B", "C", "D"]).slice(
+        0,
+        12,
+    );
     const owners = task.owners ?? [0, 1, 0, 1];
     const priorities = task.priorities ?? [2, 1, 0, 3];
     const adjacency = task.edges ?? { A: ["B", "C"], B: ["A"], C: ["D"], D: ["C"] };
@@ -43,7 +46,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     const successors = new Map<string, string[]>();
     for (const v of vertices) {
-        successors.set(v, (adjacency[v] ?? []).filter((u) => owner.has(u)));
+        successors.set(
+            v,
+            (adjacency[v] ?? []).filter((u) => owner.has(u)),
+        );
     }
 
     const baseNodes = makeGraphNodes(vertices);
@@ -132,8 +138,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (region.has(v)) continue;
                 const outs = (successors.get(v) ?? []).filter((u) => allowed.has(u));
                 const controlled = owner.get(v) === player;
-                const forced =
-                    controlled ? outs.some((u) => region.has(u)) : outs.length === 0 || outs.every((u) => region.has(u));
+                const forced = controlled
+                    ? outs.some((u) => region.has(u))
+                    : outs.length === 0 || outs.every((u) => region.has(u));
                 if (!forced) continue;
                 region.add(v);
                 changed = true;
@@ -158,7 +165,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const ordered = [...allowed];
         const maxPriority = Math.max(...ordered.map((v) => priority.get(v) ?? 0));
-        yield makeFrame(`Subgame on {${ordered.join(", ")}}: highest priority ${maxPriority}.`, 1, allowed, null, new Set(), maxPriority);
+        yield makeFrame(
+            `Subgame on {${ordered.join(", ")}}: highest priority ${maxPriority}.`,
+            1,
+            allowed,
+            null,
+            new Set(),
+            maxPriority,
+        );
         step += 1;
 
         const target = new Set(ordered.filter((v) => priority.get(v) === maxPriority));

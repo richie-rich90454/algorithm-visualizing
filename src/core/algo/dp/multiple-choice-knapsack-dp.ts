@@ -55,7 +55,13 @@ function normalizeGroups(raw: Group[] | undefined): Group[] {
         .map((group) =>
             Array.isArray(group)
                 ? group
-                      .map((item) => [Math.max(0, Math.round(Number(item[0]))), Math.round(Number(item[1]))] as [number, number])
+                      .map(
+                          (item) =>
+                              [
+                                  Math.max(0, Math.round(Number(item[0]))),
+                                  Math.round(Number(item[1])),
+                              ] as [number, number],
+                      )
                       .filter((item) => Number.isFinite(item[0]) && Number.isFinite(item[1]))
                 : [],
         )
@@ -65,14 +71,18 @@ function normalizeGroups(raw: Group[] | undefined): Group[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { groups?: Group[]; capacity?: number } | null) ?? {};
-    const groups = normalizeGroups(task.groups);
+    const groups = normalizeGroups(task.groups).slice(0, 20);
     const capacity =
         typeof task.capacity === "number" && Number.isFinite(task.capacity)
             ? Math.max(0, Math.min(20, Math.round(task.capacity)))
             : DEFAULT_CAPACITY;
     const groupCount = groups.length;
-    const dp: number[][] = Array.from({ length: groupCount + 1 }, () => new Array<number>(capacity + 1).fill(0));
-    const choice: number[][] = Array.from({ length: groupCount + 1 }, () => new Array<number>(capacity + 1).fill(-1));
+    const dp: number[][] = Array.from({ length: groupCount + 1 }, () =>
+        new Array<number>(capacity + 1).fill(0),
+    );
+    const choice: number[][] = Array.from({ length: groupCount + 1 }, () =>
+        new Array<number>(capacity + 1).fill(-1),
+    );
     let step = 0;
     let currentRow = 0;
 
@@ -86,7 +96,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "cell" as const,
                     label: row === 0 ? "0" : String(value),
                     value,
-                    state: states.get(`dp-${row}-${col}`) ?? (row === 0 || row < currentRow ? "visited" : "idle"),
+                    state:
+                        states.get(`dp-${row}-${col}`) ??
+                        (row === 0 || row < currentRow ? "visited" : "idle"),
                     x: 0,
                     y: 0,
                     width: 0,
@@ -113,13 +125,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { capacity, groups: groupCount, ...meta },
     });
 
-    yield frame(0, `Choose at most one item from each of ${groupCount} group(s), capacity ${capacity}.`);
+    yield frame(
+        0,
+        `Choose at most one item from each of ${groupCount} group(s), capacity ${capacity}.`,
+    );
     yield frame(1, "Row 0 is the empty choice: value 0 at every capacity.", new Map(), { row: 0 });
 
     for (let g = 1; g <= groupCount; g += 1) {
         currentRow = g;
         const group = groups[g - 1] ?? [];
-        yield frame(2, `Group ${g} has ${group.length} item(s); fill its row.`, new Map(), { group: g });
+        yield frame(2, `Group ${g} has ${group.length} item(s); fill its row.`, new Map(), {
+            group: g,
+        });
         for (let w = 0; w <= capacity; w += 1) {
             let best = dp[g - 1]?.[w] ?? 0;
             let bestItem = -1;
@@ -177,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const item = choice[g]?.[remaining] ?? -1;
         chosen[g - 1] = item;
         pathStates.set(`dp-${g}-${remaining}`, "path");
-        const weight = item >= 0 ? groups[g - 1]?.[item]?.[0] ?? 0 : 0;
+        const weight = item >= 0 ? (groups[g - 1]?.[item]?.[0] ?? 0) : 0;
         yield frame(
             7,
             `Backtrack: group ${g} at capacity ${remaining} chose ${item >= 0 ? `item ${item}` : "nothing"}.`,
@@ -188,13 +205,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const answer = dp[groupCount]?.[capacity] ?? 0;
-    const picks = chosen.map((item, index) => (item >= 0 ? `g${index + 1}:${item}` : `g${index + 1}:-`));
-    yield frame(
-        8,
-        `Optimal value ${answer}; choices ${picks.join(", ")}.`,
-        pathStates,
-        { answer, chosen },
+    const picks = chosen.map((item, index) =>
+        item >= 0 ? `g${index + 1}:${item}` : `g${index + 1}:-`,
     );
+    yield frame(8, `Optimal value ${answer}; choices ${picks.join(", ")}.`, pathStates, {
+        answer,
+        chosen,
+    });
 }
 
 const module: AlgorithmModule = {

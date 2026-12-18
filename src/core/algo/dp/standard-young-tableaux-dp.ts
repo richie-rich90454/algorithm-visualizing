@@ -46,10 +46,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let ceiling = 6;
     for (const value of raw) {
         const numeric = Number(value);
-        const v = Number.isFinite(numeric) ? Math.max(0, Math.min(ceiling, Math.floor(numeric))) : 0;
+        const v = Number.isFinite(numeric)
+            ? Math.max(0, Math.min(ceiling, Math.floor(numeric)))
+            : 0;
         lambda.push(v);
         ceiling = v;
-        if (lambda.length >= 6) break;
+        if (lambda.length >= 5) break;
     }
     while (lambda.length > 0 && (lambda[lambda.length - 1] ?? 0) === 0) lambda.pop();
 
@@ -61,7 +63,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const count = new Map<string, number>();
     let step = 0;
-    const cells = (mu: number[], corner: [number, number] | null, final: boolean): VisualEntity[] => {
+    const cells = (
+        mu: number[],
+        corner: [number, number] | null,
+        final: boolean,
+    ): VisualEntity[] => {
         const out: VisualEntity[] = [];
         for (let row = 0; row < lambda.length; row += 1) {
             for (let col = 0; col < (lambda[row] ?? 0); col += 1) {
@@ -102,19 +108,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     const empty = new Array<number>(lambda.length).fill(0);
-    yield snapshot(0, `Target diagram ${lambda.join("+")} with ${lambda.reduce((s, v) => s + v, 0)} cells.`, empty, null, { count: 0 });
+    yield snapshot(
+        0,
+        `Target diagram ${lambda.join("+")} with ${lambda.reduce((s, v) => s + v, 0)} cells.`,
+        empty,
+        null,
+        { count: 0 },
+    );
     count.set(empty.join(","), 1);
 
     let previousSize = 0;
     for (const mu of shapes) {
         const size = mu.reduce((s, v) => s + v, 0);
         if (size !== previousSize) {
-            yield snapshot(1, `${size} cells: process every sub-shape of this size.`, mu, null, { size });
+            yield snapshot(1, `${size} cells: process every sub-shape of this size.`, mu, null, {
+                size,
+            });
             previousSize = size;
         }
         if (size === 0) continue;
 
-        yield snapshot(2, `Shape ${mu.join(",")} has ${size} cells; find its removable corners.`, mu, null, { size });
+        yield snapshot(
+            2,
+            `Shape ${mu.join(",")} has ${size} cells; find its removable corners.`,
+            mu,
+            null,
+            { size },
+        );
         let total = 0;
         for (let row = 0; row < mu.length; row += 1) {
             const length = mu[row] ?? 0;
@@ -124,12 +144,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             smaller[row] = length - 1;
             const contribution = count.get(smaller.join(",")) ?? 0;
             total += contribution;
-            yield snapshot(3, `Remove corner (${row},${length - 1}) -> ${contribution} tableaux.`, mu, [row, length - 1], {
-                size, contribution, total,
-            });
+            yield snapshot(
+                3,
+                `Remove corner (${row},${length - 1}) -> ${contribution} tableaux.`,
+                mu,
+                [row, length - 1],
+                {
+                    size,
+                    contribution,
+                    total,
+                },
+            );
         }
         count.set(mu.join(","), total);
-        yield snapshot(4, `f(${mu.join(",")}) = ${total} tableaux.`, mu, null, { size, count: total });
+        yield snapshot(4, `f(${mu.join(",")}) = ${total} tableaux.`, mu, null, {
+            size,
+            count: total,
+        });
     }
 
     const answer = count.get(lambda.join(",")) ?? 0;
