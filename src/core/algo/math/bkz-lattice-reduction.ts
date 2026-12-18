@@ -241,7 +241,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [4, 1, 0],
     ];
     const beta = Math.max(2, Math.min(basis.length, Math.trunc(task.blockSize ?? 3)));
-    const tours = Math.max(1, Math.trunc(task.tours ?? 3));
+    // Cap the number of tours so a huge value cannot make the block search run forever.
+    const tours = Math.max(1, Math.min(20, Math.trunc(task.tours ?? 3)));
     const radius = Math.max(1, Math.min(4, Math.trunc(task.radius ?? 2)));
     let step = 0;
 

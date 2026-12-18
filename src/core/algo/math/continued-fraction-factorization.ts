@@ -81,6 +81,8 @@ interface Relation {
 
 /** Factor a positive value over the base, returning exponents or null. */
 function factorOverBase(value: number, base: number[]): number[] | null {
+    // Zero would never leave the division loop below.
+    if (value === 0) return null;
     let rest = value;
     const exponents = new Array<number>(base.length).fill(0);
     for (let i = 0; i < base.length; i += 1) {

@@ -54,6 +54,14 @@ function equalElements(x: FieldElement, y: FieldElement): boolean {
     return x[0] === y[0] && x[1] === y[1];
 }
 
+function isPrime(value: number): boolean {
+    if (value < 2) return false;
+    for (let d = 2; d * d <= value; d += 1) {
+        if (value % d === 0) return false;
+    }
+    return true;
+}
+
 function distinctPrimeFactors(m: number): number[] {
     const factors: number[] = [];
     let rest = m;
@@ -204,7 +212,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    if (p < 3 || p > 13 || !Number.isInteger(p)) {
+    if (p < 3 || p > 13 || !Number.isInteger(p) || !isPrime(p)) {
         yield {
             stepNumber: step,
             entities: [
