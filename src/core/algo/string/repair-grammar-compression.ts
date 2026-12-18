@@ -79,7 +79,9 @@ function replacePair(seq: string[], pair: string, name: string): string[] {
 
 function expand(symbol: string, rules: Rule[], depth = 0): string {
     const rule = rules.find((r) => r.name === symbol);
-    if (!rule || depth > 1000) return symbol;
+    // Rules only reference earlier rules, so the grammar is acyclic and the
+    // deepest expansion is bounded by the rule count.
+    if (!rule || depth > rules.length) return symbol;
     return expand(rule.body[0], rules, depth + 1) + expand(rule.body[1], rules, depth + 1);
 }
 
@@ -124,13 +126,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         seq = replacePair(seq, best.key, name);
         rules.push({ name, body: [best.left, best.right] });
         const active = seq.map((s, i) => (s === name ? i : -1)).filter((i) => i >= 0);
+        // Overlapping occurrences (e.g. "aa" in "aaa") are counted but not
+        // replaced, so report the occurrences actually rewritten.
+        const replaced = before - seq.length;
         yield frame(
             seq,
-            `Replaced pair "${best.key}" (${best.count} times) with ${name}; length ${before} -> ${seq.length}.`,
+            `Replaced pair "${best.key}" (${replaced} times) with ${name}; length ${before} -> ${seq.length}.`,
             1 + (rules.length % 3),
             {
                 pair: best.key,
-                count: best.count,
+                count: replaced,
                 rule: name,
                 rules: rules.map((r) => `${r.name}->${r.body.join("")}`),
             },

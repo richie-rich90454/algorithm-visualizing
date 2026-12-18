@@ -9,7 +9,8 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 function tx(text: string, states: Map<number, EntityState> = new Map()): VisualEntity[] {
-    return [...text].map((ch, i) => ({
+    // Index by UTF-16 code unit so highlight indices match slice positions.
+    return text.split("").map((ch, i) => ({
         id: `ch-${i}`,
         type: "character" as const,
         label: ch,

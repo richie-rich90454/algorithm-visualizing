@@ -82,22 +82,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     yield F(snap(), 'Empty output "[]", empty operator stack "[]" at start.', 1);
     step += 1;
+    // An operand is expected at the start, after "(", and after an operator.
+    let expectOperand = true;
     for (const tok of tokens) {
-        if (/^\d/.test(tok) || /^[A-Za-z_]/.test(tok)) out.push(tok);
-        else if (tok === "(") ops.push(tok);
-        else if (tok === ")") {
+        if (/^\d/.test(tok) || /^[A-Za-z_]/.test(tok)) {
+            out.push(tok);
+            expectOperand = false;
+        } else if (tok === "(") {
+            ops.push(tok);
+            expectOperand = true;
+        } else if (tok === ")") {
             while (ops.length > 0 && ops[ops.length - 1] !== "(") out.push(ops.pop() as string);
             if (ops.length > 0) ops.pop();
+            expectOperand = false;
         } else {
+            // A "-" where an operand is expected is unary; rewrite -x as 0-x
+            // with the highest precedence so the tree stays correct.
+            const unary = tok === "-" && expectOperand;
+            if (unary) out.push("0");
+            const tokPrec = unary ? 3 : (prec.get(tok) ?? 0);
+            const rightAssoc = unary || rightAssociative.has(tok);
             while (ops.length > 0 && ops[ops.length - 1] !== "(") {
                 const top = ops[ops.length - 1] as string;
                 const topPrec = prec.get(top) ?? 0;
-                const tokPrec = prec.get(tok) ?? 0;
-                if (topPrec > tokPrec || (topPrec === tokPrec && !rightAssociative.has(tok)))
+                if (topPrec > tokPrec || (topPrec === tokPrec && !rightAssoc))
                     out.push(ops.pop() as string);
                 else break;
             }
             ops.push(tok);
+            expectOperand = true;
         }
         if (step < 10) {
             yield F(snap(), `Token "${tok}": out=[${out.join(" ")}] ops=[${ops.join(" ")}].`, 2);

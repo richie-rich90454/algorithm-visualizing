@@ -103,11 +103,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         pow2 = (pow2 * BASE2) % MOD2;
     }
 
-    // Hash under one base/modulus pair.
+    // Hash under one base/modulus pair, over UTF-16 code units so it matches
+    // the code-unit rolling update (code points would desync on astral chars).
     const hashUnder = (s: string, base: number, mod: number): number => {
         let h = 0;
-        for (const char of s) {
-            h = (h * base + (char.charCodeAt(0) + 1)) % mod;
+        for (let k = 0; k < s.length; k += 1) {
+            h = (h * base + (s.charCodeAt(k) + 1)) % mod;
         }
         return h;
     };

@@ -42,4 +42,21 @@ describe("PrefixFunctionAuto", () => {
             expect(last.meta["matches"], `${text} / ${pattern}`).toBe(expected);
         }
     });
+
+    it("reports every occurrence position, cross-checked by a naive search", () => {
+        const cases: Array<[string, string]> = [
+            ["aaaa", "aa"],
+            ["abababab", "abab"],
+            ["banana", "ana"],
+            ["ababcabababcab", "ababcab"],
+        ];
+        for (const [text, pattern] of cases) {
+            const expected: number[] = [];
+            for (let i = 0; i + pattern.length <= text.length; i += 1) {
+                if (text.slice(i, i + pattern.length) === pattern) expected.push(i);
+            }
+            const frames = [...prefixFunctionAuto.run({ text, pattern })];
+            expect(frames[frames.length - 1]!.description, text).toContain(expected.join(", "));
+        }
+    });
 });

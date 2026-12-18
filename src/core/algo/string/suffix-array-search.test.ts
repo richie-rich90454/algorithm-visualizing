@@ -22,4 +22,24 @@ describe("Suffix Array Search", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("reports exactly the naive occurrences", () => {
+        const cases: Array<[string, string]> = [
+            ["banana", "ana"],
+            ["mississippi", "issi"],
+            ["abababab", "abab"],
+            ["aaaa", "aa"],
+            ["abc", "z"],
+        ];
+        for (const [text, pattern] of cases) {
+            const frames = [...mod.run({ text, pattern })];
+            const expected: number[] = [];
+            for (let i = 0; i + pattern.length <= text.length; i += 1) {
+                if (text.slice(i, i + pattern.length) === pattern) expected.push(i);
+            }
+            expect(frames[frames.length - 1]?.meta["matches"], `${text}/${pattern}`).toEqual(
+                expected,
+            );
+        }
+    });
 });

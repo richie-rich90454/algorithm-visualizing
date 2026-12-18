@@ -136,7 +136,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
 
-    if (basic > 0 && handled < codePoints.length) {
+    // RFC 3492 appends the delimiter whenever there is a basic code point,
+    // even if nothing non-basic follows (e.g. "hello" -> "hello-").
+    if (basic > 0) {
         output.push("-");
         yield frame(
             1,

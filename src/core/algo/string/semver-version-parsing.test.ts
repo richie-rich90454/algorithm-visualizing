@@ -16,7 +16,8 @@ function checkFrames(frames: VisualFrame[], requireCoverage: boolean): void {
         frame.entities.forEach((entity) => expect(entity.id).toBeTruthy());
         lines.add(frame.codeLineNumber as number);
     });
-    if (requireCoverage) for (let i = 0; i < (mod.pseudocode?.length ?? 0); i += 1) expect(lines.has(i)).toBe(true);
+    if (requireCoverage)
+        for (let i = 0; i < (mod.pseudocode?.length ?? 0); i += 1) expect(lines.has(i)).toBe(true);
 }
 
 function compare(a: string, b: string): number {
@@ -63,10 +64,16 @@ describe("Semantic Version Parsing", () => {
     it("treats numeric identifiers below text identifiers", () => {
         expect(compare("1.0.0-1", "1.0.0-alpha")).toBe(-1);
         expect(compare("1.0.0-2", "1.0.0-10")).toBe(-1);
+        // Beyond 2^53, exact decimal comparison still orders them correctly.
+        expect(compare("1.0.0-9007199254740993", "1.0.0-9007199254740992")).toBe(1);
     });
 
     it("never throws on malformed input", () => {
-        for (const [a, b] of [["", ""], ["not-a-version", "1.0.0"], ["1.0", "1.0.0.0"]]) {
+        for (const [a, b] of [
+            ["", ""],
+            ["not-a-version", "1.0.0"],
+            ["1.0", "1.0.0.0"],
+        ]) {
             const frames = [...mod.run({ a, b })];
             checkFrames(frames, false);
         }

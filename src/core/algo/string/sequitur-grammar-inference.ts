@@ -95,7 +95,9 @@ function countSymbol(needle: string, seqs: string[][]): number {
 
 function expand(symbol: string, rules: Rule[], depth = 0): string {
     const rule = rules.find((r) => r.name === symbol);
-    if (!rule || depth > 1000) return symbol;
+    // Rules only reference rules created before them, so depth is bounded by
+    // the rule count.
+    if (!rule || depth > rules.length) return symbol;
     return rule.body.map((s) => expand(s, rules, depth + 1)).join("");
 }
 

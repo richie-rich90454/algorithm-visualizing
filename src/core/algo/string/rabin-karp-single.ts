@@ -102,10 +102,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     // Hash function for a window: sum of char·BASE^k.
+    // Hash over UTF-16 code units so it matches the code-unit rolling update
+    // (iterating code points would desync on astral characters).
     const hash = (s: string): number => {
         let h = 0;
-        for (const char of s) {
-            h = (h * BASE + (char.charCodeAt(0) + 1)) % MOD;
+        for (let k = 0; k < s.length; k += 1) {
+            h = (h * BASE + (s.charCodeAt(k) + 1)) % MOD;
         }
         return h;
     };

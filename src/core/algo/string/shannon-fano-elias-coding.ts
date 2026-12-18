@@ -120,13 +120,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.isArray(cfg.symbols) && cfg.symbols.length > 0
             ? cfg.symbols.map((s) => String(s)).slice(0, 12)
             : ["a", "b", "c", "d"];
-    const weights =
+    const rawWeights =
         Array.isArray(cfg.weights) && cfg.weights.length === symbols.length
             ? cfg.weights.map((w) => Math.max(0, Number(w) || 0))
             : [0.5, 0.25, 0.15, 0.1];
-    const table = buildCodes(symbols, weights);
+    // Zero-probability symbols have no interval on the number line, so they get
+    // no codeword (a midpoint on a boundary would collide with its neighbor).
+    const kept = symbols
+        .map((symbol, index) => ({ symbol, weight: rawWeights[index] ?? 0 }))
+        .filter((entry) => entry.weight > 0);
+    const codedSymbols = kept.length > 0 ? kept.map((entry) => entry.symbol) : symbols;
+    const weights = kept.length > 0 ? kept.map((entry) => entry.weight) : rawWeights;
+    const table = buildCodes(codedSymbols, weights);
     const prefixFree = isPrefixFree(table.map((entry) => entry.code));
-    const message = symbols.flatMap((symbol, index) =>
+    const message = codedSymbols.flatMap((symbol, index) =>
         Array(Math.max(1, Math.round((weights[index] ?? 0) * 20))).fill(symbol),
     );
     const codesBySymbol = new Map(table.map((entry) => [entry.symbol, entry.code]));

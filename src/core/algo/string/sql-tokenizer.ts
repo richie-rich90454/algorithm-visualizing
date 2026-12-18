@@ -218,8 +218,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(pos, end, `Read the string literal ${token.text}.`, 1);
             step += 1;
         } else if (isDigit(ch)) {
+            // At most one decimal point, and only when digits follow it, so a
+            // trailing or doubled dot stays a separate operator token.
             let end = pos + 1;
-            while (end < sql.length && (isDigit(sql[end] ?? "") || sql[end] === ".")) end += 1;
+            while (end < sql.length && isDigit(sql[end] ?? "")) end += 1;
+            if (sql[end] === "." && isDigit(sql[end + 1] ?? "")) {
+                end += 1;
+                while (end < sql.length && isDigit(sql[end] ?? "")) end += 1;
+            }
             token = { type: "number", text: sql.slice(pos, end), start: pos, end };
             yield frame(pos, end, `Read the number ${token.text}.`, 2);
             step += 1;

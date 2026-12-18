@@ -195,7 +195,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(text, `Read the text "${text}".`, 0, new Map(), { length: text.length });
     step += 1;
 
-    const classes = [...text].map((char) => classify(char));
+    // Index by UTF-16 code unit so classes line up with the break positions and
+    // the rendered character boxes (a code-point split would desync on astral text).
+    const classes = text.split("").map((char) => classify(char));
     yield frame(
         text,
         `Classified ${text.length} characters into line-break classes.`,

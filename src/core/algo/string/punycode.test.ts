@@ -87,7 +87,7 @@ describe("Punycode", () => {
     });
 
     it("round-trips through an independent decoder", () => {
-        const cases = ["münchen", "bücher", "mañana", "日本語"];
+        const cases = ["münchen", "bücher", "mañana", "日本語", "hello", ""];
         for (const text of cases) {
             const list = frames({ text });
             const final = list[list.length - 1];

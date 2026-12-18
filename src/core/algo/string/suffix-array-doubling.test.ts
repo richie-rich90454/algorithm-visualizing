@@ -22,4 +22,20 @@ describe("SuffixArrayDoubling", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches the brute-force suffix array", () => {
+        for (const text of ["banana", "mississippi", "aaaa", "abababab", "abc"]) {
+            const frames = [...suffixArrayDoubling.run({ text })];
+            const final = frames[frames.length - 1];
+            const expected = text
+                .split("")
+                .map((_, i) => i)
+                .sort((a, b) => {
+                    const sa = text.slice(a);
+                    const sb = text.slice(b);
+                    return sa < sb ? -1 : sa > sb ? 1 : 0;
+                });
+            expect(final?.meta["suffixArray"], text).toEqual(expected);
+        }
+    });
 });

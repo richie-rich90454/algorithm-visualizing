@@ -40,7 +40,13 @@ function parse(text: string): Version {
 function compareIdentifier(x: string, y: string): number {
     const xNumeric = /^\d+$/.test(x);
     const yNumeric = /^\d+$/.test(y);
-    if (xNumeric && yNumeric) return Math.sign(Number(x) - Number(y));
+    if (xNumeric && yNumeric) {
+        // Compare as decimal strings: Number() loses precision past 2^53.
+        const nx = x.replace(/^0+(?=\d)/, "");
+        const ny = y.replace(/^0+(?=\d)/, "");
+        if (nx.length !== ny.length) return Math.sign(nx.length - ny.length);
+        return nx === ny ? 0 : nx < ny ? -1 : 1;
+    }
     if (xNumeric) return -1;
     if (yNumeric) return 1;
     return x === y ? 0 : x < y ? -1 : 1;
@@ -94,13 +100,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "grid",
-            meta: { a: textA, b: textB, prereleaseA: [...a.prerelease], prereleaseB: [...b.prerelease], ...meta },
+            meta: {
+                a: textA,
+                b: textB,
+                prereleaseA: [...a.prerelease],
+                prereleaseB: [...b.prerelease],
+                ...meta,
+            },
         };
     };
 
-    yield frame(`Parse "${textA}" and "${textB}" into core numbers and prerelease identifiers.`, 0, -1, {
-        majorA: a.major, minorA: a.minor, patchA: a.patch, buildA: a.build, buildB: b.build,
-    });
+    yield frame(
+        `Parse "${textA}" and "${textB}" into core numbers and prerelease identifiers.`,
+        0,
+        -1,
+        {
+            majorA: a.major,
+            minorA: a.minor,
+            patchA: a.patch,
+            buildA: a.build,
+            buildB: b.build,
+        },
+    );
     step += 1;
 
     let result = 0;
@@ -111,14 +132,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     for (const [name, x, y, line] of cores) {
         result = Math.sign(x - y);
-        yield frame(`Compare ${name}: ${x} versus ${y} → ${result}.`, line, line - 1, { component: name, result });
+        yield frame(`Compare ${name}: ${x} versus ${y} → ${result}.`, line, line - 1, {
+            component: name,
+            result,
+        });
         step += 1;
         if (result !== 0) break;
     }
 
     if (result === 0) {
         if (a.prerelease.length === 0 || b.prerelease.length === 0) {
-            result = a.prerelease.length === 0 && b.prerelease.length === 0 ? 0 : a.prerelease.length === 0 ? 1 : -1;
+            result =
+                a.prerelease.length === 0 && b.prerelease.length === 0
+                    ? 0
+                    : a.prerelease.length === 0
+                      ? 1
+                      : -1;
             yield frame(
                 `Prerelease check: "${textA}" ${a.prerelease.length === 0 ? "has none" : "has one"}, "${textB}" ${b.prerelease.length === 0 ? "has none" : "has one"} → ${result}.`,
                 4,
@@ -127,7 +156,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             step += 1;
         } else {
-            yield frame("Both versions have a prerelease, so compare identifiers one by one.", 4, 3);
+            yield frame(
+                "Both versions have a prerelease, so compare identifiers one by one.",
+                4,
+                3,
+            );
             step += 1;
 
             const shared = Math.min(a.prerelease.length, b.prerelease.length);
@@ -136,7 +169,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const y = b.prerelease[i] ?? "";
                 result = compareIdentifier(x, y);
                 yield frame(`Identifier ${i}: "${x}" versus "${y}" → ${result}.`, 5, 3, {
-                    identifier: i, left: x, right: y, result,
+                    identifier: i,
+                    left: x,
+                    right: y,
+                    result,
                 });
                 step += 1;
                 if (result !== 0) break;
@@ -200,9 +236,7 @@ const module: AlgorithmModule = {
             "Release tooling that decides whether a version is newer",
             "Feature gates keyed on a minimum library version",
         ],
-        references: [
-            "Preston-Werner, Semantic Versioning 2.0.0, semver.org, 2013",
-        ],
+        references: ["Preston-Werner, Semantic Versioning 2.0.0, semver.org, 2013"],
         workedExample:
             "1.2.3-alpha is below 1.2.3-alpha.1: the cores tie, the first identifier alpha ties, and the shorter list loses. 1.2.3-alpha.1 is below 1.2.3-alpha.beta because 1 is numeric and beta is text, and numeric identifiers always rank lower.",
     },

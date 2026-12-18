@@ -13,7 +13,15 @@ import { makeCharacters } from "./string-util";
 const DEFAULT_QUERY =
     "SELECT ?person ?age WHERE { ?person <http://ex.org/age> ?age . FILTER(?age > 30) }";
 
-type TokenKind = "keyword" | "variable" | "iri" | "literal" | "number" | "punct" | "operator" | "name";
+type TokenKind =
+    | "keyword"
+    | "variable"
+    | "iri"
+    | "literal"
+    | "number"
+    | "punct"
+    | "operator"
+    | "name";
 
 interface Token {
     kind: TokenKind;
@@ -87,12 +95,15 @@ function tokenize(query: string): Token[] {
             while (i < query.length && query[i] !== "\n") i += 1;
             continue;
         }
-        if (ch === "<" && query[i + 1] !== "=" && query[i + 1] !== " ") {
-            const close = query.indexOf(">", i + 1);
-            if (close < 0) break;
-            tokens.push({ kind: "iri", text: query.slice(i, close + 1), start: i, end: close + 1 });
-            i = close + 1;
-            continue;
+        if (ch === "<" && query[i + 1] !== "=") {
+            // Only a well-formed IRIREF is an IRI; otherwise "<" is the
+            // comparison operator and must not swallow the rest of the query.
+            const iri = /^<[^\s<>"{}]*>/.exec(query.slice(i));
+            if (iri) {
+                tokens.push({ kind: "iri", text: iri[0], start: i, end: i + iri[0].length });
+                i += iri[0].length;
+                continue;
+            }
         }
         if (ch === "?" || ch === "$") {
             const match = /^[?$][A-Za-z_][\w-]*/.exec(query.slice(i));
@@ -193,7 +204,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const term = (): string | null => {
         const token = peek();
         if (!token) return null;
-        if (token.kind === "variable" || token.kind === "iri" || token.kind === "literal" || token.kind === "number" || token.kind === "name") {
+        if (
+            token.kind === "variable" ||
+            token.kind === "iri" ||
+            token.kind === "literal" ||
+            token.kind === "number" ||
+            token.kind === "name"
+        ) {
             k += 1;
             return token.text;
         }
@@ -288,9 +305,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (!error && k < tokens.length) error = "unexpected token after the WHERE group";
 
     if (selectSpan) {
-        yield frame(span(selectSpan.start, selectSpan.end, "comparing"), `Projection: ${projection.join(" ")}.`, 1, {
-            projection,
-        });
+        yield frame(
+            span(selectSpan.start, selectSpan.end, "comparing"),
+            `Projection: ${projection.join(" ")}.`,
+            1,
+            {
+                projection,
+            },
+        );
         step += 1;
     }
     if (whereSpan && braceToken) {
@@ -301,23 +323,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
     if (firstTriple) {
-        yield frame(span(firstTriple.start, firstTriple.end, "comparing"), `First triple pattern: ${triples[0]?.subject} ${triples[0]?.predicate} ${triples[0]?.object}.`, 3, {
-            triple: triples[0],
-        });
+        yield frame(
+            span(firstTriple.start, firstTriple.end, "comparing"),
+            `First triple pattern: ${triples[0]?.subject} ${triples[0]?.predicate} ${triples[0]?.object}.`,
+            3,
+            {
+                triple: triples[0],
+            },
+        );
         step += 1;
     }
     if (periodToken) {
-        yield frame(span(periodToken.start, periodToken.end, "highlight"), "A period ends the triple pattern; the next pattern follows.", 4);
+        yield frame(
+            span(periodToken.start, periodToken.end, "highlight"),
+            "A period ends the triple pattern; the next pattern follows.",
+            4,
+        );
         step += 1;
     }
     if (filterSpan) {
-        yield frame(span(filterSpan.start, filterSpan.end, "active"), `FILTER expression: ${filters[filters.length - 1]}.`, 5, {
-            filters,
-        });
+        yield frame(
+            span(filterSpan.start, filterSpan.end, "active"),
+            `FILTER expression: ${filters[filters.length - 1]}.`,
+            5,
+            {
+                filters,
+            },
+        );
         step += 1;
     }
     const iriStates = new Map<number, EntityState>();
-    for (const token of iris) for (let i = token.start; i < token.end; i += 1) iriStates.set(i, "sorted");
+    for (const token of iris)
+        for (let i = token.start; i < token.end; i += 1) iriStates.set(i, "sorted");
     yield frame(
         iriStates,
         "No PREFIX declarations, so each IRI is already absolute and needs no expansion.",
@@ -336,7 +373,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const valid = error === null && missing.length === 0;
     yield frame(
         new Map(),
-        valid ? "Every projected variable appears in the WHERE clause." : `Problem: ${error ?? `unbound variable(s) ${missing.join(", ")}`}.`,
+        valid
+            ? "Every projected variable appears in the WHERE clause."
+            : `Problem: ${error ?? `unbound variable(s) ${missing.join(", ")}`}.`,
         7,
         { valid, missing, error },
     );
@@ -398,7 +437,7 @@ const module: AlgorithmModule = {
             "DuCharme, Learning SPARQL, O'Reilly Media, 2013",
         ],
         workedExample:
-            'For SELECT ?person ?age WHERE { ?person <http://ex.org/age> ?age . FILTER(?age > 30) } the projection is ?person ?age, there is one triple pattern whose predicate is the IRI, and one filter compares ?age with 30. Both projected variables are bound inside the WHERE clause, so the query is valid.',
+            "For SELECT ?person ?age WHERE { ?person <http://ex.org/age> ?age . FILTER(?age > 30) } the projection is ?person ?age, there is one triple pattern whose predicate is the IRI, and one filter compares ?age with 30. Both projected variables are bound inside the WHERE clause, so the query is valid.",
     },
 };
 

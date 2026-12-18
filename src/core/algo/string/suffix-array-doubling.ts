@@ -133,8 +133,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
-        // If all ranks are distinct, the order is final.
-        if (Math.max(...rank) === n - 1) {
+        // If all ranks are distinct, the order is final. (reduce, not
+        // Math.max(...rank), so a long text cannot overflow the call stack.)
+        if (rank.reduce((max, r) => (r > max ? r : max), 0) === n - 1) {
             break;
         }
         k *= 2;

@@ -29,4 +29,22 @@ describe("Q-Gram Filter", () => {
         const final = list[list.length - 1];
         expect(final?.meta.matches).toEqual([0, 3, 6, 9, 12, 15, 18, 21, 24, 27]);
     });
+
+    it("agrees with a naive search", () => {
+        const cases: Array<[string, string, number]> = [
+            ["ababcab", "abc", 2],
+            ["mississippi", "issi", 2],
+            ["aaaaa", "aaa", 1],
+            ["abcabcabc", "abc", 3],
+            ["abcdef", "zz", 1],
+        ];
+        for (const [text, pattern, q] of cases) {
+            const list = [...mod.run({ text, pattern, q })];
+            const expected: number[] = [];
+            for (let i = 0; i + pattern.length <= text.length; i += 1) {
+                if (text.slice(i, i + pattern.length) === pattern) expected.push(i);
+            }
+            expect(list[list.length - 1]?.meta.matches, `${text}/${pattern}`).toEqual(expected);
+        }
+    });
 });
