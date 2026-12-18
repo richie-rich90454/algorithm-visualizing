@@ -54,9 +54,11 @@ function makeBars(capacities: number[], used: number[]): VisualEntity[] {
 /** Route requests through isolated resource pools. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BulkheadInput | null) ?? {};
-    const capacities: number[] = (task.capacities ?? [2, 2, 2]).filter(
-        (c) => typeof c === "number" && c > 0,
-    );
+    // Keep one slot per pool so a request's pool index still names the right pool;
+    // a zero-capacity pool simply rejects everything.
+    const capacities: number[] = Array.isArray(task.capacities)
+        ? task.capacities.map((c) => Math.max(0, Math.floor(Number(c) || 0)))
+        : [2, 2, 2];
     const requests: number[] = task.requests ?? [0, 0, 0, 1, 2, 0, 1, 2, 1];
     const p = capacities.length;
     const used = new Array<number>(p).fill(0);

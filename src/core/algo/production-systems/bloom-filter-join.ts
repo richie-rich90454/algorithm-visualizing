@@ -63,8 +63,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const left: number[] = task.left ?? [10, 20, 30, 40];
     const right: number[] = task.right ?? [20, 99, 30, 7, 40, 13];
-    const bits = Math.max(4, task.bits ?? 32);
-    const hashes = Math.max(1, task.hashes ?? 3);
+    // Bit counts must be whole numbers: a fractional size would break the bit array.
+    const rawBits = Math.floor(Number(task.bits ?? 32));
+    const bits = Number.isFinite(rawBits) ? Math.max(4, rawBits) : 32;
+    const rawHashes = Math.floor(Number(task.hashes ?? 3));
+    const hashes = Number.isFinite(rawHashes) ? Math.max(1, rawHashes) : 3;
     const filter = new Array<number>(bits).fill(0);
     const buildSet = new Set<number>();
     const matched: string[] = [];

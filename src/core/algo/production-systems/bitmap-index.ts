@@ -63,7 +63,9 @@ function makeBars(result: boolean[], states: Map<number, EntityState>): VisualEn
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const raw = (input as Input | null) ?? {};
     const numRows =
-        typeof raw.numRows === "number" ? Math.max(0, raw.numRows) : DEFAULT_INPUT.numRows;
+        typeof raw.numRows === "number"
+            ? Math.max(0, Math.floor(raw.numRows))
+            : DEFAULT_INPUT.numRows;
     const columns: Record<string, number[]> = raw.columns ?? DEFAULT_INPUT.columns;
     const andTerms: string[] = raw.and ?? DEFAULT_INPUT.and;
     const orTerms: string[] = raw.or ?? DEFAULT_INPUT.or;

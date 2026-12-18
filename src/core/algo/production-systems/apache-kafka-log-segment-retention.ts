@@ -95,8 +95,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }))
         .sort((a, b) => a.baseOffset - b.baseOffset);
     const retentionBytes = Math.max(0, Math.floor(Number(task.retentionBytes ?? 600)) || 0);
-    const retentionMs = Math.max(0, Math.floor(Number(task.retentionMs ?? 5000)) || 5000);
-    const now = Math.floor(Number(task.now ?? 10000)) || 10000;
+    // Zero is a valid retention age and clock value, so only replace non-finite input.
+    const retentionMs = Number.isFinite(Number(task.retentionMs))
+        ? Math.max(0, Math.floor(Number(task.retentionMs)))
+        : 5000;
+    const now = Number.isFinite(Number(task.now)) ? Math.floor(Number(task.now)) : 10000;
     const cutoff = now - retentionMs;
 
     const deleted = new Set<number>();

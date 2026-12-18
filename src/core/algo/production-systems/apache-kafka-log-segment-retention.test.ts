@@ -97,6 +97,16 @@ describe("Kafka log segment retention", () => {
                 retentionMs: 100000,
                 now: 10000,
             },
+            {
+                // A zero retention age must be honored, not replaced by the default.
+                segments: [
+                    { baseOffset: 0, sizeBytes: 50, maxTimestamp: 9999 },
+                    { baseOffset: 1, sizeBytes: 50, maxTimestamp: 10000 },
+                ],
+                retentionBytes: 1000,
+                retentionMs: 0,
+                now: 10000,
+            },
         ];
         for (const input of cases) {
             const frames = [...mod.run(input)];

@@ -251,7 +251,7 @@ const module: AlgorithmModule = {
             "When requests arrive faster than a service can finish them, the queue grows and everyone waits longer. Load shedding chooses to reject some work on purpose so the work that is accepted stays fast. The admission limit is a knob: watching the queue and turning the knob down under pressure, then back up when things calm down, keeps the system near its sweet spot without manual tuning.",
         invariants: [
             "Every arrival is either admitted or shed in the same tick.",
-            "The queue never exceeds the admission limit at the end of a tick.",
+            "New work is admitted only up to the free space under the limit; a shrinking limit can leave an existing backlog above it.",
             "The limit shrinks only when the queue is above the target and grows only when it is at or below it.",
         ],
         correctness:
