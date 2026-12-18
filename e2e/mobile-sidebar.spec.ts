@@ -20,3 +20,30 @@ test("closes the mobile drawer after selection and when tapping outside it", asy
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(backdrop).toBeHidden();
 });
+
+test("moves focus into the drawer on open, back to the toggle on close, and skips it while closed", async ({
+    page,
+}) => {
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: "Open algorithm list" });
+    const drawer = page.locator(".sidebar-wrap");
+    const close = drawer.getByRole("button", { name: "Close list" });
+
+    // A closed drawer is hidden from the accessibility tree, so it is not tabbable.
+    await expect(drawer).toHaveCSS("visibility", "hidden");
+    await expect(close).toHaveCount(0);
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(close).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(drawer).toHaveCSS("visibility", "hidden");
+    await expect(toggle).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    expect(
+        await page.evaluate(() => document.activeElement?.closest(".sidebar-wrap") !== null),
+    ).toBe(false);
+});
