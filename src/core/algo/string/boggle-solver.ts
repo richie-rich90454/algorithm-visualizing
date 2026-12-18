@@ -82,11 +82,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const board =
         Array.isArray(task.board) && task.board.length > 0
-            ? task.board.map((row) => [...row])
+            ? task.board
+                  .filter((row): row is string[] => Array.isArray(row))
+                  .slice(0, 8)
+                  .map((row) => row.slice(0, 8).map((letter) => String(letter)))
             : DEFAULT_BOARD;
     const words =
         Array.isArray(task.words) && task.words.length > 0
-            ? task.words.map((word) => String(word))
+            ? task.words.filter((word): word is string => typeof word === "string").slice(0, 100)
             : DEFAULT_WORDS;
     const rows = board.length;
     const cols = board.reduce((width, row) => Math.max(width, row.length), 0);
@@ -96,6 +99,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const found = new Set<string>();
     let prefix = "";
     let step = 0;
+    // The DFS is exponential in the longest word, so exploration has a fixed budget.
+    let budget = 2000;
 
     const frame = (
         hot: [number, number] | null,
@@ -179,6 +184,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         used: Set<string>,
     ): Generator<VisualFrame, void, unknown> {
         const key = `${row}-${col}`;
+        if (budget <= 0) return;
+        budget -= 1;
         const letter = board[row]?.[col] ?? "";
         const next = node.children.get(letter);
         used.add(key);
@@ -220,10 +227,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         null,
-        `Done: found ${found.size} word(s): ${[...found].sort().join(", ") || "none"}.`,
+        budget > 0
+            ? `Done: found ${found.size} word(s): ${[...found].sort().join(", ") || "none"}.`
+            : `Done after the search budget ran out: found ${found.size} word(s): ${[...found].sort().join(", ") || "none"}.`,
         6,
         {
             words: [...found].sort(),
+            truncated: budget <= 0,
         },
     );
 }

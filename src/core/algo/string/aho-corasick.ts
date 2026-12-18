@@ -40,9 +40,11 @@ import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFram
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; patterns?: string[] } | null) ?? {};
-    const text = task.text ?? "abacababa";
+    const text = typeof task.text === "string" ? task.text : "abacababa";
     // Skip empty patterns: they would "match" at every position.
-    const patterns = (task.patterns ?? ["aba", "ab", "ba"]).filter((p) => p.length > 0);
+    const patterns = (Array.isArray(task.patterns) ? task.patterns : ["aba", "ab", "ba"]).filter(
+        (p): p is string => typeof p === "string" && p.length > 0,
+    );
 
     let step = 0;
     let nodeCount = 1; // node 0 is the root
@@ -60,7 +62,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // ------------------------------------------------------------------
     for (const pattern of patterns) {
         let node = 0;
-        for (const char of pattern) {
+        for (let k = 0; k < pattern.length; k += 1) {
+            const char = pattern[k] as string;
             const existing = children[node]?.get(char);
             if (existing !== undefined) {
                 node = existing;
@@ -226,25 +229,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Aho-Corasick module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Build a trie of all patterns, then add failure links that point from each node to the longest proper suffix that is also a trie node. Scanning the text follows transitions and failure links so every pattern ending at each position is reported.",
-        "invariants": [
+        intuition:
+            "Build a trie of all patterns, then add failure links that point from each node to the longest proper suffix that is also a trie node. Scanning the text follows transitions and failure links so every pattern ending at each position is reported.",
+        invariants: [
             "After reading text prefix ending at i, the current state represents the longest trie string that is a suffix of that prefix.",
-            "Following failure links enumerates all shorter pattern suffixes."
+            "Following failure links enumerates all shorter pattern suffixes.",
         ],
-        "correctness": "The state invariant holds because a transition extends the current match when possible and failure links move to the next longest candidate suffix. Every pattern ending at a text position is a suffix of the prefix, so it appears on the failure chain and is reported.",
-        "complexityRationale": "Construction takes O(total pattern length) and scanning takes O(text length) with precomputed transitions; space is O(total pattern length times alphabet) for the transition table.",
-        "uses": [
+        correctness:
+            "The state invariant holds because a transition extends the current match when possible and failure links move to the next longest candidate suffix. Every pattern ending at a text position is a suffix of the prefix, so it appears on the failure chain and is reported.",
+        complexityRationale:
+            "Construction takes O(total pattern length) and scanning takes O(text length) with precomputed transitions; space is O(total pattern length times alphabet) for the transition table.",
+        uses: [
             "Multi-pattern search and content filtering",
             "Virus and intrusion signature scanning",
-            "Spell checking and keyword extraction"
+            "Spell checking and keyword extraction",
         ],
-        "references": [
+        references: [
             "Aho and Corasick, Efficient String Matching, 1975",
-            "CLRS, Introduction to Algorithms, Chapter 32"
+            "CLRS, Introduction to Algorithms, Chapter 32",
         ],
-        "workedExample": "Patterns he, she, hers in text shexhers. Trie states follow s-h-e and report she; failure from she to he reports he at the same position. Later, the h-e-r-s path reports hers."
+        workedExample:
+            "Patterns he, she, hers in text shexhers. Trie states follow s-h-e and report she; failure from she to he reports he at the same position. Later, the h-e-r-s path reports hers.",
     },
     id: "aho-corasick",
     name: "Aho-Corasick",

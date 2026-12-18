@@ -13,6 +13,27 @@ describe("BoyerMoore", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("reports exactly the brute-force occurrences", () => {
+        const cases: Array<[string, string]> = [
+            ["ababcabababcab", "abcab"],
+            ["aaaaaaaa", "aa"],
+            ["banana", "ana"],
+            ["abc", ""],
+            ["abc", "abcd"],
+            ["mississippi", "issi"],
+            ["abababab", "abab"],
+        ];
+        for (const [text, pattern] of cases) {
+            const expected: number[] = [];
+            for (let i = 0; i + pattern.length <= text.length && pattern.length > 0; i += 1) {
+                if (text.slice(i, i + pattern.length) === pattern) expected.push(i);
+            }
+            const frames = [...boyerMoore.run({ text, pattern })];
+            const last = frames[frames.length - 1]!;
+            expect(last.meta.matches, `${text}/${pattern}`).toBe(expected.length);
+        }
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = boyerMoore.run(boyerMoore.defaultInput);
         let frames = 0;

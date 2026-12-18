@@ -17,6 +17,9 @@ type Task = { hex?: string };
 
 const DEFAULT_HEX = "300C02012A04036162630C026869";
 
+/** Deepest constructed nesting the recursive reader will enter. */
+const MAX_DEPTH = 32;
+
 interface Node {
     start: number;
     headerEnd: number;
@@ -79,7 +82,13 @@ function parse(bytes: number[]): { events: Event[]; nodes: Node[]; errorAt: numb
         events.push({ ...event, nodeCount: nodes.length });
     };
 
-    const fail = (offset: number, depth: number, tag: number, length: number, message: string): void => {
+    const fail = (
+        offset: number,
+        depth: number,
+        tag: number,
+        length: number,
+        message: string,
+    ): void => {
         if (errorAt < 0) errorAt = offset;
         record({
             line: 3,
@@ -95,6 +104,10 @@ function parse(bytes: number[]): { events: Event[]; nodes: Node[]; errorAt: numb
     };
 
     const readNode = (depth: number): Node | null => {
+        if (depth > MAX_DEPTH) {
+            fail(pos, depth, 0, 0, `Nesting is deeper than ${MAX_DEPTH} levels, so parsing stops.`);
+            return null;
+        }
         if (pos >= bytes.length) {
             fail(pos, depth, 0, 0, "Unexpected end of input where a tag byte was expected.");
             return null;
@@ -162,7 +175,13 @@ function parse(bytes: number[]): { events: Event[]; nodes: Node[]; errorAt: numb
         });
 
         if (headerEnd + length > bytes.length) {
-            fail(headerEnd, depth, tag, length, `Value of length ${length} overruns the ${bytes.length}-byte input.`);
+            fail(
+                headerEnd,
+                depth,
+                tag,
+                length,
+                `Value of length ${length} overruns the ${bytes.length}-byte input.`,
+            );
             return null;
         }
 
@@ -242,7 +261,7 @@ function parse(bytes: number[]): { events: Event[]; nodes: Node[]; errorAt: numb
 
     while (pos < bytes.length) {
         const node = readNode(0);
-        if (node === null) break;
+        if (node === null || errorAt >= 0) break;
     }
     if (pos !== bytes.length && errorAt < 0) {
         fail(pos, 0, 0, 0, "Trailing bytes remain after the last element.");
@@ -258,7 +277,7 @@ function structureOf(node: Node): MetaValue {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const hex = typeof task.hex === "string" ? task.hex : DEFAULT_HEX;
+    const hex = typeof task.hex === "string" ? task.hex.slice(0, 2048) : DEFAULT_HEX;
     const { bytes, errorAt: hexError } = parseHex(hex);
     const outcome = hexError < 0 ? parse(bytes) : { events: [], nodes: [], errorAt: hexError };
 
@@ -273,13 +292,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         error = false,
     ): VisualFrame => {
         const entities: VisualFrame["entities"] = bytes.map((byte, index) => {
-            const state: EntityState = error && index === offset
-                ? "error"
-                : index >= start && index < end
-                  ? "comparing"
-                  : index < offset
-                    ? "visited"
-                    : "idle";
+            const state: EntityState =
+                error && index === offset
+                    ? "error"
+                    : index >= start && index < end
+                      ? "comparing"
+                      : index < offset
+                        ? "visited"
+                        : "idle";
             return {
                 id: `cell-0-${index}`,
                 type: "cell",
@@ -311,24 +331,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     for (const event of outcome.events) {
-        yield frame(event.start, event.end, event.offset, event.description, event.line, {
-            depth: event.depth,
-            tag: event.tag,
-            length: event.length,
-            nodeCount: event.nodeCount,
-            errorAt: outcome.errorAt,
-        }, event.error);
+        yield frame(
+            event.start,
+            event.end,
+            event.offset,
+            event.description,
+            event.line,
+            {
+                depth: event.depth,
+                tag: event.tag,
+                length: event.length,
+                nodeCount: event.nodeCount,
+                errorAt: outcome.errorAt,
+            },
+            event.error,
+        );
     }
 
     const roots = outcome.nodes.filter((node) => node.depth === 0);
-    yield frame(0, bytes.length, bytes.length, outcome.errorAt < 0
-        ? `Done: parsed ${outcome.nodes.length} element(s) in ${roots.length} top-level value(s).`
-        : `Done with an error at byte ${outcome.errorAt}.`, 7, {
-        nodeCount: outcome.nodes.length,
-        errorAt: outcome.errorAt,
-        structure: roots.map(structureOf),
-        valid: outcome.errorAt < 0,
-    });
+    yield frame(
+        0,
+        bytes.length,
+        bytes.length,
+        outcome.errorAt < 0
+            ? `Done: parsed ${outcome.nodes.length} element(s) in ${roots.length} top-level value(s).`
+            : `Done with an error at byte ${outcome.errorAt}.`,
+        7,
+        {
+            nodeCount: outcome.nodes.length,
+            errorAt: outcome.errorAt,
+            structure: roots.map(structureOf),
+            valid: outcome.errorAt < 0,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

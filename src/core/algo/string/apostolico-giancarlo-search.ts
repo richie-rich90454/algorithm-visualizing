@@ -45,14 +45,19 @@ function goodSuffix(p: string): number[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; pattern?: string } | null) ?? {};
-    const text = task.text ?? "abababababababab";
-    const pattern = task.pattern ?? "abab";
+    const text = (typeof task.text === "string" ? task.text : "abababababababab").slice(0, 400);
+    const pattern = (typeof task.pattern === "string" ? task.pattern : "abab").slice(0, 100);
     const n = text.length;
     const m = pattern.length;
     const lines = 8;
 
     let step = 0;
-    const emit = (states: Map<number, EntityState>, description: string, line: number, matches: number[]): VisualFrame => ({
+    const emit = (
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+        matches: number[],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeText(text, states),
         edges: [],
@@ -67,7 +72,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (m === 0 || m > n) {
-        yield emit(new Map(), m === 0 ? "Empty pattern - no search performed." : "Pattern longer than text - no matches.", 4, []);
+        yield emit(
+            new Map(),
+            m === 0
+                ? "Empty pattern - no search performed."
+                : "Pattern longer than text - no matches.",
+            4,
+            [],
+        );
         return;
     }
 
@@ -76,7 +88,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const gs = goodSuffix(pattern);
     const lastMatched = new Array<number>(m).fill(-1);
 
-    yield emit(new Map(), `Built bad-character and good-suffix tables; good shifts [${gs.join(", ")}].`, 0, []);
+    yield emit(
+        new Map(),
+        `Built bad-character and good-suffix tables; good shifts [${gs.join(", ")}].`,
+        0,
+        [],
+    );
     step += 1;
 
     const matches: number[] = [];
@@ -96,7 +113,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             j -= 1;
         }
         if (step < 70) {
-            yield emit(window, `Alignment ${s}: matched ${m - 1 - j} of ${m} characters${j < 0 ? " (full match)" : `, mismatch at pattern ${j}`}.`, 1, matches);
+            yield emit(
+                window,
+                `Alignment ${s}: matched ${m - 1 - j} of ${m} characters${j < 0 ? " (full match)" : `, mismatch at pattern ${j}`}.`,
+                1,
+                matches,
+            );
             step += 1;
         }
         if (j < 0) {
@@ -123,32 +145,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const start of matches) {
         for (let k = start; k < start + m; k += 1) final.set(k, "sorted");
     }
-    yield emit(final, matches.length === 0
-        ? `"${pattern}" does not occur in "${text}".`
-        : `"${pattern}" occurs at ${matches.join(", ")}.`, 4, matches);
+    yield emit(
+        final,
+        matches.length === 0
+            ? `"${pattern}" does not occur in "${text}".`
+            : `"${pattern}" occurs at ${matches.join(", ")}.`,
+        4,
+        matches,
+    );
 }
 
 const module: AlgorithmModule = {
     education: {
-        intuition: "Apostolico-Giancarlo speeds up Boyer-Moore by recording, for each pattern offset, the text position where that offset was last confirmed to match. If a later alignment would compare the same pattern offset at the same text position, the algorithm reuses the known result and skips the comparison, which pays off on repetitive text.",
+        intuition:
+            "Apostolico-Giancarlo speeds up Boyer-Moore by recording, for each pattern offset, the text position where that offset was last confirmed to match. If a later alignment would compare the same pattern offset at the same text position, the algorithm reuses the known result and skips the comparison, which pays off on repetitive text.",
         invariants: [
             "The skip entry for offset j stores a text position where pattern[j] was verified to equal the text character.",
             "A skipped comparison is only reused when the exact same offset and text position recur, so the result is still valid.",
-            "Every alignment shift is at least one, so the scan always makes forward progress."
+            "Every alignment shift is at least one, so the scan always makes forward progress.",
         ],
-        correctness: "The search still applies the standard Boyer-Moore bad-character and good-suffix shifts, which never skip a valid occurrence. The skip table only avoids repeating a comparison whose outcome is already known for that identical offset and text position, so it cannot change the answer. A full match is reported whenever all offsets compare equal, giving exactly the true occurrences.",
-        complexityRationale: "Preprocessing the tables takes O(m + sigma) time and space. The scan moves the alignment forward by at least one each step and reuses known comparisons, using O(n + m) comparisons on typical input, though the worst case remains O(nm) when shifts are repeatedly one.",
+        correctness:
+            "The search still applies the standard Boyer-Moore bad-character and good-suffix shifts, which never skip a valid occurrence. The skip table only avoids repeating a comparison whose outcome is already known for that identical offset and text position, so it cannot change the answer. A full match is reported whenever all offsets compare equal, giving exactly the true occurrences.",
+        complexityRationale:
+            "Preprocessing the tables takes O(m + sigma) time and space. The scan moves the alignment forward by at least one each step and reuses known comparisons, using O(n + m) comparisons on typical input, though the worst case remains O(nm) when shifts are repeatedly one.",
         uses: [
             "Fast substring search in large text files",
             "Pattern scanning in text editors and search tools",
             "Bioinformatics sequence matching on repetitive data",
-            "A teaching example of optimizing Boyer-Moore"
+            "A teaching example of optimizing Boyer-Moore",
         ],
         references: [
             "Apostolico and Giancarlo, The Boyer-Moore-Galil String Searching Strategy Revisited, SIAM Journal on Computing, 1986",
-            "Crochemore and Perrin, Text Algorithms, Chapter 2"
+            "Crochemore and Perrin, Text Algorithms, Chapter 2",
         ],
-        workedExample: "Searching for abab in abababab: the bad-character table stores a at 2 and b at 3, and the good-suffix shifts are small because the pattern has border ab. After a full match at index 0, the scan advances and the skip table remembers that pattern offset 0 matched text position 0, so revisiting that comparison is avoided. Matches are reported at 0, 2, 4, and 6."
+        workedExample:
+            "Searching for abab in abababab: the bad-character table stores a at 2 and b at 3, and the good-suffix shifts are small because the pattern has border ab. After a full match at index 0, the scan advances and the skip table remembers that pattern offset 0 matched text position 0, so revisiting that comparison is avoided. Matches are reported at 0, 2, 4, and 6.",
     },
     id: "apostolico-giancarlo-search",
     name: "Apostolico-Giancarlo Search",
@@ -162,8 +193,8 @@ const module: AlgorithmModule = {
         "align the pattern and compare characters right to left, using and updating skip entries",
         "if all characters match, record the occurrence",
         "otherwise shift by the largest safe Boyer-Moore amount and advance the alignment",
-        "report all occurrences"
-    ]
+        "report all occurrences",
+    ],
 };
 
 export default module;

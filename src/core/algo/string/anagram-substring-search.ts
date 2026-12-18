@@ -77,8 +77,8 @@ function sameCounts(a: Map<string, number>, b: Map<string, number>): boolean {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; pattern?: string } | null) ?? {};
-    const text = task.text ?? "cbaebabacd";
-    const pattern = task.pattern ?? "abc";
+    const text = typeof task.text === "string" ? task.text : "cbaebabacd";
+    const pattern = typeof task.pattern === "string" ? task.pattern : "abc";
     const m = pattern.length;
     const n = text.length;
 
@@ -150,7 +150,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (equal) {
             matches.push(start);
             const matchedStates = new Map<number, EntityState>();
-            for (let index = start; index < start + m; index += 1) matchedStates.set(index, "sorted");
+            for (let index = start; index < start + m; index += 1)
+                matchedStates.set(index, "sorted");
             yield {
                 stepNumber: step,
                 entities: makeText(text, matchedStates),
@@ -172,7 +173,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             const slideStates = new Map<number, EntityState>();
             slideStates.set(start, "comparing");
-            for (let index = start + 1; index <= start + m; index += 1) slideStates.set(index, "highlight");
+            for (let index = start + 1; index <= start + m; index += 1)
+                slideStates.set(index, "highlight");
 
             yield {
                 stepNumber: step,

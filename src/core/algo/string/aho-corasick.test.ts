@@ -46,6 +46,7 @@ describe("AhoCorasick", () => {
             { text: "shexhers", patterns: ["he", "she", "hers"] },
             { text: "aaaa", patterns: ["a", "aa", "aaa"] },
             { text: "abababa", patterns: ["aba", "bab", "xyz"] },
+            { text: "a😀ba😀", patterns: ["😀b", "a😀"] },
         ] as Array<{ text: string; patterns: string[] }>;
         for (const input of inputs) {
             expect(finalMatches(input)).toBe(naiveMatches(input.text, input.patterns));

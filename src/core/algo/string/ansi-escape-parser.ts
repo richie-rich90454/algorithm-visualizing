@@ -110,10 +110,12 @@ function parse(text: string): { events: Event[]; segments: Segment[]; plain: str
             record(2, "ESC [ begins a control sequence.");
             let j = pos + 2;
             let params = "";
-            while (j < text.length && /[0-9;]/.test(text[j] as string)) {
+            // Parameter bytes (including private markers such as ?) then intermediates, then the final byte.
+            while (j < text.length && /[0-9;:?<=>]/.test(text[j] as string)) {
                 params += text[j] as string;
                 j += 1;
             }
+            while (j < text.length && /[ -/]/.test(text[j] as string)) j += 1;
             const final = text[j] ?? "";
             record(3, `Read parameters "${params}" and final byte "${final || "none"}".`);
             if (final === "m") {

@@ -22,13 +22,15 @@ describe("Adaptive Arithmetic Coding", () => {
     });
 
     it("recovers every short message from its interval code", () => {
-        for (const text of ["abracadabra", "aba", "aaaa", "abcabc", "x", ""]) {
+        for (const text of ["abracadabra", "aba", "aaaa", "abcabc", "x", "", "a😀b", "😀😀😀"]) {
             const frames = [...module.run({ text })];
             checkFrames(frames);
             const last = frames[frames.length - 1]!;
             expect(last.meta.decoded).toBe(text);
             expect(last.meta.code).toBeGreaterThanOrEqual(0);
             expect(last.meta.code).toBeLessThanOrEqual(1);
+            // Independent oracle: a one-symbol alphabet never narrows [0,1), so the midpoint is exactly 0.5.
+            if (new Set(text).size === 1) expect(last.meta.code).toBeCloseTo(0.5, 12);
         }
     });
 });

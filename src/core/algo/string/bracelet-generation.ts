@@ -56,6 +56,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const events: Event[] = [];
     const bracelets: string[] = [];
     let necklaceCount = 0;
+    // The search grows like k^n, so it has a fixed work budget.
+    let budget = 20000;
 
     const wordAt = (): string =>
         a
@@ -71,6 +73,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const generate = (t: number, p: number): void => {
+        if (budget <= 0) return;
+        budget -= 1;
         if (t > n) {
             if (n % p === 0) {
                 necklaceCount += 1;
@@ -102,14 +106,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const frame = (display: string, kind: Event["kind"] | "idle", description: string, line: number): VisualFrame => {
+    const frame = (
+        display: string,
+        kind: Event["kind"] | "idle",
+        description: string,
+        line: number,
+    ): VisualFrame => {
         const lastIndex = display.replace(/·+$/, "").length - 1;
         const entities: VisualEntity[] = makeCharacters(display).map((char) => {
             const index = Number(char.metadata["index"]);
             let state: EntityState = "idle";
             if (kind === "bracelet") state = "sorted";
             else if (kind === "necklace") state = index === lastIndex ? "comparing" : "highlight";
-            else if (kind === "branch" || kind === "recurse") state = index === lastIndex ? "comparing" : "idle";
+            else if (kind === "branch" || kind === "recurse")
+                state = index === lastIndex ? "comparing" : "idle";
             return { ...char, state };
         });
         return {
@@ -161,7 +171,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         "·".repeat(n),
         "bracelet",
-        `Done: ${necklaceCount} necklaces produce ${bracelets.length} bracelets.`,
+        budget > 0
+            ? `Done: ${necklaceCount} necklaces produce ${bracelets.length} bracelets.`
+            : `Stopped after the work budget: ${necklaceCount} necklaces produce ${bracelets.length} bracelets.`,
         6,
     );
 }

@@ -18,8 +18,8 @@ function stAt(pos: number[], s: EntityState): Map<number, EntityState> {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { text?: string; pattern?: string } | null) ?? {};
-    const text = t.text ?? "ababcab";
-    const pat = t.pattern ?? "cab";
+    const text = (typeof t.text === "string" ? t.text : "ababcab").slice(0, 60);
+    const pat = (typeof t.pattern === "string" ? t.pattern : "cab").slice(0, 30);
     let step = 0;
     const F = (
         entities: VisualEntity[],
@@ -52,16 +52,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let pos = 0;
     while (pos <= text.length - m) {
         let D = ~0,
-            last = -1,
+            last = m,
             j = m - 1;
         while (j >= 0) {
             let s = 0;
             for (let i = 0; i < m; i += 1) if (pat[m - 1 - i] === text[pos + j]) s |= 1 << i;
-            D = (D << 1) & s;
+            D &= s;
             comparisons += m;
-            if (D === 0) break;
-            if ((D & (1 << (m - 1))) !== 0) last = j;
+            if ((D & (1 << (m - 1))) !== 0 && j > 0) last = j;
             j -= 1;
+            if (D === 0) break;
+            D <<= 1;
         }
         yield F(
             tx(text, stAt([pos], "comparing")),
@@ -71,7 +72,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
         comparisons += m;
-        let ok = last >= 0 && text.slice(pos, pos + m) === pat;
+        const ok = text.slice(pos, pos + m) === pat;
         if (ok) {
             matches.push(pos);
             yield F(
@@ -96,8 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             step += 1;
         }
-        pos += last >= 0 ? m - last - 1 || 1 : m;
-        if (step > 11 || pos > text.length - m) break;
+        pos += last;
     }
     const fin = new Map<number, EntityState>();
     for (const s0 of matches) for (let x = s0; x < s0 + m; x += 1) fin.set(x, "sorted");
@@ -105,7 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tx(text, fin),
         matches.length
             ? `"${pat}" found at ${matches.join(", ")}.`
-            : `${pat}" does not occur in the text."`,
+            : `"${pat}" does not occur in the text.`,
         4,
         { comparisons, matches },
     );
