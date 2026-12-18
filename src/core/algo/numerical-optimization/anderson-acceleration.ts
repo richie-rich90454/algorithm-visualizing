@@ -128,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const b: number[] = task.offset ?? [0.4, -0.3];
     const d = b.length;
     const memory = Math.max(1, Math.min(6, Math.floor(Number(task.memory ?? 3)) || 3));
-    const iterations = Math.max(1, Math.floor(Number(task.iterations ?? 12)) || 12);
+    const iterations = Math.min(500, Math.max(1, Math.floor(Number(task.iterations ?? 12)) || 12));
     const damping = Math.max(0, Number(task.damping ?? 1e-8));
     let x: number[] =
         task.initial && task.initial.length === d

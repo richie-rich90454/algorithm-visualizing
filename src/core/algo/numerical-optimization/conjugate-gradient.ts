@@ -74,7 +74,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const b: number[] = Array.isArray(task.b) && task.b.length === A.length ? [...task.b] : [1, 2];
     const iterations =
         typeof task.iterations === "number" && task.iterations >= 1
-            ? Math.floor(task.iterations)
+            ? Math.min(1000, Math.floor(task.iterations))
             : Math.max(A.length, 10);
     const tolerance =
         typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;

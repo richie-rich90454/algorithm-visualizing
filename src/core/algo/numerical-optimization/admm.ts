@@ -100,7 +100,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const lambda = typeof task.lambda === "number" && task.lambda >= 0 ? task.lambda : 0.5;
     const rho = typeof task.rho === "number" && task.rho > 0 ? task.rho : 1;
     const iterations =
-        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 40;
+        typeof task.iterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.iterations)))
+            : 40;
     const tol = typeof task.tol === "number" && task.tol > 0 ? task.tol : 1e-10;
 
     let x = new Array<number>(n).fill(0);

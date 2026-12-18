@@ -121,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const start = typeof task.start === "number" ? task.start : 4;
     const iterations =
         typeof task.iterations === "number" && task.iterations >= 1
-            ? Math.floor(task.iterations)
+            ? Math.min(200, Math.floor(task.iterations))
             : 30;
     const proximity = typeof task.proximity === "number" && task.proximity > 0 ? task.proximity : 1;
     let center = start;

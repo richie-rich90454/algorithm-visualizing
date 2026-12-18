@@ -76,7 +76,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
           ];
     const b = Array.isArray(task.b) ? [...task.b] : [1, 2];
     const n = b.length;
-    const maxIter = typeof task.maxIter === "number" ? Math.max(1, Math.floor(task.maxIter)) : 50;
+    const maxIter =
+        typeof task.maxIter === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.maxIter)))
+            : 50;
     const tol = typeof task.tol === "number" && task.tol > 0 ? task.tol : 1e-10;
     let x =
         Array.isArray(task.x0) && task.x0.length === n
@@ -164,6 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         omega = dot(as, s) / denom;
+        if (Math.abs(omega) < 1e-20) break;
         next = next.map((value, i) => value + omega * (s[i] ?? 0));
         r = s.map((value, i) => value - omega * (as[i] ?? 0));
         x = next;

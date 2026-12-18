@@ -105,7 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             start,
             estimate: row[row.length - 1] ?? start,
             error: Math.abs((row[row.length - 1] ?? start) - exact),
-            table,
+            table: table.map((entries) => [...entries]),
             ...meta,
         },
     });

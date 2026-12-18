@@ -144,6 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? task.items
               .filter((it) => typeof it?.weight === "number" && typeof it?.value === "number")
               .map((it) => ({ weight: Math.max(0, it.weight), value: it.value }))
+              .slice(0, 16)
         : [
               { weight: 2, value: 6 },
               { weight: 3, value: 10 },
@@ -173,8 +174,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Show a representative selection of search nodes: branch decisions and prunes.
     let walk = 0;
+    let prunedSoFar = 0;
     for (let i = 0; i < result.trace.length; i += 1) {
         const node = result.trace[i]!;
+        if (node.pruned) prunedSoFar += 1;
         if (node.pruned && i % 2 === 1) continue;
         yield {
             stepNumber: step++,
@@ -191,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 best: node.best,
                 bound: node.bound,
                 nodes: i + 1,
-                prunes: result.trace.slice(0, i + 1).filter((n) => n.pruned).length,
+                prunes: prunedSoFar,
                 pruned: node.pruned,
             },
         };

@@ -40,7 +40,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         (input as { lambda?: number; h?: number; steps?: number; y0?: number } | null) ?? {};
     const lambda = Number(task.lambda ?? -1);
     const h = Math.max(1e-6, Number(task.h ?? 0.1));
-    const steps = Math.max(1, Math.floor(Number(task.steps ?? 20)) || 20);
+    const steps = Math.min(2000, Math.max(1, Math.floor(Number(task.steps ?? 20)) || 20));
     const y0 = Number(task.y0 ?? 1);
     const derivative = (y: number) => lambda * y;
     const ys: number[] = [y0];

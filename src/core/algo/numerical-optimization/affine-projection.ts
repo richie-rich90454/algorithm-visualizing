@@ -216,6 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return stepSize * sum;
         });
         let largestChange = 0;
+        let hot = -1;
         for (let tap = 0; tap < order; tap += 1) {
             let update = 0;
             for (let p = 0; p < projections; p += 1) {
@@ -225,12 +226,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             weights[tap] = previous + update;
             if (Math.abs(update) > Math.abs(largestChange)) {
                 largestChange = update;
+                hot = tap;
             }
         }
         const error = outputErrorAt(weights, iteration + order + projections);
         yield {
             stepNumber: step,
-            entities: makeBars(weights, -1, false),
+            entities: makeBars(weights, hot, false),
             edges: [],
             description: `Update ${iteration + 1}: output error ${error.toExponential(2)}; weights [${weights.map((value) => value.toFixed(3)).join(", ")}].`,
             codeLineNumber: iteration === 0 ? 1 : iteration <= 4 ? iteration + 1 : 6,

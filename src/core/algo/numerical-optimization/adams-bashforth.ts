@@ -76,7 +76,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const y0 = typeof task.y0 === "number" ? task.y0 : 1;
     const h = typeof task.h === "number" && task.h > 0 ? task.h : 0.1;
     const steps =
-        typeof task.steps === "number" && task.steps >= 4 ? Math.max(4, Math.floor(task.steps)) : 8;
+        typeof task.steps === "number" && task.steps >= 4
+            ? Math.min(400, Math.max(4, Math.floor(task.steps)))
+            : 8;
 
     const ys = new Array<number>(steps + 1).fill(0);
     ys[0] = y0;

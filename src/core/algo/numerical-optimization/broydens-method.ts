@@ -70,7 +70,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let x = typeof task.x0 === "number" ? task.x0 : 0;
     let y = typeof task.y0 === "number" ? task.y0 : 0;
     const iterations =
-        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 12;
+        typeof task.iterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.iterations)))
+            : 12;
 
     let j: Mat2 = [1, 0, 0, 1];
     let r = residual(x, y);
