@@ -191,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             mode = "megamorphic";
             yield frame(
                 5,
-                `Cache full: a third shape appeared, so the site becomes megamorphic and drops the cache.`,
+                `Cache full: ${call.shape} is not cached and there is no room, so the site becomes megamorphic and drops the cache.`,
             );
         }
     }

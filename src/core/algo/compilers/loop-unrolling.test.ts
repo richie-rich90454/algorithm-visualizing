@@ -19,37 +19,42 @@ function collect(value: unknown): VisualFrame[] {
     return [...mod.run(value)];
 }
 
-/** What the original loop executes: every index once, in order. */
-function originalIndices(n: number): number[] {
-    return Array.from({ length: n }, (_, index) => index);
+/** What the original loop executes: the whole body on every iteration, in order. */
+function originalOperations(body: string[], n: number): string[] {
+    const operations: string[] = [];
+    for (let index = 0; index < n; index += 1) {
+        for (const statement of body) operations.push(`${index}:${statement}`);
+    }
+    return operations;
 }
 
-/** Indices parsed back out of the emitted instruction labels. */
-function emittedIndices(frames: VisualFrame[]): number[] {
-    const last = frames.at(-1);
-    const indices: number[] = [];
-    for (const entity of last?.entities ?? []) {
-        const match = /^i = (\d+):/.exec(entity.label);
-        if (match) indices.push(Number(match[1]));
+/** Body operations parsed back out of the emitted instruction labels, in order. */
+function emittedOperations(frames: VisualFrame[]): string[] {
+    const operations: string[] = [];
+    for (const entity of frames.at(-1)?.entities ?? []) {
+        const match = /^i = (\d+): (.*)$/.exec(entity.label);
+        if (match) operations.push(`${match[1]}:${match[2]}`);
     }
-    return indices.sort((a, b) => a - b);
+    return operations;
 }
 
 describe("Loop unrolling", () => {
-    it("executes every original iteration exactly once", () => {
-        expect(emittedIndices(collect(input))).toEqual(originalIndices(input.tripCount));
+    it("executes every original body operation exactly once, in order", () => {
+        expect(emittedOperations(collect(input))).toEqual(
+            originalOperations(input.body, input.tripCount),
+        );
     });
 
     it("derives full and remainder iterations from the division", () => {
         const last = collect(input).at(-1)!;
         expect(last.meta["full"]).toBe(Math.floor(input.tripCount / input.factor));
         expect(last.meta["remainder"]).toBe(input.tripCount % input.factor);
-        expect(last.meta["bodyCopies"]).toBe(input.tripCount);
+        expect(last.meta["bodyCopies"]).toBe(input.tripCount * input.body.length);
     });
 
     it("needs no remainder loop when the factor divides the trip count", () => {
         const frames = collect({ body: ["x"], tripCount: 6, factor: 3 });
-        expect(emittedIndices(frames)).toEqual(originalIndices(6));
+        expect(emittedOperations(frames)).toEqual(originalOperations(["x"], 6));
         expect(frames.at(-1)!.meta["remainder"]).toBe(0);
     });
 

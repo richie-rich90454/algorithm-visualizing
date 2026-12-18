@@ -44,7 +44,9 @@ const DEFAULT_BODY = ["load a[i]", "add s, a[i]", "store s"];
 function normalize(input: unknown): { body: string[]; tripCount: number; factor: number } {
     const task = (input as Task | null) ?? {};
     const body = Array.isArray(task.body)
-        ? task.body.filter((line): line is string => typeof line === "string" && line.trim().length > 0)
+        ? task.body.filter(
+              (line): line is string => typeof line === "string" && line.trim().length > 0,
+          )
         : [];
     const tripCount = Number.isFinite(task.tripCount)
         ? Math.max(0, Math.min(64, Math.floor(Number(task.tripCount))))
@@ -110,7 +112,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         last = instruction.id;
     };
 
-    const template: Instruction[] = body.map((text, j) => ({ id: `template-${j}`, text, kind: "body" }));
+    const template: Instruction[] = body.map((text, j) => ({
+        id: `template-${j}`,
+        text,
+        kind: "body",
+    }));
     yield snap(
         `Original body has ${body.length} statement(s); unroll by ${factor} over ${tripCount} iteration(s).`,
         0,
@@ -126,23 +132,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap("Emit the header of the unrolled loop.", 2);
 
     for (let u = 0; u < full; u += 1) {
-        yield snap(`Unrolled iteration ${u} covers indices ${u * factor}..${u * factor + factor - 1}.`, 3, {
-            unrolled: u,
-        });
+        yield snap(
+            `Unrolled iteration ${u} covers indices ${u * factor}..${u * factor + factor - 1}.`,
+            3,
+            {
+                unrolled: u,
+            },
+        );
         for (let j = 0; j < factor; j += 1) {
             const index = u * factor + j;
-            push({ id: `u${u}-${j}`, text: `i = ${index}: ${body[j % body.length] ?? ""}`, kind: "body" });
-            yield snap(`Copy ${j} of iteration ${u}: body at i = ${index}.`, 4, { unrolled: u, copy: j, index });
+            for (let s = 0; s < body.length; s += 1) {
+                push({
+                    id: `u${u}-${j}-${s}`,
+                    text: `i = ${index}: ${body[s] ?? ""}`,
+                    kind: "body",
+                });
+            }
+            yield snap(`Copy ${j} of iteration ${u}: the whole body at i = ${index}.`, 4, {
+                unrolled: u,
+                copy: j,
+                index,
+            });
         }
     }
 
     if (remainder > 0) {
-        push({ id: "header-remainder", text: `for r = 0; r < ${remainder}; r += 1`, kind: "header" });
+        push({
+            id: "header-remainder",
+            text: `for r = 0; r < ${remainder}; r += 1`,
+            kind: "header",
+        });
         yield snap(`Emit the remainder loop header for the last ${remainder} iteration(s).`, 5);
         for (let r = 0; r < remainder; r += 1) {
             const index = full * factor + r;
-            push({ id: `rem-${r}`, text: `i = ${index}: ${body[r % body.length] ?? ""}`, kind: "remainder" });
-            yield snap(`Remainder iteration ${r}: body at i = ${index}.`, 6, { remainderIndex: r, index });
+            for (let s = 0; s < body.length; s += 1) {
+                push({
+                    id: `rem-${r}-${s}`,
+                    text: `i = ${index}: ${body[s] ?? ""}`,
+                    kind: "remainder",
+                });
+            }
+            yield snap(`Remainder iteration ${r}: the whole body at i = ${index}.`, 6, {
+                remainderIndex: r,
+                index,
+            });
         }
     } else {
         yield snap("The remainder is zero, so the remainder loop header is skipped.", 5);
@@ -150,9 +183,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield snap(
-        `Done: ${tripCount} body cop${tripCount === 1 ? "y" : "ies"} across ${full} full and ${remainder} remainder iteration(s).`,
+        `Done: ${tripCount} iteration(s) of a ${body.length}-statement body across ${full} full and ${remainder} remainder iteration(s).`,
         7,
-        { bodyCopies: tripCount },
+        { bodyCopies: program.filter((instruction) => instruction.kind !== "header").length },
     );
 }
 

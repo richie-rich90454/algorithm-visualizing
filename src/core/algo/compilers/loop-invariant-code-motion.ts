@@ -56,7 +56,9 @@ const DEFAULT_TASK: Task = {
 function normalize(input: unknown): Task {
     const task = (input as { outside?: unknown; body?: unknown } | null) ?? {};
     const outside = Array.isArray(task.outside)
-        ? (task.outside as unknown[]).filter((v): v is string => typeof v === "string" && v.length > 0)
+        ? (task.outside as unknown[]).filter(
+              (v): v is string => typeof v === "string" && v.length > 0,
+          )
         : DEFAULT_TASK.outside;
     const body = Array.isArray(task.body)
         ? (task.body as Array<{ def?: unknown; uses?: unknown }>)
@@ -64,7 +66,9 @@ function normalize(input: unknown): Task {
               .map((s) => ({
                   def: s.def as string,
                   uses: Array.isArray(s.uses)
-                      ? (s.uses as unknown[]).filter((u): u is string => typeof u === "string" && u.length > 0)
+                      ? (s.uses as unknown[]).filter(
+                            (u): u is string => typeof u === "string" && u.length > 0,
+                        )
                       : [],
               }))
         : DEFAULT_TASK.body.map((s) => ({ def: s.def, uses: [...s.uses] }));
@@ -75,6 +79,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const { outside, body } = normalize(input);
     const n = body.length;
     const loopDefs = new Set(body.map((s) => s.def));
+    const defsOf = new Map<string, number[]>();
+    body.forEach((stmt, index) => {
+        const list = defsOf.get(stmt.def) ?? [];
+        list.push(index);
+        defsOf.set(stmt.def, list);
+    });
+    const usedBefore = (index: number, name: string): boolean =>
+        body.some((stmt, at) => at < index && stmt.uses.includes(name));
     const stable = new Set(outside.filter((v) => !loopDefs.has(v)));
     const hoisted = new Set<number>();
     const hoistOrder: string[] = [];
@@ -124,8 +136,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Preheader definitions: {${outside.join(", ")}}. Loop-defined: {${[...loopDefs].sort().join(", ")}}.`, 0);
-    yield frame(`Only definitions that the loop never overwrites stay available: {${[...stable].sort().join(", ")}}.`, 1);
+    yield frame(
+        `Preheader definitions: {${outside.join(", ")}}. Loop-defined: {${[...loopDefs].sort().join(", ")}}.`,
+        0,
+    );
+    yield frame(
+        `Only definitions that the loop never overwrites stay available: {${[...stable].sort().join(", ")}}.`,
+        1,
+    );
 
     let changed = true;
     while (changed) {
@@ -140,12 +158,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(`${stmt.def} was already hoisted; its definition is available.`, 3);
                 continue;
             }
-            const blocked = stmt.uses.filter((use) => !stable.has(use));
+            const operandReady = (use: string): boolean => {
+                const defs = defsOf.get(use) ?? [];
+                if (defs.length === 0) return stable.has(use);
+                const only = defs[0] as number;
+                return defs.length === 1 && hoisted.has(only) && only < index;
+            };
+            const blocked = stmt.uses.filter((use) => !operandReady(use));
+            const repeated = (defsOf.get(stmt.def) ?? []).length > 1;
+            const readEarlier = usedBefore(index, stmt.def);
             yield frame(
                 `${stmt.def} reads {${stmt.uses.join(", ") || "nothing"}}; check each against the available set.`,
                 4,
             );
-            if (blocked.length === 0) {
+            if (blocked.length === 0 && !repeated && !readEarlier) {
                 hoisted.add(index);
                 hoistOrder.push(stmt.def);
                 stable.add(stmt.def);
@@ -156,11 +182,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     { decision: "hoist" },
                 );
             } else {
-                yield frame(
-                    `${stmt.def} reads {${blocked.join(", ")}}, still defined in the loop, so keep it in place.`,
-                    6,
-                    { decision: "keep", blocked },
-                );
+                const reason =
+                    blocked.length > 0
+                        ? `reads {${blocked.join(", ")}}, still defined in the loop`
+                        : repeated
+                          ? "is defined more than once in the loop, so hoisting it would change which definition later reads see"
+                          : "is read before this definition, so hoisting it would change the first iteration";
+                yield frame(`${stmt.def} ${reason}; keep it in place.`, 6, {
+                    decision: "keep",
+                    blocked,
+                });
             }
         }
     }
@@ -168,7 +199,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     active = -1;
     yield frame(`No statement moved in pass ${pass}; the invariant set is stable.`, 7);
     yield frame(
-        `Done: hoisted ${hoisted.size} of ${n} statement(s): ${[...hoisted].sort((a, b) => a - b).map((i) => body[i]?.def).join(", ") || "none"}.`,
+        `Done: hoisted ${hoisted.size} of ${n} statement(s): ${
+            [...hoisted]
+                .sort((a, b) => a - b)
+                .map((i) => body[i]?.def)
+                .join(", ") || "none"
+        }.`,
         8,
         { hoistedCount: hoisted.size },
     );

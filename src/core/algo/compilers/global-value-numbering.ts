@@ -56,13 +56,22 @@ const DEFAULT_BLOCKS: Block[] = [
 function normalize(input: unknown): Block[] {
     const task = (input as { blocks?: unknown } | null) ?? {};
     if (!Array.isArray(task.blocks) || task.blocks.length === 0) {
-        return DEFAULT_BLOCKS.map((b) => ({ succ: [...b.succ], instrs: b.instrs.map((i) => ({ ...i, args: [...i.args] })) }));
+        return DEFAULT_BLOCKS.map((b) => ({
+            succ: [...b.succ],
+            instrs: b.instrs.map((i) => ({ ...i, args: [...i.args] })),
+        }));
     }
     const raw = task.blocks as Array<{ succ?: unknown; instrs?: unknown }>;
     const n = raw.length;
     return raw.map((block) => ({
         succ: Array.isArray(block.succ)
-            ? [...new Set((block.succ as unknown[]).map(Number).filter((s) => Number.isInteger(s) && s >= 0 && s < n))]
+            ? [
+                  ...new Set(
+                      (block.succ as unknown[])
+                          .map(Number)
+                          .filter((s) => Number.isInteger(s) && s >= 0 && s < n),
+                  ),
+              ]
             : [],
         instrs: Array.isArray(block.instrs)
             ? (block.instrs as Array<{ def?: unknown; op?: unknown; args?: unknown }>)
@@ -86,18 +95,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const varVN = new Map<string, string>();
     const table = new Map<string, string>();
     const replacement = new Map<string, string>();
+    const replaced: Array<[string, string]> = [];
     const text = new Map<string, string>();
     blocks.forEach((block, b) =>
-        block.instrs.forEach((ins, i) => text.set(`${b}:${i}`, `${ins.def} = ${ins.op}(${ins.args.join(", ")})`)),
+        block.instrs.forEach((ins, i) =>
+            text.set(`${b}:${i}`, `${ins.def} = ${ins.op}(${ins.args.join(", ")})`),
+        ),
     );
     let active = "";
     let step = 0;
 
     const vnOf = (v: string): string => varVN.get(v) ?? v;
     const snapshot = (): string[] =>
-        [...varVN.entries()]
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([v, vn]) => `${v}=${vn}`);
+        [...varVN.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([v, vn]) => `${v}=${vn}`);
 
     const frame = (
         description: string,
@@ -136,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 rows: n,
                 cols: maxInstrs,
                 valueNumbers: snapshot(),
-                replacements: [...replacement.entries()].map(([def, leader]) => `${def}->${leader}`),
+                replacements: replaced.map(([def, leader]) => `${def}->${leader}`),
                 ...extra,
             },
         };
@@ -144,7 +154,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame("Every variable starts with itself as its value number.", 0, active);
 
-    const dom: Array<Set<number>> = blocks.map((_, b) => (b === 0 ? new Set([0]) : new Set(blocks.map((_, i) => i))));
+    const dom: Array<Set<number>> = blocks.map((_, b) =>
+        b === 0 ? new Set([0]) : new Set(blocks.map((_, i) => i)),
+    );
     let changed = true;
     while (changed) {
         changed = false;
@@ -173,7 +185,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const strict = [...(dom[b] ?? new Set<number>())].filter((x) => x !== b);
         let best: number | null = null;
         for (const candidate of strict) {
-            if (best === null || (dom[candidate]?.size ?? 0) > (dom[best]?.size ?? 0)) best = candidate;
+            if (best === null || (dom[candidate]?.size ?? 0) > (dom[best]?.size ?? 0))
+                best = candidate;
         }
         return best;
     });
@@ -182,13 +195,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (parent !== null) children[parent]?.push(b);
     });
 
-    yield frame("The dominator tree fixes the inheritance order of the value-number table.", 1, active, {
-        idom: idom.map((p) => (p === null ? "none" : p)),
-    });
+    yield frame(
+        "The dominator tree fixes the inheritance order of the value-number table.",
+        1,
+        active,
+        {
+            idom: idom.map((p) => (p === null ? "none" : p)),
+        },
+    );
 
     function* visit(b: number): Generator<VisualFrame, void, unknown> {
         const undoVar: Array<[string, string | undefined]> = [];
         const undoTable: Array<[string, string | undefined]> = [];
+        const undoReplacement: Array<[string, string | undefined]> = [];
+        const undoText: Array<[string, string]> = [];
         yield frame(`Enter B${b}; its table is inherited from the immediate dominator.`, 2, active);
         const instrs = blocks[b]?.instrs ?? [];
         for (let i = 0; i < instrs.length; i += 1) {
@@ -201,19 +221,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const vns = ins.args.map(vnOf);
             if (commutative) vns.sort();
             const key = `${ins.op}(${vns.join(",")})`;
-            yield frame(`Hash ${ins.op} with operand numbers ${vns.join(", ")}.`, 4, active, { key });
+            yield frame(`Hash ${ins.op} with operand numbers ${vns.join(", ")}.`, 4, active, {
+                key,
+            });
             const leader = table.get(key);
             if (leader !== undefined) {
                 undoVar.push([ins.def, varVN.get(ins.def)]);
                 varVN.set(ins.def, leader);
+                undoReplacement.push([ins.def, replacement.get(ins.def)]);
                 replacement.set(ins.def, leader);
+                replaced.push([ins.def, leader]);
+                undoText.push([`${b}:${i}`, text.get(`${b}:${i}`) as string]);
                 text.set(`${b}:${i}`, `${ins.def} = ${leader}`);
-                yield frame(`${ins.def} repeats ${key}, already computed as ${leader}; replace it.`, 5, active);
+                yield frame(
+                    `${ins.def} repeats ${key}, already computed as ${leader}; replace it.`,
+                    5,
+                    active,
+                );
             } else {
                 undoTable.push([key, table.get(key)]);
                 table.set(key, ins.def);
                 undoVar.push([ins.def, varVN.get(ins.def)]);
                 varVN.set(ins.def, ins.def);
+                undoText.push([`${b}:${i}`, text.get(`${b}:${i}`) as string]);
                 text.set(`${b}:${i}`, `${ins.def} = vn${ins.def}`);
                 yield frame(`${key} is new; give it ${ins.def} as its leader.`, 6, active);
             }
@@ -229,6 +259,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (old === undefined) varVN.delete(name);
             else varVN.set(name, old);
         }
+        for (const [name, old] of [...undoReplacement].reverse()) {
+            if (old === undefined) replacement.delete(name);
+            else replacement.set(name, old);
+        }
+        for (const [key, old] of [...undoText].reverse()) text.set(key, old);
         yield frame(`Leave B${b} and undo the entries it inserted.`, 7, active);
     }
 
@@ -259,8 +294,8 @@ const module: AlgorithmModule = {
             "Detecting equivalent expressions across basic blocks",
         ],
         references: [
-            "G. Kildall, \"A Unified Approach to Global Program Optimization\", POPL 1973",
-            "B. Alpern, M. Wegman, F. Zadeck, \"Detecting Equality of Variables in Programs\", POPL 1988",
+            'G. Kildall, "A Unified Approach to Global Program Optimization", POPL 1973',
+            'B. Alpern, M. Wegman, F. Zadeck, "Detecting Equality of Variables in Programs", POPL 1988',
             "S. Muchnick, Advanced Compiler Design and Implementation, Chapter 13",
         ],
         workedExample:
