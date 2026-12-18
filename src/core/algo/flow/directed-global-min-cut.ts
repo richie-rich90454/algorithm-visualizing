@@ -32,12 +32,7 @@
  *     from something.
  */
 
-import type {
-    AlgorithmModule,
-    VisualEdge,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 import { makeGraphNodes } from "../graph/graph-util";
 
 interface Task {
@@ -140,10 +135,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
 
-    for (const target of vertices) {
-        if (target === pivot) {
-            continue;
-        }
+    // Every global cut has the pivot on one side or the other, so examine both
+    // orientations of each pivot-target pair.
+    const directions: Array<[string, string]> = [];
+    for (const vertex of vertices) {
+        if (vertex === pivot) continue;
+        directions.push([pivot, vertex], [vertex, pivot]);
+    }
+
+    for (const [from, to] of directions) {
+        const pivot = from;
+        const target = to;
 
         for (const edge of edges) {
             edge.state = "idle";

@@ -48,9 +48,20 @@ function checkFrames(frames: VisualFrame[], cells: number): void {
 describe("Auction Algorithm for Assignment", () => {
     it("matches brute force on the default input and hand cases", () => {
         const cases = [
-            [[4, 1, 3], [2, 0, 5], [3, 2, 2]],
-            [[8, 4, 7], [5, 2, 3], [9, 4, 8]],
-            [[0, 9], [9, 0]],
+            [
+                [4, 1, 3],
+                [2, 0, 5],
+                [3, 2, 2],
+            ],
+            [
+                [8, 4, 7],
+                [5, 2, 3],
+                [9, 4, 8],
+            ],
+            [
+                [0, 9],
+                [9, 0],
+            ],
             [[3]],
         ];
         for (const costs of cases) {
@@ -74,6 +85,13 @@ describe("Auction Algorithm for Assignment", () => {
             expect(last?.["complete"]).toBe(true);
             expect(last?.["totalCost"]).toBe(bruteForce(costs).cost);
         }
+    });
+
+    it("reports assignments in columns beyond the row count (m > n)", () => {
+        const frames = [...mod.run({ costs: [[5, 1]] })];
+        const last = frames[frames.length - 1]?.meta;
+        expect(last?.["complete"]).toBe(true);
+        expect(last?.["totalCost"]).toBe(1);
     });
 
     it("handles empty input and terminates cleanly", () => {

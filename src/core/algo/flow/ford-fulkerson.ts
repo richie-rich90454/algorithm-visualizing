@@ -71,7 +71,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // at 0 so flow can later be pushed back.
     const cap = new Map<string, number>();
     for (const [u, v, capacity] of edgeList) {
-        cap.set(`${u}→${v}`, capacity);
+        cap.set(`${u}→${v}`, (cap.get(`${u}→${v}`) ?? 0) + capacity);
         if (!cap.has(`${v}→${u}`)) {
             cap.set(`${v}→${u}`, 0);
         }

@@ -52,7 +52,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ApportionmentInput | null) ?? {};
     const parties = task.parties ?? ["A", "B", "C"];
     const votes = task.votes ?? [100, 80, 30];
-    const totalSeats = Math.max(0, task.seats ?? 8);
+    const requestedSeats = Number(task.seats ?? 8);
+    const totalSeats = Number.isFinite(requestedSeats)
+        ? Math.max(0, Math.floor(requestedSeats))
+        : 8;
 
     const won = parties.map(() => 0);
     const quotient = (index: number): number => (votes[index] ?? 0) / ((won[index] ?? 0) + 1);
@@ -72,7 +75,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     id: `cell-${index}-${row}`,
                     type: "cell" as const,
                     label,
-                    value: row === 0 ? party : row === 1 ? (votes[index] ?? 0) : row === 2 ? (won[index] ?? 0) : quotient(index),
+                    value:
+                        row === 0
+                            ? party
+                            : row === 1
+                              ? (votes[index] ?? 0)
+                              : row === 2
+                                ? (won[index] ?? 0)
+                                : quotient(index),
                     state,
                     x: 0,
                     y: 0,

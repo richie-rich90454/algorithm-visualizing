@@ -95,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const assignment = (): Array<[number, number]> => {
         const pairs: Array<[number, number]> = [];
-        for (let col = 0; col < n; col += 1) {
+        for (let col = 0; col < m; col += 1) {
             const row = owner[col] ?? -1;
             if (row >= 0) {
                 pairs.push([row, col]);

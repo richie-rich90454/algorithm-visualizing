@@ -7,7 +7,14 @@
  * repeating each path in time produces exactly such a flow. A path of length d
  * carrying f units contributes f * (theta - d + 1) arrivals by time theta.
  */
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Arc {
     from: string;
@@ -28,7 +35,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             horizons?: number[];
         } | null) ?? {};
     const edges: Array<[string, string, number, number]> = Array.isArray(task.edges)
-        ? task.edges.map((e) => [String(e[0]), String(e[1]), Number(e[2]), Number(e[3])] as [string, string, number, number])
+        ? task.edges.map(
+              (e) =>
+                  [String(e[0]), String(e[1]), Number(e[2]), Number(e[3])] as [
+                      string,
+                      string,
+                      number,
+                      number,
+                  ],
+          )
         : [
               ["S", "A", 2, 1],
               ["S", "B", 1, 2],
@@ -44,12 +59,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const vertices = [...vertexSet];
     const source = typeof task.source === "string" ? task.source : "S";
     const sink = typeof task.sink === "string" ? task.sink : "T";
-    const horizons = (Array.isArray(task.horizons) ? task.horizons : [2, 3, 4, 5]).map(Number).sort((a, b) => a - b);
+    const horizons = (Array.isArray(task.horizons) ? task.horizons : [2, 3, 4, 5])
+        .map(Number)
+        .sort((a, b) => a - b);
     const maxHorizon = horizons[horizons.length - 1] ?? 0;
     let step = 0;
     const flow = edges.map(() => 0);
 
-    const nodes = (hot: Map<string, EntityState> = new Map(), dist: Map<string, number> = new Map()): VisualEntity[] =>
+    const nodes = (
+        hot: Map<string, EntityState> = new Map(),
+        dist: Map<string, number> = new Map(),
+    ): VisualEntity[] =>
         vertices.map((label) => ({
             id: `node-${label}`,
             type: "node" as const,
@@ -93,16 +113,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame(0, `Network: ${vertices.length} vertices, ${edges.length} arcs, source ${source}, sink ${sink}.`, new Map(), new Map(), new Map(), {
-        horizons: horizons.join(","),
-    });
+    yield frame(
+        0,
+        `Network: ${vertices.length} vertices, ${edges.length} arcs, source ${source}, sink ${sink}.`,
+        new Map(),
+        new Map(),
+        new Map(),
+        {
+            horizons: horizons.join(","),
+        },
+    );
 
     const residual = (): Arc[] => {
         const arcs: Arc[] = [];
         edges.forEach(([u, v, capacity, time], index) => {
             const used = flow[index] ?? 0;
-            if (capacity - used > 0) arcs.push({ from: u, to: v, capacity: capacity - used, time, edge: index, direction: 1 });
-            if (used > 0) arcs.push({ from: v, to: u, capacity: used, time: -time, edge: index, direction: -1 });
+            if (capacity - used > 0)
+                arcs.push({
+                    from: u,
+                    to: v,
+                    capacity: capacity - used,
+                    time,
+                    edge: index,
+                    direction: 1,
+                });
+            if (used > 0)
+                arcs.push({
+                    from: v,
+                    to: u,
+                    capacity: used,
+                    time: -time,
+                    edge: index,
+                    direction: -1,
+                });
         });
         return arcs;
     };
@@ -130,19 +173,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const finite = new Map<string, number>();
         for (const [v, d] of dist) if (d !== Infinity) finite.set(v, d);
         const distance = dist.get(sink) ?? Infinity;
-        yield frame(1, `Bellman-Ford on the residual graph: shortest ${source} to ${sink} is ${distance === Infinity ? "unreachable" : distance}.`, new Map(), new Map(), finite, {
-            distance: distance === Infinity ? -1 : distance,
-        });
+        yield frame(
+            1,
+            `Bellman-Ford on the residual graph: shortest ${source} to ${sink} is ${distance === Infinity ? "unreachable" : distance}.`,
+            new Map(),
+            new Map(),
+            finite,
+            {
+                distance: distance === Infinity ? -1 : distance,
+            },
+        );
         if (distance === Infinity) {
-            yield frame(5, "No residual path remains, so no further arrivals can be added.", new Map(), new Map(), finite);
+            yield frame(
+                5,
+                "No residual path remains, so no further arrivals can be added.",
+                new Map(),
+                new Map(),
+                finite,
+            );
             break;
         }
         const path: string[] = [sink];
         const pathArcs: Arc[] = [];
         let cursor = sink;
+        const onPath = new Set<string>([sink]);
         while (cursor !== source) {
             const entry = parent.get(cursor);
-            if (!entry) break;
+            if (!entry || onPath.has(entry.from)) break;
+            onPath.add(entry.from);
             pathArcs.push(entry.arc);
             cursor = entry.from;
             path.push(cursor);
@@ -151,10 +209,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         pathArcs.reverse();
         const hotNodes = new Map<string, EntityState>(path.map((v) => [v, "path"]));
         const hotEdges = new Map<number, EntityState>(pathArcs.map((arc) => [arc.edge, "path"]));
-        yield frame(2, `Shortest path ${path.join(" -> ")} with length ${distance}.`, hotNodes, hotEdges, finite, {
-            path: path.join(">"),
-            distance,
-        });
+        yield frame(
+            2,
+            `Shortest path ${path.join(" -> ")} with length ${distance}.`,
+            hotNodes,
+            hotEdges,
+            finite,
+            {
+                path: path.join(">"),
+                distance,
+            },
+        );
         let amount = Infinity;
         for (const arc of pathArcs) amount = Math.min(amount, arc.capacity);
         if (!Number.isFinite(amount) || pathArcs.length === 0) amount = 0;
@@ -162,24 +227,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (arc.direction === 1) flow[arc.edge] = (flow[arc.edge] ?? 0) + amount;
             else flow[arc.edge] = (flow[arc.edge] ?? 0) - amount;
         }
-        yield frame(3, `Augment ${amount} units along the path; residual capacities update.`, hotNodes, hotEdges, finite, {
-            amount,
-        });
+        yield frame(
+            3,
+            `Augment ${amount} units along the path; residual capacities update.`,
+            hotNodes,
+            hotEdges,
+            finite,
+            {
+                amount,
+            },
+        );
         paths.push({ distance, amount });
-        yield frame(4, `Record path length ${distance} carrying ${amount} units for temporal repetition.`, new Map(), new Map(), finite, {
-            recorded: paths.length,
-        });
+        yield frame(
+            4,
+            `Record path length ${distance} carrying ${amount} units for temporal repetition.`,
+            new Map(),
+            new Map(),
+            finite,
+            {
+                recorded: paths.length,
+            },
+        );
         if (distance > maxHorizon) {
-            yield frame(5, `Shortest path length ${distance} exceeds the horizon ${maxHorizon}; stop augmenting.`, new Map(), new Map(), finite, {
-                distance,
-                horizon: maxHorizon,
-            });
+            yield frame(
+                5,
+                `Shortest path length ${distance} exceeds the horizon ${maxHorizon}; stop augmenting.`,
+                new Map(),
+                new Map(),
+                finite,
+                {
+                    distance,
+                    horizon: maxHorizon,
+                },
+            );
             break;
         }
-        yield frame(5, `Shortest path length ${distance} fits horizon ${maxHorizon}; continue.`, new Map(), new Map(), finite, {
-            distance,
-            horizon: maxHorizon,
-        });
+        yield frame(
+            5,
+            `Shortest path length ${distance} fits horizon ${maxHorizon}; continue.`,
+            new Map(),
+            new Map(),
+            finite,
+            {
+                distance,
+                horizon: maxHorizon,
+            },
+        );
     }
 
     const arrivals = new Map<number, number>();
@@ -189,16 +282,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (path.distance <= horizon) total += path.amount * (horizon - path.distance + 1);
         }
         arrivals.set(horizon, total);
-        yield frame(6, `Horizon ${horizon}: repeated paths deliver ${total} units.`, new Map(), new Map(), new Map(), {
-            horizon,
-            arrivals: total,
-            paths: paths.filter((path) => path.distance <= horizon).length,
-        });
+        yield frame(
+            6,
+            `Horizon ${horizon}: repeated paths deliver ${total} units.`,
+            new Map(),
+            new Map(),
+            new Map(),
+            {
+                horizon,
+                arrivals: total,
+                paths: paths.filter((path) => path.distance <= horizon).length,
+            },
+        );
     }
 
-    yield frame(7, `Done: earliest arrival curve ${horizons.map((h) => `${h}:${arrivals.get(h) ?? 0}`).join(", ")}.`, new Map(), new Map(), new Map(), {
-        curve: horizons.map((h) => arrivals.get(h) ?? 0),
-    });
+    yield frame(
+        7,
+        `Done: earliest arrival curve ${horizons.map((h) => `${h}:${arrivals.get(h) ?? 0}`).join(", ")}.`,
+        new Map(),
+        new Map(),
+        new Map(),
+        {
+            curve: horizons.map((h) => arrivals.get(h) ?? 0),
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -249,8 +356,8 @@ const module: AlgorithmModule = {
             "Scheduling deliveries against a time horizon",
         ],
         references: [
-            "L. R. Ford and D. R. Fulkerson, \"Constructing Maximal Dynamic Flows from Static Flows\", Operations Research, 1958",
-            "E. Minieka, \"Maximal, Lexicographic, and Dynamic Network Flows\", Operations Research, 1973",
+            'L. R. Ford and D. R. Fulkerson, "Constructing Maximal Dynamic Flows from Static Flows", Operations Research, 1958',
+            'E. Minieka, "Maximal, Lexicographic, and Dynamic Network Flows", Operations Research, 1973',
             "R. K. Ahuja, T. L. Magnanti, and J. B. Orlin, Network Flows, Chapter 19",
         ],
         workedExample:

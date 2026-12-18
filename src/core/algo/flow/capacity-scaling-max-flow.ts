@@ -75,23 +75,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = verts[verts.length - 1] as string;
     let step = 0;
     const show: E3[] = list.map((e) => ({ a: e.a, b: e.b, w: e.cap }));
-    yield FR(
-        step++,
-        N(verts),
-        ME(show, new Map(), true),
-        "Capacity scaling: Delta phases 4, 2, 1 on this 4-node network.",
-        0,
-    );
     const cap = new Map<string, number>();
     const adj = new Map<string, Set<string>>(verts.map((v) => [v, new Set()]));
     for (const e of list) {
-        cap.set(e.a + ">" + e.b, e.cap);
+        cap.set(e.a + ">" + e.b, (cap.get(e.a + ">" + e.b) ?? 0) + e.cap);
         adj.get(e.a)?.add(e.b);
         adj.get(e.b)?.add(e.a);
     }
     const get = (u: string, v: string): number => cap.get(u + ">" + v) ?? 0;
     let total = 0;
-    let delta = 4;
+    let delta = 1;
+    for (const e of list) {
+        while (delta * 2 <= e.cap) delta *= 2;
+    }
+    yield FR(
+        step++,
+        N(verts),
+        ME(show, new Map(), true),
+        `Capacity scaling from ${s} to ${t}: Delta phases start at ${delta}.`,
+        0,
+    );
     while (delta >= 1) {
         let pushed = 0;
         for (;;) {
@@ -131,7 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step++,
             N(verts),
             ME(show, new Map(), true),
-            `Delta=${delta}: pushed ${pushed} along S->1->3 and S->2->3 (total ${total}).`,
+            `Delta=${delta}: pushed ${pushed} (total ${total}).`,
             delta >= 4 ? 1 : delta >= 2 ? 2 : 3,
         );
         delta = Math.floor(delta / 2);
@@ -141,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step++,
             N(verts),
             ME(show, new Map(show.map((_, i) => [i, "sorted"] as [number, EntityState])), true),
-            `Max flow ${total} (saturates 1->3 and 2->3 into the sink).`,
+            `Max flow ${total} from ${s} to ${t}.`,
             4,
         ),
         meta: { maxFlow: total },

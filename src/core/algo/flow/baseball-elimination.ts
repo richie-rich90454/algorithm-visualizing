@@ -150,49 +150,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `No trivial elimination: caps are ${caps.join(", ")} (all >= 0).`,
         1,
     );
-    const gAB = ((d.remaining[oi[0] as number] ?? [])[oi[1] as number] as number) ?? 0;
-    const fe: FE[] = [
-        { a: "S", b: "g", cap: gAB },
-        { a: "g", b: others[0] as string, cap: 999 },
-        { a: "g", b: others[1] as string, cap: 999 },
-        { a: others[0] as string, b: "T", cap: caps[0] as number },
-        { a: others[1] as string, b: "T", cap: caps[1] as number },
-    ];
+    const pairs: Array<{ a: number; b: number; games: number; node: string }> = [];
+    for (let i = 0; i < others.length; i += 1) {
+        for (let j = i + 1; j < others.length; j += 1) {
+            const games = ((d.remaining[oi[i] as number] ?? [])[oi[j] as number] as number) ?? 0;
+            if (games > 0) pairs.push({ a: i, b: j, games, node: `g${pairs.length}` });
+        }
+    }
+    const totalGames = pairs.reduce((sum, p) => sum + p.games, 0);
+    const gameNodes = pairs.map((p) => p.node);
+    const fe: FE[] = [];
+    for (const p of pairs) {
+        fe.push({ a: "S", b: p.node, cap: p.games });
+        fe.push({ a: p.node, b: others[p.a] as string, cap: p.games });
+        fe.push({ a: p.node, b: others[p.b] as string, cap: p.games });
+    }
+    oi.forEach((_, i) =>
+        fe.push({ a: others[i] as string, b: "T", cap: Math.max(0, caps[i] as number) }),
+    );
+    const network = [...others, ...gameNodes, "S", "T"];
     yield FR(
         step++,
-        N([...others, "g", "S", "T"]),
+        N(network),
         ME(
             fe.map((e) => ({ a: e.a, b: e.b, w: e.cap })),
             new Map(),
             true,
         ),
-        `Game node g(A,B) must distribute ${gAB} wins into caps ${caps[0]} + ${caps[1]} = ${(caps[0] as number) + (caps[1] as number)}.`,
+        `${pairs.length} game node(s) must distribute ${totalGames} wins into caps ${caps.join(" + ") || "none"}.`,
         2,
     );
-    const f = maxflow([...others, "g", "S", "T"], fe, "S", "T");
+    const f = maxflow(network, fe, "S", "T");
     yield FR(
         step++,
-        N([...others, "g", "S", "T"]),
+        N(network),
         ME(
             fe.map((e) => ({ a: e.a, b: e.b, w: e.cap })),
             new Map(),
             true,
         ),
-        `Flow distributes ${f.value} of ${gAB} game wins.`,
+        `Flow distributes ${f.value} of ${totalGames} game wins.`,
         3,
     );
-    const elim = f.value < gAB;
+    const elim = trivial || f.value < totalGames;
     yield {
         ...FR(
             step++,
             N(d.teams, new Map([[d.query, "swapped"]] as [string, EntityState][])),
             [],
-            elim
-                ? `${d.query} is eliminated: games between {${others.join(", ")}} (${gAB}) exceed their combined cap ${(caps[0] as number) + (caps[1] as number)}.`
-                : `${d.query} can still finish first.`,
+            trivial
+                ? `${d.query} is eliminated: a rival already has more wins than its ceiling.`
+                : elim
+                  ? `${d.query} is eliminated: ${totalGames} rival games exceed the ${f.value} absorbable within the caps.`
+                  : `${d.query} can still finish first.`,
             4,
         ),
-        meta: { eliminated: elim, flow: f.value, required: gAB },
+        meta: { eliminated: elim, flow: f.value, required: totalGames },
     };
 }
 
