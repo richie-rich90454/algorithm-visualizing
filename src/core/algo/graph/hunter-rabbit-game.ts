@@ -90,10 +90,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: 0,
             entities: nodes.map((node) => ({ ...node })),
             edges: visualEdges.map((edge) => ({ ...edge })),
-            description: `Input has ${n} vertices; the exact game analysis is capped at ${MAX_VERTICES}.`,
+            description: `Input has ${n} vertices; the exact game analysis is capped at ${MAX_VERTICES}, so the winner is undecided.`,
             codeLineNumber: 0,
             layout: "graph",
-            meta: { hunterWins: false, possible: n, shots: 0, winningStates: 0, capped: true },
+            meta: {
+                hunterWins: "undecided",
+                possible: n,
+                shots: 0,
+                winningStates: 0,
+                capped: true,
+            },
         };
         return;
     }

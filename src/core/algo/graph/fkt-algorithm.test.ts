@@ -85,6 +85,11 @@ function verifyFrameShapes(frames: VisualFrame[]): void {
 describe("FKT Feedback Vertex Set Algorithm", () => {
     it("finds a minimum set on random small graphs", () => {
         const names = ["A", "B", "C", "D", "E", "F"];
+        let seed = 123456789;
+        const next = (): number => {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            return seed / 0x100000000;
+        };
         for (let trial = 0; trial < 40; trial += 1) {
             const n = 3 + (trial % 4);
             const vertices = names.slice(0, n);
@@ -92,7 +97,7 @@ describe("FKT Feedback Vertex Set Algorithm", () => {
             for (const v of vertices) graph[v] = [];
             for (let i = 0; i < n; i += 1) {
                 for (let j = i + 1; j < n; j += 1) {
-                    if (Math.random() < 0.45) {
+                    if (next() < 0.45) {
                         graph[vertices[i] ?? ""]?.push(vertices[j] ?? "");
                         graph[vertices[j] ?? ""]?.push(vertices[i] ?? "");
                     }

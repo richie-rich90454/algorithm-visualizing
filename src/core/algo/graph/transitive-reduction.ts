@@ -69,14 +69,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("Empty graph – nothing to explore.", 0);
         return;
     }
+    const active = new Map<string, Set<string>>(
+        labels.map((v) => [v, new Set<string>(adjacency[v] ?? [])]),
+    );
     const reach = (skip: [string, string] | null): Map<string, Set<string>> => {
-        const r = new Map(labels.map((v) => [v, new Set<string>()]));
-        for (const [u, vs] of Object.entries(adjacency)) {
-            for (const v of vs) {
-                if (skip && skip[0] === u && skip[1] === v) continue;
-                (r.get(u) as Set<string>).add(v);
-            }
-        }
+        const r = new Map(labels.map((v) => [v, new Set<string>(active.get(v) ?? [])]));
+        if (skip) r.get(skip[0])?.delete(skip[1]);
         for (const k of labels)
             for (const i of labels) {
                 if (!(r.get(i) as Set<string>).has(k)) continue;
@@ -94,6 +92,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             clr();
             setE(u, v, "comparing");
             if ((without.get(u) as Set<string>).has(v)) {
+                active.get(u)?.delete(v);
                 dropped.push([u, v]);
                 setE(u, v, "swapped");
                 yield snap(

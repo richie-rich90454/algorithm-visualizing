@@ -45,9 +45,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // shortcut: the branch-and-bound is exponential, so only the first 14 vertices are
     // searched; lift this when the engine can stream unbounded frames.
-    const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])]
-        .sort()
-        .slice(0, 14);
+    const allLabels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])].sort();
+    const labels = allLabels.slice(0, 14);
     const neighbors = new Map<string, Set<string>>(
         labels.map((label) => [label, new Set<string>()]),
     );
@@ -146,6 +145,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
         { vertices: labels.length, edges: pairs.length, bestSize: 0, prunes: 0 },
     );
+    if (allLabels.length > labels.length) {
+        yield emit(
+            [],
+            null,
+            new Set(labels),
+            new Set(),
+            `Input has ${allLabels.length} vertices; the exact search is capped at ${labels.length}, so the maximum independent set is undecided.`,
+            0,
+            { bestSize: "undecided", capped: true },
+        );
+        return;
+    }
 
     function pickVertex(remaining: string[]): string {
         let best = remaining[0] as string;

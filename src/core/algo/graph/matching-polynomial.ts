@@ -73,9 +73,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const adjacency = task.graph ?? DEFAULT_GRAPH;
     // shortcut: the subset DP is 2^n, so only the first 16 vertices are processed;
     // lift this when the matching counts are computed without enumerating subsets.
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])]
-        .sort()
-        .slice(0, 16);
+    const allLabels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
+    const labels = allLabels.slice(0, 16);
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i]));
     const displayAdjacency: Record<string, string[]> = {};
@@ -104,6 +105,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (n === 0) {
         yield snap("Empty graph – the only matching is the empty one.", 0);
+        return;
+    }
+    if (allLabels.length > labels.length) {
+        yield snap(
+            `Input has ${allLabels.length} vertices; the subset DP is capped at ${labels.length}, so the matching polynomial is undecided.`,
+            0,
+            { capped: true, polynomial: "undecided" },
+        );
         return;
     }
 

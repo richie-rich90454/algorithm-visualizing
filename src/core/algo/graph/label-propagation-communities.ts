@@ -112,7 +112,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
-    yield snap(`Stable after ${round} round(s): reading community labels.`, 2, { rounds: round });
+    yield snap(
+        changed
+            ? `Stopped after ${round} round(s) at the round cap; the labels are the current state, not a fixed point.`
+            : `Stable after ${round} round(s): reading community labels.`,
+        2,
+        { rounds: round, converged: !changed },
+    );
     step += 1;
     const groups = new Map<number, string[]>();
     for (const v of labels) {

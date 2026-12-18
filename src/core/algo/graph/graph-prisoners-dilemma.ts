@@ -207,10 +207,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
 
         let switches = 0;
+        const snapshot = { ...strategy };
         for (const id of ids) {
             const target = best[id] as string;
             if (target !== id && (scores[target] ?? 0) > (scores[id] ?? 0)) {
-                strategy[id] = strategy[target] as Strategy;
+                strategy[id] = snapshot[target] as Strategy;
                 switches += 1;
                 const node = nodeById.get(`node-${id}`);
                 if (node) {

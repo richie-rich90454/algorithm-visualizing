@@ -222,7 +222,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
-        description: `Done: TrustRank converged after ${iterations} iterations; ${vertices[leader] ?? "?"} has the highest trust.`,
+        description: converged
+            ? `Done: TrustRank converged after ${iterations} iterations; ${vertices[leader] ?? "?"} has the highest trust.`
+            : `Done: stopped at the ${iterations}-iteration limit with residual ${residual.toExponential(2)}; ${vertices[leader] ?? "?"} currently has the highest trust (not proven converged).`,
         codeLineNumber: 7,
         layout: "graph",
         meta: { ...meta("done"), topVertex: vertices[leader], converged },

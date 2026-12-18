@@ -121,6 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 "",
                 new Map(),
             ),
+            meta: { capped: true, chromaticNumber: "undecided", vertices: vertices.length },
             stepNumber: 0,
         };
         return;

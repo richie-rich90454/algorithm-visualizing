@@ -61,6 +61,7 @@ function normalize(input: unknown): Record<string, string[]> {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const adjacency = normalize(input);
     const labels = Object.keys(adjacency).slice(0, 10);
+    const allLabels = Object.keys(adjacency);
     const keep = new Set(labels);
     const restricted: Record<string, string[]> = {};
     for (const label of labels)
@@ -154,6 +155,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: pairs.length,
     });
     step += 1;
+    if (allLabels.length > labels.length) {
+        yield snapshot(
+            `Input has ${allLabels.length} vertices; the exact subset DP is capped at ${labels.length}, so the minimum sum cut is undecided.`,
+            7,
+            new Map(),
+            { bestCost: "undecided", capped: true },
+        );
+        return;
+    }
 
     yield snapshot(`Cut sizes δ(S) computed for all ${size} subsets.`, 1, new Map(), {
         subsets: size,

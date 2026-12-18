@@ -9,8 +9,9 @@
  * the wavefront during elimination. It first finds a pseudo-peripheral pair of
  * vertices s and e with breadth-first search. It then grows an order from s,
  * always expanding the queued vertex with the highest priority
- * 2 * d_s(v) - d_e(v): vertices already far from s are favored, while vertices
- * close to the far end e are held back so the frontier stays narrow.
+ * d_e(v) - 2 * open(v), where d_e is the distance to the far end e and open(v)
+ * counts unnumbered neighbors: vertices far from e are favored, while vertices
+ * that would widen the frontier are held back.
  *
  * ---------------------------------------------------------------------------
  * Complexity
@@ -159,13 +160,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const candidates = new Set(adjacency[start].filter((v) => !numbered.has(v)));
         setNode(start, "sorted");
         for (const v of candidates) setNode(v, "visited");
+        function priority(v: string): number {
+            const open = adjacency[v].filter((u) => !numbered.has(u)).length;
+            return (fromEnd.get(v) ?? 0) - 2 * open;
+        }
         yield snap(`Number ${start} first; ${candidates.size} neighbor(s) become candidates.`, 1, {
-            priority: 2 * (fromStart.get(start) as number) - (fromEnd.get(start) as number),
+            priority: priority(start),
         });
         step += 1;
-
-        const priority = (v: string): number =>
-            2 * (fromStart.get(v) as number) - (fromEnd.get(v) as number);
 
         while (candidates.size > 0) {
             let chosen = "";
@@ -181,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             candidates.delete(chosen);
             setNode(chosen, "comparing");
             yield snap(
-                `Pop ${chosen}: priority 2·d_s − d_e = ${priority(chosen)} (d_s=${fromStart.get(chosen)}, d_e=${fromEnd.get(chosen)}).`,
+                `Pop ${chosen}: priority d_e − 2·open = ${priority(chosen)} (d_e=${fromEnd.get(chosen)}, open=${adjacency[chosen].filter((u) => !numbered.has(u)).length}).`,
                 2,
                 { vertex: chosen, priority: priority(chosen), queued: candidates.size },
             );
@@ -258,7 +260,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "find a pseudo-peripheral start s and a far end e by BFS",
         "number s first and queue its unnumbered neighbors",
-        "pop the queued vertex with the highest priority 2·d_s − d_e",
+        "pop the queued vertex with the highest priority d_e − 2·open",
         "append it to the order and queue its unnumbered neighbors",
         "repeat until the queue is empty, then restart on the next component",
         "measure the profile, wavefront, and bandwidth of the finished order",
@@ -287,7 +289,7 @@ const module: AlgorithmModule = {
             "Gibbs, Poole, and Stockmeyer, An algorithm for reducing the bandwidth and profile of a sparse matrix (1976)",
         ],
         workedExample:
-            "On a path 0-1-2-3-4 the pseudo-peripheral pair is (0, 4), so d_s increases and d_e decreases along the path. Priorities 2·d_s − d_e are smallest at 0 and grow toward 4, so the order is 0,1,2,3,4. Every edge joins consecutive positions, giving bandwidth 1 and profile 4 = n − 1, the best possible for a path.",
+            "On a path 0-1-2-3-4 the pseudo-peripheral pair is (0, 4). Every queued vertex has exactly one unnumbered neighbor, so the priority d_e − 2 is highest nearest 0 and falls toward 4, giving the order 0,1,2,3,4. Every edge joins consecutive positions, giving bandwidth 1 and profile 4 = n − 1, the best possible for a path.",
     },
 };
 

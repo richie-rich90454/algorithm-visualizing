@@ -241,7 +241,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const fullMask = requirementCount === 0 ? 0 : (1 << requirementCount) - 1;
     let dimension = 0;
     let realizer: number[][] = [];
-    let exact = true;
+    let exact = !truncated;
 
     if (requirementCount === 0) {
         dimension = 1;
@@ -280,7 +280,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         exact = false;
     }
 
-    if (!exact || realizer.length !== dimension) {
+    if (realizer.length === 0 && requirementCount > 0) {
         // Greedy fallback for very large requirement sets.
         exact = false;
         realizer = [];
@@ -307,13 +307,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield snap(
-        `Set cover over ${requirementCount} requirement(s) gives a realizer of size ${dimension}${exact ? "" : " (greedy)"}.`,
+        `Set cover over ${requirementCount} requirement(s) gives a realizer of size ${dimension}${exact ? "" : " (upper bound: search capped)"}.`,
         5,
         { dimension, exact },
     );
     step += 1;
 
-    yield snap(`The poset dimension is ${dimension}.`, 6, { dimension });
+    yield snap(
+        exact
+            ? `The poset dimension is ${dimension}.`
+            : `The poset dimension is at most ${dimension}; the search was capped so this is not proven minimal.`,
+        6,
+        { dimension, exact },
+    );
     step += 1;
 
     for (const node of nodes) node.state = "unvisited";

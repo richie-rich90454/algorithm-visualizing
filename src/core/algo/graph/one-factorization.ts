@@ -48,8 +48,22 @@ const edgeKey = (a: string, b: string): string => (a < b ? `${a}-${b}` : `${b}-$
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FactorizationInput | null) ?? {};
     const raw = Array.isArray(task.vertices) ? task.vertices.map(String) : DEFAULT_VERTICES;
-    const vertices = [...new Set(raw.filter((label) => label.length > 0))].slice(0, MAX_VERTICES);
+    const allVertices = [...new Set(raw.filter((label) => label.length > 0))];
+    const vertices = allVertices.slice(0, MAX_VERTICES);
     const n = vertices.length;
+
+    if (allVertices.length > vertices.length) {
+        yield {
+            stepNumber: 0,
+            entities: makeGraphNodes(vertices),
+            edges: [],
+            description: `Input has ${allVertices.length} vertices; the exact construction is capped at ${MAX_VERTICES}, so the one-factorization is undecided.`,
+            codeLineNumber: 0,
+            layout: "graph",
+            meta: { vertices: vertices.join(","), factors: "undecided", capped: true },
+        };
+        return;
+    }
 
     if (n < 2 || n % 2 !== 0) {
         yield {

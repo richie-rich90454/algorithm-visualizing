@@ -272,7 +272,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         k < n - 1 &&
         multiplicityValid &&
         roundedMultiplicityR >= 0 &&
-        safeMu >= 1;
+        mu >= 1;
     const decision = snapshot(
         new Map(),
         new Map(),

@@ -268,7 +268,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             `Done: search capped after ${examined} subset(s) without finding a power dominating set; the number is undecided.`,
             7,
-            { powerDominationNumber: -1, witness: [], exhausted },
+            { powerDominationNumber: "undecided", witness: [], exhausted },
         );
         return;
     }

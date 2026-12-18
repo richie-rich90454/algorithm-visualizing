@@ -240,7 +240,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ? `No total dominating set found in the first ${limit} subsets; the search is capped.`
                 : "No total dominating set exists because some vertex is isolated.",
             6,
-            { totalDominationNumber: -1, exhausted },
+            { totalDominationNumber: "undecided", exhausted },
         );
         return;
     }

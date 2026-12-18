@@ -150,6 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // shortcut: cap the walk length, raise it only if a huge graph stalls.
     let budget = 100000;
+    let capped = false;
 
     for (const start of vertices) {
         if (treeVertices.has(start)) continue;
@@ -187,6 +188,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 position.set(next, path.length);
                 path.push(next);
             }
+        }
+
+        if (budget <= 0) {
+            capped = true;
+            yield snapshot(
+                path,
+                path[path.length - 1] ?? start,
+                "Walk budget exhausted before reaching the tree; stop without splicing.",
+                4,
+                { capped: true },
+            );
+            step += 1;
+            break;
         }
 
         yield snapshot(path, path[path.length - 1] ?? start, "The walk reached the tree.", 4, {
@@ -238,7 +252,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
-        description: `Done: uniform spanning tree with ${treeEdges.length} edge(s) on ${treeVertices.size} vertices.`,
+        description: capped
+            ? `Done: walk budget exhausted with ${treeEdges.length} edge(s) on ${treeVertices.size} vertices (not a spanning tree).`
+            : `Done: uniform spanning tree with ${treeEdges.length} edge(s) on ${treeVertices.size} vertices.`,
         codeLineNumber: 7,
         layout: "graph",
         meta: {
@@ -246,6 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edgeCount: treeEdges.length,
             verticesInTree: treeVertices.size,
             seed,
+            capped,
         },
     };
 }

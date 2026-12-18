@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             `Graphs have ${source.vertices.length} and ${target.vertices.length} vertices; exact edit distance is capped at ${MAX_VERTICES} per graph.`,
             0,
-            { bestCost: best },
+            { bestCost: "undecided", capped: true },
         );
         return;
     }

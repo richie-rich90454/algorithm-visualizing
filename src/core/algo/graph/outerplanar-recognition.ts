@@ -218,7 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? `Outerplanar: the one-page embedding is ${finalOrder}.`
             : "No crossing-free spine order exists within the search budget.",
         5,
-        { outerplanar: found, exhausted: budget <= 0 },
+        { outerplanar: found ? true : budget <= 0 ? "undecided" : false, exhausted: budget <= 0 },
     );
 }
 

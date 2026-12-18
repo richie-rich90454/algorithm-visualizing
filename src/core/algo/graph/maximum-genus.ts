@@ -206,6 +206,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         {},
     );
     yield snap("No Xuong tree yet: initialize the best deficiency to infinity.", 1, {}, {});
+    if (rawVertices.size > allVertices.length || edgePairs.size > edges.length) {
+        yield snap(
+            `Input has ${rawVertices.size} vertices and ${edgePairs.size} edge(s); the exact Xuong-tree search is capped at ${allVertices.length} vertices and ${edges.length} edges, so the maximum genus is undecided.`,
+            7,
+            {},
+            {},
+            { maximumGenus: "undecided", capped: true },
+        );
+        return;
+    }
 
     for (const picked of combinations) {
         const forestDsu = makeDsu(n);

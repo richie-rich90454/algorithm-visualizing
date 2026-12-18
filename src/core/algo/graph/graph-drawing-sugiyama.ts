@@ -176,10 +176,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             height: 0,
             metadata: { layer: layerOf.get(id) ?? 0, dummy: dummyIds.has(id) },
         }));
-        const edges: VisualEdge[] = chains.flatMap((chain) =>
+        const edges: VisualEdge[] = chains.flatMap((chain, chainIndex) =>
             chain.slice(0, -1).map((u, i) => {
                 const v = chain[i + 1] as string;
-                const key = `${u}|${v}`;
+                const key = `${chainIndex}|${u}|${v}`;
                 const reversed = arcs.some((a) => a.reversed && a.to === u && a.from === v);
                 const state: EntityState =
                     phase === "reverse" && reversed

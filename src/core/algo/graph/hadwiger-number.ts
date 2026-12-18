@@ -170,9 +170,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (n > MAX_VERTICES) {
         yield snap(
-            `Input has ${n} vertices; the exact partition search is capped at ${MAX_VERTICES}.`,
+            `Input has ${n} vertices; the exact partition search is capped at ${MAX_VERTICES}, so the Hadwiger number is undecided.`,
             1,
             [],
+            { best: "undecided", capped: true },
         );
         return;
     }

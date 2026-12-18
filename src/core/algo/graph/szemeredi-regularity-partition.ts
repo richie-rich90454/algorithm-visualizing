@@ -387,9 +387,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // ---- Line 9: the answer. ----
     irregularPair = null;
     yield snap(
-        `Done – ε-regular partition with ${family.length} part(s) and ${irregularCount} irregular pair(s).`,
+        stable
+            ? `Done – ε-regular partition with ${family.length} part(s) and ${irregularCount} irregular pair(s).`
+            : `Done – stopped after ${round} round(s) with ${irregularCount} irregular pair(s); ε-regularity was not established.`,
         9,
-        { parts: family.length, irregularPairs: irregularCount, rounds: round },
+        {
+            parts: family.length,
+            irregularPairs: irregularCount,
+            rounds: round,
+            regular: stable,
+        },
     );
 }
 

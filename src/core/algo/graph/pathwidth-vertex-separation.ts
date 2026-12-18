@@ -69,7 +69,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Exact subset DP needs 2^${n} states; the input cap is 16 vertices, so no pathwidth is computed.`,
             codeLineNumber: 0,
             layout: "graph",
-            meta: { pathwidth: -1, capped: true, vertices: n },
+            meta: { pathwidth: "undecided", capped: true, vertices: n },
         };
         return;
     }

@@ -194,14 +194,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const support = new Map<string, number>();
     let expanded = 0;
     let canonicalized = 0;
-    let distinctKeys = 0;
     for (const graph of graphs) {
         const perGraph = patternsOfGraph(graph, maxNodes);
         expanded += perGraph.expanded;
         canonicalized += perGraph.canonicalized;
-        distinctKeys += perGraph.keys.size;
         for (const key of perGraph.keys.keys()) support.set(key, (support.get(key) ?? 0) + 1);
     }
+    const distinctKeys = support.size;
     const frequent = [...support.entries()]
         .filter(([, count]) => count >= minSupport)
         .sort(

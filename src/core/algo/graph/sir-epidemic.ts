@@ -186,7 +186,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const c = counts();
-    yield snap(`Outbreak over – ${c.s} susceptible, ${c.i} infectious, ${c.r} recovered.`, 7);
+    yield snap(
+        c.i > 0
+            ? `Stopped at the ${tick}-tick cap with ${c.i} still infectious – ${c.s} susceptible, ${c.i} infectious, ${c.r} recovered (not an equilibrium).`
+            : `Outbreak over – ${c.s} susceptible, ${c.i} infectious, ${c.r} recovered.`,
+        7,
+    );
 }
 
 const module: AlgorithmModule = {

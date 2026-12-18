@@ -82,6 +82,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const deg = new Map(labels.map((v) => [v, (adjacency[v] ?? []).length]));
     const comm = new Map(labels.map((v) => [v, v]));
     const q = (): number => {
+        if (m === 0) return 0;
         let s = 0;
         for (const u of labels)
             for (const v of adjacency[u] ?? []) if (comm.get(u) === comm.get(v)) s += 1;
@@ -101,6 +102,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     let moved = true;
     let guard = 0;
+    let displayCap = false;
     while (moved && guard < 4) {
         moved = false;
         guard += 1;
@@ -129,14 +131,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     community: bestC,
                 });
                 step += 1;
-                if (step > 12) break;
+                if (step > 12) {
+                    displayCap = true;
+                    break;
+                }
             }
         }
-        if (step > 12) break;
+        if (displayCap) break;
     }
-    yield snap("No community move improves modularity – phase 1 converged.", 2, {
-        modularity: Math.round(q() * 1000) / 1000,
-    });
+    yield snap(
+        displayCap
+            ? "Display cap reached; phase 1 stopped before convergence."
+            : moved
+              ? "Round cap reached; phase 1 stopped before convergence."
+              : "No community move improves modularity – phase 1 converged.",
+        2,
+        {
+            modularity: Math.round(q() * 1000) / 1000,
+            converged: !moved && !displayCap,
+            capped: moved || displayCap,
+        },
+    );
     step += 1;
     const groups = new Map<string, string[]>();
     for (const v of labels) {

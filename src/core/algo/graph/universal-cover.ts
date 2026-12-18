@@ -86,6 +86,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const lifts: Lift[] = [{ walk: [root], parent: -1, level: 0 }];
     const levels: number[] = [1];
+    let capped = false;
 
     let step = 0;
     const snap = (
@@ -167,23 +168,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const previous = lift.walk.length > 1 ? lift.walk[lift.walk.length - 2] : -1;
             for (const next of adjacency[endpoint] ?? []) {
                 if (next === previous) continue;
-                if (lifts.length >= cap) break;
+                if (lifts.length >= cap) {
+                    capped = true;
+                    break;
+                }
                 const parent = lifts.indexOf(lift);
                 lifts.push({ walk: [...lift.walk, next], parent, level });
                 created += 1;
             }
-            if (lifts.length >= cap) break;
+            if (lifts.length >= cap) {
+                capped = true;
+                break;
+            }
         }
         levels[level] = created;
         if (created === 0) {
             yield snap(
-                `Level ${level}: every branch has collapsed; the cover is complete within the cap.`,
+                capped
+                    ? `Level ${level}: the ${cap}-lift cap stopped expansion before every branch was unfolded.`
+                    : `Level ${level}: every branch has collapsed; the cover is complete.`,
                 4,
                 level,
                 {
                     nodes: lifts.length,
                     edges: lifts.length - 1,
                     level,
+                    capped,
                 },
             );
             break;
@@ -203,14 +213,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield snap(
-        `Reached the requested depth ${depth}: stop expanding and keep the finite subtree.`,
+        capped
+            ? `Stopped at the ${cap}-lift cap before depth ${depth}; the unfolded subtree is partial.`
+            : `Reached the requested depth ${depth}: stop expanding and keep the finite subtree.`,
         4,
         depth,
-        { nodes: lifts.length, edges: lifts.length - 1, depth },
+        { nodes: lifts.length, edges: lifts.length - 1, depth, capped },
     );
 
     yield snap(
-        `Done: ${lifts.length} lifts and ${lifts.length - 1} edges form a tree that locally looks like the original graph.`,
+        capped
+            ? `Done: ${lifts.length} lifts and ${lifts.length - 1} edges form a partial tree (cap ${cap}); deeper lifts were not unfolded.`
+            : `Done: ${lifts.length} lifts and ${lifts.length - 1} edges form a tree that locally looks like the original graph.`,
         5,
         depth,
         {

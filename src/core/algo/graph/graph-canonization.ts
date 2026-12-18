@@ -74,7 +74,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ? "Empty graph - the canonical form is the empty string."
                 : "More than eight vertices: exhaustive canonization is skipped here.",
             0,
-            { canonical: "", permutationTried: 0, vertices: n },
+            { canonical: "undecided", capped: true, permutations: 0, vertices: n },
         );
         return;
     }

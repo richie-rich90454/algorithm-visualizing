@@ -172,6 +172,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 0,
     };
     let step = 1;
+    if (allVertices.length > MAX_VERTICES) {
+        const capped = snap(
+            `Input has ${allVertices.length} vertices; the exact search is capped at ${MAX_VERTICES}, so the chromatic number is undecided.`,
+            6,
+            "",
+            new Map(),
+        );
+        capped.meta = { ...capped.meta, chromaticNumber: "undecided", capped: true };
+        yield { ...capped, stepNumber: step };
+        return;
+    }
     yield {
         ...snap(
             "Searching for the fewest colors that leave no hyperedge monochromatic, starting at one.",

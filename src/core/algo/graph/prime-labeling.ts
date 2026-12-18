@@ -230,7 +230,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snapshot(
             `Done: search budget of ${MAX_ATTEMPTS} label attempts exhausted; no prime labeling found within the budget.`,
             6,
-            { prime: false, exhausted: true },
+            { prime: "undecided", exhausted: true },
         );
     } else {
         yield snapshot("Done: this graph has no prime labeling.", 6, { prime: false });

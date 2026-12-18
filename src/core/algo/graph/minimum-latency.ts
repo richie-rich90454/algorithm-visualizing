@@ -149,6 +149,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("Empty graph – there is no tour to find.", 8, { latency: 0 });
         return;
     }
+    if (vertices.length > n) {
+        yield snap(
+            `Input has ${vertices.length} vertices; the exact latency dynamic program is capped at ${n}, so the minimum latency is undecided.`,
+            8,
+            { latency: "undecided", capped: true },
+        );
+        return;
+    }
 
     const dist: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(INF));
     for (let i = 0; i < n; i += 1) {

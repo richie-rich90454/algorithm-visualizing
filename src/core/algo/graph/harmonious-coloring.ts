@@ -171,6 +171,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit("The harmonious chromatic number is 0.", 6, meta({ best, solved: true }));
         return;
     }
+    if (allLabels.length > MAX_VERTICES) {
+        yield emit(
+            `Input has ${allLabels.length} vertices; the exact search is capped at ${MAX_VERTICES}, so the harmonious chromatic number is undecided.`,
+            6,
+            meta({ best: "undecided", capped: true, solved: false }),
+        );
+        return;
+    }
 
     const backtrack = function* (v: number, k: number): Generator<VisualFrame, boolean, unknown> {
         if (v === n) {

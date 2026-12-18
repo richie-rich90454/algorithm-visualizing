@@ -153,6 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const states: State[] = [{ adj: [...adj], key: adj.join(","), via: null }];
     const seen = new Map<string, number>([[states[0]!.key, 0]]);
     let head = 0;
+    let capped = false;
 
     const snap = (
         state: number[],
@@ -220,23 +221,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 states.push({ adj: next, key: nextKey, via: labels[v] ?? null });
                 yield snap(next, `New orbit member discovered via ${labels[v]}; enqueue it.`, 5, v);
             } else {
+                capped = true;
                 yield snap(next, "Orbit cap reached; do not enqueue this graph.", 4, v);
             }
         }
     }
 
     const last = states[states.length - 1]!;
-    yield snap(last.adj, "The queue is empty: the orbit is fully explored.", 6);
     yield snap(
         last.adj,
-        `Done: the local-complementation orbit has ${seen.size} graph(s).`,
+        capped
+            ? "The queue is empty, but the orbit cap was hit, so the orbit may be larger."
+            : "The queue is empty: the orbit is fully explored.",
+        6,
+    );
+    yield snap(
+        last.adj,
+        capped
+            ? `Stopped at the orbit cap: found at least ${seen.size} graph(s), more may exist.`
+            : `Done: the local-complementation orbit has ${seen.size} graph(s).`,
         7,
         null,
         [],
         {
             orbitSize: seen.size,
             orbitEdgeSets: states.map((state) => edgeLabels(state.adj)),
-            capped: states.length >= maxStates,
+            capped,
         },
     );
 }

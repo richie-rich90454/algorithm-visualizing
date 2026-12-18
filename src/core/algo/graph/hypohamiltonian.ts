@@ -248,8 +248,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (n > MAX_VERTICES) {
         yield snapshot(
-            `Input has ${n} vertices; the exact Hamiltonian search is capped at ${MAX_VERTICES}.`,
+            `Input has ${n} vertices; the exact Hamiltonian search is capped at ${MAX_VERTICES}, so hypohamiltonicity is undecided.`,
             0,
+            { hypohamiltonian: "undecided", capped: true },
         );
         return;
     }
