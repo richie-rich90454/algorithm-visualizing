@@ -63,6 +63,12 @@ describe("Quickest Path", () => {
         expect(bruteForce(task)).toBeCloseTo(4 + 8 / 3, 9);
     });
 
+    it("returns zero time when start equals target", () => {
+        const input = { ...(mod.defaultInput as Record<string, unknown>), start: "A", target: "A" };
+        const frames = collect(input);
+        expect(Number(frames.at(-1)?.meta.distance)).toBe(bruteForce(taskFrom(input)));
+    });
+
     it("matches the oracle on random small graphs", () => {
         let seed = 77123;
         const rand = (): number => {

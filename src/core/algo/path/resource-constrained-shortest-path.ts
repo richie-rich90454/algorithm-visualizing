@@ -114,47 +114,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
     for (let f = 0; f <= R; f += 1) {
-        clr();
-        let any = false;
-        yield snap(`Fuel layer ${f}: expanding vertices reachable with exactly ${f} fuel.`, 1, {
-            fuel: f,
-            settled: f,
-            visits: f,
-        });
-        step += 1;
-        for (const u of labels) {
-            const base = (dp.get(u) as number[])[f] as number;
-            if (base === Infinity) continue;
-            setN(u, "comparing");
-            for (const [v, cost, fuel] of wadj[u] ?? []) {
-                const nf = f + fuel;
-                if (nf > R) continue;
-                if (base + cost < ((dp.get(v) as number[])[nf] as number)) {
-                    (dp.get(v) as number[])[nf] = base + cost;
-                    (par.get(v) as Array<string | null>)[nf] = u;
-                    setE(u, v, "active");
-                    any = true;
-                }
-            }
-        }
-        const bestT = Math.min(...(dp.get(target) as number[]));
-        yield snap(
-            any
-                ? `Fuel layer ${f}: relaxing all affordable edges from vertices reachable on fuel ${f}.`
-                : `Fuel layer ${f}: no vertex is reachable on this fuel level.`,
-            2,
-            { fuel: f, settled: f + 1, visits: f + 1 },
-        );
-        step += 1;
-        if (any) {
-            yield snap(`Layer ${f} improved dp entries; best cost to ${target} is ${bestT}.`, 3, {
+        const visualize = step <= 12;
+        if (visualize) {
+            clr();
+            yield snap(`Fuel layer ${f}: expanding vertices reachable with exactly ${f} fuel.`, 1, {
                 fuel: f,
-                settled: f + 1,
-                visits: f + 1,
+                settled: f,
+                visits: f,
             });
             step += 1;
         }
-        if (step > 12) break;
+        let any = false;
+        // Zero-fuel edges stay inside the layer, so relax to a fixed point.
+        for (let pass = 0; pass <= labels.length; pass += 1) {
+            let changed = false;
+            for (const u of labels) {
+                const base = (dp.get(u) as number[])[f] as number;
+                if (base === Infinity) continue;
+                if (visualize) setN(u, "comparing");
+                for (const [v, cost, fuel] of wadj[u] ?? []) {
+                    const nf = f + fuel;
+                    if (nf > R) continue;
+                    if (base + cost < ((dp.get(v) as number[])[nf] as number)) {
+                        (dp.get(v) as number[])[nf] = base + cost;
+                        (par.get(v) as Array<string | null>)[nf] = u;
+                        if (visualize) setE(u, v, "active");
+                        any = true;
+                        changed = true;
+                    }
+                }
+            }
+            if (!changed) break;
+        }
+        const bestT = Math.min(...(dp.get(target) as number[]));
+        if (visualize) {
+            yield snap(
+                any
+                    ? `Fuel layer ${f}: relaxing all affordable edges from vertices reachable on fuel ${f}.`
+                    : `Fuel layer ${f}: no vertex is reachable on this fuel level.`,
+                2,
+                { fuel: f, settled: f + 1, visits: f + 1 },
+            );
+            step += 1;
+            if (any) {
+                yield snap(
+                    `Layer ${f} improved dp entries; best cost to ${target} is ${bestT}.`,
+                    3,
+                    {
+                        fuel: f,
+                        settled: f + 1,
+                        visits: f + 1,
+                    },
+                );
+                step += 1;
+            }
+        }
     }
     let bf = 0;
     let bc = Infinity;
@@ -170,12 +184,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let cf = bf;
         while (cv !== null) {
             path.unshift(cv);
+            if (cv === start) break;
             const pv = (par.get(cv) as Array<string | null>)[cf];
-            if (pv !== null && pv !== undefined && cv !== start) {
-                const e = (wadj[pv] ?? []).find(([t]) => t === cv) as [string, number, number];
-                cf -= e[2];
-            }
-            cv = pv as string | null;
+            if (pv === null || pv === undefined) break;
+            const e = (wadj[pv] ?? []).find(([t]) => t === cv);
+            cf -= e ? e[2] : 0;
+            cv = pv;
         }
     }
     clr();

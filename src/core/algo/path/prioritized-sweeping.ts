@@ -26,8 +26,10 @@ const ACTIONS: Array<{ name: string; dr: number; dc: number }> = [
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { gamma?: number; theta?: number } | null) ?? {};
-    const gamma = task.gamma ?? 0.9;
-    const theta = task.theta ?? 1e-3;
+    const rawGamma = task.gamma ?? 0.9;
+    const gamma = Number.isFinite(rawGamma) && rawGamma >= 0 && rawGamma < 1 ? rawGamma : 0.9;
+    const rawTheta = task.theta ?? 1e-3;
+    const theta = Number.isFinite(rawTheta) && rawTheta > 0 ? rawTheta : 1e-3;
     const stateCount = ROWS * COLS;
 
     const rowOf = (state: number): number => Math.floor(state / COLS);

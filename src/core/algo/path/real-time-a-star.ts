@@ -188,7 +188,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    for (const n of nodes) n.state = reached ? "path" : "unvisited";
+    for (const n of nodes) n.state = "unvisited";
+    if (reached) {
+        for (const v of path) {
+            const node = byId.get(`node-${v}`);
+            if (node) node.state = "path";
+        }
+    }
     yield snap(
         reached
             ? `Stopped at the goal ${goal} after ${path.length - 1} move(s).`

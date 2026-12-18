@@ -71,7 +71,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const source = task.source ?? "A";
     const claimed: Record<string, number> = task.dist ?? { A: 0, B: 4, C: 2, D: 4 };
 
-    const vertices = [...new Set([...Object.keys(graph), ...Object.keys(claimed)])];
+    const vertices = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph).flatMap((neighbors) => neighbors.map(([v]) => v)),
+            ...Object.keys(claimed),
+        ]),
+    ];
     const nodes = makeGraphNodes(vertices);
     const edges = makeWeightedEdges(graph);
     const dist = new Map<string, number>(

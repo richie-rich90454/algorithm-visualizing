@@ -78,6 +78,13 @@ describe("Prioritized Sweeping", () => {
         expect(Number(last.meta.maxPriority)).toBeLessThanOrEqual(theta);
     });
 
+    it("falls back to safe parameters for a degenerate discount and threshold", () => {
+        const frames = [...module.run({ gamma: 1, theta: 0 })];
+        const last = frames[frames.length - 1]!;
+        expect(last.meta.gamma).toBe(0.9);
+        expect(last.meta.theta).toBe(1e-3);
+    });
+
     it("is deterministic", () => {
         const first = JSON.stringify([...module.run(module.defaultInput)]);
         const second = JSON.stringify([...module.run(module.defaultInput)]);

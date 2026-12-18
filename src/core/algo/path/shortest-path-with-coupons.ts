@@ -69,7 +69,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const target = task.target ?? "E";
     const maxCoupons = Math.max(0, Math.min(6, Math.floor(task.coupons ?? 1)));
 
-    const vertices = Object.keys(graph);
+    const vertices = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph).flatMap((neighbors) => neighbors.map(([v]) => v)),
+        ]),
+    ];
     const nodes = makeGraphNodes(vertices);
     const edges = makeWeightedEdges(graph);
     const nodeById = new Map(nodes.map((node) => [node.id, node]));

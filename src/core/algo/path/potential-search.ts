@@ -88,6 +88,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             reverse.set(v, list);
         }
     }
+    // Hop distance times the smallest edge weight is admissible for any
+    // nonnegative weights (a path with k edges costs at least k·minWeight).
     const queue = [target];
     while (queue.length > 0) {
         const u = queue.shift() as string;
@@ -96,6 +98,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 hops.set(v, (hops.get(u) ?? 0) + 1);
                 queue.push(v);
             }
+        }
+    }
+
+    let minWeight = Infinity;
+    for (const neighbors of Object.values(graph)) {
+        for (const [, weight] of neighbors) {
+            minWeight = Math.min(minWeight, weight);
+        }
+    }
+    if (minWeight > 0 && minWeight < 1) {
+        for (const [label, d] of hops) {
+            if (Number.isFinite(d)) hops.set(label, d * minWeight);
         }
     }
 
@@ -188,7 +202,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const best = open[bestIndex] as string;
             const pc = potential(candidate);
             const pb = potential(best);
-            if (pc > pb || (pc === pb && (g.get(candidate) ?? Infinity) < (g.get(best) ?? Infinity))) {
+            if (
+                pc > pb ||
+                (pc === pb && (g.get(candidate) ?? Infinity) < (g.get(best) ?? Infinity))
+            ) {
                 bestIndex = i;
             }
         }
@@ -216,11 +233,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         states.set(u, "sorted");
         for (const [v, weight] of graph[u] ?? []) {
             const candidate = (g.get(u) ?? Infinity) + weight;
-            yield emit(
-                `Edge ${u} → ${v} (w=${weight}): candidate ${candidate}.`,
-                3,
-                { bound, edge: `${u}-${v}`, cost: -1, found: false },
-            );
+            yield emit(`Edge ${u} → ${v} (w=${weight}): candidate ${candidate}.`, 3, {
+                bound,
+                edge: `${u}-${v}`,
+                cost: -1,
+                found: false,
+            });
             if (candidate < (g.get(v) ?? Infinity)) {
                 g.set(v, candidate);
                 parent.set(v, u);
@@ -228,11 +246,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     open.push(v);
                 }
                 states.set(v, "visited");
-                yield emit(
-                    `Improve ${v} to g=${candidate} through ${u}.`,
-                    4,
-                    { bound, cost: -1, found: false },
-                );
+                yield emit(`Improve ${v} to g=${candidate} through ${u}.`, 4, {
+                    bound,
+                    cost: -1,
+                    found: false,
+                });
             }
             if ((g.get(v) ?? Infinity) + (hops.get(v) ?? Infinity) > bound) {
                 const index = open.indexOf(v);

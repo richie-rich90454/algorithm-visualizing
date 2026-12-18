@@ -22,7 +22,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             target?: string;
             initialFuel?: number;
         } | null) ?? {};
-    const vertices = task.vertices ?? ["A", "B", "C", "D"];
     const edgeList: Edge[] = (
         task.edges ?? [
             ["A", "B", 4],
@@ -32,6 +31,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ["B", "D", 6],
         ]
     ).map(([a, b, distance]) => [a, b, Math.max(0, distance)]);
+    const vertices = task.vertices ?? [...new Set(edgeList.flatMap(([a, b]) => [a, b]))];
     const rawPrices = task.prices ?? { A: 2, B: 5, C: 1, D: 0 };
     const prices: Record<string, number> = Object.fromEntries(
         Object.entries(rawPrices).map(([vertex, value]) => [vertex, Math.max(0, value)]),

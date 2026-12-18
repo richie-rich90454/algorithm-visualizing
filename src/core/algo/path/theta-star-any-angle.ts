@@ -144,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const open: Array<[number, string]> = [[dist2(skk, gkk), skk]];
     const closed = new Set<string>();
     let guard = 0;
-    while (open.length > 0 && guard < 14) {
+    while (open.length > 0 && guard < cells.length * 2 + 10) {
         guard += 1;
         open.sort((a, b) => a[0] - b[0]);
         const [, cur] = open.shift() as [number, string];

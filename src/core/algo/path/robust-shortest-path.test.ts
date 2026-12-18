@@ -97,6 +97,8 @@ describe("Robust Shortest Path", () => {
             expect(frame.edges).toHaveLength(5);
             expect(frame.description.length).toBeGreaterThan(0);
         }
+        const last = frames[frames.length - 1]!;
+        expect(last.meta["regret"]).toBe(robustShortestPath(NODES, EDGES, "A", "D")!.regret);
     });
 
     it("terminates and is deterministic", () => {

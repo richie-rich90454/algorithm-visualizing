@@ -150,6 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (n && !settled.has(item.v)) n.state = "active";
         }
         for (const v of settled) {
+            if (v === current.v) continue;
             const n = byId.get(`node-${v}`);
             if (n) n.state = "sorted";
         }

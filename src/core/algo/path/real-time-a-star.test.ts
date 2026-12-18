@@ -33,11 +33,6 @@ function edgeCost(graph: WGraph, a: string, b: string): number {
     return Infinity;
 }
 
-function finalMeta(input: unknown): Record<string, unknown> {
-    const frames = [...mod.run(input)];
-    return frames[frames.length - 1]?.meta as Record<string, unknown>;
-}
-
 function checkFrames(frames: VisualFrame[]): void {
     expect(frames.length).toBeGreaterThan(0);
     frames.forEach((frame, index) => {
@@ -69,13 +64,20 @@ describe("Real-Time A*", () => {
             const trueDist = dijkstra(graph, goal);
             const heuristic: Record<string, number> = {};
             for (const [v, d] of trueDist) heuristic[v] = d;
-            const meta = finalMeta({ graph, start, goal, heuristic });
+            const frames = [...mod.run({ graph, start, goal, heuristic })];
+            const meta = frames[frames.length - 1]?.meta as Record<string, unknown>;
             expect(meta["reached"]).toBe(true);
             const expected = dijkstra(graph, start).get(goal) as number;
             expect(meta["cost"]).toBe(expected);
             const path = String(meta["path"] ?? "").split("->");
             expect(path[0]).toBe(start);
             expect(path[path.length - 1]).toBe(goal);
+            const painted = frames[frames.length - 1]!.entities.filter(
+                (entity) => entity.state === "path",
+            )
+                .map((entity) => String(entity.value))
+                .sort();
+            expect(painted).toEqual([...new Set(path)].sort());
             let total = 0;
             for (let i = 1; i < path.length; i += 1) {
                 const w = edgeCost(graph, path[i - 1] as string, path[i] as string);

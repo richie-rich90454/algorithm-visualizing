@@ -71,7 +71,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const start = task.start ?? "A";
     const target = task.target ?? "F";
 
-    const vertices = Object.keys(graph);
+    const vertices = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph).flatMap((neighbors) => neighbors.map(([v]) => v)),
+        ]),
+    ];
     const nodes = makeGraphNodes(vertices);
     const edges = makeWeightedEdges(graph);
 

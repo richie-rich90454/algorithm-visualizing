@@ -63,7 +63,9 @@ function enumerate(
         adj.get(u)?.push({ to: v, weights: [w1, w2] });
     }
     const raw: Array<{ path: string[]; costs: number[] }> = [];
+    const MAX_PATHS = 100000;
     const dfs = (u: string, path: string[], costs: number[]): void => {
+        if (raw.length >= MAX_PATHS) return;
         if (u === target) {
             raw.push({ path: [...path], costs: [...costs] });
             return;

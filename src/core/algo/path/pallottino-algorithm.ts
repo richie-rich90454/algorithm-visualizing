@@ -64,7 +64,7 @@ function snapshot(
         description,
         codeLineNumber: line,
         layout: "graph",
-        meta: { ...extra, source: verts[0] ?? "" },
+        meta: { source: verts[0] ?? "", ...extra },
     };
 }
 
@@ -114,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         new Map(),
         `${source} sits at the front of the deque and is marked queued.`,
         1,
-        { relaxations: 0 },
+        { relaxations: 0, source },
     );
 
     yield snapshot(
@@ -126,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         new Map(),
         `Pallottino label-correcting from ${source}: only ${source} has a finite label.`,
         0,
-        { relaxations: 0 },
+        { relaxations: 0, source },
     );
 
     let relaxations = 0;
@@ -169,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edgeStates,
             `Scan ${u}: ${changed ? "improved labels and requeued affected nodes" : "no improvement"}; deque size ${deque.length}.`,
             changed ? 3 : 2,
-            { relaxations, deque: deque.length },
+            { relaxations, deque: deque.length, source },
         );
     }
 
@@ -186,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         new Map(),
         `Final labels from ${source}: ${verts.map((v) => `${v}=${Number.isFinite(dist.get(v) ?? Infinity) ? dist.get(v) : "inf"}`).join(", ")}.`,
         4,
-        { relaxations, converged: guard <= guardLimit },
+        { relaxations, converged: guard <= guardLimit, source },
     );
 }
 

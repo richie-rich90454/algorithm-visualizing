@@ -99,8 +99,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const start = task.start && wadj[task.start] !== undefined ? task.start : (labels[0] as string);
     const target = task.target ?? "D";
     type Label = { t: number; c: number; path: string[] };
-    const dom = (a: Label, b: Label): boolean =>
-        a.t <= b.t && a.c <= b.c && (a.t < b.t || a.c < b.c);
+    // Weak dominance also collapses duplicate (t,c) labels.
+    const dom = (a: Label, b: Label): boolean => a.t <= b.t && a.c <= b.c;
     const sets = new Map(labels.map((v) => [v, [] as Label[]]));
     (sets.get(start) as Label[]).push({ t: 0, c: 0, path: [start] });
     yield snap(
@@ -109,34 +109,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { settled: 0, visits: 0 },
     );
     step += 1;
-    const order = [start, ...labels.filter((v) => v !== start)];
-    for (const u of order) {
+    // Worklist: any vertex whose skyline improves must be extended again.
+    const pending: string[] = [start];
+    const inQueue = new Set<string>([start]);
+    let processed = 0;
+    const guardLimit = 100 * labels.length * labels.length + 1000;
+    while (pending.length > 0 && processed < guardLimit) {
+        const u = pending.shift() as string;
+        inQueue.delete(u);
         const cur = sets.get(u) as Label[];
         if (cur.length === 0) continue;
+        processed += 1;
         clr();
         setN(u, "comparing");
         yield snap(`Process ${u}: ${cur.length} surviving label(s) to extend.`, 1, {
-            settled: order.indexOf(u),
-            visits: order.indexOf(u),
+            settled: processed,
+            visits: processed,
         });
         step += 1;
         let inserted = 0;
         for (const [v, dt, dc] of wadj[u] ?? []) {
+            let changed = false;
             for (const l of cur) {
                 const nl: Label = { t: l.t + dt, c: l.c + dc, path: [...l.path, v] };
                 const vs = sets.get(v) as Label[];
                 if (vs.some((x) => dom(x, nl))) continue;
                 sets.set(v, [...vs.filter((x) => !dom(nl, x)), nl]);
                 inserted += 1;
+                changed = true;
                 setE(u, v, "active");
             }
             setN(v, "visited");
+            if (changed && !inQueue.has(v)) {
+                inQueue.add(v);
+                pending.push(v);
+            }
         }
         const atT = (sets.get(target) as Label[]).map((l) => `(${l.t},${l.c})`).join(" ");
         yield snap(
             `Extend labels from ${u} along each outgoing edge: skyline at ${target} so far holds {${atT || "empty"}}.`,
             inserted > 0 ? 3 : 2,
-            { settled: order.indexOf(u) + 1, visits: order.indexOf(u) + 1 },
+            { settled: processed, visits: processed },
         );
         step += 1;
     }
@@ -148,6 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         4,
         {
             frontier: sky.length,
+            frontierLabels: sky.map((l) => `(${l.t},${l.c})`).join(" "),
             settled: labels.length,
             visits: labels.length,
             distance: sky.length,

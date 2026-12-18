@@ -56,7 +56,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const stops = Array.isArray(task.stops) && task.stops.length > 0 ? task.stops : DEFAULT_STOPS;
     const stopSet = new Set(stops);
-    const rawRoutes = Array.isArray(task.routes) && task.routes.length > 0 ? task.routes : DEFAULT_ROUTES;
+    const rawRoutes =
+        Array.isArray(task.routes) && task.routes.length > 0 ? task.routes : DEFAULT_ROUTES;
     const routes = rawRoutes
         .map((route) => {
             const routeStops: string[] = [];
@@ -64,7 +65,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             route.stops.forEach((stop, i) => {
                 const offset = Number(route.offsets?.[i] ?? i);
                 if (!stopSet.has(stop) || !Number.isFinite(offset)) return;
-                if (routeStops.length > 0 && offset <= (offsets[offsets.length - 1] as number)) return;
+                if (routeStops.length > 0 && offset <= (offsets[offsets.length - 1] as number))
+                    return;
                 routeStops.push(stop);
                 offsets.push(offset);
             });
@@ -73,9 +75,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         .filter((route) => route.stops.length >= 2);
 
     const source = task.source && stopSet.has(task.source) ? task.source : (stops[0] as string);
-    const target = task.target && stopSet.has(task.target) ? task.target : (stops[stops.length - 1] as string);
+    const target =
+        task.target && stopSet.has(task.target) ? task.target : (stops[stops.length - 1] as string);
     const departure = Number.isFinite(task.departure) ? (task.departure as number) : 0;
-    const transferTime = Number.isFinite(task.transferTime) ? Math.max(0, task.transferTime as number) : 2;
+    const transferTime = Number.isFinite(task.transferTime)
+        ? Math.max(0, task.transferTime as number)
+        : 2;
 
     const nodes: VisualEntity[] = makeGraphNodes(stops);
     const edges: VisualEdge[] = [];
@@ -150,10 +155,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     let prev = new Map<string, number>(arrival);
-    for (let round = 0; round <= Math.min(MAX_ROUNDS, routes.length + stops.length + 1); round += 1) {
+    for (
+        let round = 0;
+        round <= Math.min(MAX_ROUNDS, routes.length + stops.length + 1);
+        round += 1
+    ) {
         currentRound = round;
         yield snap(`Round ${round}: at most ${round} ride(s) are allowed.`, 1);
-        yield snap(`Boarding labels come from round ${Math.max(0, round - 1)}; transfers add ${transferTime}.`, 2);
+        yield snap(
+            `Boarding labels come from round ${Math.max(0, round - 1)}; transfers add ${transferTime}.`,
+            2,
+        );
 
         let improvedThisRound = false;
         const improvedStops: string[] = [];
@@ -161,7 +173,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let ri = 0; ri < routes.length; ri += 1) {
             const route = routes[ri] as { stops: string[]; offsets: number[] };
             for (const key of edgeState.keys()) edgeState.set(key, "idle");
-            for (let i = 0; i + 1 < route.stops.length; i += 1) edgeState.set(`route-${ri}-${i}`, "active");
+            for (let i = 0; i + 1 < route.stops.length; i += 1)
+                edgeState.set(`route-${ri}-${i}`, "active");
             for (const key of nodeState.keys()) nodeState.set(key, "unvisited");
             yield snap(`Scan route ${ri}: ${route.stops.join(" → ")}.`, 3);
 
@@ -170,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let i = 0; i < route.stops.length; i += 1) {
                 const stop = route.stops[i] as string;
                 const ready = (prev.get(stop) ?? Infinity) + (round > 0 ? transferTime : 0);
-                if (ready < boardTime) {
+                if (ready <= boardTime) {
                     boardTime = ready;
                     boardIndex = i;
                 }
@@ -178,14 +191,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (boardIndex < 0 || boardTime === Infinity) continue;
 
             nodeState.set(route.stops[boardIndex] as string, "active");
-            yield snap(
-                `Board route ${ri} at ${route.stops[boardIndex]} at time ${boardTime}.`,
-                4,
-            );
+            yield snap(`Board route ${ri} at ${route.stops[boardIndex]} at time ${boardTime}.`, 4);
 
             for (let i = boardIndex + 1; i < route.stops.length; i += 1) {
                 const stop = route.stops[i] as string;
-                const candidate = boardTime + ((route.offsets[i] as number) - (route.offsets[boardIndex] as number));
+                const candidate =
+                    boardTime +
+                    ((route.offsets[i] as number) - (route.offsets[boardIndex] as number));
                 if (candidate < (arrival.get(stop) ?? Infinity)) {
                     arrival.set(stop, candidate);
                     parent.set(stop, { stop: route.stops[boardIndex] as string, route: ri });
