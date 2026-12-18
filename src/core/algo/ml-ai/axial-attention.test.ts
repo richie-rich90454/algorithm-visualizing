@@ -5,7 +5,7 @@ import mod, { axialAttention } from "./axial-attention";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], rows: number, cols: number): void {
-    expect(frames.length).toBe(5);
+    expect(frames.length).toBe(rows + cols + 3);
     frames.forEach((frame, i) => {
         expect(frame.stepNumber).toBe(i);
         expect(frame.layout).toBe("grid");

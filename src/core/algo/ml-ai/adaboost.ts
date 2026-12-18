@@ -124,8 +124,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const chosen = best;
         if (chosen.error >= 0.5 - 1e-12) {
+            yield {
+                stepNumber: step,
+                entities: makePoints(points.slice(0, n), labels, new Array(n).fill(false)),
+                edges: [],
+                description: `Round ${round + 1}: weighted error ${chosen.error.toFixed(3)} is at least one half, so boosting stops.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: {
+                    round: round + 1,
+                    weightedError: Number(chosen.error.toFixed(6)),
+                    alpha: 0,
+                    weightSum: Number(weights.reduce((sum, w) => sum + w, 0).toFixed(6)),
+                },
+            };
+            step += 1;
             break;
         }
+        yield {
+            stepNumber: step,
+            entities: makePoints(points.slice(0, n), labels, new Array(n).fill(false)),
+            edges: [],
+            description: `Round ${round + 1}: weighted error ${chosen.error.toFixed(3)} is below one half, so the stump is accepted.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: {
+                round: round + 1,
+                weightedError: Number(chosen.error.toFixed(6)),
+                alpha: 0,
+                weightSum: Number(weights.reduce((sum, w) => sum + w, 0).toFixed(6)),
+            },
+        };
+        step += 1;
         const clipped = Math.min(1 - 1e-10, Math.max(1e-10, chosen.error));
         const alpha = 0.5 * Math.log((1 - clipped) / clipped);
         chosen.alpha = alpha;
@@ -185,6 +215,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = 0; k < n; k += 1) {
             normalizedTotal += weights[k] ?? 0;
         }
+        yield {
+            stepNumber: step,
+            entities: makePoints(points.slice(0, n), labels, new Array(n).fill(false)),
+            edges: [],
+            description: `Round ${round + 1}: the rescaled weights are normalized so they sum to ${normalizedTotal.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: {
+                round: round + 1,
+                weightedError: Number(chosen.error.toFixed(6)),
+                alpha: Number(alpha.toFixed(6)),
+                weightSum: Number(normalizedTotal.toFixed(6)),
+                normalized: true,
+            },
+        };
+        step += 1;
 
         const correct: boolean[] = [];
         let hits = 0;
@@ -207,8 +253,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makePoints(points.slice(0, n), labels, correct),
             edges: [],
-            description: `Round ${round + 1}: stump on feature ${chosen.feature} at ${chosen.threshold.toFixed(2)} has weighted error ${chosen.error.toFixed(3)} and alpha ${alpha.toFixed(3)}; accuracy ${(accuracy * 100).toFixed(0)}%.`,
-            codeLineNumber: 3,
+            description: `Round ${round + 1}: the weighted votes of ${ensemble.length} stump(s) classify ${hits} of ${n} points correctly (${(accuracy * 100).toFixed(0)}%).`,
+            codeLineNumber: 4,
             layout: "point",
             meta: {
                 round: round + 1,

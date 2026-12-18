@@ -88,32 +88,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: R, cols: C, output: result.columnAttention.flat(), outCols: C },
     };
     step += 1;
-    yield {
-        stepNumber: step,
-        entities: makeCells(result.rowAttention),
-        edges: [],
-        description: "Row pass: each cell attends to every other cell in its row.",
-        codeLineNumber: 1,
-        layout: "grid",
-        meta: { rows: R, cols: C, output: result.columnAttention.flat(), outCols: C },
-    };
-    step += 1;
+    for (let r = 0; r < R; r += 1) {
+        const rowDone = result.input.map((row, rr) => (rr <= r ? (result.rowAttention[rr] ?? row) : row));
+        yield {
+            stepNumber: step,
+            entities: makeCells(rowDone),
+            edges: [],
+            description: `Row ${r + 1}: each cell attends to every other cell in row ${r + 1}, and B stores the result.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: R, cols: C, output: result.columnAttention.flat(), outCols: C },
+        };
+        step += 1;
+    }
+    for (let c = 0; c < C; c += 1) {
+        const colDone = result.rowAttention.map((row, rr) =>
+            row.map((v, cc) => (cc <= c ? (result.columnAttention[rr]?.[cc] ?? v) : v)),
+        );
+        yield {
+            stepNumber: step,
+            entities: makeCells(colDone),
+            edges: [],
+            description: `Column ${c + 1}: each cell attends down column ${c + 1} of B, and C stores the result.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows: R, cols: C, output: result.columnAttention.flat(), outCols: C },
+        };
+        step += 1;
+    }
     yield {
         stepNumber: step,
         entities: makeCells(result.columnAttention),
         edges: [],
-        description:
-            "Column pass: each cell attends down its column using the row-attended values.",
-        codeLineNumber: 2,
-        layout: "grid",
-        meta: { rows: R, cols: C, output: result.columnAttention.flat(), outCols: C },
-    };
-    step += 1;
-    yield {
-        stepNumber: step,
-        entities: makeCells(result.columnAttention),
-        edges: [],
-        description: "Column-attended values are stored as C.",
+        description: "C now holds every column-attended value.",
         codeLineNumber: 3,
         layout: "grid",
         meta: { rows: R, cols: C, output: result.columnAttention.flat(), outCols: C },

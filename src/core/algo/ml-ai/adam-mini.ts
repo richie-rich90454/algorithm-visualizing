@@ -92,7 +92,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < theta.length; i += 1) {
             m[i] = beta1 * (m[i] ?? 0) + (1 - beta1) * (gradient[i] ?? 0);
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(theta, "comparing"),
+            edges: [],
+            description: `Step ${timeStep}: first moments m = beta1 * m + (1 - beta1) * g for all ${theta.length} parameters.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { step, timeStep, firstMoments: m.slice(), loss: lossAt(theta) },
+        };
+        step += 1;
+
         const blockV: number[] = [];
+        const blockMeanSq: number[] = [];
         for (let b = 0; b < blockCount; b += 1) {
             let sumSq = 0;
             let count = 0;
@@ -102,21 +114,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 count += 1;
             }
             const meanSq = count === 0 ? 0 : sumSq / count;
+            blockMeanSq.push(meanSq);
             v[b] = beta2 * (v[b] ?? 0) + (1 - beta2) * meanSq;
             blockV.push(v[b] ?? 0);
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(theta, "highlight"),
+            edges: [],
+            description: `Step ${timeStep}: block mean squared gradients ${blockMeanSq.map((value) => value.toFixed(4)).join(", ")} update the ${blockCount} shared second moments.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { step, timeStep, blockV, blockMeanSq, loss: lossAt(theta) },
+        };
+        step += 1;
+
         const correction1 = 1 - Math.pow(beta1, timeStep);
         const correction2 = 1 - Math.pow(beta2, timeStep);
         yield {
             stepNumber: step,
             entities: makeBars(theta, "comparing"),
             edges: [],
-            description: `Step ${timeStep}: block second moments ${blockV.map((value) => value.toFixed(4)).join(", ")} after bias correction.`,
-            codeLineNumber: 1 + (t % 2),
+            description: `Step ${timeStep}: bias correction divides m by ${correction1.toFixed(4)} and v by ${correction2.toFixed(4)}.`,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { step, blockV, loss: lossAt(theta) },
+            meta: {
+                step,
+                timeStep,
+                correction1,
+                correction2,
+                correctedFirstMoments: m.map((value) => value / correction1),
+                correctedBlockV: blockV.map((value) => value / correction2),
+                loss: lossAt(theta),
+            },
         };
         step += 1;
+
         for (let i = 0; i < theta.length; i += 1) {
             const b = Math.floor(i / blockSize);
             const mHat = (m[i] ?? 0) / correction1;
@@ -127,10 +160,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(theta, "active"),
             edges: [],
-            description: `Step ${timeStep}: updated all parameters using ${blockCount} shared block second moments.`,
-            codeLineNumber: 3,
+            description: `Step ${timeStep}: each parameter moves by lr * mHat / (sqrt(vHat) + epsilon) using its block's shared second moment.`,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { step, parameters: theta.slice(), loss: lossAt(theta) },
+            meta: { step, timeStep, parameters: theta.slice(), loss: lossAt(theta) },
         };
         step += 1;
     }
@@ -140,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(theta, "sorted"),
         edges: [],
         description: `Done: ${gradients.length} Adam-mini steps, final loss ${lossAt(theta).toFixed(6)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "array",
         meta: { step, parameters: theta.slice(), loss: lossAt(theta), blockCount },
     };
@@ -188,9 +221,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "split the parameters into contiguous blocks and initialize a first moment per parameter and one second moment per block",
-        "for each step update the first moments and each block's mean squared second moment from the gradients",
+        "for each step update every first moment with m = beta1 * m + (1 - beta1) * gradient",
+        "average the squared gradients in each block and update v = beta2 * v + (1 - beta2) * mean",
         "bias-correct both moments for the current step",
-        "update each parameter with its momentum over the square root of its block moment",
+        "update each parameter with theta = theta - lr * mHat / (sqrt(vHat) + epsilon)",
         "done: report the final parameters and loss",
     ],
 };
