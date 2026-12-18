@@ -58,13 +58,19 @@ function tokenize(template: string): Token[] {
     return tokens;
 }
 
-/** Resolve a key against the current context; "." means the context itself. */
-function lookup(context: unknown, key: string): unknown {
+/** Resolve a key against the context stack, innermost first; "." is the top. */
+function lookup(stack: unknown[], key: string): unknown {
     if (key === ".") {
-        return context;
+        return stack[stack.length - 1];
     }
-    if (context !== null && typeof context === "object" && !Array.isArray(context)) {
-        return (context as Record<string, unknown>)[key];
+    for (let i = stack.length - 1; i >= 0; i -= 1) {
+        const context = stack[i];
+        if (context !== null && typeof context === "object" && !Array.isArray(context)) {
+            const value = (context as Record<string, unknown>)[key];
+            if (value !== undefined) {
+                return value;
+            }
+        }
     }
     return undefined;
 }
@@ -172,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     function* renderRange(
         lo: number,
         hi: number,
-        context: unknown,
+        stack: unknown[],
         depth: number,
     ): Generator<VisualFrame, string, unknown> {
         let out = "";
@@ -188,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 out += token.value;
                 yield frame(1, `Emit text ${JSON.stringify(token.value)}.`, out, depth);
             } else if (token.kind === "var" || token.kind === "raw") {
-                const value = toText(lookup(context, token.value));
+                const value = toText(lookup(stack, token.value));
                 out += token.kind === "var" ? escapeHtml(value) : value;
                 yield frame(
                     2,
@@ -197,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     depth,
                 );
             } else if (token.kind === "section" || token.kind === "inverted") {
-                const value = lookup(context, token.value);
+                const value = lookup(stack, token.value);
                 const close = match.get(i) ?? hi;
                 if (token.kind === "section") {
                     if (Array.isArray(value)) {
@@ -208,7 +214,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                             depth,
                         );
                         for (const item of value) {
-                            out += yield* renderRange(i + 1, close, item, depth + 1);
+                            out += yield* renderRange(i + 1, close, [...stack, item], depth + 1);
                         }
                     } else if (!isEmpty(value)) {
                         yield frame(
@@ -217,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                             out,
                             depth,
                         );
-                        out += yield* renderRange(i + 1, close, value, depth + 1);
+                        out += yield* renderRange(i + 1, close, [...stack, value], depth + 1);
                     } else {
                         yield frame(
                             3,
@@ -233,7 +239,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         out,
                         depth,
                     );
-                    out += yield* renderRange(i + 1, close, context, depth + 1);
+                    out += yield* renderRange(i + 1, close, stack, depth + 1);
                 } else {
                     yield frame(
                         4,
@@ -251,7 +257,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return out;
     }
 
-    const rendered = yield* renderRange(0, tokens.length, data, 0);
+    const rendered = yield* renderRange(0, tokens.length, [data], 0);
     cursor = template.length;
     yield frame(
         6,

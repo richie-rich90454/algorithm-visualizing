@@ -22,4 +22,15 @@ describe("Porter Stemmer", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("stems the documented examples", () => {
+        const stem = (word: string): string => {
+            const frames = [...mod.run({ word })];
+            return frames[frames.length - 1]!.meta["stem"] as string;
+        };
+        expect(stem("caresses")).toBe("caress");
+        expect(stem("cats")).toBe("cat");
+        expect(stem("feeding")).toBe("feed");
+        expect(stem("ponies")).toBe("poni");
+    });
 });

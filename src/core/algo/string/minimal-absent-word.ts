@@ -24,13 +24,17 @@ function substringSet(text: string): Set<string> {
     return set;
 }
 
+/** Cap so a large alphabet cannot materialize an unbounded word list. */
+const MAX_WORDS = 20000;
+
 /** Enumerate all words of a fixed length over an alphabet in lexicographic order. */
 function wordsOfLength(alphabet: string[], length: number): string[] {
     let words: string[] = [""];
     for (let k = 0; k < length; k += 1) {
         const next: string[] = [];
-        for (const word of words) {
+        outer: for (const word of words) {
             for (const ch of alphabet) {
+                if (next.length >= MAX_WORDS) break outer;
                 next.push(word + ch);
             }
         }

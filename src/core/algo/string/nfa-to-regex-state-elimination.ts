@@ -228,7 +228,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
         }
 
-        const answer = matrix.get(key(start, accept)) ?? (start === accept ? EPS : NONE);
+        const direct = matrix.get(key(start, accept)) ?? NONE;
+        const answer = start === accept ? star(direct) : direct;
         return {
             stepNumber: step,
             entities,
@@ -315,7 +316,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const answer = matrix.get(key(start, accept)) ?? (start === accept ? EPS : NONE);
+    const direct = matrix.get(key(start, accept)) ?? NONE;
+    const answer = start === accept ? star(direct) : direct;
     yield frame(`Done: the language is ${display(answer)}.`, 6, -1, new Set(), { complete: true });
 }
 

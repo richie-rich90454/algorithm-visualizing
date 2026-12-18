@@ -17,6 +17,101 @@ function stAt(pos: number[], s: EntityState): Map<number, EntityState> {
     return new Map(pos.map((p) => [p, s] as [number, EntityState]));
 }
 
+/** Patience script: recurse between unique-line anchors, LCS fallback in gaps. */
+function patienceScript(a: string[], b: string[]): string[] {
+    const ops: string[] = [];
+    const region = (aLo: number, aHi: number, bLo: number, bHi: number): void => {
+        const countA = new Map<string, number>();
+        for (let i = aLo; i < aHi; i += 1) {
+            const line = a[i] as string;
+            countA.set(line, (countA.get(line) ?? 0) + 1);
+        }
+        const countB = new Map<string, number>();
+        for (let j = bLo; j < bHi; j += 1) {
+            const line = b[j] as string;
+            countB.set(line, (countB.get(line) ?? 0) + 1);
+        }
+        const bPos = new Map<string, number>();
+        for (let j = bLo; j < bHi; j += 1) {
+            const line = b[j] as string;
+            if (countB.get(line) === 1 && countA.get(line) === 1) bPos.set(line, j);
+        }
+        const seq: Array<[number, number]> = [];
+        for (let i = aLo; i < aHi; i += 1) {
+            const pos = bPos.get(a[i] as string);
+            if (pos !== undefined) seq.push([i, pos]);
+        }
+
+        if (seq.length === 0) {
+            const n = aHi - aLo;
+            const m = bHi - bLo;
+            const dp = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+            for (let i = 1; i <= n; i += 1)
+                for (let j = 1; j <= m; j += 1)
+                    dp[i]![j] =
+                        a[aLo + i - 1] === b[bLo + j - 1]
+                            ? (dp[i - 1]![j - 1] as number) + 1
+                            : Math.max(dp[i - 1]![j] as number, dp[i]![j - 1] as number);
+            let i = n;
+            let j = m;
+            const reversed: string[] = [];
+            while (i > 0 || j > 0) {
+                if (i > 0 && j > 0 && a[aLo + i - 1] === b[bLo + j - 1]) {
+                    reversed.push(` ${a[aLo + i - 1]}`);
+                    i -= 1;
+                    j -= 1;
+                } else if (
+                    j > 0 &&
+                    (i === 0 || (dp[i]![j - 1] as number) >= (dp[i - 1]![j] as number))
+                ) {
+                    reversed.push(`+${b[bLo + j - 1]}`);
+                    j -= 1;
+                } else {
+                    reversed.push(`-${a[aLo + i - 1]}`);
+                    i -= 1;
+                }
+            }
+            ops.push(...reversed.reverse());
+            return;
+        }
+
+        const tails: number[] = [];
+        const previous = new Array<number>(seq.length).fill(-1);
+        seq.forEach(([, value], index) => {
+            let lo = 0;
+            let hi = tails.length;
+            while (lo < hi) {
+                const mid = (lo + hi) >> 1;
+                if ((seq[tails[mid] as number] as [number, number])[1] < value) lo = mid + 1;
+                else hi = mid;
+            }
+            if (lo > 0) previous[index] = tails[lo - 1] as number;
+            tails[lo] = index;
+        });
+        const anchors: Array<[number, number]> = [];
+        for (
+            let index = tails.length > 0 ? (tails[tails.length - 1] as number) : -1;
+            index >= 0;
+            index = previous[index] as number
+        ) {
+            anchors.push(seq[index] as [number, number]);
+        }
+        anchors.reverse();
+
+        let ai = aLo;
+        let bi = bLo;
+        for (const [anchorA, anchorB] of anchors) {
+            region(ai, anchorA, bi, anchorB);
+            ops.push(` ${a[anchorA] as string}`);
+            ai = anchorA + 1;
+            bi = anchorB + 1;
+        }
+        region(ai, aHi, bi, bHi);
+    };
+    region(0, a.length, 0, b.length);
+    return ops;
+}
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { a?: string[]; b?: string[] } | null) ?? {};
     const a = t.a ?? ["a", "b", "c"];
@@ -80,22 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const lcsLen = piles.length;
-    const ops: string[] = [];
-    let i = 0,
-        j = 0;
-    while (i < a.length || j < b.length) {
-        if (i < a.length && j < b.length && a[i] === b[j]) {
-            ops.push(` ${a[i]}`);
-            i += 1;
-            j += 1;
-        } else if (j < b.length && (i >= a.length || !a.slice(i).includes(b[j] as string))) {
-            ops.push(`+${b[j]}`);
-            j += 1;
-        } else {
-            ops.push(`-${a[i]}`);
-            i += 1;
-        }
-    }
+    const ops = patienceScript(a, b);
     yield F(tx(a.join("")), `LCS length ${lcsLen}; script:${ops.join(" ")}.`, 3, { ops });
     step += 1;
     yield F(tx(b.join("")), `Diff complete: ${ops.length} ops:${ops.join(" ")}.`, 4, { ops });

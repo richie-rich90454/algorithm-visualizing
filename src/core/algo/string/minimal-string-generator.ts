@@ -29,7 +29,7 @@ import { makeCharacters } from "./string-util";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text = task.text ?? "ababac";
+    const text = (task.text ?? "ababac").slice(0, 64);
     const n = text.length;
 
     let step = 0;
