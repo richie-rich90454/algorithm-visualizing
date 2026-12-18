@@ -12,6 +12,21 @@ describe("VoronoiDiagramFortune", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("places the Voronoi vertex at the circumcenter of three sites", () => {
+        const points: Array<[number, number]> = [
+            [0, 0],
+            [4, 0],
+            [0, 3],
+        ];
+        const frames = [...voronoi.run({ points })];
+        const vertexFrame = frames.find((frame) => frame.codeLineNumber === 2)!;
+        expect(vertexFrame.meta.vertices).toBe(1);
+        const vertex = vertexFrame.entities.find((entity) => entity.id.startsWith("v-"))!;
+        // Right triangle: the circumcenter is the midpoint of the hypotenuse.
+        expect(vertex.x).toBeCloseTo(2, 9);
+        expect(vertex.y).toBeCloseTo(1.5, 9);
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = voronoi.run(voronoi.defaultInput);
         let frames = 0;

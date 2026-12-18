@@ -107,16 +107,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [0, 4],
                   [2, 2],
               ];
-    const targets: Vec[] =
+    const fallbackTargets: Vec[] = [
+        [0.2, -0.2],
+        [4.4, 0.3],
+        [3.6, 4.5],
+        [-0.3, 3.8],
+        [2.8, 2.4],
+    ];
+    const targets: Vec[] = controls.map((point, i) =>
         Array.isArray(task.targets) && task.targets.length === controls.length
-            ? task.targets
-            : [
-                  [0.2, -0.2],
-                  [4.4, 0.3],
-                  [3.6, 4.5],
-                  [-0.3, 3.8],
-                  [2.8, 2.4],
-              ];
+            ? task.targets[i]!
+            : (fallbackTargets[i] ?? point),
+    );
     const n = controls.length;
 
     let step = 0;
