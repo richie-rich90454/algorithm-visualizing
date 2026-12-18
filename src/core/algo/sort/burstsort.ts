@@ -122,7 +122,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
-    arr.sort((a, b) => a - b);
     yield {
         stepNumber: step,
         entities: makeBars(

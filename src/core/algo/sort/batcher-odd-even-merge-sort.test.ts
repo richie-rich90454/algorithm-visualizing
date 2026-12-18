@@ -19,4 +19,18 @@ describe("Batcher Odd-Even Merge Sort", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("sorts like the reference sort (oracle: Array.prototype.sort)", () => {
+        for (const input of [
+            mod.defaultInput as number[],
+            [5, 4, 3, 1, 2],
+            [3, 3, 1, 2, 2],
+            [2, 1],
+            [-2, 5, 0, -2],
+            [],
+        ]) {
+            const frames = [...mod.run(input)];
+            const values = frames.at(-1)!.entities.map((e) => e.value as number);
+            expect(values).toEqual([...input].sort((a, b) => a - b));
+        }
+    });
 });

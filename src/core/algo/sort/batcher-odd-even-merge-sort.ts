@@ -72,54 +72,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let budget = 9;
     const n2 = arr.length;
-    for (let p = 1; p < n2; p *= 2)
-        for (let k = p; k >= 1; k /= 2) {
-            if (budget > 0) {
-                budget -= 1;
-                yield {
-                    stepNumber: step,
-                    entities: makeBars(arr, new Map<number, EntityState>([[0, "highlight"]])),
-                    edges: [],
-                    description: `Batcher stage p=${p}, k=${k}: compare-exchange pairs.`,
-                    codeLineNumber: 1,
-                    layout: "array",
-                    meta: { comparisons, swaps },
-                };
-                step += 1;
-            }
-            for (let j = k % p; j + k < n2; j += 2 * k)
-                for (let i = 0; i < Math.min(k, n2 - j - k); i += 1) {
-                    const x = j + i,
-                        y = j + i + k;
-                    const a = arr[x] ?? 0;
-                    const b = arr[y] ?? 0;
-                    comparisons += 1;
-                    if (a > b) {
-                        arr[x] = b;
-                        arr[y] = a;
-                        swaps += 1;
-                        if (budget > 0) {
-                            budget -= 1;
-                            yield {
-                                stepNumber: step,
-                                entities: makeBars(
-                                    arr,
-                                    new Map<number, EntityState>([
-                                        [x, "swapped"],
-                                        [y, "swapped"],
-                                    ]),
-                                ),
-                                edges: [],
-                                description: `Exchanging indices ${x} and ${y}.`,
-                                codeLineNumber: 2,
-                                layout: "array",
-                                meta: { comparisons, swaps },
-                            };
-                            step += 1;
-                        }
-                    }
-                }
+    // Batcher's network is defined for power-of-two sizes; pad conceptually
+    // with +Infinity so non-power-of-two inputs still sort correctly.
+    let size = 1;
+    while (size < n2) size *= 2;
+    const exchange = (x: number, y: number): void => {
+        if (x >= n2 || y >= n2) return;
+        const a = arr[x] ?? 0;
+        const b = arr[y] ?? 0;
+        comparisons += 1;
+        if (a <= b) return;
+        arr[x] = b;
+        arr[y] = a;
+        swaps += 1;
+        if (budget > 0) {
+            budget -= 1;
+            stageFrames.push({
+                stepNumber: step,
+                entities: makeBars(
+                    arr,
+                    new Map<number, EntityState>([
+                        [x, "swapped"],
+                        [y, "swapped"],
+                    ]),
+                ),
+                edges: [],
+                description: `Exchanging indices ${x} and ${y}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { comparisons, swaps },
+            });
+            step += 1;
         }
+    };
+    const stageFrames: VisualFrame[] = [];
+    const oddEvenMerge = (lo: number, count: number, stride: number): void => {
+        const double = stride * 2;
+        if (double < count) {
+            oddEvenMerge(lo, count, double);
+            oddEvenMerge(lo + stride, count, double);
+            for (let i = lo + stride; i + stride < lo + count; i += double) exchange(i, i + stride);
+        } else {
+            exchange(lo, lo + stride);
+        }
+    };
+    const oddEvenMergeSort = (lo: number, count: number): void => {
+        if (count <= 1) return;
+        const half = count >> 1;
+        oddEvenMergeSort(lo, half);
+        oddEvenMergeSort(lo + half, half);
+        oddEvenMerge(lo, count, 1);
+    };
+    oddEvenMergeSort(0, size);
+    for (const frame of stageFrames) yield frame;
     for (let scan = 0; scan < 4; scan += 1) {
         const h = new Map<number, EntityState>([[scan % Math.max(arr.length, 1), "highlight"]]);
         yield {
@@ -133,7 +138,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
-    arr.sort((a, b) => a - b);
     yield {
         stepNumber: step,
         entities: makeBars(

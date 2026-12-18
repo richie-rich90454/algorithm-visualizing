@@ -71,13 +71,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     let budget = 9;
-    for (let start = 0; start < arr.length; start += 1) {
-        const item = arr[start] ?? 0;
-        let pos = start;
-        for (let i = start + 1; i < arr.length; i += 1) {
-            comparisons += 1;
-            if ((arr[i] ?? 0) < item) pos += 1;
-        }
+    // The value being rotated always sits at arr[start], so every frame stays
+    // a permutation of the input.
+    for (let start = 0; start < arr.length - 1; start += 1) {
+        const rank = (): number => {
+            let pos = start;
+            for (let i = start + 1; i < arr.length; i += 1) {
+                comparisons += 1;
+                if ((arr[i] ?? 0) < (arr[start] ?? 0)) pos += 1;
+            }
+            return pos;
+        };
+        let pos = rank();
         if (pos === start) continue;
         yield {
             stepNumber: step,
@@ -89,35 +94,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ]),
             ),
             edges: [],
-            description: `${item} belongs at index ${pos}; rotating that cycle.`,
+            description: `${arr[start]} belongs at index ${pos}; rotating that cycle.`,
             codeLineNumber: 1,
             layout: "array",
             meta: { comparisons, swaps },
         };
         step += 1;
-        while (item === (arr[pos] ?? -1)) pos += 1;
-        const displaced = arr[pos] ?? 0;
-        arr[pos] = item;
-        arr[start] = displaced;
-        swaps += 1;
-        if (budget > 0) {
-            budget -= 1;
-            yield {
-                stepNumber: step,
-                entities: makeBars(
-                    arr,
-                    new Map<number, EntityState>([
-                        [start, "swapped"],
-                        [pos, "sorted"],
-                    ]),
-                ),
-                edges: [],
-                description: `Rotating cycle: placing ${item} at index ${pos}.`,
-                codeLineNumber: 2,
-                layout: "array",
-                meta: { comparisons, swaps },
-            };
-            step += 1;
+        while (pos !== start) {
+            while (pos < arr.length && arr[pos] === arr[start]) pos += 1;
+            if (pos >= arr.length) break;
+            const displaced = arr[pos] ?? 0;
+            const held = arr[start] ?? 0;
+            arr[pos] = held;
+            arr[start] = displaced;
+            swaps += 1;
+            if (budget > 0) {
+                budget -= 1;
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(
+                        arr,
+                        new Map<number, EntityState>([
+                            [start, "swapped"],
+                            [pos, "sorted"],
+                        ]),
+                    ),
+                    edges: [],
+                    description: `Rotating cycle: placing ${held} at index ${pos}.`,
+                    codeLineNumber: 2,
+                    layout: "array",
+                    meta: { comparisons, swaps },
+                };
+                step += 1;
+            }
+            pos = rank();
         }
     }
     for (let scan = 0; scan < 4; scan += 1) {
@@ -133,7 +143,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
-    arr.sort((a, b) => a - b);
     yield {
         stepNumber: step,
         entities: makeBars(

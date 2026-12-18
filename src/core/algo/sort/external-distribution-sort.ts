@@ -82,7 +82,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Disk starts with one run holding every record.
     let runs: number[][] = [source];
 
-    const maxValue = source.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+    // Shift by the minimum so negative values get ordinary nonnegative digits.
+    const min = source.length > 0 ? Math.min(...source) : 0;
+    const maxValue = source.reduce((max, value) => Math.max(max, value - min), 0);
 
     // Frame 0: the untouched input on disk.
     yield {
@@ -107,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const run of runs) {
             for (const value of run) {
                 reads += 1;
-                const digit = Math.floor(Math.abs(value) / exp) % RADIX;
+                const digit = Math.floor((value - min) / exp) % RADIX;
                 buckets[digit]!.push(value);
                 distributed += 1;
 

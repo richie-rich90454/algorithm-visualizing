@@ -137,17 +137,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
         }
         let q = inverseQuadratic(a, fa, b, fb, c, fc);
-        if (k === 0) {
-            yield {
-                stepNumber: step++,
-                entities: makeBars(a, q, b, 1),
-                edges: [],
-                description: `Fitted x as a quadratic in f(x) through a, b, c and set f = 0: estimate ${q.toFixed(8)}.`,
-                codeLineNumber: 3,
-                layout: "array",
-                meta: { a, b, fa, fb, estimate: q, iterations: 0 },
-            };
-        }
         if (!Number.isFinite(q) || q <= Math.min(a, b) || q >= Math.max(a, b)) {
             q = (a + b) / 2;
             if (!shownFallback) {
@@ -162,6 +151,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     meta: { a, b, fa, fb, estimate: q, iterations: 0 },
                 };
             }
+        }
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(a, q, b, 1),
+                edges: [],
+                description: `Fitted x as a quadratic in f(x) through a, b, c and set f = 0: estimate ${q.toFixed(8)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { a, b, fa, fb, estimate: q, iterations: 0 },
+            };
         }
         const fq = f(q);
         if (k === 0) {

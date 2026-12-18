@@ -131,8 +131,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     /** The chunk at `chunkIndex`, counted from the most significant end. */
     const chunkAt = (value: number, chunkIndex: number): number => {
         const text = padded(value);
-        const end = digits - chunkIndex * chunkSize;
-        const start = Math.max(0, end - chunkSize);
+        const start = chunkIndex * chunkSize;
+        const end = Math.min(digits, start + chunkSize);
         return Number(text.slice(start, end));
     };
 

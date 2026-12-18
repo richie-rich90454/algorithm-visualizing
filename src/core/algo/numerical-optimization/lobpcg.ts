@@ -227,6 +227,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
+    // Seed the Rayleigh quotient and residual so the opening frame is finite.
+    {
+        const ax = matVec(matrix, x);
+        rho = dot(x, ax);
+        residual = norm(ax.map((value, index) => value - rho * (x[index] ?? 0)));
+    }
     yield emit(`Minimize the Rayleigh quotient of a ${n} by ${n} symmetric matrix.`, 0, 0);
 
     for (let k = 0; k < iterations && !converged; k += 1) {
