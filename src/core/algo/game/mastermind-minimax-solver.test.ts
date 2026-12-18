@@ -34,7 +34,8 @@ function feedback(guess: number[], secret: number[]): number {
         }
     }
     let white = 0;
-    for (const [color, count] of guessColors) white += Math.min(count, secretColors.get(color) ?? 0);
+    for (const [color, count] of guessColors)
+        white += Math.min(count, secretColors.get(color) ?? 0);
     return black * (LENGTH + 1) + white;
 }
 
@@ -78,7 +79,9 @@ describe("Mastermind minimax solver", () => {
             if (frame.meta["phase"] !== "filter") continue;
             const guess = frame.meta["guess"] as number[];
             const actual = Number(frame.meta["actual"]);
-            candidates = candidates.filter((candidate) => feedback(guess, decode(candidate)) === actual);
+            candidates = candidates.filter(
+                (candidate) => feedback(guess, decode(candidate)) === actual,
+            );
             expect(candidates.length).toBe(Number(frame.meta["candidates"]));
             expect(candidates).toContain(secretIndex);
         }
@@ -117,7 +120,9 @@ describe("Mastermind minimax solver", () => {
             checked += 1;
 
             const actual = feedback(guess, [1, 2, 3, 4]);
-            candidates = candidates.filter((candidate) => feedback(guess, decode(candidate)) === actual);
+            candidates = candidates.filter(
+                (candidate) => feedback(guess, decode(candidate)) === actual,
+            );
         }
         expect(checked).toBe(2);
     });
@@ -126,7 +131,9 @@ describe("Mastermind minimax solver", () => {
         const input = { secret: [1, 2, 3, 4], maxTurns: 8 };
         const first = [...mod.run(input)];
         const second = [...mod.run(input)];
-        expect(second.map((frame) => frame.description)).toEqual(first.map((frame) => frame.description));
+        expect(second.map((frame) => frame.description)).toEqual(
+            first.map((frame) => frame.description),
+        );
         const referenced = new Set(first.map((frame) => frame.codeLineNumber));
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(referenced.has(line)).toBe(true);

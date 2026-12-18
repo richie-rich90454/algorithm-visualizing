@@ -106,9 +106,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sampleFraction?: number;
         } | null) ?? {};
     const rounds = Math.min(64, Math.max(1, Math.floor(Number(task.rounds ?? 12)) || 12));
-    const seed = Math.floor(Number(task.seed ?? 7)) || 7;
+    const seed = Number.isFinite(task.seed) ? Math.floor(Number(task.seed)) : 7;
     const eavesdropper = task.eavesdropper === true;
-    const sampleFraction = Math.min(0.5, Math.max(0, Number(task.sampleFraction ?? 0.25)));
+    const sampleFraction = Number.isFinite(task.sampleFraction)
+        ? Math.min(0.5, Math.max(0, Number(task.sampleFraction)))
+        : 0.25;
     const random = rng(seed);
     const bit = () => (random() < 0.5 ? 0 : 1);
 

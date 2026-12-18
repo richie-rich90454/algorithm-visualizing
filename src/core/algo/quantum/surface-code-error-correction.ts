@@ -152,7 +152,12 @@ function makeEntities(
             y: Math.floor(k / (cols - 1)) + 0.5,
             width: 0,
             height: 0,
-            metadata: { index: k, row: Math.floor(k / (cols - 1)), col: k % (cols - 1), kind: "check" },
+            metadata: {
+                index: k,
+                row: Math.floor(k / (cols - 1)),
+                col: k % (cols - 1),
+                kind: "check",
+            },
         });
     }
     return entities;
@@ -177,7 +182,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Preparing a ${rows} by ${cols} surface-code patch with ${n} data qubits and ${plaquettes.length} stabilizer checks.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { rows, cols, qubits: n, checks: plaquettes.length, errors: [...errors], syndrome: zeroSyndrome, correction: new Array<number>(n).fill(0), residual: new Array<number>(n).fill(0) },
+        meta: {
+            rows,
+            cols,
+            qubits: n,
+            checks: plaquettes.length,
+            errors: [...errors],
+            syndrome: zeroSyndrome,
+            correction: new Array<number>(n).fill(0),
+            residual: new Array<number>(n).fill(0),
+        },
     };
     step += 1;
 
@@ -188,7 +202,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `X errors are injected on qubit(s) ${errors.join(", ") || "none"}. A red qubit has flipped.`,
         codeLineNumber: 1,
         layout: "point",
-        meta: { rows, cols, qubits: n, checks: plaquettes.length, errors: [...errors], syndrome: zeroSyndrome, correction: new Array<number>(n).fill(0), residual: errorBits },
+        meta: {
+            rows,
+            cols,
+            qubits: n,
+            checks: plaquettes.length,
+            errors: [...errors],
+            syndrome: zeroSyndrome,
+            correction: new Array<number>(n).fill(0),
+            residual: errorBits,
+        },
     };
     step += 1;
 
@@ -199,7 +222,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Measuring Z stabilizers gives the syndrome ${syndrome.join("")}; a red check was flipped by an adjacent X error.`,
         codeLineNumber: 2,
         layout: "point",
-        meta: { rows, cols, qubits: n, checks: plaquettes.length, errors: [...errors], syndrome: [...syndrome], correction: new Array<number>(n).fill(0), residual: errorBits },
+        meta: {
+            rows,
+            cols,
+            qubits: n,
+            checks: plaquettes.length,
+            errors: [...errors],
+            syndrome: [...syndrome],
+            correction: new Array<number>(n).fill(0),
+            residual: errorBits,
+        },
     };
     step += 1;
 
@@ -210,7 +242,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Minimum-weight decoding finds a weight-${population(correction)} correction consistent with the syndrome.`,
         codeLineNumber: 3,
         layout: "point",
-        meta: { rows, cols, qubits: n, checks: plaquettes.length, errors: [...errors], syndrome: [...syndrome], correction: [...correction], residual: errorBits },
+        meta: {
+            rows,
+            cols,
+            qubits: n,
+            checks: plaquettes.length,
+            errors: [...errors],
+            syndrome: [...syndrome],
+            correction: [...correction],
+            residual: errorBits,
+        },
     };
     step += 1;
 
@@ -221,7 +262,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Applying the correction clears every syndrome; residual flips remain on ${population(residual)} qubit(s). Exact toy decoder, not fault-tolerant hardware.`,
         codeLineNumber: 4,
         layout: "point",
-        meta: { rows, cols, qubits: n, checks: plaquettes.length, errors: [...errors], syndrome: [...cleared], correction: [...correction], residual: [...residual], correctionWeight: population(correction), residualWeight: population(residual) },
+        meta: {
+            rows,
+            cols,
+            qubits: n,
+            checks: plaquettes.length,
+            errors: [...errors],
+            syndrome: [...cleared],
+            correction: [...correction],
+            residual: [...residual],
+            correctionWeight: population(correction),
+            residualWeight: population(residual),
+        },
     };
 }
 

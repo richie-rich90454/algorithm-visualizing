@@ -37,7 +37,11 @@ function bruteWidest(strength: number[][], m: number, from: number, to: number):
             const edge = strength[node]?.[next] ?? 0;
             if (edge === 0) continue;
             seen[next] = true;
-            visit(next, seen, Math.min(weakest === Number.POSITIVE_INFINITY ? edge : weakest, edge));
+            visit(
+                next,
+                seen,
+                Math.min(weakest === Number.POSITIVE_INFINITY ? edge : weakest, edge),
+            );
             seen[next] = false;
         }
     };

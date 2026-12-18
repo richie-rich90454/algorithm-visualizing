@@ -25,7 +25,9 @@ function reference(computeBias: number, bathBias: number, rounds: number) {
             }
         }
         dist = next;
-        const ranked = dist.map((probability, index) => ({ probability, index })).sort((a, b) => b.probability - a.probability || a.index - b.index);
+        const ranked = dist
+            .map((probability, index) => ({ probability, index }))
+            .sort((a, b) => b.probability - a.probability || a.index - b.index);
         const sorted = new Array<number>(8).fill(0);
         ranked.forEach((entry, rank) => {
             sorted[rank] = entry.probability;

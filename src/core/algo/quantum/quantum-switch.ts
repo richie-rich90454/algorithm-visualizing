@@ -63,7 +63,9 @@ function multiply(left: number[][], right: number[][]): number[][] {
     ];
     for (let i = 0; i < 2; i += 1) {
         for (let j = 0; j < 2; j += 1) {
-            out[i]![j] = (left[i]?.[0] ?? 0) * (right[0]?.[j] ?? 0) + (left[i]?.[1] ?? 0) * (right[1]?.[j] ?? 0);
+            out[i]![j] =
+                (left[i]?.[0] ?? 0) * (right[0]?.[j] ?? 0) +
+                (left[i]?.[1] ?? 0) * (right[1]?.[j] ?? 0);
         }
     }
     return out;
@@ -71,14 +73,18 @@ function multiply(left: number[][], right: number[][]): number[][] {
 
 /** Apply a 2 by 2 matrix to a two-vector. */
 function applyMatrix(matrix: number[][], vector: number[]): number[] {
-    return [0, 1].map((i) => (matrix[i]?.[0] ?? 0) * (vector[0] ?? 0) + (matrix[i]?.[1] ?? 0) * (vector[1] ?? 0));
+    return [0, 1].map(
+        (i) => (matrix[i]?.[0] ?? 0) * (vector[0] ?? 0) + (matrix[i]?.[1] ?? 0) * (vector[1] ?? 0),
+    );
 }
 
 /** Apply a controlled gate to one branch of the two-qubit state. */
 function applyControlled(state: number[], gate: number[][], control: number): number[] {
     const next = [...state];
     for (let t = 0; t < 2; t += 1) {
-        next[control * 2 + t] = (gate[t]?.[0] ?? 0) * (state[control * 2] ?? 0) + (gate[t]?.[1] ?? 0) * (state[control * 2 + 1] ?? 0);
+        next[control * 2 + t] =
+            (gate[t]?.[0] ?? 0) * (state[control * 2] ?? 0) +
+            (gate[t]?.[1] ?? 0) * (state[control * 2 + 1] ?? 0);
     }
     return next;
 }
@@ -87,7 +93,14 @@ function bars(amplitudes: number[], highlight: number): VisualEntity[] {
     const probabilities = amplitudes.map((value) => value * value);
     const peak = probabilities.indexOf(Math.max(...probabilities));
     return amplitudes.map((amplitude, index) => {
-        const state: EntityState = index === highlight ? "comparing" : index === peak ? "active" : Math.abs(amplitude) > 1e-12 ? "visited" : "idle";
+        const state: EntityState =
+            index === highlight
+                ? "comparing"
+                : index === peak
+                  ? "active"
+                  : Math.abs(amplitude) > 1e-12
+                    ? "visited"
+                    : "idle";
         return {
             id: `bar-${index}`,
             type: "bar",
@@ -138,7 +151,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ];
         for (let t = 0; t < 2; t += 1) {
             for (let u = 0; u < 2; u += 1) {
-                rho[t]![u] = (values[t] ?? 0) * (values[u] ?? 0) + (values[2 + t] ?? 0) * (values[2 + u] ?? 0);
+                rho[t]![u] =
+                    (values[t] ?? 0) * (values[u] ?? 0) +
+                    (values[2 + t] ?? 0) * (values[2 + u] ?? 0);
             }
         }
         return rho;
@@ -194,9 +209,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     yield frame(5, `Combine both branches with equal amplitude.`, -1);
     step += 1;
-    yield frame(6, `Measuring the control finds one with probability ${(((state[2] ?? 0) ** 2 + (state[3] ?? 0) ** 2)).toFixed(4)}.`, -1);
+    yield frame(
+        6,
+        `Measuring the control finds one with probability ${((state[2] ?? 0) ** 2 + (state[3] ?? 0) ** 2).toFixed(4)}.`,
+        -1,
+    );
     step += 1;
-    yield frame(7, `Done: commutator size ${commutator.toFixed(4)}, target purity ${purityOf(state).toFixed(4)}.`, -1);
+    yield frame(
+        7,
+        `Done: commutator size ${commutator.toFixed(4)}, target purity ${purityOf(state).toFixed(4)}.`,
+        -1,
+    );
 }
 
 /** The quantum switch module. */

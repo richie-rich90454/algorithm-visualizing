@@ -144,6 +144,9 @@ export function quantumMst(
                 }
             }
             const weights = candidates.map((j) => (edges[j] as Edge)[2]);
+            if (candidates.length === 0) {
+                continue;
+            }
             const measured = quantumArgMin(weights);
             queries += measured.queries;
             let chosen = candidates[measured.index] as number;

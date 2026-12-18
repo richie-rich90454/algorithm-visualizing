@@ -22,7 +22,11 @@ function shapes(fs: VisualFrame[]): void {
 
 function brute(leaves: number[], i: number, level: number): number {
     if (i >= 27) return leaves[i - 27] ?? 0;
-    const children = [brute(leaves, i * 3, level + 1), brute(leaves, i * 3 + 1, level + 1), brute(leaves, i * 3 + 2, level + 1)];
+    const children = [
+        brute(leaves, i * 3, level + 1),
+        brute(leaves, i * 3 + 1, level + 1),
+        brute(leaves, i * 3 + 2, level + 1),
+    ];
     return level % 2 === 0 ? Math.max(...children) : Math.min(...children);
 }
 

@@ -171,7 +171,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const original = hashBoard(board, keys);
+    // The side key has been XORed once per applied move, so include the parity.
+    const original = (hashBoard(board, keys) ^ (applied % 2 === 1 ? keys.side : 0)) >>> 0;
     yield {
         stepNumber: step,
         entities: cells(),

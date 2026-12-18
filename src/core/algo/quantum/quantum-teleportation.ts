@@ -130,7 +130,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(state, "comparing"),
         edges: [],
-        description: "A Hadamard and a controlled-NOT entangle qubits one and two into a Bell pair.",
+        description:
+            "A Hadamard and a controlled-NOT entangle qubits one and two into a Bell pair.",
         codeLineNumber: 1,
         layout: "array",
         meta: { amplitudes: [...state], gateCount: 2, measured: -1 },
@@ -143,7 +144,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(state, "comparing"),
         edges: [],
-        description: "Alice entangles the input qubit with her Bell qubit and spreads the phase into her first qubit.",
+        description:
+            "Alice entangles the input qubit with her Bell qubit and spreads the phase into her first qubit.",
         codeLineNumber: 2,
         layout: "array",
         meta: { amplitudes: [...state], gateCount: 4, measured: -1 },
@@ -189,7 +191,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(state, "comparing"),
         edges: [],
-        description: m1 === 1 ? "The second classical bit is one, so Bob applies X to his qubit." : "The second classical bit is zero, so Bob skips the X correction.",
+        description:
+            m1 === 1
+                ? "The second classical bit is one, so Bob applies X to his qubit."
+                : "The second classical bit is zero, so Bob skips the X correction.",
         codeLineNumber: 4,
         layout: "array",
         meta: { amplitudes: [...state], gateCount: m1 === 1 ? 5 : 4, measured: outcome },

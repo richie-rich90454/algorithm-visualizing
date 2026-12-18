@@ -55,8 +55,15 @@ function powerMatrix(lambda0: number, lambda1: number, v0: [number, number], k: 
     const scale = 2 * Math.PI * 2 ** k;
     const p: Complex = [Math.cos(scale * lambda0), Math.sin(scale * lambda0)];
     const q: Complex = [Math.cos(scale * lambda1), Math.sin(scale * lambda1)];
-    const components = [[v0[0]!, v1[0]!], [v0[1]!, v1[1]!]];
-    return components.map((row) => components.map((column) => cAdd(cScale(p, row[0]! * column[0]!), cScale(q, row[1]! * column[1]!))));
+    const components = [
+        [v0[0]!, v1[0]!],
+        [v0[1]!, v1[1]!],
+    ];
+    return components.map((row) =>
+        components.map((column) =>
+            cAdd(cScale(p, row[0]! * column[0]!), cScale(q, row[1]! * column[1]!)),
+        ),
+    );
 }
 
 function makeBars(probabilities: number[], highlight: number, final: boolean): VisualEntity[] {
@@ -76,9 +83,15 @@ function makeBars(probabilities: number[], highlight: number, final: boolean): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PcaInput | null) ?? {};
-    let a = typeof task.a === "number" && Number.isFinite(task.a) ? Math.max(0.05, Math.min(0.95, task.a)) : 0.7;
+    let a =
+        typeof task.a === "number" && Number.isFinite(task.a)
+            ? Math.max(0.05, Math.min(0.95, task.a))
+            : 0.7;
     const bound = Math.sqrt(a * (1 - a)) * 0.999;
-    let b = typeof task.b === "number" && Number.isFinite(task.b) ? Math.max(-bound, Math.min(bound, task.b)) : 0.2;
+    let b =
+        typeof task.b === "number" && Number.isFinite(task.b)
+            ? Math.max(-bound, Math.min(bound, task.b))
+            : 0.2;
     if (Math.abs(b) < 1e-9) b = 0;
     const { lambda0, lambda1, v0 } = eigen(a, b);
     const matrices = [0, 1, 2].map((k) => powerMatrix(lambda0, lambda1, v0, k));
@@ -134,7 +147,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 1,
         entities: makeBars(probabilitiesOf(state), -1, false),
         edges: [],
-        description: "The counting register is uniform and the system qubit holds the principal eigenvector of rho.",
+        description:
+            "The counting register is uniform and the system qubit holds the principal eigenvector of rho.",
         codeLineNumber: 1,
         layout: "array",
         meta: metaFor(state, false),
@@ -184,7 +198,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 5,
         entities: makeBars(probs, probs.indexOf(Math.max(...probs)), false),
         edges: [],
-        description: "The inverse Fourier transform converts eigenphases into a peaked distribution over measurement outcomes.",
+        description:
+            "The inverse Fourier transform converts eigenphases into a peaked distribution over measurement outcomes.",
         codeLineNumber: 3,
         layout: "array",
         meta: metaFor(state, false),

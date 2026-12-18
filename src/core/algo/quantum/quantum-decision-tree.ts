@@ -85,7 +85,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const uniform = 1 / Math.sqrt(size);
     const amplitudes: number[] = Array.from({ length: size }, () => uniform);
-    const height = Math.round(Math.log2(size));
+    const height = Math.ceil(Math.log2(size));
     const iterations =
         marked.length === 0
             ? 0

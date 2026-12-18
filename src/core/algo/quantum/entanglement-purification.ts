@@ -81,6 +81,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let pairs = Math.max(1, Math.floor(clamp(task.pairs, 1, 1e12, 1000)));
     let fidelity = f0;
     const history: number[] = [f0];
+    let converged = false;
     let step = 0;
 
     yield {
@@ -126,7 +127,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         pairs = Math.floor((pairs * probability) / 2);
         fidelity = next;
         history.push(fidelity);
-        const converged = fidelity > 1 - 1e-12;
+        const roundConverged = fidelity > 1 - 1e-12;
+        converged = roundConverged;
         yield {
             stepNumber: step++,
             entities: makeBars(history, false),
@@ -136,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "array",
             meta: { fidelity, pairs, round, probability, converged },
         };
-        if (converged) break;
+        if (roundConverged) break;
     }
 
     yield {
@@ -151,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             pairs,
             round: history.length - 1,
             probability: successProbability(fidelity),
-            converged: true,
+            converged,
         },
     };
 }

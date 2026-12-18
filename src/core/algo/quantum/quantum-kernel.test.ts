@@ -24,15 +24,28 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 
 describe("Quantum kernel estimation", () => {
     it("feature states are normalized", () => {
-        for (const point of [[0, 0], [1, 2], [3.1, -0.7]]) {
+        for (const point of [
+            [0, 0],
+            [1, 2],
+            [3.1, -0.7],
+        ]) {
             const state = featureState(point);
-            const norm = state.reduce((sum, amplitude) => sum + amplitude.re ** 2 + amplitude.im ** 2, 0);
+            const norm = state.reduce(
+                (sum, amplitude) => sum + amplitude.re ** 2 + amplitude.im ** 2,
+                0,
+            );
             expect(norm).toBeCloseTo(1, 10);
         }
     });
 
     it("matches the closed-form cosine kernel", () => {
-        const points = [[0, 0], [1, 0], [0, 1], [2.3, -1.1], [-0.5, 3]];
+        const points = [
+            [0, 0],
+            [1, 0],
+            [0, 1],
+            [2.3, -1.1],
+            [-0.5, 3],
+        ];
         for (const x of points) {
             for (const y of points) {
                 expect(quantumKernel(x, y)).toBeCloseTo(closedFormKernel(x, y), 10);
@@ -41,7 +54,12 @@ describe("Quantum kernel estimation", () => {
     });
 
     it("has a unit diagonal, symmetry, and bounded values", () => {
-        const points = [[0.2, 1], [2, -0.4], [-1, 3], [0, 0]];
+        const points = [
+            [0.2, 1],
+            [2, -0.4],
+            [-1, 3],
+            [0, 0],
+        ];
         for (const x of points) {
             expect(quantumKernel(x, x)).toBeCloseTo(1, 10);
         }
@@ -56,11 +74,20 @@ describe("Quantum kernel estimation", () => {
     });
 
     it("Gram matrices are positive semidefinite", () => {
-        const points = [[0, 0], [1, 0], [0, 1], [2, 2]];
+        const points = [
+            [0, 0],
+            [1, 0],
+            [0, 1],
+            [2, 2],
+        ];
         const n = points.length;
         const gram = points.map((x) => points.map((y) => quantumKernel(x, y)));
-        const determinant3 = 1 + 2 * (gram[0]?.[1] as number) * (gram[0]?.[2] as number) * (gram[1]?.[2] as number)
-            - (gram[0]?.[1] as number) ** 2 - (gram[0]?.[2] as number) ** 2 - (gram[1]?.[2] as number) ** 2;
+        const determinant3 =
+            1 +
+            2 * (gram[0]?.[1] as number) * (gram[0]?.[2] as number) * (gram[1]?.[2] as number) -
+            (gram[0]?.[1] as number) ** 2 -
+            (gram[0]?.[2] as number) ** 2 -
+            (gram[1]?.[2] as number) ** 2;
         expect(determinant3).toBeGreaterThanOrEqual(-1e-9);
         let sum = 0;
         for (let i = 0; i < n; i += 1) {

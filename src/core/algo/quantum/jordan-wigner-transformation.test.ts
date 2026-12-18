@@ -10,10 +10,30 @@ type Matrix = Complex[];
 const ZERO: Complex = [0, 0];
 const ONE: Complex = [1, 0];
 
-const I2: Matrix = [[1, 0], [0, 0], [0, 0], [1, 0]];
-const X: Matrix = [[0, 0], [1, 0], [1, 0], [0, 0]];
-const Y: Matrix = [[0, 0], [0, -1], [0, 1], [0, 0]];
-const Z: Matrix = [[1, 0], [0, 0], [0, 0], [-1, 0]];
+const I2: Matrix = [
+    [1, 0],
+    [0, 0],
+    [0, 0],
+    [1, 0],
+];
+const X: Matrix = [
+    [0, 0],
+    [1, 0],
+    [1, 0],
+    [0, 0],
+];
+const Y: Matrix = [
+    [0, 0],
+    [0, -1],
+    [0, 1],
+    [0, 0],
+];
+const Z: Matrix = [
+    [1, 0],
+    [0, 0],
+    [0, 0],
+    [-1, 0],
+];
 
 function add(a: Complex, b: Complex): Complex {
     return [a[0] + b[0], a[1] + b[1]];
@@ -67,7 +87,12 @@ function dagger(a: Matrix, dim: number): Matrix {
 }
 
 function annihilator(n: number, site: number): { matrix: Matrix; dim: number } {
-    const lowering: Matrix = [[0, 0], [1, 0], [0, 0], [0, 0]];
+    const lowering: Matrix = [
+        [0, 0],
+        [1, 0],
+        [0, 0],
+        [0, 0],
+    ];
     let matrix: Matrix = [ONE];
     let dim = 1;
     for (let s = 0; s < n; s += 1) {
@@ -125,12 +150,20 @@ describe("Jordan-Wigner Transformation", () => {
                     if (i === j) {
                         expect(isIdentity(sum, dim)).toBe(true);
                     } else {
-                        expect(sum.every((value) => Math.abs(value[0]) < 1e-12 && Math.abs(value[1]) < 1e-12)).toBe(true);
+                        expect(
+                            sum.every(
+                                (value) => Math.abs(value[0]) < 1e-12 && Math.abs(value[1]) < 1e-12,
+                            ),
+                        ).toBe(true);
                     }
                     const same = matmul(ai, aj, dim);
                     const same2 = matmul(aj, ai, dim);
                     const sameSum = same.map((value, index) => add(value, same2[index] ?? ZERO));
-                    expect(sameSum.every((value) => Math.abs(value[0]) < 1e-12 && Math.abs(value[1]) < 1e-12)).toBe(true);
+                    expect(
+                        sameSum.every(
+                            (value) => Math.abs(value[0]) < 1e-12 && Math.abs(value[1]) < 1e-12,
+                        ),
+                    ).toBe(true);
                 }
             }
         }
@@ -142,8 +175,12 @@ describe("Jordan-Wigner Transformation", () => {
         checkFrames(frames, n);
         for (let site = 0; site < n; site += 1) {
             const prefix = "Z".repeat(site) + "I".repeat(n - site - 1);
-            const lowering = frames.find((f) => f.meta["site"] === site && f.meta["term"] === "lowering");
-            const raising = frames.find((f) => f.meta["site"] === site && f.meta["term"] === "raising");
+            const lowering = frames.find(
+                (f) => f.meta["site"] === site && f.meta["term"] === "lowering",
+            );
+            const raising = frames.find(
+                (f) => f.meta["site"] === site && f.meta["term"] === "raising",
+            );
             expect(lowering?.meta["pauli"]).toBe(`${prefix.slice(0, site)}X${prefix.slice(site)}`);
             expect(raising?.meta["pauli"]).toBe(`${prefix.slice(0, site)}Y${prefix.slice(site)}`);
         }

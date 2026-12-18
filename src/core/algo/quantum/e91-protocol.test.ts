@@ -29,7 +29,9 @@ function finalMeta(frames: VisualFrame[]): Record<string, unknown> {
 
 describe("E91 protocol", () => {
     it("violates the Bell inequality with no eavesdropper", () => {
-        const frames = [...mod.run({ trialsPerSetting: 4000, keyBits: 128, seed: 11, eavesdropper: false })];
+        const frames = [
+            ...mod.run({ trialsPerSetting: 4000, keyBits: 128, seed: 11, eavesdropper: false }),
+        ];
         checkFrames(frames, 5);
         const metaFrame = finalMeta(frames);
         const S = metaFrame["S"] as number;
@@ -41,7 +43,9 @@ describe("E91 protocol", () => {
     });
 
     it("loses the Bell violation under intercept-and-resend", () => {
-        const frames = [...mod.run({ trialsPerSetting: 4000, keyBits: 128, seed: 11, eavesdropper: true })];
+        const frames = [
+            ...mod.run({ trialsPerSetting: 4000, keyBits: 128, seed: 11, eavesdropper: true }),
+        ];
         checkFrames(frames, 5);
         const metaFrame = finalMeta(frames);
         const S = metaFrame["S"] as number;

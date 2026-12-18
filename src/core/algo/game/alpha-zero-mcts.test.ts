@@ -41,7 +41,9 @@ describe("AlphaZeroMcts", () => {
                 const parentN = Number(f.meta.parentNBefore);
                 const c = Number(f.meta.c);
                 for (let i = 0; i < scores.length; i += 1) {
-                    const expected = (q[i] ?? 0) + c * (p[i] ?? 0) * Math.sqrt(parentN) / (1 + (nBefore[i] ?? 0));
+                    const expected =
+                        (q[i] ?? 0) +
+                        (c * (p[i] ?? 0) * Math.sqrt(parentN)) / (1 + (nBefore[i] ?? 0));
                     expect(scores[i]).toBeCloseTo(expected, 9);
                 }
                 let argmax = 0;
@@ -59,7 +61,8 @@ describe("AlphaZeroMcts", () => {
         const visits = last?.meta.visits as number[];
         expect(visits.reduce((a, b) => a + b, 0)).toBe(12);
         let best = 0;
-        for (let i = 1; i < visits.length; i += 1) if ((visits[i] ?? 0) > (visits[best] ?? 0)) best = i;
+        for (let i = 1; i < visits.length; i += 1)
+            if ((visits[i] ?? 0) > (visits[best] ?? 0)) best = i;
         expect(last?.meta.best).toBe(["A", "B", "C", "D"][best]);
         expect(last?.meta.totalVisits).toBe(12);
     });

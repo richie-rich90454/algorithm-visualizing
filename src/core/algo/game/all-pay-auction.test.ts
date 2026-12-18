@@ -71,7 +71,9 @@ describe("AllPayAuction", () => {
         const fs = frames(mod.defaultInput);
         shapes(fs);
         const scan = fs[fs.length - 2];
-        expect(Number(scan?.meta.bestPayoff)).toBeGreaterThanOrEqual(Number(scan?.meta.currentPayoff) - 1e-9);
+        expect(Number(scan?.meta.bestPayoff)).toBeGreaterThanOrEqual(
+            Number(scan?.meta.currentPayoff) - 1e-9,
+        );
         expect(fs.length).toBeLessThan(30);
         const last = fs[fs.length - 1];
         expect(Number(last?.meta.revenue)).toBe(11);

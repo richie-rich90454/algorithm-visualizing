@@ -211,19 +211,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { length?: number; field?: number; keptStates?: number } | null) ?? {};
     const length = Math.max(
         2,
-        Math.min(6, typeof task.length === "number" ? Math.floor(task.length) : 4),
+        Math.min(6, Number.isFinite(task.length) ? Math.floor(Number(task.length)) : 4),
     );
     const evenLength = length % 2 === 0 ? length : length - 1;
-    const g = typeof task.field === "number" ? task.field : 1;
+    const g = Number.isFinite(task.field) ? Number(task.field) : 1;
     const hamiltonian = isingHamiltonian(evenLength, g);
     const ground = exactGroundState(hamiltonian);
     const leftDim = 1 << (evenLength / 2);
     const rightDim = leftDim;
     const result = dmrgTruncate(hamiltonian, ground.vector, leftDim, rightDim);
-    const maxKept =
-        typeof task.keptStates === "number"
-            ? Math.max(1, Math.min(leftDim, Math.floor(task.keptStates)))
-            : leftDim;
+    const maxKept = Number.isFinite(task.keptStates)
+        ? Math.max(1, Math.min(leftDim, Math.floor(Number(task.keptStates))))
+        : leftDim;
 
     let step = 0;
     yield {

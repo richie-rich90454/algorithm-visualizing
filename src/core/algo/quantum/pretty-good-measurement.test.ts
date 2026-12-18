@@ -78,7 +78,10 @@ describe("Pretty-Good Measurement", () => {
             const frames = [...mod.run(testCase)];
             checkFrames(frames, testCase.angles.length);
             const final = frames[frames.length - 1]?.meta;
-            expect(Number(final?.["total"])).toBeCloseTo(reference(testCase.angles, testCase.priors), 10);
+            expect(Number(final?.["total"])).toBeCloseTo(
+                reference(testCase.angles, testCase.priors),
+                10,
+            );
         }
     });
 
@@ -101,10 +104,20 @@ describe("Pretty-Good Measurement", () => {
         expect(Number(final?.["total"])).toBeLessThanOrEqual(1);
     });
 
+    it("handles a single state and identical states without exceeding one", () => {
+        const single = [...mod.run({ angles: [30], priors: [1] })].at(-1)!.meta;
+        expect(Number(single["total"])).toBeCloseTo(1, 10);
+        const identical = [...mod.run({ angles: [30, 30], priors: [0.5, 0.5] })].at(-1)!.meta;
+        expect(Number(identical["total"])).toBeCloseTo(0.5, 10);
+        expect(Number(identical["total"])).toBeLessThanOrEqual(1);
+    });
+
     it("emits deterministic frames and terminates cleanly", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];
-        expect(second.map((frame) => frame.description)).toEqual(first.map((frame) => frame.description));
+        expect(second.map((frame) => frame.description)).toEqual(
+            first.map((frame) => frame.description),
+        );
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;

@@ -41,7 +41,9 @@ describe("ZobristHashing", () => {
         const sideKey = Number(first?.meta.sideKey);
         expect(xKeys.length).toBe(9);
         expect(oKeys.length).toBe(9);
-        expect(Number(first?.meta.hash)).toBe(recompute(new Array(9).fill(0), xKeys, oKeys, sideKey));
+        expect(Number(first?.meta.hash)).toBe(
+            recompute(new Array(9).fill(0), xKeys, oKeys, sideKey),
+        );
         for (const f of fs) {
             if (!Array.isArray(f.meta.board)) continue;
             const board = f.meta.board as number[];
@@ -56,8 +58,9 @@ describe("ZobristHashing", () => {
         const oKeys = first?.meta.oKeys as number[];
         const sideKey = Number(first?.meta.sideKey);
         expect(xKeys[0]! ^ xKeys[0]!).toBe(0);
-        expect(recompute([1, 0, 0, 0, 0, 0, 0, 0, 0], xKeys, oKeys, sideKey))
-            .not.toBe(recompute([0, 1, 0, 0, 0, 0, 0, 0, 0], xKeys, oKeys, sideKey));
+        expect(recompute([1, 0, 0, 0, 0, 0, 0, 0, 0], xKeys, oKeys, sideKey)).not.toBe(
+            recompute([0, 1, 0, 0, 0, 0, 0, 0, 0], xKeys, oKeys, sideKey),
+        );
         const final = fs[fs.length - 1];
         expect(String(final?.meta.hash)).toBe(String(final?.meta.finalHash));
         expect(Number(final?.meta.moves)).toBe(4);

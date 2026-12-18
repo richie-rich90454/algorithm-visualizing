@@ -22,7 +22,10 @@ function kron(a: Complex[][], b: Complex[][]): Complex[][] {
                     const ai = a[i]![j]![1];
                     const br = b[k]![l]![0];
                     const bi = b[k]![l]![1];
-                    result[i * b.length + k]![j * b[k]!.length + l] = [ar * br - ai * bi, ar * bi + ai * br];
+                    result[i * b.length + k]![j * b[k]!.length + l] = [
+                        ar * br - ai * bi,
+                        ar * bi + ai * br,
+                    ];
                 }
             }
         }
@@ -33,32 +36,46 @@ function kron(a: Complex[][], b: Complex[][]): Complex[][] {
 function hadamardPower(n: number): Complex[][] {
     const inv = Math.SQRT1_2;
     let matrix: Complex[][] = [
-        [[inv, 0], [inv, 0]],
-        [[inv, 0], [-inv, 0]],
+        [
+            [inv, 0],
+            [inv, 0],
+        ],
+        [
+            [inv, 0],
+            [-inv, 0],
+        ],
     ];
     for (let q = 1; q < n; q += 1) {
         matrix = kron(matrix, [
-            [[inv, 0], [inv, 0]],
-            [[inv, 0], [-inv, 0]],
+            [
+                [inv, 0],
+                [inv, 0],
+            ],
+            [
+                [inv, 0],
+                [-inv, 0],
+            ],
         ]);
     }
     return matrix;
 }
 
 function multiply(a: Complex[][], b: Complex[][]): Complex[][] {
-    return a.map((row, i) => b[0]!.map((_, j) => {
-        let re = 0;
-        let im = 0;
-        for (let k = 0; k < b.length; k += 1) {
-            const ar = row[k]![0];
-            const ai = row[k]![1];
-            const br = b[k]![j]![0];
-            const bi = b[k]![j]![1];
-            re += ar * br - ai * bi;
-            im += ar * bi + ai * br;
-        }
-        return [re, im] as Complex;
-    }));
+    return a.map((row, i) =>
+        b[0]!.map((_, j) => {
+            let re = 0;
+            let im = 0;
+            for (let k = 0; k < b.length; k += 1) {
+                const ar = row[k]![0];
+                const ai = row[k]![1];
+                const br = b[k]![j]![0];
+                const bi = b[k]![j]![1];
+                re += ar * br - ai * bi;
+                im += ar * bi + ai * br;
+            }
+            return [re, im] as Complex;
+        }),
+    );
 }
 
 /** Independent dense-matrix simulation of the IQP circuit. */

@@ -57,7 +57,11 @@ function makeNodes(
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, depth: Math.floor(Math.log2(index + 1)), onPath: pathSet.has(index) },
+            metadata: {
+                index,
+                depth: Math.floor(Math.log2(index + 1)),
+                onPath: pathSet.has(index),
+            },
         };
     });
 }
@@ -68,7 +72,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const depth = Math.max(1, Math.min(4, Math.floor(task.depth ?? 3)));
     const size = 1 << depth;
     const data = Array.from({ length: size }, (_, i) =>
-        Array.isArray(task.data) && typeof task.data[i] === "number" ? Math.floor(task.data[i]!) : (i + 1) * 10,
+        Array.isArray(task.data) && typeof task.data[i] === "number"
+            ? Math.floor(task.data[i]!)
+            : (i + 1) * 10,
     );
     const address = ((Math.floor(task.address ?? 5) % size) + size) % size;
 

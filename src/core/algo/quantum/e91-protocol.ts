@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Math.max(20, Math.floor(Number(task.trialsPerSetting ?? 2000)) || 2000),
     );
     const keyBits = Math.min(20000, Math.max(8, Math.floor(Number(task.keyBits ?? 64)) || 64));
-    const seed = Math.floor(Number(task.seed ?? 11)) || 11;
+    const seed = Number.isFinite(task.seed) ? Math.floor(Number(task.seed)) : 11;
     const eavesdropper = task.eavesdropper === true;
     const random = rng(seed);
 

@@ -34,14 +34,24 @@ function referenceFlips(board: number[], player: number, index: number): number[
             r += dr;
             c += dc;
         }
-        if (line.length > 0 && r >= 0 && r < SIZE && c >= 0 && c < SIZE && board[r * SIZE + c] === player) {
+        if (
+            line.length > 0 &&
+            r >= 0 &&
+            r < SIZE &&
+            c >= 0 &&
+            c < SIZE &&
+            board[r * SIZE + c] === player
+        ) {
             result.push(...line);
         }
     }
     return result;
 }
 
-function referenceMoves(board: number[], player: number): Array<{ index: number; flips: number[] }> {
+function referenceMoves(
+    board: number[],
+    player: number,
+): Array<{ index: number; flips: number[] }> {
     const moves: Array<{ index: number; flips: number[] }> = [];
     for (let index = 0; index < board.length; index += 1) {
         const flips = referenceFlips(board, player, index);
@@ -123,10 +133,14 @@ describe("Othello (Reversi)", () => {
 
     it("keeps the disc count growing by exactly one per move", () => {
         const frames = [...mod.run(mod.defaultInput)];
-        let previous = (frames[0]!.meta["board"] as number[]).filter((disc) => disc !== EMPTY).length;
+        let previous = (frames[0]!.meta["board"] as number[]).filter(
+            (disc) => disc !== EMPTY,
+        ).length;
         for (const frame of frames) {
             if (String(frame.meta["phase"]) !== "flip") continue;
-            const occupied = (frame.meta["board"] as number[]).filter((disc) => disc !== EMPTY).length;
+            const occupied = (frame.meta["board"] as number[]).filter(
+                (disc) => disc !== EMPTY,
+            ).length;
             expect(occupied).toBe(previous + 1);
             previous = occupied;
         }

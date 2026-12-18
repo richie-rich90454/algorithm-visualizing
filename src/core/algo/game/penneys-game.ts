@@ -66,7 +66,13 @@ function cleanPattern(value: unknown, fallback: string): string {
     return cleaned.length >= 2 && cleaned.length <= 4 ? cleaned : fallback;
 }
 
-function charCell(id: string, char: string, row: number, col: number, state: EntityState): VisualEntity {
+function charCell(
+    id: string,
+    char: string,
+    row: number,
+    col: number,
+    state: EntityState,
+): VisualEntity {
     return {
         id,
         type: "character",
@@ -81,7 +87,13 @@ function charCell(id: string, char: string, row: number, col: number, state: Ent
     };
 }
 
-function textCell(id: string, label: string, row: number, col: number, state: EntityState = "idle"): VisualEntity {
+function textCell(
+    id: string,
+    label: string,
+    row: number,
+    col: number,
+    state: EntityState = "idle",
+): VisualEntity {
     return {
         id,
         type: "cell",
@@ -222,7 +234,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: [
             textCell("swap", `P(B before A)=${swapped.toFixed(4)}`, 0, 0, "sorted"),
             textCell("comp", `1 - P(A before B)=${(1 - probability).toFixed(4)}`, 0, 1),
-            textCell("equal", swapped === 1 - probability || Math.abs(swapped - (1 - probability)) < 1e-12 ? "equal=yes" : "equal=no", 0, 2),
+            textCell(
+                "equal",
+                swapped === 1 - probability || Math.abs(swapped - (1 - probability)) < 1e-12
+                    ? "equal=yes"
+                    : "equal=no",
+                0,
+                2,
+            ),
         ],
         edges: [],
         description: `Swapping the two patterns gives the complementary probability; the two players' chances add to one.`,
@@ -266,10 +285,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: [
             textCell("a", `${patternA} first: ${probability.toFixed(4)}`, 0, 0, "sorted"),
             textCell("b", `${patternB} first: ${(1 - probability).toFixed(4)}`, 0, 1),
-            textCell("cycle", `every pattern has a counter: ${everyPatternBeat ? "yes" : "no"}`, 0, 2),
+            textCell(
+                "cycle",
+                `every pattern has a counter: ${everyPatternBeat ? "yes" : "no"}`,
+                0,
+                2,
+            ),
         ],
         edges: [],
-        description: `Done: ${patternB} beats ${patternA}, and the dominance table shows that no pattern is universally best.`,
+        description: `Done: ${
+            probability > 0.5
+                ? `${patternA} beats ${patternB}`
+                : probability < 0.5
+                  ? `${patternB} beats ${patternA}`
+                  : `${patternA} and ${patternB} are evenly matched`
+        }; ${everyPatternBeat ? "every pattern has a counter" : "no universal counter at this length"}.`,
         codeLineNumber: 6,
         layout: "grid",
         meta: { rows: 1, cols: 3, probability, everyPatternBeat, done: true },

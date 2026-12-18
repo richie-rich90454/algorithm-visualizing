@@ -62,8 +62,7 @@ function makeCells(
     for (let i = 1; i <= Math.floor((n - 1) / 2); i += 1) {
         const j = n - i;
         const x = g[i]! ^ g[j]!;
-        const state: EntityState =
-            i === split ? "comparing" : x === mex ? "active" : "idle";
+        const state: EntityState = i === split ? "comparing" : x === mex ? "active" : "idle";
         cells.push({
             id: `split-${i}`,
             type: "cell" as const,
@@ -163,7 +162,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Done: a nonzero Grundy number means the heap is ${winning ? "a win" : "a loss"} for the player to move.`,
         4,
         makeCells(heap, g, 0, reachable, mex),
-        { table: g.slice(0, heap + 1), mex, winning, reachable: [...reachable].sort((p, q) => p - q) },
+        {
+            table: g.slice(0, heap + 1),
+            mex,
+            winning,
+            reachable: [...reachable].sort((p, q) => p - q),
+        },
     );
 }
 

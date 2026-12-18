@@ -72,7 +72,11 @@ function cells(pay: number[][], highlight: string, mixed: boolean): VisualEntity
                 type: "cell" as const,
                 label: `${FACES[i]} / ${FACES[j]}: ${value > 0 ? "+1" : "-1"}`,
                 value,
-                state: (mixed && i === j ? "sorted" : id === highlight ? "comparing" : "idle") as VisualEntity["state"],
+                state: (mixed && i === j
+                    ? "sorted"
+                    : id === highlight
+                      ? "comparing"
+                      : "idle") as VisualEntity["state"],
                 x: j,
                 y: i,
                 width: 0,
@@ -90,10 +94,7 @@ function rowExpected(p: number, q: number, pay: number[][]): number[] {
     const b = pay[0]?.[1] ?? 0;
     const cc = pay[1]?.[0] ?? 0;
     const d = pay[1]?.[1] ?? 0;
-    return [
-        q * a + (1 - q) * b,
-        q * cc + (1 - q) * d,
-    ];
+    return [q * a + (1 - q) * b, q * cc + (1 - q) * d];
 }
 
 /** Expected column payoff (the negative of the row payoff) by column action. */
@@ -102,10 +103,7 @@ function colExpected(p: number, q: number, pay: number[][]): number[] {
     const b = pay[0]?.[1] ?? 0;
     const cc = pay[1]?.[0] ?? 0;
     const d = pay[1]?.[1] ?? 0;
-    return [
-        -(p * a + (1 - p) * cc),
-        -(p * b + (1 - p) * d),
-    ];
+    return [-(p * a + (1 - p) * cc), -(p * b + (1 - p) * d)];
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -131,7 +129,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(pay, "", false),
         edges: [],
-        description: "Matching Pennies: the row player earns +1 when the coins match and -1 when they differ.",
+        description:
+            "Matching Pennies: the row player earns +1 when the coins match and -1 when they differ.",
         codeLineNumber: 0,
         layout: "grid",
         meta: { rows: 2, cols: 2, pureNE: pure.length },

@@ -34,8 +34,14 @@ const WHITE = 2;
 const BLACK = 3;
 
 const DIRECTIONS: Array<[number, number]> = [
-    [-1, 0], [1, 0], [0, -1], [0, 1],
-    [-1, -1], [-1, 1], [1, -1], [1, 1],
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+    [-1, -1],
+    [-1, 1],
+    [1, -1],
+    [1, 1],
 ];
 
 interface Move {
@@ -71,7 +77,12 @@ function territory(board: number[], size: number, player: number): number {
     return seen.size;
 }
 
-function generateMoves(board: number[], size: number, player: number, limit: number): { moves: Move[]; total: number } {
+function generateMoves(
+    board: number[],
+    size: number,
+    player: number,
+    limit: number,
+): { moves: Move[]; total: number } {
     const moves: Move[] = [];
     let total = 0;
     for (let from = 0; from < board.length; from += 1) {
@@ -124,7 +135,14 @@ function makeCells(
         metadata: {
             row: Math.floor(index / size),
             col: index % size,
-            kind: value === WHITE ? "white" : value === BLACK ? "black" : value === BLOCKED ? "blocked" : "empty",
+            kind:
+                value === WHITE
+                    ? "white"
+                    : value === BLACK
+                      ? "black"
+                      : value === BLOCKED
+                        ? "blocked"
+                        : "empty",
         },
     }));
 }
@@ -170,22 +188,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(0, `${size} by ${size} Amazons board; white moves first with ${total} legal move(s) available.`, new Set(), "idle", {
-        phase: "init",
-    });
+    yield frame(
+        0,
+        `${size} by ${size} Amazons board; white moves first with ${total} legal move(s) available.`,
+        new Set(),
+        "idle",
+        {
+            phase: "init",
+        },
+    );
 
     const sample = moves[0];
     if (sample) {
-        yield frame(1, "Enumerate the moves of every white amazon in a fixed order.", new Set(), "idle", {
-            phase: "enumerate",
-            candidates: moves.length,
-        });
-        yield frame(2, `From amazon ${sample.from}, the first queen move is ${sample.to}.`, new Set([sample.from, sample.to]), "comparing", {
-            phase: "move-generation",
-        });
-        yield frame(3, `From ${sample.to}, the first arrow shot is ${sample.shot}.`, new Set([sample.to, sample.shot]), "comparing", {
-            phase: "shot-generation",
-        });
+        yield frame(
+            1,
+            "Enumerate the moves of every white amazon in a fixed order.",
+            new Set(),
+            "idle",
+            {
+                phase: "enumerate",
+                candidates: moves.length,
+            },
+        );
+        yield frame(
+            2,
+            `From amazon ${sample.from}, the first queen move is ${sample.to}.`,
+            new Set([sample.from, sample.to]),
+            "comparing",
+            {
+                phase: "move-generation",
+            },
+        );
+        yield frame(
+            3,
+            `From ${sample.to}, the first arrow shot is ${sample.shot}.`,
+            new Set([sample.to, sample.shot]),
+            "comparing",
+            {
+                phase: "shot-generation",
+            },
+        );
     }
 
     for (const move of moves) {
@@ -230,20 +272,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (score > bestScore) {
             bestScore = score;
             bestMove = { ...move };
-            yield frame(6, `New best: score ${score} beats the previous best, so keep this move.`, new Set([to, shot]), "sorted", {
-                phase: "best",
-                score,
-                bestMove: `${from}->${to} shot ${shot}`,
-            });
+            yield frame(
+                6,
+                `New best: score ${score} beats the previous best, so keep this move.`,
+                new Set([to, shot]),
+                "sorted",
+                {
+                    phase: "best",
+                    score,
+                    bestMove: `${from}->${to} shot ${shot}`,
+                },
+            );
         }
 
         board[shot] = EMPTY;
         board[to] = EMPTY;
         board[from] = player;
-        yield frame(7, `Undo candidate ${evaluated} and restore the board for the next one.`, new Set([from]), "idle", {
-            phase: "undo",
-            score,
-        });
+        yield frame(
+            7,
+            `Undo candidate ${evaluated} and restore the board for the next one.`,
+            new Set([from]),
+            "idle",
+            {
+                phase: "undo",
+                score,
+            },
+        );
     }
 
     if (bestMove) {
@@ -255,10 +309,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             `Play the best move ${bestMove.from}->${bestMove.to} with arrow at ${bestMove.shot}; final score ${bestScore}.`,
             new Set([bestMove.to, bestMove.shot]),
             "sorted",
-            { phase: "done", bestMove: `${bestMove.from}->${bestMove.to} shot ${bestMove.shot}`, score: bestScore },
+            {
+                phase: "done",
+                bestMove: `${bestMove.from}->${bestMove.to} shot ${bestMove.shot}`,
+                score: bestScore,
+            },
         );
     } else {
-        yield frame(8, "No legal moves remain, so the side to move loses.", new Set(), "error", { phase: "done", pass: true });
+        yield frame(8, "No legal moves remain, so the side to move loses.", new Set(), "error", {
+            phase: "done",
+            pass: true,
+        });
     }
 }
 

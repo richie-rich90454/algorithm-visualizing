@@ -19,7 +19,11 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
         const meta = frame.meta;
-        expect((meta["exploded"] as number) + (meta["detected"] as number) + (meta["pending"] as number)).toBeCloseTo(1, 12);
+        expect(
+            (meta["exploded"] as number) +
+                (meta["detected"] as number) +
+                (meta["pending"] as number),
+        ).toBeCloseTo(1, 12);
     });
 }
 

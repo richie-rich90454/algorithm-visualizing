@@ -49,7 +49,8 @@ describe("LatticeSurgery", () => {
 
                 const expectedProbabilities = [0, 0];
                 for (let i = 0; i < 4; i += 1) {
-                    expectedProbabilities[parity(i)] = (expectedProbabilities[parity(i)] ?? 0) + (amplitudes[i] ?? 0) ** 2;
+                    expectedProbabilities[parity(i)] =
+                        (expectedProbabilities[parity(i)] ?? 0) + (amplitudes[i] ?? 0) ** 2;
                 }
                 const reported = meta?.["parityProbabilities"] as number[];
                 for (let i = 0; i < 2; i += 1) {
@@ -59,9 +60,10 @@ describe("LatticeSurgery", () => {
                 const expectedProb = expectedProbabilities[sector] ?? 0;
                 expect(outcomeProbability).toBeCloseTo(expectedProb, 10);
                 for (let i = 0; i < 4; i += 1) {
-                    const expected = parity(i) === sector && expectedProb > 1e-12
-                        ? (amplitudes[i] ?? 0) / Math.sqrt(expectedProb)
-                        : 0;
+                    const expected =
+                        parity(i) === sector && expectedProb > 1e-12
+                            ? (amplitudes[i] ?? 0) / Math.sqrt(expectedProb)
+                            : 0;
                     expect(projected[i]).toBeCloseTo(expected, 10);
                 }
                 expect(meta?.["repeatProbability"]).toBeCloseTo(1, 10);
@@ -71,7 +73,12 @@ describe("LatticeSurgery", () => {
     });
 
     it("determines parity from the computational basis state", () => {
-        for (const [index, expected] of [[0, 0], [1, 1], [2, 1], [3, 0]]) {
+        for (const [index, expected] of [
+            [0, 0],
+            [1, 1],
+            [2, 1],
+            [3, 0],
+        ]) {
             const amplitudes = [0, 0, 0, 0];
             amplitudes[index as number] = 1;
             const meta = [...mod.run({ amplitudes })][4]?.meta;

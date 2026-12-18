@@ -131,9 +131,10 @@ function makeBars(
 /** The Bernstein-Vazirani generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { qubits?: number; secret?: number } | null) ?? {};
-    const qubits =
-        typeof task.qubits === "number" ? Math.max(1, Math.min(4, Math.floor(task.qubits))) : 3;
-    const secret = typeof task.secret === "number" ? task.secret : 5;
+    const qubits = Number.isFinite(task.qubits)
+        ? Math.max(1, Math.min(4, Math.floor(Number(task.qubits))))
+        : 3;
+    const secret = Number.isFinite(task.secret) ? Number(task.secret) : 5;
     const data = bernsteinVazirani(qubits, secret);
     const size = 1 << data.qubits;
 

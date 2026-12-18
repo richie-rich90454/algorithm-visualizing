@@ -67,7 +67,15 @@ function makeBars(vec: C[], best: number, final: boolean, nQ: number): VisualEnt
     const width = Math.max(1, nQ);
     return vec.map((z, i) => {
         const p = probability(z);
-        const state: EntityState = final ? (i === best ? "sorted" : "idle") : i === best ? "active" : p > 0 ? "comparing" : "idle";
+        const state: EntityState = final
+            ? i === best
+                ? "sorted"
+                : "idle"
+            : i === best
+              ? "active"
+              : p > 0
+                ? "comparing"
+                : "idle";
         return {
             id: `bar-${i}`,
             type: "bar" as const,
@@ -88,14 +96,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number; b?: number; qubits?: number } | null) ?? {};
     const nQ = clampInt(task.qubits ?? 3, 2, 5, 3);
     const N = 1 << nQ;
-    const a = ((Math.floor(Number(task.a ?? 2)) % N) + N) % N;
-    const b = ((Math.floor(Number(task.b ?? 3)) % N) + N) % N;
+    const wrap = (value: unknown, fallback: number): number => {
+        const integer = Math.floor(Number(value));
+        return Number.isFinite(integer) ? ((integer % N) + N) % N : fallback;
+    };
+    const a = wrap(task.a, 2);
+    const b = wrap(task.b, 3);
     const expected = (a + b) % N;
 
-    let vec: C[] = Array.from({ length: N }, (_, i) => (i === a ? { re: 1, im: 0 } : { re: 0, im: 0 }));
+    let vec: C[] = Array.from({ length: N }, (_, i) =>
+        i === a ? { re: 1, im: 0 } : { re: 0, im: 0 },
+    );
 
     let step = 0;
-    const bestIndex = (): number => vec.reduce((best, z, i) => (probability(z) > probability(vec[best]!) ? i : best), 0);
+    const bestIndex = (): number =>
+        vec.reduce((best, z, i) => (probability(z) > probability(vec[best]!) ? i : best), 0);
     const emit = (
         description: string,
         codeLineNumber: number,
@@ -126,24 +141,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(`Register prepared in |${a}> (${nQ} qubits, N = ${N}).`, 0, { phase: "init" });
 
     vec = dft(vec, false);
-    yield emit(`After the Fourier transform every basis state has magnitude 1/sqrt(N) and phase encoding ${a}.`, 1, { phase: "qft" });
+    yield emit(
+        `After the Fourier transform every basis state has magnitude 1/sqrt(N) and phase encoding ${a}.`,
+        1,
+        { phase: "qft" },
+    );
 
     for (let j = 0; j < nQ; j += 1) {
-        const theta = (2 * Math.PI * b * Math.pow(2, j - nQ));
+        const theta = 2 * Math.PI * b * Math.pow(2, j - nQ);
         vec = vec.map((z, k) => {
             if (((k >> j) & 1) === 0) return z;
             const c = Math.cos(theta);
             const s = Math.sin(theta);
             return { re: z.re * c - z.im * s, im: z.re * s + z.im * c };
         });
-        yield emit(`Rotate qubit ${j} by phase ${theta.toFixed(4)} rad where its bit is 1, accumulating +${b}.`, 2, {
-            qubit: j,
-            phase: theta,
-        });
+        yield emit(
+            `Rotate qubit ${j} by phase ${theta.toFixed(4)} rad where its bit is 1, accumulating +${b}.`,
+            2,
+            {
+                qubit: j,
+                phase: theta,
+            },
+        );
     }
 
     vec = dft(vec, true);
-    yield emit(`Inverse Fourier transform converts the accumulated phases back to bit values.`, 3, { phase: "inverse-qft" });
+    yield emit(`Inverse Fourier transform converts the accumulated phases back to bit values.`, 3, {
+        phase: "inverse-qft",
+    });
 
     yield emit(
         `Done: the register holds (${a} + ${b}) mod ${N} = ${expected} with probability ${probability(vec[expected]!).toFixed(6)}.`,

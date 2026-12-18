@@ -42,9 +42,10 @@ function makeBars(amps: Complex[], highlight: number[], final: boolean): VisualE
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as KickbackInput | null) ?? {};
-    const theta = typeof task.theta === "number" && Number.isFinite(task.theta)
-        ? Math.max(0, Math.min(Math.PI, task.theta))
-        : 1.2;
+    const theta =
+        typeof task.theta === "number" && Number.isFinite(task.theta)
+            ? Math.max(0, Math.min(Math.PI, task.theta))
+            : 1.2;
     const ctheta = Math.cos(theta);
     const stheta = Math.sin(theta);
     const flat = (amps: Complex[]): number[] => amps.flatMap((z) => [z[0], z[1]]);
@@ -66,7 +67,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    let state: Complex[] = [[0, 0], [INV_SQRT2, 0], [0, 0], [INV_SQRT2, 0]];
+    let state: Complex[] = [
+        [0, 0],
+        [INV_SQRT2, 0],
+        [0, 0],
+        [INV_SQRT2, 0],
+    ];
     yield {
         stepNumber: 0,
         entities: makeBars(state, [1, 3], false),
@@ -81,18 +87,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 1,
         entities: makeBars(state, [1, 3], false),
         edges: [],
-        description: "The target eigenvalue is a global phase on the target alone; nothing is visible until the control is entangled with it.",
+        description:
+            "The target eigenvalue is a global phase on the target alone; nothing is visible until the control is entangled with it.",
         codeLineNumber: 1,
         layout: "array",
         meta: { ...metaFor(state, false, false, false), eigenvalue: [ctheta, stheta] },
     };
 
-    state = [state[0]!, state[1]!, state[2]!, [state[3]![0] * ctheta - state[3]![1] * stheta, state[3]![0] * stheta + state[3]![1] * ctheta]];
+    state = [
+        state[0]!,
+        state[1]!,
+        state[2]!,
+        [
+            state[3]![0] * ctheta - state[3]![1] * stheta,
+            state[3]![0] * stheta + state[3]![1] * ctheta,
+        ],
+    ];
     yield {
         stepNumber: 2,
         entities: makeBars(state, [3], false),
         edges: [],
-        description: "The controlled phase multiplies the |11> amplitude by exp(i theta), placing the target eigenvalue onto the control branch.",
+        description:
+            "The controlled phase multiplies the |11> amplitude by exp(i theta), placing the target eigenvalue onto the control branch.",
         codeLineNumber: 2,
         layout: "array",
         meta: metaFor(state, true, false, false),
@@ -110,7 +126,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 3,
         entities: makeBars(state, [1, 3], false),
         edges: [],
-        description: "A Hadamard on the control converts the relative phase into different probabilities for measuring control zero or one.",
+        description:
+            "A Hadamard on the control converts the relative phase into different probabilities for measuring control zero or one.",
         codeLineNumber: 3,
         layout: "array",
         meta: metaFor(state, true, true, false),

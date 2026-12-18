@@ -64,7 +64,7 @@ function enumerateImputations(game: Game, step: number): number[][] {
             return;
         }
         const floor = Math.max(lower[index], 0);
-        for (let x = floor; x <= remaining; x += step)
+        for (let x = floor; x <= remaining && out.length < 2000; x += step)
             visit(index + 1, remaining - x, [...current, x]);
     };
     if (step > 0) visit(0, game.vAll, []);

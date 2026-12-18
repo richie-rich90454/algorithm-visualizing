@@ -21,9 +21,7 @@ function checkFrames(frames: VisualFrame[]): void {
 
 function grid(meta: Record<string, MetaValue>): number[][] {
     const raw = meta["grid"];
-    return Array.isArray(raw)
-        ? raw.map((r) => (r as MetaValue[]).map((v) => Number(v)))
-        : [];
+    return Array.isArray(raw) ? raw.map((r) => (r as MetaValue[]).map((v) => Number(v))) : [];
 }
 
 /** Independent brute-force QFI integral for a two-amplitude pure state. */

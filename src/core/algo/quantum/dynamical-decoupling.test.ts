@@ -27,7 +27,12 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 /** Independent analytic zero-pulse phase: 2 * integral of delta0 + A cos(omega t). */
-function analyticFreePhase(delta0: number, amplitude: number, omega: number, total: number): number {
+function analyticFreePhase(
+    delta0: number,
+    amplitude: number,
+    omega: number,
+    total: number,
+): number {
     return 2 * (delta0 * total + (amplitude / omega) * Math.sin(omega * total));
 }
 
@@ -57,7 +62,9 @@ describe("DynamicalDecoupling", () => {
     });
 
     it("reports finite coherence for a modulation ensemble", () => {
-        const frames = [...mod.run({ delta0: 0.4, amplitude: 1, omega: 2 * Math.PI, totalTime: 1 })];
+        const frames = [
+            ...mod.run({ delta0: 0.4, amplitude: 1, omega: 2 * Math.PI, totalTime: 1 }),
+        ];
         const meta = frames[frames.length - 1]?.meta;
         const coherences = meta?.["coherences"] as number[];
         expect(coherences.length).toBe(5);

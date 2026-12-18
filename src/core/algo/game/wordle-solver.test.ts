@@ -86,7 +86,9 @@ describe("Wordle solver", () => {
     it("filters candidates to exactly the words consistent with a pattern", () => {
         const pattern = oracle("spice", "slate");
         const kept = filterCandidates(WORDS, "slate", pattern);
-        expect(kept).toEqual(WORDS.filter((word) => oracle(word, "slate").join("") === pattern.join("")));
+        expect(kept).toEqual(
+            WORDS.filter((word) => oracle(word, "slate").join("") === pattern.join("")),
+        );
         expect(kept).toContain("spice");
     });
 

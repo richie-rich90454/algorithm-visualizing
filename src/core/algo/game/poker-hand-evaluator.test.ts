@@ -43,7 +43,8 @@ function reference(cards: string[]): { category: number; tiebreak: number[] } {
     else if (category === 5 || category === 0) tiebreak = ranks;
     else if (category === 3) tiebreak = [first!.rank, second!.rank, third!.rank];
     else if (category === 2) tiebreak = [first!.rank, second!.rank, third!.rank];
-    else if (category === 1) tiebreak = [first!.rank, second!.rank, third!.rank, groups[3]?.rank ?? 0];
+    else if (category === 1)
+        tiebreak = [first!.rank, second!.rank, third!.rank, groups[3]?.rank ?? 0];
     return { category, tiebreak };
 }
 
@@ -116,7 +117,12 @@ describe("Poker Hand Evaluator", () => {
         for (let i = 1; i < ordered.length; i += 1) {
             expect(compareKeys(keyOf(ordered[i]!), keyOf(ordered[i - 1]!))).toBeGreaterThan(0);
         }
-        expect(compareKeys(keyOf(["KS", "KD", "KC", "9H", "9S"]), keyOf(["KS", "KD", "KC", "4H", "4S"]))).toBeGreaterThan(0);
+        expect(
+            compareKeys(
+                keyOf(["KS", "KD", "KC", "9H", "9S"]),
+                keyOf(["KS", "KD", "KC", "4H", "4S"]),
+            ),
+        ).toBeGreaterThan(0);
     });
 
     it("treats A-2-3-4-5 as a five-high straight", () => {

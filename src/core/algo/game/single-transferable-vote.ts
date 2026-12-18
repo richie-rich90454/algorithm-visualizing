@@ -201,7 +201,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const m = Math.max(
         2,
-        typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1,
+        Math.min(
+            12,
+            typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1,
+        ),
     );
     const seats = typeof task.seats === "number" ? Math.floor(task.seats) : 2;
     const result = solve(ballots, m, seats);

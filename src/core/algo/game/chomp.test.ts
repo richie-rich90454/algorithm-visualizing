@@ -9,6 +9,20 @@ describe("Chomp", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("matches the strategy-stealing theorem on tiny boards", () => {
+        for (const [rows, cols] of [
+            [1, 1],
+            [1, 2],
+            [2, 2],
+            [2, 3],
+            [3, 3],
+        ] as Array<[number, number]>) {
+            const frames = [...chomp.run({ rows, cols })];
+            const winning = Boolean(frames[0]?.meta["winning"]);
+            expect(winning).toBe(!(rows === 1 && cols === 1));
+        }
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = chomp.run(chomp.defaultInput);
         let frames = 0;

@@ -36,15 +36,22 @@ describe("Quantum Zeno effect", () => {
             checkFrames(frames);
             const final = frames[frames.length - 1]!.meta;
             expect(final["survival"] as number).toBeCloseTo(Math.cos(angle) ** (2 * steps), 12);
-            expect(final["unmeasuredEscape"] as number).toBeCloseTo(Math.sin(steps * angle) ** 2, 12);
+            expect(final["unmeasuredEscape"] as number).toBeCloseTo(
+                Math.sin(steps * angle) ** 2,
+                12,
+            );
         }
     });
 
     it("freezes the state better when measurements are more frequent", () => {
         const total = 0.3;
         const coarse = [...mod.run({ angle: total, steps: 1 })].pop()!.meta["survival"] as number;
-        const medium = [...mod.run({ angle: total / 10, steps: 10 })].pop()!.meta["survival"] as number;
-        const fine = [...mod.run({ angle: total / 30, steps: 30 })].pop()!.meta["survival"] as number;
+        const medium = [...mod.run({ angle: total / 10, steps: 10 })].pop()!.meta[
+            "survival"
+        ] as number;
+        const fine = [...mod.run({ angle: total / 30, steps: 30 })].pop()!.meta[
+            "survival"
+        ] as number;
         expect(medium).toBeGreaterThan(coarse);
         expect(fine).toBeGreaterThan(medium);
         expect(fine).toBeGreaterThan(0.99);

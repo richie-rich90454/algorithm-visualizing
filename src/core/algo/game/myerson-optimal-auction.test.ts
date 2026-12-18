@@ -19,9 +19,10 @@ function normalizeBidder(item: RawBidder): { values: number[]; probs: number[] }
     const raw = item.values && item.values.length > 0 ? item.values.slice(0, 6) : [1];
     raw.forEach((value, index) => {
         const v = typeof value === "number" && value > 0 ? value : index + 1;
-        const w = item.weights && typeof item.weights[index] === "number" && item.weights[index]! > 0
-            ? item.weights[index]!
-            : 1;
+        const w =
+            item.weights && typeof item.weights[index] === "number" && item.weights[index]! > 0
+                ? item.weights[index]!
+                : 1;
         const existing = values.indexOf(v);
         if (existing >= 0) weights[existing] = weights[existing]! + w;
         else {
@@ -62,7 +63,10 @@ function decode(code: number, base: number, length: number): number[] {
 }
 
 /** Brute force over every monotone threshold mechanism for two bidders. */
-function bruteForce(a: { values: number[]; probs: number[] }, b: { values: number[]; probs: number[] }): number {
+function bruteForce(
+    a: { values: number[]; probs: number[] },
+    b: { values: number[]; probs: number[] },
+): number {
     const mA = a.values.length;
     const mB = b.values.length;
     let best = 0;
@@ -110,7 +114,12 @@ describe("Myerson Optimal Auction", () => {
     });
 
     it("matches exhaustive search on a symmetric uniform case", () => {
-        const input = { bidders: [{ name: "A", values: [1, 2, 3, 4] }, { name: "B", values: [1, 2, 3, 4] }] };
+        const input = {
+            bidders: [
+                { name: "A", values: [1, 2, 3, 4] },
+                { name: "B", values: [1, 2, 3, 4] },
+            ],
+        };
         const meta = finalMeta(input, 2, 4);
         const a = normalizeBidder(input.bidders[0]!);
         const b = normalizeBidder(input.bidders[1]!);
@@ -126,7 +135,9 @@ describe("Myerson Optimal Auction", () => {
 
     it("references every pseudocode line in the default run", () => {
         const frames = [...mod.run(mod.defaultInput)];
-        expect(new Set(frames.map((frame) => frame.codeLineNumber)).size).toBe(mod.pseudocode?.length ?? 0);
+        expect(new Set(frames.map((frame) => frame.codeLineNumber)).size).toBe(
+            mod.pseudocode?.length ?? 0,
+        );
     });
 
     it("is deterministic across runs", () => {

@@ -91,7 +91,11 @@ function inverseQft(state: Complex[]): Complex[] {
     return result;
 }
 
-function makeBars(probabilities: number[], highlighted: number, state: "pending" | "done"): VisualEntity[] {
+function makeBars(
+    probabilities: number[],
+    highlighted: number,
+    state: "pending" | "done",
+): VisualEntity[] {
     return probabilities.map((probability, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -111,7 +115,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { t?: number; k?: number } | null) ?? {};
     const t = Math.min(6, Math.max(1, typeof task.t === "number" ? Math.floor(task.t) : 3));
     const dimension = 1 << t;
-    const k = Math.min(dimension - 1, Math.max(0, typeof task.k === "number" ? Math.floor(task.k) : 3));
+    const k = Math.min(
+        dimension - 1,
+        Math.max(0, typeof task.k === "number" ? Math.floor(task.k) : 3),
+    );
     const theta = k / dimension;
 
     const state: Complex[] = Array.from({ length: dimension }, () => [0, 0]);
@@ -168,7 +175,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The inverse quantum Fourier transform concentrates probability on outcome ${measured}.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { t, k, phase: theta, estimate: measured / dimension, probability: probabilities[measured]!, outcomes: probabilities },
+        meta: {
+            t,
+            k,
+            phase: theta,
+            estimate: measured / dimension,
+            probability: probabilities[measured]!,
+            outcomes: probabilities,
+        },
     };
     step += 1;
 
@@ -179,7 +193,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Measured ${measured}, giving the phase estimate ${(measured / dimension).toFixed(6)} with probability ${probabilities[measured]!.toFixed(4)}.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { t, k, phase: theta, estimate: measured / dimension, probability: probabilities[measured]!, outcomes: probabilities },
+        meta: {
+            t,
+            k,
+            phase: theta,
+            estimate: measured / dimension,
+            probability: probabilities[measured]!,
+            outcomes: probabilities,
+        },
     };
 }
 

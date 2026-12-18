@@ -35,7 +35,9 @@ interface SurrealInput {
 }
 
 function finiteSorted(values: number[] | undefined): number[] {
-    return Array.from(new Set((values ?? []).filter((value) => Number.isFinite(value)))).sort((a, b) => a - b);
+    return Array.from(new Set((values ?? []).filter((value) => Number.isFinite(value)))).sort(
+        (a, b) => a - b,
+    );
 }
 
 function boundLabel(value: number): string {
@@ -53,31 +55,38 @@ function makeCells(
     result: number | null,
 ): VisualEntity[] {
     const entities: VisualEntity[] = [];
-    left.forEach((value, index) => entities.push({
-        id: `left-${index}`,
-        type: "cell",
-        label: value.toString(),
-        value,
-        state: "active",
-        x: 0,
-        y: 0,
-        width: 0,
-        height: 0,
-        metadata: { row: 0, col: index, side: "left", value },
-    }));
-    right.forEach((value, index) => entities.push({
-        id: `right-${index}`,
-        type: "cell",
-        label: value.toString(),
-        value,
-        state: "active",
-        x: 0,
-        y: 0,
-        width: 0,
-        height: 0,
-        metadata: { row: 1, col: index, side: "right", value },
-    }));
-    const bounds: Array<[string, number]> = [["lower", lower], ["upper", upper]];
+    left.forEach((value, index) =>
+        entities.push({
+            id: `left-${index}`,
+            type: "cell",
+            label: value.toString(),
+            value,
+            state: "active",
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { row: 0, col: index, side: "left", value },
+        }),
+    );
+    right.forEach((value, index) =>
+        entities.push({
+            id: `right-${index}`,
+            type: "cell",
+            label: value.toString(),
+            value,
+            state: "active",
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { row: 1, col: index, side: "right", value },
+        }),
+    );
+    const bounds: Array<[string, number]> = [
+        ["lower", lower],
+        ["upper", upper],
+    ];
     bounds.forEach(([name, value], index) => {
         const state: EntityState = result === null ? "comparing" : "visited";
         entities.push({
@@ -154,7 +163,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 2;
-    for (;;) {
+    // Each pass halves the interval, so 80 passes exceed double precision; the cap
+    // keeps absurdly close bounds from looping forever.
+    for (let guard = 0; guard < 80; guard += 1) {
         yield {
             stepNumber: step,
             entities: makeCells(left, right, lower, upper, depth, null),
@@ -178,7 +189,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const smallestInteger = Math.floor(lower) + 1;
             if (smallestInteger < upper) {
                 const largestInteger = Math.ceil(upper) - 1;
-                result = smallestInteger > 0 ? smallestInteger : largestInteger < 0 ? largestInteger : 0;
+                result =
+                    smallestInteger > 0 ? smallestInteger : largestInteger < 0 ? largestInteger : 0;
             }
         }
 

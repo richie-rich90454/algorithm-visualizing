@@ -22,7 +22,9 @@ function matMul(a: number[][], b: number[][]): number[][] {
 }
 
 function apply(matrix: number[][], vector: number[]): number[] {
-    return matrix.map((row) => row.reduce((sum, value, index) => sum + value * (vector[index] ?? 0), 0));
+    return matrix.map((row) =>
+        row.reduce((sum, value, index) => sum + value * (vector[index] ?? 0), 0),
+    );
 }
 
 /** Independent explicit construction of the Szegedy walk matrix. */
@@ -73,7 +75,11 @@ function walkMatrix(graph: Graph) {
     return { nodes, edges, basis, w };
 }
 
-function vertexProbs(state: number[], edges: Array<{ from: number; to: number }>, count: number): number[] {
+function vertexProbs(
+    state: number[],
+    edges: Array<{ from: number; to: number }>,
+    count: number,
+): number[] {
     const out = new Array<number>(count).fill(0);
     edges.forEach((e, i) => {
         out[e.from] = (out[e.from] ?? 0) + (state[i] ?? 0) ** 2;

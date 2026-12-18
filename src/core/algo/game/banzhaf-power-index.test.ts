@@ -75,7 +75,8 @@ describe("BanzhafPowerIndex", () => {
             const norm = last?.meta.normalized as number[];
             if (totalSwings > 0) {
                 expect(norm.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
-                for (let i = 0; i < n; i += 1) expect(norm[i]).toBeCloseTo((expected[i] ?? 0) / totalSwings, 9);
+                for (let i = 0; i < n; i += 1)
+                    expect(norm[i]).toBeCloseTo((expected[i] ?? 0) / totalSwings, 9);
             }
             for (let i = 0; i < n; i += 1) if (weights[i] === 0) expect(got[i]).toBe(0);
         }

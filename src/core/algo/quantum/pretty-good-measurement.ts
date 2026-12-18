@@ -92,11 +92,18 @@ function inverseSquareRoot(m: Mat2): Mat2 {
         ];
     }
     const raw: Vec2 = [b, high - a];
-    const length = Math.hypot(raw[0], raw[1]) || 1;
-    const first: Vec2 = [raw[0] / length, raw[1] / length];
+    const length = Math.hypot(raw[0], raw[1]);
+    const first: Vec2 =
+        length > 1e-12 ? [raw[0] / length, raw[1] / length] : a >= d ? [1, 0] : [0, 1];
     const second: Vec2 = [-first[1], first[0]];
     const one = scale(projector(first), 1 / Math.sqrt(Math.max(high, 1e-12)));
-    const two = scale(projector(second), 1 / Math.sqrt(Math.max(low, 1e-12)));
+    const two =
+        low > 1e-12
+            ? scale(projector(second), 1 / Math.sqrt(low))
+            : ([
+                  [0, 0],
+                  [0, 0],
+              ] as Mat2);
     return add(one, two);
 }
 

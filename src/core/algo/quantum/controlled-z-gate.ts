@@ -82,8 +82,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [0, 0],
                   [1, 0],
               ] as Complex[]);
-    const norm = Math.sqrt(raw.reduce((sum, z) => sum + z[0] * z[0] + z[1] * z[1], 0)) || 1;
-    const start = raw.map((z) => cMulScalar(z, 1 / norm));
+    const norm = Math.sqrt(raw.reduce((sum, z) => sum + z[0] * z[0] + z[1] * z[1], 0));
+    const start: Complex[] =
+        norm > 1e-12
+            ? raw.map((z) => cMulScalar(z, 1 / norm))
+            : [
+                  [1, 0],
+                  [0, 0],
+                  [0, 0],
+                  [0, 0],
+              ];
     const after = applyCZ(start);
 
     yield {

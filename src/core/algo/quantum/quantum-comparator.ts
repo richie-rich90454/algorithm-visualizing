@@ -131,7 +131,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: 3, cols, a, b, bits, less, equal, greater, focus },
     });
 
-    yield emit(`Load a = ${a} and b = ${b} into ${bits}-bit registers and clear the three flags.`, 0, -1);
+    yield emit(
+        `Load a = ${a} and b = ${b} into ${bits}-bit registers and clear the three flags.`,
+        0,
+        -1,
+    );
     equal = 1;
     yield emit("Initialize the equal flag to one; less and greater start at zero.", 1, -1);
 

@@ -117,11 +117,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let j = bits - 1; j >= 0; j -= 1) {
         yield emit(`Estimate bit ${j}: the least significant bits come first.`, 1, j, 0);
         yield emit(`Apply the controlled power U^(2^${j}) to kick back the phase.`, 2, j, 0);
-        yield emit(`Rotate back by the correction ${correction.toFixed(4)} from known bits.`, 3, j, 0);
+        yield emit(
+            `Rotate back by the correction ${correction.toFixed(4)} from known bits.`,
+            3,
+            j,
+            0,
+        );
 
         const phaseTimes = (phase - correction) * 2 ** j;
         const p0 = Math.cos(Math.PI * phaseTimes) ** 2;
-        yield emit(`Interfere the ancilla: the probability of measuring zero is ${p0.toFixed(3)}.`, 4, j, p0);
+        yield emit(
+            `Interfere the ancilla: the probability of measuring zero is ${p0.toFixed(3)}.`,
+            4,
+            j,
+            p0,
+        );
 
         const bit = p0 > 0.5 ? 0 : 1;
         estimate[j] = bit;

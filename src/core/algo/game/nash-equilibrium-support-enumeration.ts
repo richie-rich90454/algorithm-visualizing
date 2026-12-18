@@ -120,18 +120,27 @@ interface Equilibrium {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { A?: number[][]; B?: number[][] } | null) ?? {};
-    const A: number[][] = Array.isArray(task.A)
-        ? task.A.map((row) => [...row])
-        : [
-              [1, -1],
-              [-1, 1],
-          ];
-    const B: number[][] = Array.isArray(task.B)
-        ? task.B.map((row) => [...row])
-        : [
-              [-1, 1],
-              [1, -1],
-          ];
+    // Support enumeration is exponential in the dimensions, so cap the game size.
+    const A: number[][] = (
+        Array.isArray(task.A)
+            ? task.A
+            : [
+                  [1, -1],
+                  [-1, 1],
+              ]
+    )
+        .slice(0, 5)
+        .map((row) => [...row].slice(0, 5));
+    const B: number[][] = (
+        Array.isArray(task.B)
+            ? task.B
+            : [
+                  [-1, 1],
+                  [1, -1],
+              ]
+    )
+        .slice(0, 5)
+        .map((row) => [...row].slice(0, 5));
     const m = A.length;
     const n = m > 0 ? (A[0] as number[]).length : 0;
     const tol = 1e-7;

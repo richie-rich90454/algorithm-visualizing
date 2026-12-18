@@ -54,16 +54,33 @@ describe("Quantum Triangle Finding", () => {
     });
 
     it("reports triangle-free graphs correctly", () => {
-        const frames = [...mod.run({ vertices: 4, edges: [[0, 1], [1, 2], [2, 3]] })];
+        const frames = [
+            ...mod.run({
+                vertices: 4,
+                edges: [
+                    [0, 1],
+                    [1, 2],
+                    [2, 3],
+                ],
+            }),
+        ];
         checkFrames(frames);
         expect(frames[frames.length - 1]?.meta["found"]).toBe(false);
-        expect(bruteTriangles(4, [[0, 1], [1, 2], [2, 3]])).toBe(0);
+        expect(
+            bruteTriangles(4, [
+                [0, 1],
+                [1, 2],
+                [2, 3],
+            ]),
+        ).toBe(0);
     });
 
     it("finds triangles on a complete graph", () => {
         const input = mod.defaultInput as { vertices: number; edges: Edge[] };
         const frames = [...mod.run(input)];
-        expect(Number(frames[frames.length - 1]?.meta["marked"])).toBe(bruteTriangles(input.vertices, input.edges));
+        expect(Number(frames[frames.length - 1]?.meta["marked"])).toBe(
+            bruteTriangles(input.vertices, input.edges),
+        );
     });
 
     it("terminates cleanly", () => {

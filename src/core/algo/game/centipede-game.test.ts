@@ -67,7 +67,7 @@ describe("Centipede game", () => {
         const final = frames[frames.length - 1]!.meta;
         const actions = final["actions"] as string[];
         const takePayoffs = final["takePayoffs"] as number[];
-        const passPayoffs = (final["passPayoffs"] as Array<number | null>);
+        const passPayoffs = final["passPayoffs"] as Array<number | null>;
         for (let d = 0; d < length - 1; d += 1) {
             const take = takePayoffs[d] as number;
             const pass = passPayoffs[d] as number;

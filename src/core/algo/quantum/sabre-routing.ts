@@ -112,7 +112,10 @@ function makeEntities(
         });
     }
     const edges: VisualEdge[] = coupling.map(([u, v]) => {
-        const highlighted = highlightEdge !== null && ((highlightEdge[0] === u && highlightEdge[1] === v) || (highlightEdge[0] === v && highlightEdge[1] === u));
+        const highlighted =
+            highlightEdge !== null &&
+            ((highlightEdge[0] === u && highlightEdge[1] === v) ||
+                (highlightEdge[0] === v && highlightEdge[1] === u));
         return {
             id: `edge-${u}-${v}`,
             sourceId: `node-${u}`,
@@ -130,7 +133,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const coupling: Array<[number, number]> = Array.isArray(task.coupling)
         ? task.coupling
               .filter((edge) => Array.isArray(edge) && edge.length >= 2)
-              .map((edge) => [Math.max(0, Math.floor(Number(edge[0]))), Math.max(0, Math.floor(Number(edge[1])))])
+              .map((edge) => [
+                  Math.max(0, Math.floor(Number(edge[0]))),
+                  Math.max(0, Math.floor(Number(edge[1]))),
+              ])
         : DEFAULT_COUPLING;
     let nodeCount = 1;
     for (const [u, v] of coupling) nodeCount = Math.max(nodeCount, u + 1, v + 1);
@@ -165,8 +171,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const gate = circuit[frontStart + offset];
             if (!gate) break;
             const [a, b] = gate;
-            const da = (trial[a] ?? 0);
-            const db = (trial[b] ?? 0);
+            const da = trial[a] ?? 0;
+            const db = trial[b] ?? 0;
             const d = distance[da]?.[db] ?? Infinity;
             cost += weight * (Number.isFinite(d) ? d : nodeCount * 4);
             weight *= decay;
@@ -258,7 +264,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         const invBefore = inverseOf(mapping, nodeCount);
-        const scored = makeEntities(nodeCount, coupling, invBefore, [bestEdge[0], bestEdge[1]], bestEdge);
+        const scored = makeEntities(
+            nodeCount,
+            coupling,
+            invBefore,
+            [bestEdge[0], bestEdge[1]],
+            bestEdge,
+        );
         yield {
             stepNumber: step,
             entities: scored.entities,
@@ -284,7 +296,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (logicalV >= 0) (mapping as number[])[logicalV] = bestEdge[0];
         swaps += 1;
         const invAfter = inverseOf(mapping, nodeCount);
-        const applied = makeEntities(nodeCount, coupling, invAfter, [bestEdge[0], bestEdge[1]], bestEdge);
+        const applied = makeEntities(
+            nodeCount,
+            coupling,
+            invAfter,
+            [bestEdge[0], bestEdge[1]],
+            bestEdge,
+        );
         yield {
             stepNumber: step,
             entities: applied.entities,

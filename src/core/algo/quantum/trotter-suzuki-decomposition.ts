@@ -199,7 +199,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const order = task.order === 2 ? 2 : 1;
     const counts: number[] =
         Array.isArray(task.slices) && task.slices.length > 0
-            ? task.slices.map((n) => Math.max(1, Math.floor(n)))
+            ? task.slices.slice(0, 12).map((n) => {
+                  const value = Math.floor(Number(n));
+                  return Number.isFinite(value) ? Math.min(4096, Math.max(1, value)) : 1;
+              })
             : [1, 2, 4, 8, 16];
     const exact = exactEvolution(a, b, t);
     const errors: number[] = [];

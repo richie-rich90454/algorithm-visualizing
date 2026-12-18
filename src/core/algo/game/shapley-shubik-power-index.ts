@@ -25,7 +25,12 @@ function* permutations(items: number[]): Generator<number[]> {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { weights?: number[]; quota?: number } | null) ?? {};
-    const weights = task.weights ?? [4, 3, 2, 1];
+    // Enumerating all orderings is n!, so cap the number of voters.
+    const weights = (
+        Array.isArray(task.weights) && task.weights.length > 0
+            ? task.weights.slice(0, 8)
+            : [4, 3, 2, 1]
+    ).map((w) => (typeof w === "number" && Number.isFinite(w) ? w : 0));
     const quota = typeof task.quota === "number" ? task.quota : 6;
     const n = weights.length;
     const winning = (coalition: number[]): boolean =>

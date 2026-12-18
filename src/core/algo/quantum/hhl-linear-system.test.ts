@@ -25,18 +25,33 @@ function checkFrames(frames: VisualFrame[]): void {
 function solve2x2(a: number[][], b: number[]): number[] {
     const [[p, q], [r, s]] = a as [[number, number], [number, number]];
     const det = p * s - q * r;
-    return [
-        ((b[0] ?? 0) * s - q * (b[1] ?? 0)) / det,
-        (p * (b[1] ?? 0) - (b[0] ?? 0) * r) / det,
-    ];
+    return [((b[0] ?? 0) * s - q * (b[1] ?? 0)) / det, (p * (b[1] ?? 0) - (b[0] ?? 0) * r) / det];
 }
 
 describe("HhlLinearSystem", () => {
     it("matches Cramer's rule and reproduces b on several symmetric systems", () => {
         const cases = [
-            { a: [[2, 1], [1, 2]], b: [1, 0] },
-            { a: [[4, 2], [2, 5]], b: [3, -1] },
-            { a: [[3, 0], [0, 7]], b: [2, 4] },
+            {
+                a: [
+                    [2, 1],
+                    [1, 2],
+                ],
+                b: [1, 0],
+            },
+            {
+                a: [
+                    [4, 2],
+                    [2, 5],
+                ],
+                b: [3, -1],
+            },
+            {
+                a: [
+                    [3, 0],
+                    [0, 7],
+                ],
+                b: [2, 4],
+            },
         ];
         for (const testCase of cases) {
             const frames = [...mod.run(testCase)];
@@ -55,7 +70,15 @@ describe("HhlLinearSystem", () => {
     });
 
     it("records eigenvalues and inverse-scaled projections", () => {
-        const frames = [...mod.run({ a: [[2, 1], [1, 2]], b: [1, 0] })];
+        const frames = [
+            ...mod.run({
+                a: [
+                    [2, 1],
+                    [1, 2],
+                ],
+                b: [1, 0],
+            }),
+        ];
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
         const eigenvalues = final?.["eigenvalues"] as number[];

@@ -142,10 +142,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: makeBars(state, "comparing"),
         edges: [],
-        description: "Two Bell pairs are ready: qubits 0-1 and 2-3. Qubits 0 and 3 have never interacted.",
+        description:
+            "Two Bell pairs are ready: qubits 0-1 and 2-3. Qubits 0 and 3 have never interacted.",
         codeLineNumber: 0,
         layout: "array",
-        meta: { amplitudes: [...state], outcome: -1, probabilities: outcomeProbabilities(state), outer: outerPair(state), corrected: false },
+        meta: {
+            amplitudes: [...state],
+            outcome: -1,
+            probabilities: outcomeProbabilities(state),
+            outer: outerPair(state),
+            corrected: false,
+        },
     };
 
     state = cnot(state, 1, 2);
@@ -153,10 +160,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: makeBars(state, "comparing"),
         edges: [],
-        description: "A controlled-NOT from qubit 1 to qubit 2 begins the Bell measurement on the middle qubits.",
+        description:
+            "A controlled-NOT from qubit 1 to qubit 2 begins the Bell measurement on the middle qubits.",
         codeLineNumber: 1,
         layout: "array",
-        meta: { amplitudes: [...state], outcome: -1, probabilities: outcomeProbabilities(state), outer: outerPair(state), corrected: false },
+        meta: {
+            amplitudes: [...state],
+            outcome: -1,
+            probabilities: outcomeProbabilities(state),
+            outer: outerPair(state),
+            corrected: false,
+        },
     };
 
     state = hadamard(state, 1);
@@ -165,15 +179,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: makeBars(state, "comparing"),
         edges: [],
-        description: "A Hadamard on qubit 1 completes the Bell basis change; each of the four outcomes is equally likely.",
+        description:
+            "A Hadamard on qubit 1 completes the Bell basis change; each of the four outcomes is equally likely.",
         codeLineNumber: 2,
         layout: "array",
-        meta: { amplitudes: [...state], outcome: -1, probabilities, outer: outerPair(state), corrected: false },
+        meta: {
+            amplitudes: [...state],
+            outcome: -1,
+            probabilities,
+            outer: outerPair(state),
+            corrected: false,
+        },
     };
 
-    const forced = typeof task.measure === "number" && task.measure >= 0 && task.measure <= 3
-        ? Math.floor(task.measure)
-        : -1;
+    const forced =
+        typeof task.measure === "number" && task.measure >= 0 && task.measure <= 3
+            ? Math.floor(task.measure)
+            : -1;
     let best = 0;
     for (let i = 1; i < 4; i += 1) {
         if ((probabilities[i] ?? 0) > (probabilities[best] ?? 0)) best = i;
@@ -190,7 +212,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Measuring the middle qubits gives m1 = ${m1}, m2 = ${m2}; the outer qubits collapse onto a correlated state.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { amplitudes: [...state], outcome, probabilities, outer: outerPair(state), corrected: false },
+        meta: {
+            amplitudes: [...state],
+            outcome,
+            probabilities,
+            outer: outerPair(state),
+            corrected: false,
+        },
     };
 
     const corrected = m2 === 1;

@@ -46,7 +46,9 @@ function makeBars(values: Array<number | null>, focus: number): VisualEntity[] {
         return {
             id: `bar-${index}`,
             type: "bar",
-            label: filled ? `${labels[index]}=${(value as number).toFixed(4)}` : labels[index] ?? "",
+            label: filled
+                ? `${labels[index]}=${(value as number).toFixed(4)}`
+                : (labels[index] ?? ""),
             value: filled ? ((value as number) + 1) / 2 : 0,
             state,
             x: 0,
@@ -64,7 +66,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const values: Array<number | null> = [null, null, null, null];
     let step = 0;
 
-    const frame = (focus: number, description: string, codeLineNumber: number, extra: Record<string, number | string | boolean> = {}): VisualFrame => ({
+    const frame = (
+        focus: number,
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number | string | boolean> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeBars(values, focus),
         edges: [],
@@ -99,13 +106,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finite = (expectation(theta + FINITE_H) - expectation(theta - FINITE_H)) / (2 * FINITE_H);
     const analytic = -Math.sin(theta);
-    yield frame(3, `Finite difference gives ${finite.toFixed(6)} and the exact derivative is ${analytic.toFixed(6)}.`, 5, {
-        finiteDifference: finite,
-        analytic,
-        error: Math.abs((values[3] as number) - analytic),
-    });
+    yield frame(
+        3,
+        `Finite difference gives ${finite.toFixed(6)} and the exact derivative is ${analytic.toFixed(6)}.`,
+        5,
+        {
+            finiteDifference: finite,
+            analytic,
+            error: Math.abs((values[3] as number) - analytic),
+        },
+    );
 
-    yield frame(3, `Done: the measured gradient ${(values[3] as number).toFixed(6)} matches the exact value.`, 6);
+    yield frame(
+        3,
+        `Done: the measured gradient ${(values[3] as number).toFixed(6)} matches the exact value.`,
+        6,
+    );
 }
 
 const module: AlgorithmModule = {

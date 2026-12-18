@@ -144,8 +144,13 @@ describe("LemkeHowsonNash", () => {
             expect(y[0]).toBeGreaterThanOrEqual(-1e-9);
             expect(y[0]).toBeLessThanOrEqual(1 + 1e-9);
             expect(isEquilibrium(A, B, x, y)).toBe(true);
-            const got: [number, number] = [Number(last?.meta.rowPayoff), Number(last?.meta.colPayoff)];
-            expect(brute.some(([u, v]) => Math.abs(u - got[0]) < 1e-5 && Math.abs(v - got[1]) < 1e-5)).toBe(true);
+            const got: [number, number] = [
+                Number(last?.meta.rowPayoff),
+                Number(last?.meta.colPayoff),
+            ];
+            expect(
+                brute.some(([u, v]) => Math.abs(u - got[0]) < 1e-5 && Math.abs(v - got[1]) < 1e-5),
+            ).toBe(true);
         }
     });
 });

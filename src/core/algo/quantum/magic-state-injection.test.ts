@@ -24,10 +24,22 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("Magic state injection", () => {
     it("implements T up to global phase on both outcomes for several inputs", () => {
         const cases: Array<[[number, number], [number, number]]> = [
-            [[1, 0], [0, 0]],
-            [[0, 0], [1, 0]],
-            [[1 / Math.SQRT2, 0], [1 / Math.SQRT2, 0]],
-            [[1 / Math.SQRT2, 0], [0, 1 / Math.SQRT2]],
+            [
+                [1, 0],
+                [0, 0],
+            ],
+            [
+                [0, 0],
+                [1, 0],
+            ],
+            [
+                [1 / Math.SQRT2, 0],
+                [1 / Math.SQRT2, 0],
+            ],
+            [
+                [1 / Math.SQRT2, 0],
+                [0, 1 / Math.SQRT2],
+            ],
         ];
         for (const data of cases) {
             const frames = [...mod.run({ data })];

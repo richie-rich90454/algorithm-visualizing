@@ -107,7 +107,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const phase = c(Math.cos(theta), Math.sin(theta));
     const systemOne = state[3] ?? c(0);
-    state[3] = c(systemOne.re * phase.re - systemOne.im * phase.im, systemOne.re * phase.im + systemOne.im * phase.re);
+    state[3] = c(
+        systemOne.re * phase.re - systemOne.im * phase.im,
+        systemOne.re * phase.im + systemOne.im * phase.re,
+    );
     yield {
         stepNumber: step,
         entities: bars(probsOf(state), [3]),
@@ -149,7 +152,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The Hadamard test returns ${estimate.toFixed(4)}, matching the direct expectation ${directValue.toFixed(4)}.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { theta, phi, p0, p1, estimate, directValue, error: Math.abs(estimate - directValue) },
+        meta: {
+            theta,
+            phi,
+            p0,
+            p1,
+            estimate,
+            directValue,
+            error: Math.abs(estimate - directValue),
+        },
     };
 }
 

@@ -6,7 +6,12 @@ import { describe, expect, it } from "vitest";
 import mod from "./ghz-game";
 import type { VisualFrame } from "@/types";
 
-const SETTINGS: Array<[number, number, number]> = [[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]];
+const SETTINGS: Array<[number, number, number]> = [
+    [0, 0, 0],
+    [0, 1, 1],
+    [1, 0, 1],
+    [1, 1, 0],
+];
 
 function parity(value: number): number {
     let bits = value;

@@ -34,7 +34,10 @@ function oracle(rankings: number[][], candidates: number) {
         const scores = new Map<number, number>();
         for (const candidate of alive.keys()) scores.set(candidate, 0);
         for (const ballot of rankings) {
-            const order = ballot.filter((candidate, position) => alive.get(candidate) && ballot.indexOf(candidate) === position);
+            const order = ballot.filter(
+                (candidate, position) =>
+                    alive.get(candidate) && ballot.indexOf(candidate) === position,
+            );
             order.forEach((candidate, position) => {
                 scores.set(candidate, (scores.get(candidate) ?? 0) + order.length - 1 - position);
             });

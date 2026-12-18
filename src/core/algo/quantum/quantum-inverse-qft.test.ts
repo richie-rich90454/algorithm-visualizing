@@ -45,9 +45,10 @@ describe("Inverse Quantum Fourier Transform", () => {
         const frames = [...mod.run({ qubits: 5, basis: 17 })];
         checkFrames(frames, 32);
         for (const frame of frames) {
-            const values = (frame.meta["spectrum"] as number[]).length > 0
-                ? (frame.meta["spectrum"] as number[])
-                : (frame.meta["input"] as number[]);
+            const values =
+                (frame.meta["spectrum"] as number[]).length > 0
+                    ? (frame.meta["spectrum"] as number[])
+                    : (frame.meta["input"] as number[]);
             expect(values.reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 8);
         }
     });

@@ -111,18 +111,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rating?: number; rd?: number; opponents?: Opponent[] } | null) ?? {};
     const rating = typeof task.rating === "number" ? task.rating : 1500;
     const rd = typeof task.rd === "number" && task.rd > 0 ? task.rd : 200;
-    const opponents: Opponent[] =
-        Array.isArray(task.opponents)
-            ? task.opponents.map((opponent) => ({
-                  rating: Number(opponent.rating) || 1500,
-                  rd: Math.max(1, Number(opponent.rd) || 100),
-                  score: Math.max(0, Math.min(1, Number(opponent.score) || 0)),
-              }))
-            : [
-                  { rating: 1400, rd: 30, score: 1 },
-                  { rating: 1550, rd: 100, score: 0 },
-                  { rating: 1700, rd: 300, score: 0.5 },
-              ];
+    const opponents: Opponent[] = Array.isArray(task.opponents)
+        ? task.opponents.map((opponent) => ({
+              rating: Number(opponent.rating) || 1500,
+              rd: Math.max(1, Number(opponent.rd) || 100),
+              score: Math.max(0, Math.min(1, Number(opponent.score) || 0)),
+          }))
+        : [
+              { rating: 1400, rd: 30, score: 1 },
+              { rating: 1550, rd: 100, score: 0 },
+              { rating: 1700, rd: 300, score: 0.5 },
+          ];
     const gValues: number[] = [];
     const expected: number[] = [];
     let information = 0;

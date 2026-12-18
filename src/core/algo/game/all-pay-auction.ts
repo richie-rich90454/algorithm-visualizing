@@ -138,7 +138,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const maxVal = Math.max(1, ...valuations);
     let bestBid = bids[0] ?? 0;
     let bestPayoff = payoffFromBid(valuations, bids, 0, bestBid);
-    for (let b = 0; b <= maxVal + 2; b += 1) {
+    // Scanning every integer bid is linear in the valuation, so cap the grid.
+    for (let b = 0; b <= Math.min(maxVal + 2, 1000); b += 1) {
         const payoff = payoffFromBid(valuations, bids, 0, b);
         if (payoff > bestPayoff + 1e-12) {
             bestPayoff = payoff;

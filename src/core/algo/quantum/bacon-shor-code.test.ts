@@ -46,7 +46,10 @@ describe("Bacon-Shor Code", () => {
     it("clears the syndrome for every X and Z placement", () => {
         for (let x = 0; x < 9; x += 1) {
             for (let z = 0; z < 9; z += 1) {
-                const result = baconShorCorrect([{ type: "X", index: x }, { type: "Z", index: z }]);
+                const result = baconShorCorrect([
+                    { type: "X", index: x },
+                    { type: "Z", index: z },
+                ]);
                 expect(result.cleared).toBe(true);
                 expect(result.logicalPreserved).toBe(true);
                 expect(result.syndrome.xRow).toBe(bruteDecode(Math.floor(x / 3)));

@@ -5,14 +5,21 @@ import { describe, expect, it } from "vitest";
 import mod from "./coarse-correlated-equilibrium";
 import type { VisualFrame } from "@/types";
 
-function swapGain(payoff: number[][], dist: number[], n: number, m: number, rowPlayer: boolean): number {
+function swapGain(
+    payoff: number[][],
+    dist: number[],
+    n: number,
+    m: number,
+    rowPlayer: boolean,
+): number {
     let worst = -Infinity;
     if (rowPlayer) {
         for (let i = 0; i < n; i += 1) {
             for (let alt = 0; alt < n; alt += 1) {
                 let gain = 0;
                 for (let j = 0; j < m; j += 1) {
-                    gain += (dist[i * m + j] ?? 0) * ((payoff[alt]?.[j] ?? 0) - (payoff[i]?.[j] ?? 0));
+                    gain +=
+                        (dist[i * m + j] ?? 0) * ((payoff[alt]?.[j] ?? 0) - (payoff[i]?.[j] ?? 0));
                 }
                 worst = Math.max(worst, gain);
             }
@@ -22,7 +29,8 @@ function swapGain(payoff: number[][], dist: number[], n: number, m: number, rowP
             for (let alt = 0; alt < m; alt += 1) {
                 let gain = 0;
                 for (let i = 0; i < n; i += 1) {
-                    gain += (dist[i * m + j] ?? 0) * ((payoff[i]?.[alt] ?? 0) - (payoff[i]?.[j] ?? 0));
+                    gain +=
+                        (dist[i * m + j] ?? 0) * ((payoff[i]?.[alt] ?? 0) - (payoff[i]?.[j] ?? 0));
                 }
                 worst = Math.max(worst, gain);
             }
@@ -54,8 +62,12 @@ describe("Coarse correlated equilibrium", () => {
             return seed / 0x80000000;
         };
         for (let trial = 0; trial < 12; trial += 1) {
-            const payoffA = Array.from({ length: 2 }, () => Array.from({ length: 2 }, () => Math.floor(rand() * 7) - 3));
-            const payoffB = Array.from({ length: 2 }, () => Array.from({ length: 2 }, () => Math.floor(rand() * 7) - 3));
+            const payoffA = Array.from({ length: 2 }, () =>
+                Array.from({ length: 2 }, () => Math.floor(rand() * 7) - 3),
+            );
+            const payoffB = Array.from({ length: 2 }, () =>
+                Array.from({ length: 2 }, () => Math.floor(rand() * 7) - 3),
+            );
             const frames = [...mod.run({ payoffA, payoffB, iterations: 30000, seed: trial + 1 })];
             checkFrames(frames);
             const final = frames[frames.length - 1];
@@ -72,8 +84,14 @@ describe("Coarse correlated equilibrium", () => {
     });
 
     it("puts mass on the diagonal in a pure coordination game", () => {
-        const payoffA = [[2, -1], [-1, 2]];
-        const payoffB = [[2, -1], [-1, 2]];
+        const payoffA = [
+            [2, -1],
+            [-1, 2],
+        ];
+        const payoffB = [
+            [2, -1],
+            [-1, 2],
+        ];
         const frames = [...mod.run({ payoffA, payoffB, iterations: 30000, seed: 7 })];
         const dist = frames[frames.length - 1]?.meta["distribution"] as number[];
         expect((dist[0] as number) + (dist[3] as number)).toBeGreaterThan(0.85);

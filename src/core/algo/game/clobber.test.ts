@@ -28,7 +28,14 @@ function moves(board: number[], rows: number, cols: number, player: number): num
                 [r, c - 1],
                 [r, c + 1],
             ]) {
-                if (nr === undefined || nc === undefined || nr < 0 || nr >= rows || nc < 0 || nc >= cols) {
+                if (
+                    nr === undefined ||
+                    nc === undefined ||
+                    nr < 0 ||
+                    nr >= rows ||
+                    nc < 0 ||
+                    nc >= cols
+                ) {
                     continue;
                 }
                 const to = nr * cols + nc;

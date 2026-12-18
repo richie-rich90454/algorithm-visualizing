@@ -27,7 +27,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.isArray(task.leaves) && task.leaves.length >= 2
             ? task.leaves
             : [3, 5, 2, 6, 1, 4, 7, 2];
-    const depth = depthOf(supplied.length);
+    // The tree has 2^(depth+1) - 1 nodes, so cap the depth for long inputs.
+    const depth = Math.min(8, depthOf(supplied.length));
     const leaves = supplied
         .slice(0, 2 ** depth)
         .map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));

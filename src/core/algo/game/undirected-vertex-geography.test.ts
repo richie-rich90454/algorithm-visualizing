@@ -53,10 +53,47 @@ function bruteWinner(vertices: number[], edges: Edge[], start: number): "first" 
 
 describe("UndirectedVertexGeography", () => {
     const cases = [
-        { vertices: [0, 1, 2, 3, 4, 5], edges: [[0, 1], [0, 2], [1, 3], [2, 3], [2, 4], [3, 5], [4, 5]] as Edge[], start: 0 },
-        { vertices: [0, 1, 2], edges: [[0, 1], [1, 2]] as Edge[], start: 1 },
-        { vertices: [0, 1, 2, 3], edges: [[0, 1], [1, 2], [2, 3], [3, 0]] as Edge[], start: 0 },
-        { vertices: [0, 1, 2, 3, 4], edges: [[0, 1], [0, 2], [0, 3], [0, 4]] as Edge[], start: 0 },
+        {
+            vertices: [0, 1, 2, 3, 4, 5],
+            edges: [
+                [0, 1],
+                [0, 2],
+                [1, 3],
+                [2, 3],
+                [2, 4],
+                [3, 5],
+                [4, 5],
+            ] as Edge[],
+            start: 0,
+        },
+        {
+            vertices: [0, 1, 2],
+            edges: [
+                [0, 1],
+                [1, 2],
+            ] as Edge[],
+            start: 1,
+        },
+        {
+            vertices: [0, 1, 2, 3],
+            edges: [
+                [0, 1],
+                [1, 2],
+                [2, 3],
+                [3, 0],
+            ] as Edge[],
+            start: 0,
+        },
+        {
+            vertices: [0, 1, 2, 3, 4],
+            edges: [
+                [0, 1],
+                [0, 2],
+                [0, 3],
+                [0, 4],
+            ] as Edge[],
+            start: 0,
+        },
     ];
 
     it("agrees with an exhaustive game-tree search on the winner", () => {
@@ -65,7 +102,9 @@ describe("UndirectedVertexGeography", () => {
             shapes(fs);
             const last = fs[fs.length - 1];
             expect(last?.meta.winner).toBe(bruteWinner(input.vertices, input.edges, input.start));
-            expect(Number(last?.meta.maxMatching)).toBeGreaterThanOrEqual(Number(last?.meta.maxWithoutStart));
+            expect(Number(last?.meta.maxMatching)).toBeGreaterThanOrEqual(
+                Number(last?.meta.maxWithoutStart),
+            );
             const moves = last?.meta.moves as number[];
             expect(moves[0]).toBe(input.start);
             expect(new Set(moves).size).toBe(moves.length);

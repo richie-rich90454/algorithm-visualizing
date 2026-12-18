@@ -80,7 +80,11 @@ function parity(value: number): number {
 }
 
 /** Bars for the outcome distribution with the required parity highlighted. */
-function makeBars(distribution: number[], requiredParity: number, measured: boolean): VisualEntity[] {
+function makeBars(
+    distribution: number[],
+    requiredParity: number,
+    measured: boolean,
+): VisualEntity[] {
     return distribution.map((probability, index) => {
         let state: EntityState = "idle";
         if (measured) {
@@ -104,9 +108,24 @@ function makeBars(distribution: number[], requiredParity: number, measured: bool
 /** The GHZ game generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { settings?: number[][] } | null) ?? {};
-    const settings = Array.isArray(task.settings) && task.settings.length > 0
-        ? task.settings.map((entry) => [Number(entry[0] ?? 0) & 1, Number(entry[1] ?? 0) & 1, Number(entry[2] ?? 0) & 1] as [number, number, number]).filter(([x, y, z]) => (x ^ y ^ z) === 0)
-        : ([[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]] as Array<[number, number, number]>);
+    const settings =
+        Array.isArray(task.settings) && task.settings.length > 0
+            ? task.settings
+                  .map(
+                      (entry) =>
+                          [
+                              Number(entry[0] ?? 0) & 1,
+                              Number(entry[1] ?? 0) & 1,
+                              Number(entry[2] ?? 0) & 1,
+                          ] as [number, number, number],
+                  )
+                  .filter(([x, y, z]) => (x ^ y ^ z) === 0)
+            : ([
+                  [0, 0, 0],
+                  [0, 1, 1],
+                  [1, 0, 1],
+                  [1, 1, 0],
+              ] as Array<[number, number, number]>);
 
     const ghz: Amplitude[] = Array.from({ length: 8 }, () => [0, 0] as Amplitude);
     ghz[0] = [INV_SQRT2, 0];
@@ -117,7 +136,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(probabilities(ghz), -1, false),
         edges: [],
-        description: "Prepare the GHZ state (|000⟩ + |111⟩)/√2: outcomes 000 and 111 each have probability one half.",
+        description:
+            "Prepare the GHZ state (|000⟩ + |111⟩)/√2: outcomes 000 and 111 each have probability one half.",
         codeLineNumber: 0,
         layout: "array",
         meta: { stage: "prepare", distribution: probabilities(ghz) },
@@ -159,7 +179,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         const winProbability = distribution.reduce(
-            (sum, probability, index) => (parity(index) === requiredParity ? sum + probability : sum),
+            (sum, probability, index) =>
+                parity(index) === requiredParity ? sum + probability : sum,
             0,
         );
         results.push({ setting, winProbability });
@@ -175,7 +196,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const average = results.reduce((sum, result) => sum + result.winProbability, 0) / Math.max(1, results.length);
+    const average =
+        results.reduce((sum, result) => sum + result.winProbability, 0) /
+        Math.max(1, results.length);
     yield {
         stepNumber: step,
         entities: makeBars(probabilities(ghz), -1, false),
@@ -217,7 +240,14 @@ const module: AlgorithmModule = {
     name: "GHZ Game",
     category: "quantum",
     complexity: { time: "O(2^n) simulated", space: "O(2^n) simulated" },
-    defaultInput: { settings: [[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]] },
+    defaultInput: {
+        settings: [
+            [0, 0, 0],
+            [0, 1, 1],
+            [1, 0, 1],
+            [1, 1, 0],
+        ],
+    },
     visualType: "array",
     run,
     pseudocode: [

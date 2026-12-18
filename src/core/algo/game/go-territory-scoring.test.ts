@@ -56,7 +56,12 @@ function reference(board: string[], komi: number): Score {
             const root = find(r * n + c);
             counts.set(root, (counts.get(root) ?? 0) + 1);
             const set = colors.get(root) ?? new Set<string>();
-            for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+            for (const [dr, dc] of [
+                [1, 0],
+                [-1, 0],
+                [0, 1],
+                [0, -1],
+            ] as const) {
                 const nr = r + dr;
                 const nc = c + dc;
                 if (nr < 0 || nr >= n || nc < 0 || nc >= n) continue;

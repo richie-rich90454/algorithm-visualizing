@@ -28,13 +28,18 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 
 describe("Density Matrix Renormalization Group", () => {
     it("diagonalizes a symmetric matrix correctly", () => {
-        const matrix = [[2, 1], [1, 2]];
+        const matrix = [
+            [2, 1],
+            [1, 2],
+        ];
         const result = jacobiEigen(matrix);
         expect(result.values[0]).toBeCloseTo(1, 10);
         expect(result.values[1]).toBeCloseTo(3, 10);
         for (const [index, value] of result.values.entries()) {
             const vector = result.vectors[index]!;
-            const product = matrix.map((row) => row.reduce((sum, a, j) => sum + a * (vector[j] ?? 0), 0));
+            const product = matrix.map((row) =>
+                row.reduce((sum, a, j) => sum + a * (vector[j] ?? 0), 0),
+            );
             for (let i = 0; i < 2; i += 1) {
                 expect(product[i]).toBeCloseTo(value * (vector[i] ?? 0), 9);
             }
@@ -45,7 +50,9 @@ describe("Density Matrix Renormalization Group", () => {
         const h = isingHamiltonian(4, 1);
         const { energy, vector } = exactGroundState(h);
         expect(energy).toBeLessThan(0);
-        const product = h.map((row) => row.reduce((sum, value, j) => sum + value * (vector[j] ?? 0), 0));
+        const product = h.map((row) =>
+            row.reduce((sum, value, j) => sum + value * (vector[j] ?? 0), 0),
+        );
         for (let i = 0; i < vector.length; i += 1) {
             expect(product[i]).toBeCloseTo(energy * (vector[i] ?? 0), 8);
         }

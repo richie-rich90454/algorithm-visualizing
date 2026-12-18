@@ -5,7 +5,12 @@ import { describe, expect, it } from "vitest";
 import mod from "./tit-for-tat-strategy";
 import type { VisualFrame } from "@/types";
 
-type Payoffs = { cc: [number, number]; cd: [number, number]; dc: [number, number]; dd: [number, number] };
+type Payoffs = {
+    cc: [number, number];
+    cd: [number, number];
+    dc: [number, number];
+    dd: [number, number];
+};
 const PAY: Payoffs = { cc: [3, 3], cd: [0, 5], dc: [5, 0], dd: [1, 1] };
 
 /** Reference simulation written as a single forward pass over move pairs. */
@@ -20,7 +25,8 @@ function reference(rounds: number, strategy: string) {
         else if (strategy === "grim") b = history.some((h) => h.includes("D")) ? "D" : "C";
         else if (strategy === "alternator") b = r % 2 === 0 ? "C" : "D";
         const key = `${a}${b}`;
-        const payoff = key === "CC" ? PAY.cc : key === "CD" ? PAY.cd : key === "DC" ? PAY.dc : PAY.dd;
+        const payoff =
+            key === "CC" ? PAY.cc : key === "CD" ? PAY.cd : key === "DC" ? PAY.dc : PAY.dd;
         totalA += payoff[0];
         totalB += payoff[1];
         history.push(key);

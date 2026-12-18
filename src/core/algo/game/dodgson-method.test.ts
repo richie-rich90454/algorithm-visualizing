@@ -94,7 +94,15 @@ describe("Dodgson's Method", () => {
         };
         const cases: Array<{ ballots: number[][]; candidates: number }> = [
             mod.defaultInput as { ballots: number[][]; candidates: number },
-            { ballots: [[0, 1, 2], [0, 2, 1], [1, 0, 2], [2, 1, 0]], candidates: 3 },
+            {
+                ballots: [
+                    [0, 1, 2],
+                    [0, 2, 1],
+                    [1, 0, 2],
+                    [2, 1, 0],
+                ],
+                candidates: 3,
+            },
         ];
         for (let trial = 0; trial < 20; trial += 1) {
             const m = 3 + Math.floor(rand() * 2);
@@ -139,7 +147,10 @@ describe("Dodgson's Method", () => {
                 }
             }
             const condorcet = Array.from({ length: m }, (_, c) =>
-                Array.from({ length: m }, (_, o) => o === c || (wins[c]![o] ?? 0) > (wins[o]![c] ?? 0)).every(Boolean)
+                Array.from(
+                    { length: m },
+                    (_, o) => o === c || (wins[c]![o] ?? 0) > (wins[o]![c] ?? 0),
+                ).every(Boolean)
                     ? c
                     : -1,
             ).find((c) => c >= 0);

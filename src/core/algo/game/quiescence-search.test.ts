@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { VisualFrame } from "@/types";
 import mod from "./quiescence-search";
 
-interface QNode { type: "max" | "min" | "horizon"; v?: number; children?: QNode[]; captures?: QNode[] }
+interface QNode {
+    type: "max" | "min" | "horizon";
+    v?: number;
+    children?: QNode[];
+    captures?: QNode[];
+}
 
 function frames(input: unknown): VisualFrame[] {
     return Array.from(mod.run(input));
@@ -48,16 +53,26 @@ function brute(node: QNode, isMax: boolean): number {
 }
 
 describe("QuiescenceSearch", () => {
-    const horizon = (v: number, captures: QNode[] = []): QNode => ({ type: "horizon", v, captures });
+    const horizon = (v: number, captures: QNode[] = []): QNode => ({
+        type: "horizon",
+        v,
+        captures,
+    });
     const cases: QNode[] = [
-        { type: "max", children: [
-            { type: "min", children: [horizon(2, [horizon(5, [horizon(4)])]), horizon(6)] },
-            { type: "min", children: [horizon(1, [horizon(7)]), horizon(8)] },
-        ] },
-        { type: "min", children: [
-            { type: "max", children: [horizon(9, [horizon(3)]), horizon(2)] },
-            { type: "max", children: [horizon(4), horizon(11, [horizon(1, [horizon(6)])])] },
-        ] },
+        {
+            type: "max",
+            children: [
+                { type: "min", children: [horizon(2, [horizon(5, [horizon(4)])]), horizon(6)] },
+                { type: "min", children: [horizon(1, [horizon(7)]), horizon(8)] },
+            ],
+        },
+        {
+            type: "min",
+            children: [
+                { type: "max", children: [horizon(9, [horizon(3)]), horizon(2)] },
+                { type: "max", children: [horizon(4), horizon(11, [horizon(1, [horizon(6)])])] },
+            ],
+        },
         { type: "max", children: [horizon(5), horizon(-2, [horizon(7)])] },
     ];
     it("matches a full minimax of the extended capture tree", () => {

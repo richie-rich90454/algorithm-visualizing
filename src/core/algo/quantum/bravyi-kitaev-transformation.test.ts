@@ -31,7 +31,10 @@ function rankOverGF2(modes: number): number {
     for (let col = 0; col < modes; col += 1) {
         let pivot = -1;
         for (let row = rank; row < modes; row += 1) {
-            if (rows[row]![col] === 1) { pivot = row; break; }
+            if (rows[row]![col] === 1) {
+                pivot = row;
+                break;
+            }
         }
         if (pivot === -1) continue;
         [rows[rank], rows[pivot]] = [rows[pivot]!, rows[rank]!];
@@ -52,7 +55,12 @@ function checkFrames(frames: VisualFrame[], modes: number): void {
         expect(frame.layout).toBe("grid");
         expect(frame.entities.length).toBe(modes * modes);
         expect(frame.entities.every((e) => e.type === "cell")).toBe(true);
-        expect(frame.entities.every((e) => typeof e.metadata["row"] === "number" && typeof e.metadata["col"] === "number")).toBe(true);
+        expect(
+            frame.entities.every(
+                (e) =>
+                    typeof e.metadata["row"] === "number" && typeof e.metadata["col"] === "number",
+            ),
+        ).toBe(true);
         expect(frame.edges).toEqual([]);
         expect(frame.description.length).toBeGreaterThan(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
@@ -92,11 +100,13 @@ describe("Bravyi-Kitaev transformation", () => {
             const final = frames[frames.length - 1]!.meta;
             expect(final["paritySum"]).toBe(final["prefixParity"]);
             const paritySet = final["paritySet"] as number[];
-            const direct = paritySet.reduce((sum, node) => {
-                let inside = 0;
-                for (let mode = 1; mode <= modes; mode += 1) if (covers(node, mode)) inside += occupation[mode - 1]!;
-                return sum + (inside % 2);
-            }, 0) % 2;
+            const direct =
+                paritySet.reduce((sum, node) => {
+                    let inside = 0;
+                    for (let mode = 1; mode <= modes; mode += 1)
+                        if (covers(node, mode)) inside += occupation[mode - 1]!;
+                    return sum + (inside % 2);
+                }, 0) % 2;
             expect(direct).toBe(final["paritySum"]);
         }
     });

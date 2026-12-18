@@ -3,7 +3,11 @@
  */
 
 import { describe, expect, it } from "vitest";
-import mod, { stateVectors, successProbabilities, unambiguousPovm } from "./unambiguous-state-discrimination";
+import mod, {
+    stateVectors,
+    successProbabilities,
+    unambiguousPovm,
+} from "./unambiguous-state-discrimination";
 import type { VisualFrame } from "@/types";
 
 function quadratic(vector: number[], matrix: number[][]): number {
@@ -45,7 +49,8 @@ describe("Unambiguous state discrimination", () => {
                 }
             }
             for (const element of [p0, p1, inconclusive]) {
-                const determinant = element[0]![0]! * element[1]![1]! - element[0]![1]! * element[1]![0]!;
+                const determinant =
+                    element[0]![0]! * element[1]![1]! - element[0]![1]! * element[1]![0]!;
                 expect(element[0]![0]! + element[1]![1]!).toBeGreaterThanOrEqual(-1e-12);
                 expect(determinant).toBeGreaterThanOrEqual(-1e-12);
             }

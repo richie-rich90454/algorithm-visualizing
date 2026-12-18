@@ -60,7 +60,9 @@ describe("Quantum Subset Sum Search", () => {
             const frames = [...mod.run(testCase)];
             const final = frames[frames.length - 1]?.meta;
             expect(final?.["found"]).toBe(testCase.solvable);
-            expect(Number(final?.["marked"])).toBe(bruteSolutions(testCase.values, testCase.target));
+            expect(Number(final?.["marked"])).toBe(
+                bruteSolutions(testCase.values, testCase.target),
+            );
         }
     });
 

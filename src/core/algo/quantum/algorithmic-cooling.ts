@@ -130,13 +130,15 @@ function makeBars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CoolingInput | null) ?? {};
-    const computeBias =
-        typeof task.computeBias === "number"
-            ? Math.max(-0.99, Math.min(0.99, task.computeBias))
-            : 0.1;
-    const bathBias =
-        typeof task.bathBias === "number" ? Math.max(0, Math.min(0.99, task.bathBias)) : 0.5;
-    const rounds = typeof task.rounds === "number" ? Math.max(1, Math.min(12, task.rounds)) : 4;
+    const computeBias = Number.isFinite(task.computeBias)
+        ? Math.max(-0.99, Math.min(0.99, Number(task.computeBias)))
+        : 0.1;
+    const bathBias = Number.isFinite(task.bathBias)
+        ? Math.max(0, Math.min(0.99, Number(task.bathBias)))
+        : 0.5;
+    const rounds = Number.isFinite(task.rounds)
+        ? Math.max(1, Math.min(12, Math.floor(Number(task.rounds))))
+        : 4;
 
     let dist = initialDistribution(computeBias, bathBias);
     let step = 0;

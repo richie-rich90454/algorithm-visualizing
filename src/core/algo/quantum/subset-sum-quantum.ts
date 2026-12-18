@@ -50,7 +50,8 @@ function subsetSum(values: number[], mask: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; target?: number } | null) ?? {};
-    const values: number[] = task.values ?? [3, 1, 7, 2, 9, 4];
+    // Enumerating all subsets is 2^n, so cap the weight count.
+    const values: number[] = (task.values ?? [3, 1, 7, 2, 9, 4]).slice(0, 20);
     const target = Number(task.target ?? 10);
     const n = values.length;
     const space = 2 ** n;

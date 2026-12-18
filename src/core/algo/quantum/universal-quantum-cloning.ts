@@ -73,11 +73,7 @@ function reduced(state: number[], qubit: number): number[][] {
 
 /** Fidelity of a qubit density matrix with the pure state (alpha, beta). */
 function fidelity(rho: number[][], alpha: number, beta: number): number {
-    return (
-        alpha * alpha * rho[0]![0]! +
-        beta * beta * rho[1]![1]! +
-        2 * alpha * beta * rho[0]![1]!
-    );
+    return alpha * alpha * rho[0]![0]! + beta * beta * rho[1]![1]! + 2 * alpha * beta * rho[0]![1]!;
 }
 
 /** The universal quantum cloning generator. */
@@ -139,7 +135,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(zeroBranch, BASIS, 0),
         edges: [],
-        description: "On |0> the cloner returns sqrt(2/3)|00> plus sqrt(1/6) on each one-clone-one state.",
+        description:
+            "On |0> the cloner returns sqrt(2/3)|00> plus sqrt(1/6) on each one-clone-one state.",
         codeLineNumber: 1,
         layout: "array",
         meta: { ...base, stage: "zero-branch" },
@@ -170,7 +167,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars([rhoA[0]![0]!, rhoA[0]![1]!, rhoA[1]![0]!, rhoA[1]![1]!, fidelityA, 0, 0, 0], rhoLabels, 4),
+        entities: makeBars(
+            [rhoA[0]![0]!, rhoA[0]![1]!, rhoA[1]![0]!, rhoA[1]![1]!, fidelityA, 0, 0, 0],
+            rhoLabels,
+            4,
+        ),
         edges: [],
         description: `Tracing out the ancilla and clone B leaves clone A with fidelity ${fidelityA.toFixed(6)}.`,
         codeLineNumber: 4,
@@ -181,7 +182,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars([rhoB[0]![0]!, rhoB[0]![1]!, rhoB[1]![0]!, rhoB[1]![1]!, fidelityB, 0, 0, 0], rhoLabels, 4),
+        entities: makeBars(
+            [rhoB[0]![0]!, rhoB[0]![1]!, rhoB[1]![0]!, rhoB[1]![1]!, fidelityB, 0, 0, 0],
+            rhoLabels,
+            4,
+        ),
         edges: [],
         description: `Clone B is symmetric and also has fidelity ${fidelityB.toFixed(6)}.`,
         codeLineNumber: 5,
@@ -192,7 +197,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars([fidelityA, fidelityB, ideal, 0, 0, 0, 0, 0], ["FA", "FB", "5/6", "-", "-", "-", "-", "-"], 2),
+        entities: makeBars(
+            [fidelityA, fidelityB, ideal, 0, 0, 0, 0, 0],
+            ["FA", "FB", "5/6", "-", "-", "-", "-", "-"],
+            2,
+        ),
         edges: [],
         description: `Both fidelities equal the optimal 5/6 = ${ideal.toFixed(6)}.`,
         codeLineNumber: 6,
@@ -203,9 +212,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars([perfect, ideal, measurePrepare, 0, 0, 0, 0, 0], ["perfect", "cloner", "measure", "-", "-", "-", "-", "-"], 1),
+        entities: makeBars(
+            [perfect, ideal, measurePrepare, 0, 0, 0, 0, 0],
+            ["perfect", "cloner", "measure", "-", "-", "-", "-", "-"],
+            1,
+        ),
         edges: [],
-        description: "Perfect copying would be 1, the cloner reaches 5/6, and measure-and-prepare only 2/3.",
+        description:
+            "Perfect copying would be 1, the cloner reaches 5/6, and measure-and-prepare only 2/3.",
         codeLineNumber: 7,
         layout: "array",
         meta: { ...base, ideal, perfect, measurePrepare, stage: "compare" },
@@ -214,7 +228,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars([fidelityA, fidelityB, ideal, 0, 0, 0, 0, 0], ["FA", "FB", "5/6", "-", "-", "-", "-", "-"], -1),
+        entities: makeBars(
+            [fidelityA, fidelityB, ideal, 0, 0, 0, 0, 0],
+            ["FA", "FB", "5/6", "-", "-", "-", "-", "-"],
+            -1,
+        ),
         edges: [],
         description: `Done: universal cloning gives identical clones at fidelity ${ideal.toFixed(6)}.`,
         codeLineNumber: 8,

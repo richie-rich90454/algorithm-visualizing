@@ -37,7 +37,9 @@ function checkFrames(frames: VisualFrame[], nodeCount: number, couplingSize: num
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
         const mapping = frame.meta["mapping"] as number[];
         expect(mapping).toHaveLength(nodeCount);
-        expect([...mapping].sort((a, b) => a - b)).toEqual(Array.from({ length: nodeCount }, (_, i) => i));
+        expect([...mapping].sort((a, b) => a - b)).toEqual(
+            Array.from({ length: nodeCount }, (_, i) => i),
+        );
     });
 }
 
@@ -78,7 +80,7 @@ describe("SABRE routing", () => {
         const frames = [...mod.run({ coupling: DEFAULT_COUPLING, circuit })];
         checkFrames(frames, 4, DEFAULT_COUPLING.length);
         const executed = frames.filter((frame) => frame.codeLineNumber === 2);
-        expect((executed.map((frame) => frame.meta["executedPair"]) as number[][])).toEqual(circuit);
+        expect(executed.map((frame) => frame.meta["executedPair"]) as number[][]).toEqual(circuit);
         const final = frames[frames.length - 1]!.meta;
         expect(final["swaps"] as number).toBeGreaterThan(0);
         expect(final["complete"]).toBe(true);

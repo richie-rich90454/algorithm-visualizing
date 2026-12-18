@@ -85,11 +85,12 @@ function tracePower(matrix: number[][], power: number): [number, number] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { epsilon?: number; delta?: number; beta?: number; dtau?: number } | null) ?? {};
-    const epsilon = typeof task.epsilon === "number" ? task.epsilon : 1.2;
-    const delta = typeof task.delta === "number" ? task.delta : 0.9;
-    const beta = typeof task.beta === "number" && task.beta > 0 ? task.beta : 1;
-    const dtau = typeof task.dtau === "number" && task.dtau > 0 ? task.dtau : 0.1;
-    const slices = Math.max(1, Math.round(beta / dtau));
+    const epsilon = Number.isFinite(task.epsilon) ? Number(task.epsilon) : 1.2;
+    const delta = Number.isFinite(task.delta) ? Number(task.delta) : 0.9;
+    const beta = Number.isFinite(task.beta) && Number(task.beta) > 0 ? Number(task.beta) : 1;
+    const dtau = Number.isFinite(task.dtau) && Number(task.dtau) > 0 ? Number(task.dtau) : 0.1;
+    // The contraction is O(slices^2), so cap the slice count for tiny dtau.
+    const slices = Math.min(2000, Math.max(1, Math.round(beta / dtau)));
     const stepSize = beta / slices;
     const matrix = transfer(epsilon, delta, stepSize);
     const energy = Math.sqrt((epsilon / 2) ** 2 + (delta / 2) ** 2);

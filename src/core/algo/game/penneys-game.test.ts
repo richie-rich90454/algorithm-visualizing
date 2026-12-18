@@ -61,7 +61,9 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
         expect(frame.entities.length).toBeGreaterThan(0);
-        expect(frame.entities.every((entity) => entity.type === "cell" || entity.type === "character")).toBe(true);
+        expect(
+            frame.entities.every((entity) => entity.type === "cell" || entity.type === "character"),
+        ).toBe(true);
         expect(new Set(frame.entities.map((entity) => entity.id)).size).toBe(frame.entities.length);
         expect(frame.edges).toEqual([]);
         expect(frame.description.length).toBeGreaterThan(0);
@@ -104,8 +106,13 @@ describe("PenneysGame", () => {
         ]) {
             const frames = [...mod.run({ patternA: a, patternB: b })];
             checkFrames(frames);
-            const probabilityFrame = frames.find((frame) => typeof frame.meta["probability"] === "number");
-            expect(Number(probabilityFrame?.meta["probability"])).toBeCloseTo(markovProbability(a, b), 9);
+            const probabilityFrame = frames.find(
+                (frame) => typeof frame.meta["probability"] === "number",
+            );
+            expect(Number(probabilityFrame?.meta["probability"])).toBeCloseTo(
+                markovProbability(a, b),
+                9,
+            );
         }
     });
 

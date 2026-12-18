@@ -56,8 +56,12 @@ describe("Coalitional Game Core", () => {
 
     it("detects an empty core", () => {
         const values: Record<string, number> = {
-            "0": 0, "1": 0, "2": 0,
-            "0,1": 5, "0,2": 5, "1,2": 5,
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "0,1": 5,
+            "0,2": 5,
+            "1,2": 5,
             "0,1,2": 6,
         };
         const frames = [...mod.run({ players: 3, values, step: 1 })];

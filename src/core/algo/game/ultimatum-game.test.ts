@@ -39,7 +39,10 @@ describe("UltimatumGame", () => {
             const frames = [...mod.run(input)];
             checkFrames(frames, input.pot);
             const finalMeta = frames[frames.length - 1]?.meta;
-            const accepted = Array.from({ length: input.pot + 1 }, (_v, offer) => offer >= input.threshold);
+            const accepted = Array.from(
+                { length: input.pot + 1 },
+                (_v, offer) => offer >= input.threshold,
+            );
             const proposer = accepted.map((take, offer) => (take ? input.pot - offer : 0));
             const responder = accepted.map((take, offer) => (take ? offer : 0));
             expect(finalMeta?.["accepted"]).toEqual(accepted);
@@ -58,7 +61,8 @@ describe("UltimatumGame", () => {
             expect(finalMeta?.["bestPayoff"]).toBe(bestPayoff);
             if (bestOffer >= 0) {
                 for (let offer = 0; offer <= input.pot; offer += 1) {
-                    if (accepted[offer]) expect(proposer[offer] ?? 0).toBeLessThanOrEqual(bestPayoff);
+                    if (accepted[offer])
+                        expect(proposer[offer] ?? 0).toBeLessThanOrEqual(bestPayoff);
                 }
             }
         }
@@ -78,8 +82,12 @@ describe("UltimatumGame", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];
         expect(first.length).toBe(second.length);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
-        expect(first[first.length - 1]?.meta["bestOffer"]).toBe(second[second.length - 1]?.meta["bestOffer"]);
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
+        expect(first[first.length - 1]?.meta["bestOffer"]).toBe(
+            second[second.length - 1]?.meta["bestOffer"],
+        );
     });
 
     it("terminates cleanly", () => {

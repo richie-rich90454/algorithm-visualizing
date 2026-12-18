@@ -73,14 +73,18 @@ describe("QuantumSwitch", () => {
             { a: "X", b: "H", psi: [1, 0] },
         ];
         for (const { a, b, psi } of cases) {
-            const frames = [...mod.run({ a, b, psi: psi[0] === S ? "plus" : psi[0] === 1 ? "0" : "1" })];
+            const frames = [
+                ...mod.run({ a, b, psi: psi[0] === S ? "plus" : psi[0] === 1 ? "0" : "1" }),
+            ];
             checkFrames(frames);
             const branch0 = matVec(GATES[b], matVec(GATES[a], psi));
             const branch1 = matVec(GATES[a], matVec(GATES[b], psi));
             const expected = [S * branch0[0]!, S * branch0[1]!, S * branch1[0]!, S * branch1[1]!];
             const finalMeta = frames[frames.length - 1]?.meta;
             const amplitudes = finalMeta?.["amplitudes"] as number[];
-            amplitudes.forEach((value, index) => expect(value).toBeCloseTo(expected[index] ?? 0, 10));
+            amplitudes.forEach((value, index) =>
+                expect(value).toBeCloseTo(expected[index] ?? 0, 10),
+            );
             const probabilities = finalMeta?.["probabilities"] as number[];
             const total = probabilities.reduce((sum, value) => sum + value, 0);
             expect(total).toBeCloseTo(1, 10);
@@ -96,9 +100,9 @@ describe("QuantumSwitch", () => {
         expect(commuting[commuting.length - 1]?.meta["purity"] as number).toBeCloseTo(1, 10);
         expect(nonCommuting[nonCommuting.length - 1]?.meta["commuting"]).toBe(false);
         expect(nonCommuting[nonCommuting.length - 1]?.meta["purity"] as number).toBeLessThan(1);
-        const commutator = matMul(GATES.X, GATES.H).flat().map(
-            (value, index) => value - (matMul(GATES.H, GATES.X).flat()[index] ?? 0),
-        );
+        const commutator = matMul(GATES.X, GATES.H)
+            .flat()
+            .map((value, index) => value - (matMul(GATES.H, GATES.X).flat()[index] ?? 0));
         expect(Math.max(...commutator.map((value) => Math.abs(value)))).toBeCloseTo(
             nonCommuting[nonCommuting.length - 1]?.meta["commutator"] as number,
             10,
@@ -109,8 +113,12 @@ describe("QuantumSwitch", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];
         expect(first.length).toBe(second.length);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
-        expect(first[first.length - 1]?.meta["amplitudes"]).toEqual(second[second.length - 1]?.meta["amplitudes"]);
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
+        expect(first[first.length - 1]?.meta["amplitudes"]).toEqual(
+            second[second.length - 1]?.meta["amplitudes"],
+        );
     });
 
     it("terminates cleanly", () => {

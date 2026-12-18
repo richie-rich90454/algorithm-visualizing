@@ -92,20 +92,46 @@ describe("TrueSkill rating", () => {
     });
 
     it("moves a winner up, a loser down, and shrinks uncertainty", () => {
-        const win = trueskillUpdate({ mu1: 25, sigma1: 8, mu2: 27, sigma2: 8, outcome: "win", tau: 0 });
+        const win = trueskillUpdate({
+            mu1: 25,
+            sigma1: 8,
+            mu2: 27,
+            sigma2: 8,
+            outcome: "win",
+            tau: 0,
+        });
         expect(win.mu[0]).toBeGreaterThan(25);
         expect(win.mu[1]).toBeLessThan(27);
         expect(win.sigma2[0]).toBeLessThan(64);
         expect(win.sigma2[1]).toBeLessThan(64);
-        const draw = trueskillUpdate({ mu1: 30, sigma1: 6, mu2: 20, sigma2: 6, outcome: "draw", tau: 0 });
+        const draw = trueskillUpdate({
+            mu1: 30,
+            sigma1: 6,
+            mu2: 20,
+            sigma2: 6,
+            outcome: "draw",
+            tau: 0,
+        });
         expect(draw.mu[0]).toBeLessThan(30);
         expect(draw.mu[1]).toBeGreaterThan(20);
         expect(draw.mu[0] - 30).toBeCloseTo(-(draw.mu[1] - 20), 8);
     });
 
     it("is symmetric for a draw when the players swap places", () => {
-        const forward = trueskillUpdate({ mu1: 26, sigma1: 7, mu2: 24, sigma2: 8, outcome: "draw" });
-        const swapped = trueskillUpdate({ mu1: 24, sigma1: 8, mu2: 26, sigma2: 7, outcome: "draw" });
+        const forward = trueskillUpdate({
+            mu1: 26,
+            sigma1: 7,
+            mu2: 24,
+            sigma2: 8,
+            outcome: "draw",
+        });
+        const swapped = trueskillUpdate({
+            mu1: 24,
+            sigma1: 8,
+            mu2: 26,
+            sigma2: 7,
+            outcome: "draw",
+        });
         expect(swapped.mu[0]).toBeCloseTo(forward.mu[1], 10);
         expect(swapped.mu[1]).toBeCloseTo(forward.mu[0], 10);
         expect(swapped.sigma2[0]).toBeCloseTo(forward.sigma2[1], 10);

@@ -41,7 +41,9 @@ describe("VickreyAuction", () => {
             const last = fs[fs.length - 1];
             expect(last?.meta.winner).toBe(expected.winner);
             expect(last?.meta.payment).toBe(expected.payment);
-            expect(Number(last?.meta.utility)).toBe(input.valuations[expected.winner]! - expected.payment);
+            expect(Number(last?.meta.utility)).toBe(
+                input.valuations[expected.winner]! - expected.payment,
+            );
         }
     });
     it("verifies by exhaustive deviation that truthful bidding is never worse", () => {
@@ -61,7 +63,9 @@ describe("VickreyAuction", () => {
         shapes(fs);
         for (const f of fs) {
             if (f.meta.currentUtility === undefined) continue;
-            expect(Number(f.meta.currentUtility)).toBeLessThanOrEqual(Number(f.meta.truthfulUtility));
+            expect(Number(f.meta.currentUtility)).toBeLessThanOrEqual(
+                Number(f.meta.truthfulUtility),
+            );
         }
     });
 });

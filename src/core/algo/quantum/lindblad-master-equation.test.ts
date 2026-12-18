@@ -52,7 +52,9 @@ describe("LindbladMasterEquation", () => {
             expect(Number(meta["trace"])).toBeCloseTo(1, 8);
             expect(populations[0]!).toBeGreaterThanOrEqual(-1e-9);
             expect(populations[1]!).toBeGreaterThanOrEqual(-1e-9);
-            const determinant = populations[0]! * populations[1]! - ((real[1] ?? 0) ** 2 + (imaginary[1] ?? 0) ** 2);
+            const determinant =
+                populations[0]! * populations[1]! -
+                ((real[1] ?? 0) ** 2 + (imaginary[1] ?? 0) ** 2);
             expect(determinant).toBeGreaterThanOrEqual(-1e-9);
             expect(real[1]).toBeCloseTo(real[2] ?? 0, 9);
             expect(imaginary[1]).toBeCloseTo(-(imaginary[2] ?? 0), 9);
@@ -63,7 +65,9 @@ describe("LindbladMasterEquation", () => {
     });
 
     it("keeps a pure superposition pure when there is no dissipation", () => {
-        const frames = [...mod.run({ omega: 2, drive: 0, gamma: 0, dt: 0.01, steps: 40, initial: "plus" })];
+        const frames = [
+            ...mod.run({ omega: 2, drive: 0, gamma: 0, dt: 0.01, steps: 40, initial: "plus" }),
+        ];
         const last = metaOf(frames[frames.length - 1]!);
         const populations = last["populations"] as number[];
         expect(populations[0]!).toBeCloseTo(0.5, 6);

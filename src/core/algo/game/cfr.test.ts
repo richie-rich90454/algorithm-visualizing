@@ -30,8 +30,14 @@ describe("Cfr", () => {
     it("converges to the equilibrium found by backward induction", () => {
         // Player 2 prefers R after a0 (-1 > -3) and L after a1 (0 > -2).
         // Player 1 then prefers a0 (payoff 1 > 0).
-        const u1 = [[3, 1], [0, 2]];
-        const u2 = [[-3, -1], [0, -2]];
+        const u1 = [
+            [3, 1],
+            [0, 2],
+        ];
+        const u2 = [
+            [-3, -1],
+            [0, -2],
+        ];
         const p2a = u2[0]?.[0]! >= u2[0]?.[1]! ? 0 : 1;
         const p2b = u2[1]?.[0]! >= u2[1]?.[1]! ? 0 : 1;
         const p1 = (u1[0]?.[p2a] ?? 0) >= (u1[1]?.[p2b] ?? 0) ? 0 : 1;
@@ -47,7 +53,14 @@ describe("Cfr", () => {
         const fs = frames(mod.defaultInput);
         shapes(fs);
         for (const f of fs) {
-            for (const key of ["strategyI1", "strategyI2a", "strategyI2b", "avgI1", "avgI2a", "avgI2b"]) {
+            for (const key of [
+                "strategyI1",
+                "strategyI2a",
+                "strategyI2b",
+                "avgI1",
+                "avgI2a",
+                "avgI2b",
+            ]) {
                 const v = f.meta[key] as number[] | undefined;
                 if (!v) continue;
                 expect(v[0]! + v[1]!).toBeCloseTo(1, 6);

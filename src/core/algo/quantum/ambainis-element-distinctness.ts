@@ -92,8 +92,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const N = subsets.length;
     const M = markedIndices.length;
     const optimal = M === 0 ? 0 : Math.max(1, Math.floor((Math.PI / 4) * Math.sqrt(N / M)));
-    const iterations =
-        typeof task.iterations === "number" ? Math.max(0, Math.floor(task.iterations)) : optimal;
+    const iterations = Number.isFinite(task.iterations)
+        ? Math.max(0, Math.min(1000, Math.floor(Number(task.iterations))))
+        : optimal;
     const probabilities = amplify(N, markedIndices, iterations);
     const success = markedIndices.reduce((sum, index) => sum + (probabilities[index] as number), 0);
     let best = 0;

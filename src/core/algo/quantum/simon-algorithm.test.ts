@@ -68,7 +68,9 @@ describe("SimonAlgorithm", () => {
         for (let x = 0; x < SIZE; x += 1) {
             expect(f[x]).toBe(f[x ^ secret]);
             if (x < (x ^ secret)) {
-                const others = [0, 1, 2, 3, 4, 5, 6, 7].filter((y) => y !== x && y !== (x ^ secret));
+                const others = [0, 1, 2, 3, 4, 5, 6, 7].filter(
+                    (y) => y !== x && y !== (x ^ secret),
+                );
                 for (const y of others) expect(f[y]).not.toBe(f[x]);
             }
         }

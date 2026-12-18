@@ -94,12 +94,17 @@ export function multiply(a: Observable, b: Observable): Observable {
 
 /** The product of a line of observables. */
 export function lineProduct(line: Observable[]): Observable {
-    return line.reduce((total, entry) => multiply(total, entry), { left: "I", right: "I", phase: 0 } as Observable);
+    return line.reduce((total, entry) => multiply(total, entry), {
+        left: "I",
+        right: "I",
+        phase: 0,
+    } as Observable);
 }
 
 /** Whether two observables commute. */
 export function commute(a: Observable, b: Observable): boolean {
-    const anticommutes = (p: Pauli, q: Pauli): number => (p !== "I" && q !== "I" && p !== q ? 1 : 0);
+    const anticommutes = (p: Pauli, q: Pauli): number =>
+        p !== "I" && q !== "I" && p !== q ? 1 : 0;
     return (anticommutes(a.left, b.left) + anticommutes(a.right, b.right)) % 2 === 0;
 }
 
@@ -123,7 +128,10 @@ export function countAssignments(requirements: number[]): number {
                     return [first, second, first * second];
                 });
                 const matches = requirements.every((required, column) => {
-                    const product = (values[0]?.[column] ?? 1) * (values[1]?.[column] ?? 1) * (values[2]?.[column] ?? 1);
+                    const product =
+                        (values[0]?.[column] ?? 1) *
+                        (values[1]?.[column] ?? 1) *
+                        (values[2]?.[column] ?? 1);
                     return product === required;
                 });
                 if (matches) {
@@ -162,10 +170,18 @@ function makeCells(highlight: Set<string>): VisualEntity[] {
 
 const LINES: Array<{ name: string; cells: Array<[number, number]>; row: boolean }> = [];
 for (let row = 0; row < 3; row += 1) {
-    LINES.push({ name: `row ${row}`, cells: [0, 1, 2].map((col) => [row, col] as [number, number]), row: true });
+    LINES.push({
+        name: `row ${row}`,
+        cells: [0, 1, 2].map((col) => [row, col] as [number, number]),
+        row: true,
+    });
 }
 for (let col = 0; col < 3; col += 1) {
-    LINES.push({ name: `column ${col}`, cells: [0, 1, 2].map((row) => [row, col] as [number, number]), row: false });
+    LINES.push({
+        name: `column ${col}`,
+        cells: [0, 1, 2].map((row) => [row, col] as [number, number]),
+        row: false,
+    });
 }
 
 /** The magic square generator. */
@@ -180,7 +196,10 @@ function* run(_input: unknown): Generator<VisualFrame, void, unknown> {
         rowAssignments: 64,
         satisfyingAll: 0,
     };
-    const meta = (extra: Record<string, number | string | boolean | string[]> = {}) => ({ ...base, ...extra });
+    const meta = (extra: Record<string, number | string | boolean | string[]> = {}) => ({
+        ...base,
+        ...extra,
+    });
 
     yield {
         stepNumber: step,
@@ -289,7 +308,8 @@ function* run(_input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(new Set()),
         edges: [],
-        description: "Done: quantum mechanics realizes all six products, so no non-contextual value assignment can explain it.",
+        description:
+            "Done: quantum mechanics realizes all six products, so no non-contextual value assignment can explain it.",
         codeLineNumber: 8,
         layout: "grid",
         meta: meta({ satisfyingAll }),

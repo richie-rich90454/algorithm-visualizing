@@ -81,8 +81,8 @@ function expectedFeatures(point: [number, number], angles: number[]): number[] {
     rotate(0, Math.PI * point[0] + angles[0]!);
     rotate(1, Math.PI * point[1] + angles[1]!);
     const tmp = state[1]!;
-    state[1] = state[2]!;
-    state[2] = tmp;
+    state[1] = state[3]!;
+    state[3] = tmp;
     phase(0, angles[2]!);
     phase(1, angles[3]!);
     const z = (qubit: number): number =>

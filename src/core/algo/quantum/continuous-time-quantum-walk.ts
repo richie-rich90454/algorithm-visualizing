@@ -64,20 +64,21 @@ function makeBars(amps: Complex[], highlight: number, final: boolean): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as WalkInput | null) ?? {};
-    let sites = typeof task.sites === "number" ? Math.round(task.sites) : 7;
+    let sites = Number.isFinite(task.sites) ? Math.round(Number(task.sites)) : 7;
     sites = Math.max(3, Math.min(9, sites));
     if (sites % 2 === 0) sites += 1;
     const time =
         typeof task.time === "number" && Number.isFinite(task.time)
             ? Math.max(0, Math.min(6, task.time))
             : 0.9;
-    const steps =
-        typeof task.steps === "number" ? Math.max(1, Math.min(8, Math.floor(task.steps))) : 4;
+    const steps = Number.isFinite(task.steps)
+        ? Math.max(1, Math.min(8, Math.floor(Number(task.steps))))
+        : 4;
     const start = Math.max(
         0,
         Math.min(
             sites - 1,
-            typeof task.start === "number" ? Math.floor(task.start) : ((sites - 1) / 2) | 0,
+            Number.isFinite(task.start) ? Math.floor(Number(task.start)) : ((sites - 1) / 2) | 0,
         ),
     );
     const flat = (amps: Complex[]): number[] => amps.flatMap((z) => [z[0], z[1]]);

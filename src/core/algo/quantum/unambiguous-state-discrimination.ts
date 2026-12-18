@@ -73,11 +73,19 @@ export function unambiguousPovm(theta: number): UnambiguousPovm {
     return { p0, p1, inconclusive, overlap };
 }
 
-export function successProbabilities(theta: number): { state0: number; state1: number; inconclusive: number } {
+export function successProbabilities(theta: number): {
+    state0: number;
+    state1: number;
+    inconclusive: number;
+} {
     const { p0, p1, overlap } = unambiguousPovm(theta);
     const { psi0, psi1 } = stateVectors(theta);
     const quadratic = (vector: number[], matrix: number[][]): number =>
-        vector.reduce((total, value, i) => total + value * (matrix[i]?.[0]! * vector[0]! + matrix[i]?.[1]! * vector[1]!), 0);
+        vector.reduce(
+            (total, value, i) =>
+                total + value * (matrix[i]?.[0]! * vector[0]! + matrix[i]?.[1]! * vector[1]!),
+            0,
+        );
     return {
         state0: quadratic(psi0, p0),
         state1: quadratic(psi1, p1),
@@ -129,7 +137,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const degrees = (theta * 180) / Math.PI;
     let step = 0;
 
-    const emit = (labels: string[][], description: string, codeLine: number, activeRow: number, done = false): VisualFrame => {
+    const emit = (
+        labels: string[][],
+        description: string,
+        codeLine: number,
+        activeRow: number,
+        done = false,
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeCells(labels, activeRow, done),
@@ -157,17 +171,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const base: string[][] = [
-        [`psi0=(${psi0[0]!.toFixed(3)}, ${psi0[1]!.toFixed(3)})`, `theta=${degrees.toFixed(1)} deg`, `norm=1.000`],
-        [`psi1=(${psi1[0]!.toFixed(3)}, ${psi1[1]!.toFixed(3)})`, `cos=${povm.overlap.toFixed(4)}`, `sin^2=${(1 - povm.overlap ** 2).toFixed(4)}`],
-        [`Tr(P0)=${trace(povm.p0).toFixed(4)}`, `Tr(P1)=${trace(povm.p1).toFixed(4)}`, `Tr(P?)=${trace(povm.inconclusive).toFixed(4)}`],
-        [`succ0=${success.state0.toFixed(4)}`, `succ1=${success.state1.toFixed(4)}`, `incon=${success.inconclusive.toFixed(4)}`],
+        [
+            `psi0=(${psi0[0]!.toFixed(3)}, ${psi0[1]!.toFixed(3)})`,
+            `theta=${degrees.toFixed(1)} deg`,
+            `norm=1.000`,
+        ],
+        [
+            `psi1=(${psi1[0]!.toFixed(3)}, ${psi1[1]!.toFixed(3)})`,
+            `cos=${povm.overlap.toFixed(4)}`,
+            `sin^2=${(1 - povm.overlap ** 2).toFixed(4)}`,
+        ],
+        [
+            `Tr(P0)=${trace(povm.p0).toFixed(4)}`,
+            `Tr(P1)=${trace(povm.p1).toFixed(4)}`,
+            `Tr(P?)=${trace(povm.inconclusive).toFixed(4)}`,
+        ],
+        [
+            `succ0=${success.state0.toFixed(4)}`,
+            `succ1=${success.state1.toFixed(4)}`,
+            `incon=${success.inconclusive.toFixed(4)}`,
+        ],
     ];
 
-    yield emit(base, `Fix two pure states with angle ${degrees.toFixed(1)} degrees and equal priors.`, 0, 0);
-    yield emit(base, `Their overlap is c = |cos theta| = ${povm.overlap.toFixed(4)}; identical states have c = 1 and orthogonal states c = 0.`, 1, 1);
-    yield emit(base, `Build P0 from the vector orthogonal to psi1 and P1 from the vector orthogonal to psi0.`, 2, 2);
-    yield emit(base, `Scale both by 1/(1+c) so each correct answer succeeds with probability 1-c = ${(1 - povm.overlap).toFixed(4)}.`, 3, 3);
-    yield emit(base, `The inconclusive element is the identity minus P0 minus P1, with trace ${trace(povm.inconclusive).toFixed(4)}.`, 4, 2);
+    yield emit(
+        base,
+        `Fix two pure states with angle ${degrees.toFixed(1)} degrees and equal priors.`,
+        0,
+        0,
+    );
+    yield emit(
+        base,
+        `Their overlap is c = |cos theta| = ${povm.overlap.toFixed(4)}; identical states have c = 1 and orthogonal states c = 0.`,
+        1,
+        1,
+    );
+    yield emit(
+        base,
+        `Build P0 from the vector orthogonal to psi1 and P1 from the vector orthogonal to psi0.`,
+        2,
+        2,
+    );
+    yield emit(
+        base,
+        `Scale both by 1/(1+c) so each correct answer succeeds with probability 1-c = ${(1 - povm.overlap).toFixed(4)}.`,
+        3,
+        3,
+    );
+    yield emit(
+        base,
+        `The inconclusive element is the identity minus P0 minus P1, with trace ${trace(povm.inconclusive).toFixed(4)}.`,
+        4,
+        2,
+    );
     yield emit(
         base,
         `Check positivity and completeness: Tr(P0)+Tr(P1)+Tr(P?) = ${(trace(povm.p0) + trace(povm.p1) + trace(povm.inconclusive)).toFixed(4)} equals the dimension 2.`,

@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.isArray(task.bits) && task.bits.length > 0
             ? task.bits.map((bit) => (bit === 1 ? 1 : 0))
             : Array.from({ length: 16 }, (_, index) => (index % 3 === 0 ? 1 : 0) as 0 | 1);
-    const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 9;
+    const seed = Number.isFinite(task.seed) ? Math.floor(Number(task.seed)) : 9;
     const eavesdropper = task.eavesdropper === true;
     const rounds = simulateB92(bits, seed, eavesdropper);
     const conclusiveIndices = rounds

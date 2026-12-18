@@ -42,7 +42,12 @@ function pairwiseCounts(ballots: number[][], m: number): number[][] {
         });
         for (let d = 0; d < m; d += 1) {
             for (let e = 0; e < m; e += 1) {
-                if (d !== e && rank[d] !== Number.POSITIVE_INFINITY && rank[e] !== Number.POSITIVE_INFINITY && rank[d] < rank[e]) {
+                if (
+                    d !== e &&
+                    rank[d] !== Number.POSITIVE_INFINITY &&
+                    rank[e] !== Number.POSITIVE_INFINITY &&
+                    rank[d] < rank[e]
+                ) {
                     counts[d]![e] = (counts[d]?.[e] ?? 0) + 1;
                 }
             }
@@ -54,7 +59,9 @@ function pairwiseCounts(ballots: number[][], m: number): number[][] {
 /** Build the strength graph: an edge exists when d beats e head-to-head. */
 function strengths(counts: number[][], m: number): number[][] {
     return Array.from({ length: m }, (_, d) =>
-        Array.from({ length: m }, (_, e) => (d !== e && (counts[d]?.[e] ?? 0) > (counts[e]?.[d] ?? 0) ? (counts[d]?.[e] ?? 0) : 0)),
+        Array.from({ length: m }, (_, e) =>
+            d !== e && (counts[d]?.[e] ?? 0) > (counts[e]?.[d] ?? 0) ? (counts[d]?.[e] ?? 0) : 0,
+        ),
     );
 }
 
@@ -86,13 +93,25 @@ function rankCandidates(paths: number[][], m: number): number[] {
     return order;
 }
 
-function makeCells(matrix: number[][], m: number, row: number, col: number, kind: string): VisualEntity[] {
+function makeCells(
+    matrix: number[][],
+    m: number,
+    row: number,
+    col: number,
+    kind: string,
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let r = 0; r < m; r += 1) {
         for (let c = 0; c < m; c += 1) {
             const value = matrix[r]?.[c] ?? 0;
             const state: EntityState =
-                r === row && c === col ? "comparing" : r === c ? "unvisited" : value > 0 ? "visited" : "idle";
+                r === row && c === col
+                    ? "comparing"
+                    : r === c
+                      ? "unvisited"
+                      : value > 0
+                        ? "visited"
+                        : "idle";
             cells.push({
                 id: `cell-${r}-${c}`,
                 type: "cell" as const,
@@ -121,7 +140,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [2, 0, 1],
                   [0, 2, 1],
               ];
-    const m = Math.max(1, Math.min(6, ballots.flat().reduce((max, v) => Math.max(max, v + 1), 1)));
+    const m = Math.max(
+        1,
+        Math.min(
+            6,
+            ballots.flat().reduce((max, v) => Math.max(max, v + 1), 1),
+        ),
+    );
     const counts = pairwiseCounts(ballots, m);
     const graph = strengths(counts, m);
     const paths: number[][] = graph.map((row) => [...row]);
@@ -149,15 +174,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             strength: graph.flat(),
             beatpath: paths.flat(),
             winners: Array.from({ length: m }, (_, c) => c).filter((c) =>
-                Array.from({ length: m }, (_, x) => x).every((x) => (paths[c]?.[x] ?? 0) >= (paths[x]?.[c] ?? 0)),
+                Array.from({ length: m }, (_, x) => x).every(
+                    (x) => (paths[c]?.[x] ?? 0) >= (paths[x]?.[c] ?? 0),
+                ),
             ),
             ranking: rankCandidates(paths, m),
             ...extra,
         },
     });
 
-    yield emit(`Set up a ${m} by ${m} matrix of pairwise victories for ${ballots.length} ballot(s).`, 0, counts, -1, -1, "pairwise");
-    yield emit("Walk every ballot and compare each ranked pair of candidates.", 1, counts, -1, -1, "pairwise");
+    yield emit(
+        `Set up a ${m} by ${m} matrix of pairwise victories for ${ballots.length} ballot(s).`,
+        0,
+        counts,
+        -1,
+        -1,
+        "pairwise",
+    );
+    yield emit(
+        "Walk every ballot and compare each ranked pair of candidates.",
+        1,
+        counts,
+        -1,
+        -1,
+        "pairwise",
+    );
     for (let d = 0; d < m; d += 1) {
         for (let e = d + 1; e < m; e += 1) {
             const de = counts[d]?.[e] ?? 0;
@@ -188,7 +229,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     for (let k = 0; k < m; k += 1) {
-        yield emit(`Relax every path that passes through intermediate candidate ${k}.`, 4, paths, k, k, "beatpath");
+        yield emit(
+            `Relax every path that passes through intermediate candidate ${k}.`,
+            4,
+            paths,
+            k,
+            k,
+            "beatpath",
+        );
         for (let i = 0; i < m; i += 1) {
             for (let j = 0; j < m; j += 1) {
                 if (i === j) continue;
@@ -209,29 +257,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const winners = Array.from({ length: m }, (_, c) => c).filter((c) =>
-        Array.from({ length: m }, (_, x) => x).every((x) => (paths[c]?.[x] ?? 0) >= (paths[x]?.[c] ?? 0)),
+        Array.from({ length: m }, (_, x) => x).every(
+            (x) => (paths[c]?.[x] ?? 0) >= (paths[x]?.[c] ?? 0),
+        ),
     );
-    yield emit(`Winner set: ${winners.length > 0 ? winners.join(", ") : "none"}.`, 6, paths, -1, -1, "beatpath", {
-        winners,
-        ranking: rankCandidates(paths, m),
-    });
-    yield emit(`Done: ranking [${rankCandidates(paths, m).join(", ")}] from the beatpath matrix.`, 7, paths, -1, -1, "beatpath", {
-        winners,
-        ranking: rankCandidates(paths, m),
-    });
+    yield emit(
+        `Winner set: ${winners.length > 0 ? winners.join(", ") : "none"}.`,
+        6,
+        paths,
+        -1,
+        -1,
+        "beatpath",
+        {
+            winners,
+            ranking: rankCandidates(paths, m),
+        },
+    );
+    yield emit(
+        `Done: ranking [${rankCandidates(paths, m).join(", ")}] from the beatpath matrix.`,
+        7,
+        paths,
+        -1,
+        -1,
+        "beatpath",
+        {
+            winners,
+            ranking: rankCandidates(paths, m),
+        },
+    );
 }
 
 const module: AlgorithmModule = {
     education: {
         intuition:
             "Head-to-head counts are not enough, because a cycle can make everyone lose to someone. Schulze asks a stronger question: how many voters would support the best indirect chain from d to e? The weakest link of a chain bounds its strength, so a candidate is ranked above another when its best chain is stronger than the reverse chain. That resolves cycles without discarding the pairwise information.",
-        invariants:
-            [
-                "Every path strength is at most the strength of its weakest edge.",
-                "Relaxation only increases entries of the beatpath matrix.",
-                "If d beats e head-to-head then the reverse path is never stronger than the direct one.",
-                "The beatpath comparison is transitive, so the ranking is well defined.",
-            ],
+        invariants: [
+            "Every path strength is at most the strength of its weakest edge.",
+            "Relaxation only increases entries of the beatpath matrix.",
+            "If d beats e head-to-head then the reverse path is never stronger than the direct one.",
+            "The beatpath comparison is transitive, so the ranking is well defined.",
+        ],
         correctness:
             "The widest-path recurrence p[i][j] = max(p[i][j], min(p[i][k], p[k][j])) is the max-min version of Floyd-Warshall. After k is processed, p[i][j] is the strongest path using only intermediate vertices up to k, which is proved by induction on k. At the end p holds the strongest path between every pair. The relation d above e exactly when p[d][e] > p[e][d] is a partial order, so a topological sort produces a consistent ranking, and a candidate with no stronger incoming path is a winner.",
         complexityRationale:

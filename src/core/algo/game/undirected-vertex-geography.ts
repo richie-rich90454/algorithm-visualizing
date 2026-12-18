@@ -50,16 +50,19 @@ function canWin(current: number, visited: Set<number>, adj: Map<number, number[]
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { vertices?: number[]; edges?: Edge[]; start?: number } | null) ?? {};
-    const vertices: number[] = task.vertices ?? [0, 1, 2, 3, 4, 5];
-    const edges: Edge[] = task.edges ?? [
-        [0, 1],
-        [0, 2],
-        [1, 3],
-        [2, 3],
-        [2, 4],
-        [3, 5],
-        [4, 5],
-    ];
+    // Matching enumeration is 2^edges and game search is 2^vertices, so cap both.
+    const vertices: number[] = (task.vertices ?? [0, 1, 2, 3, 4, 5]).slice(0, 12);
+    const edges: Edge[] = (
+        task.edges ?? [
+            [0, 1],
+            [0, 2],
+            [1, 3],
+            [2, 3],
+            [2, 4],
+            [3, 5],
+            [4, 5],
+        ]
+    ).slice(0, 16);
     const start =
         typeof task.start === "number" && vertices.includes(task.start)
             ? task.start

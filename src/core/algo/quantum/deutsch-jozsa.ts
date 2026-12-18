@@ -65,7 +65,10 @@ function makeBars(probabilities: number[], measured: number, verdict: string): V
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, basis: index.toString(2).padStart(probabilities.length.toString(2).length, "0") },
+            metadata: {
+                index,
+                basis: index.toString(2).padStart(probabilities.length.toString(2).length, "0"),
+            },
         };
     });
 }
@@ -92,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     function inputProbabilities(): number[] {
         const result: number[] = Array.from({ length: size }, () => 0);
         for (let x = 0; x < size; x += 1) {
-            result[x] = (state[x * 2]! ** 2) + (state[x * 2 + 1]! ** 2);
+            result[x] = state[x * 2]! ** 2 + state[x * 2 + 1]! ** 2;
         }
         return result;
     }
@@ -118,7 +121,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Applied Hadamard gates to all qubits, creating a uniform superposition.",
         codeLineNumber: 1,
         layout: "array",
-        meta: { n, allZerosProbability: inputProbabilities()[0]!, verdict: "pending", oracle: verdict, queries: 0 },
+        meta: {
+            n,
+            allZerosProbability: inputProbabilities()[0]!,
+            verdict: "pending",
+            oracle: verdict,
+            queries: 0,
+        },
     };
     step += 1;
 
@@ -138,7 +147,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "The oracle flips the answer qubit for inputs where the function returns one.",
         codeLineNumber: 2,
         layout: "array",
-        meta: { n, allZerosProbability: inputProbabilities()[0]!, verdict: "pending", oracle: verdict, queries: 1 },
+        meta: {
+            n,
+            allZerosProbability: inputProbabilities()[0]!,
+            verdict: "pending",
+            oracle: verdict,
+            queries: 1,
+        },
     };
     step += 1;
 

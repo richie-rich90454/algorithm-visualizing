@@ -66,7 +66,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let limit = start - 1;
     let first = true;
     let step = 0;
-    const isFib = FIBS.includes(stones);
+    const isFib = stones === 0 || FIBS.includes(stones);
     yield {
         stepNumber: step,
         entities: heapCells(stones, 0),
@@ -172,11 +172,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description:
             stones === 0
-                ? "Heap empty after final take, game is over."
+                ? start === 0
+                    ? "Heap already empty: the first player has no move and loses."
+                    : "Heap empty after final take, game is over."
                 : `Stopped Fibonacci demo at heap ${stones} stones (demo cap).`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { stones, start, winner: stones === 0 ? mover : "undecided" },
+        meta: {
+            stones,
+            start,
+            winner: stones === 0 ? (start === 0 ? "Second" : mover) : "undecided",
+        },
     };
 }
 

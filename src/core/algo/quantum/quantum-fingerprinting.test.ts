@@ -41,8 +41,12 @@ function checkFrames(frames: VisualFrame[], requireAllLines = false): void {
         const size = Number(frame.meta["m"]);
         expect(frame.entities).toHaveLength(2 * size);
         expect(frame.entities.every((entity) => entity.type === "bar")).toBe(true);
-        expect(frame.entities.filter((entity) => entity.metadata["source"] === "x")).toHaveLength(size);
-        expect(frame.entities.filter((entity) => entity.metadata["source"] === "y")).toHaveLength(size);
+        expect(frame.entities.filter((entity) => entity.metadata["source"] === "x")).toHaveLength(
+            size,
+        );
+        expect(frame.entities.filter((entity) => entity.metadata["source"] === "y")).toHaveLength(
+            size,
+        );
     });
     if (requireAllLines) {
         const used = new Set(frames.map((frame) => frame.codeLineNumber));
@@ -55,10 +59,17 @@ describe("Quantum fingerprinting", () => {
         const k = 3;
         for (let x = 0; x < 1 << k; x += 1) {
             for (let y = 0; y < 1 << k; y += 1) {
-                const final = framesFor({ x: bits(x, k).join(""), y: bits(y, k).join(""), rounds: 3 }).at(-1)!;
+                const final = framesFor({
+                    x: bits(x, k).join(""),
+                    y: bits(y, k).join(""),
+                    rounds: 3,
+                }).at(-1)!;
                 const fx = referenceFingerprint(x, k);
                 const fy = referenceFingerprint(y, k);
-                const expected = fx.reduce((sum, amplitude, index) => sum + amplitude * fy[index]!, 0);
+                const expected = fx.reduce(
+                    (sum, amplitude, index) => sum + amplitude * fy[index]!,
+                    0,
+                );
                 expect(Number(final.meta["innerProduct"])).toBeCloseTo(expected, 9);
                 expect(expected).toBeCloseTo(x === y ? 1 : 0, 9);
                 expect(Number(final.meta["swapTestZero"])).toBeCloseTo(x === y ? 1 : 0.5, 9);
@@ -70,7 +81,9 @@ describe("Quantum fingerprinting", () => {
     it("normalizes every fingerprint to unit length", () => {
         const final = framesFor({ x: "1101", y: "0011", rounds: 2 }).at(-1)!;
         for (const source of ["x", "y"]) {
-            const amplitudes = (source === "x" ? final.meta["amplitudesX"] : final.meta["amplitudesY"]) as number[];
+            const amplitudes = (
+                source === "x" ? final.meta["amplitudesX"] : final.meta["amplitudesY"]
+            ) as number[];
             const norm = amplitudes.reduce((sum, amplitude) => sum + amplitude * amplitude, 0);
             expect(norm).toBeCloseTo(1, 12);
         }

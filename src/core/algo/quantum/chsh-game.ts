@@ -57,7 +57,7 @@ function classicalBest(): number {
             let wins = 0;
             for (let x = 0; x < 2; x += 1) {
                 for (let y = 0; y < 2; y += 1) {
-                    const answer = (((alice >> x) & 1) ^ ((bob >> y) & 1));
+                    const answer = ((alice >> x) & 1) ^ ((bob >> y) & 1);
                     if (answer === (x & y)) wins += 1;
                 }
             }
@@ -67,7 +67,11 @@ function classicalBest(): number {
     return best;
 }
 
-function makeCells(quantum: Array<number | null>, active: number, finalState: boolean): VisualEntity[] {
+function makeCells(
+    quantum: Array<number | null>,
+    active: number,
+    finalState: boolean,
+): VisualEntity[] {
     const headers = ["x", "y", "x and y", "Alice angle", "Bob angle", "P(win)"];
     const entities: VisualEntity[] = headers.map((label, col) => ({
         id: `head-${col}`,
@@ -90,7 +94,9 @@ function makeCells(quantum: Array<number | null>, active: number, finalState: bo
             String(x & y),
             angleLabel(ALICE_ANGLES[x] ?? 0),
             angleLabel(BOB_ANGLES[y] ?? 0),
-            quantum[row] === null || quantum[row] === undefined ? "-" : (quantum[row] as number).toFixed(4),
+            quantum[row] === null || quantum[row] === undefined
+                ? "-"
+                : (quantum[row] as number).toFixed(4),
         ];
         values.forEach((display, col) => {
             let state: EntityState = "idle";
@@ -123,7 +129,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const meta = (phase: string, active: number, done: boolean) => {
         const filled = quantum.filter((value): value is number => value !== null);
-        const average = filled.length > 0 ? filled.reduce((sum, value) => sum + value, 0) / filled.length : 0;
+        const average =
+            filled.length > 0 ? filled.reduce((sum, value) => sum + value, 0) / filled.length : 0;
         return {
             rows: 5,
             cols: 6,
@@ -141,7 +148,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: makeCells(quantum, -1, false),
         edges: [],
-        description: "Alice and Bob share one Bell pair and may only agree on measurement angles in advance.",
+        description:
+            "Alice and Bob share one Bell pair and may only agree on measurement angles in advance.",
         codeLineNumber: 0,
         layout: "grid",
         meta: meta("init", -1, false),

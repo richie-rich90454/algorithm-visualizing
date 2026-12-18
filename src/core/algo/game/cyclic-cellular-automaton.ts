@@ -165,11 +165,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(`Step budget of ${steps} exhausted after ${totalAdvanced} phase changes.`, 4);
-    yield frame(
-        `Done: ${totalAdvanced} changes made the phases curl into rotating waves.`,
-        5,
-        { totalAdvanced },
-    );
+    yield frame(`Done: ${totalAdvanced} changes made the phases curl into rotating waves.`, 5, {
+        totalAdvanced,
+    });
 }
 
 const module: AlgorithmModule = {

@@ -42,19 +42,31 @@ function makeBars(amps: Complex[], highlight: number[], final: boolean): VisualE
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SwapTestInput | null) ?? {};
     const clamp = (value: unknown, low: number, high: number, fallback: number): number =>
-        typeof value === "number" && Number.isFinite(value) ? Math.max(low, Math.min(high, value)) : fallback;
+        typeof value === "number" && Number.isFinite(value)
+            ? Math.max(low, Math.min(high, value))
+            : fallback;
     const alpha = clamp(task.alpha, 0, Math.PI, 0);
     const theta = clamp(task.theta, 0, Math.PI, Math.PI / 4);
     const phi = clamp(task.phi, -Math.PI, Math.PI, 0);
-    const psi: Complex[] = [[Math.cos(alpha), 0], [Math.sin(alpha), 0]];
-    const other: Complex[] = [[Math.cos(theta), 0], [Math.sin(theta) * Math.cos(phi), Math.sin(theta) * Math.sin(phi)]];
+    const psi: Complex[] = [
+        [Math.cos(alpha), 0],
+        [Math.sin(alpha), 0],
+    ];
+    const other: Complex[] = [
+        [Math.cos(theta), 0],
+        [Math.sin(theta) * Math.cos(phi), Math.sin(theta) * Math.sin(phi)],
+    ];
     const overlapReal = psi[0]![0] * other[0]![0] + psi[1]![0] * other[1]![0];
     const overlapImag = psi[1]![0] * other[1]![1];
     const overlapSquared = overlapReal * overlapReal + overlapImag * overlapImag;
     const flat = (amps: Complex[]): number[] => amps.flatMap((z) => [z[0], z[1]]);
     const metaFor = (amps: Complex[], measured: boolean, done: boolean) => {
         const probabilities = amps.map((z) => z[0] * z[0] + z[1] * z[1]);
-        const p0 = (probabilities[0] ?? 0) + (probabilities[1] ?? 0) + (probabilities[2] ?? 0) + (probabilities[3] ?? 0);
+        const p0 =
+            (probabilities[0] ?? 0) +
+            (probabilities[1] ?? 0) +
+            (probabilities[2] ?? 0) +
+            (probabilities[3] ?? 0);
         return {
             alpha,
             theta,
@@ -98,7 +110,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 1,
         entities: makeBars(state, [0, 4], false),
         edges: [],
-        description: "A Hadamard on the ancilla creates an equal superposition of controlling and not controlling the swap.",
+        description:
+            "A Hadamard on the ancilla creates an equal superposition of controlling and not controlling the swap.",
         codeLineNumber: 1,
         layout: "array",
         meta: metaFor(state, false, false),
@@ -119,7 +132,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 2,
         entities: makeBars(state, [5, 6], false),
         edges: [],
-        description: "Controlled-SWAP exchanges the data qubits only on the ancilla-one branch, encoding their symmetry into phases.",
+        description:
+            "Controlled-SWAP exchanges the data qubits only on the ancilla-one branch, encoding their symmetry into phases.",
         codeLineNumber: 2,
         layout: "array",
         meta: metaFor(state, false, false),
@@ -137,7 +151,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 3,
         entities: makeBars(state, [0, 1, 2, 3], false),
         edges: [],
-        description: "The final Hadamard interferes the two ancilla branches so the zero outcome probability reveals the overlap.",
+        description:
+            "The final Hadamard interferes the two ancilla branches so the zero outcome probability reveals the overlap.",
         codeLineNumber: 3,
         layout: "array",
         meta: metaFor(state, true, false),

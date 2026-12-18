@@ -61,7 +61,9 @@ describe("Deutsch-Jozsa", () => {
                     9,
                 );
 
-                const probabilities = frames[frames.length - 1]!.entities.map((entity) => Number(entity.value));
+                const probabilities = frames[frames.length - 1]!.entities.map((entity) =>
+                    Number(entity.value),
+                );
                 const sum = probabilities.reduce((total, value) => total + value, 0);
                 expect(sum).toBeCloseTo(1, 9);
             }

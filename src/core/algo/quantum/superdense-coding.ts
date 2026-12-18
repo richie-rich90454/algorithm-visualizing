@@ -55,12 +55,7 @@ function hadamardFirst(state: number[]): number[] {
     const a2 = state[2] ?? 0;
     const a1 = state[1] ?? 0;
     const a3 = state[3] ?? 0;
-    return [
-        (a0 + a2) * S,
-        (a1 + a3) * S,
-        (a0 - a2) * S,
-        (a1 - a3) * S,
-    ];
+    return [(a0 + a2) * S, (a1 + a3) * S, (a0 - a2) * S, (a1 - a3) * S];
 }
 
 function makeBars(state: number[], highlight: EntityState = "idle"): VisualEntity[] {
@@ -128,7 +123,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 2,
         entities: makeBars(state, "comparing"),
         edges: [],
-        description: "Bob applies controlled NOT with Alice's qubit as control, splitting the Bell correlation.",
+        description:
+            "Bob applies controlled NOT with Alice's qubit as control, splitting the Bell correlation.",
         codeLineNumber: 2,
         layout: "array",
         meta: meta("cnot", state, "", false),
@@ -139,13 +135,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 3,
         entities: makeBars(state, "active"),
         edges: [],
-        description: "Bob applies Hadamard to Alice's qubit, leaving a single computational basis state.",
+        description:
+            "Bob applies Hadamard to Alice's qubit, leaving a single computational basis state.",
         codeLineNumber: 3,
         layout: "array",
         meta: meta("hadamard", state, "", false),
     };
 
-    const decoded = state.findIndex((a) => Math.abs(a) > 0.5).toString(2).padStart(2, "0");
+    const decoded = state
+        .findIndex((a) => Math.abs(a) > 0.5)
+        .toString(2)
+        .padStart(2, "0");
     yield {
         stepNumber: 4,
         entities: makeBars(state, "sorted"),

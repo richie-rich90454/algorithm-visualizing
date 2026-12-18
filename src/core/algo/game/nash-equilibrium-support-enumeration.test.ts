@@ -108,8 +108,14 @@ describe("Nash Equilibrium by Support Enumeration", () => {
             expect(got.found).toBeGreaterThanOrEqual(1);
             expect(got.p.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 5);
             expect(got.q.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 5);
-            const achievedRow = got.p.reduce((sum, v, i) => sum + v * rowPayoff(game.A, i, got.q), 0);
-            const achievedCol = got.q.reduce((sum, v, j) => sum + v * colPayoff(game.B, j, got.p), 0);
+            const achievedRow = got.p.reduce(
+                (sum, v, i) => sum + v * rowPayoff(game.A, i, got.q),
+                0,
+            );
+            const achievedCol = got.q.reduce(
+                (sum, v, j) => sum + v * colPayoff(game.B, j, got.p),
+                0,
+            );
             for (let i = 0; i < game.A.length; i += 1) {
                 expect(rowPayoff(game.A, i, got.q)).toBeLessThanOrEqual(achievedRow + 1e-5);
             }

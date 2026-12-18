@@ -71,8 +71,8 @@ function rz(state: Complex[], qubit: number, angle: number): void {
 
 function cnot(state: Complex[]): void {
     const tmp = state[1]!;
-    state[1] = state[2]!;
-    state[2] = tmp;
+    state[1] = state[3]!;
+    state[3] = tmp;
 }
 
 function featuresFor(point: [number, number], angles: number[]): number[] {

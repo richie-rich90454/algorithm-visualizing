@@ -33,7 +33,8 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 /** Keep only 0/1 characters, then pad both strings to the same length. */
 function bitVectors(x: string, y: string): { bitsX: number[]; bitsY: number[]; k: number } {
-    const clean = (text: string): number[] => [...text].filter((character) => character === "0" || character === "1").map(Number);
+    const clean = (text: string): number[] =>
+        [...text].filter((character) => character === "0" || character === "1").map(Number);
     let bitsX = clean(x);
     let bitsY = clean(y);
     const k = Math.max(1, Math.min(6, Math.max(bitsX.length, bitsY.length)));
@@ -61,22 +62,28 @@ function fingerprint(bits: number[]): number[] {
     const size = 1 << bits.length;
     const scale = 1 / Math.sqrt(size);
     const value = toInteger(bits);
-    return Array.from({ length: size }, (_, position) => (parity(value & position) ? -scale : scale));
+    return Array.from({ length: size }, (_, position) =>
+        parity(value & position) ? -scale : scale,
+    );
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { x?: string; y?: string; rounds?: number } | null) ?? {};
     const x = typeof task.x === "string" ? task.x : "1011";
     const y = typeof task.y === "string" ? task.y : "1010";
-    const rounds = typeof task.rounds === "number" && Number.isInteger(task.rounds) && task.rounds > 0
-        ? Math.min(task.rounds, 20)
-        : 4;
+    const rounds =
+        typeof task.rounds === "number" && Number.isInteger(task.rounds) && task.rounds > 0
+            ? Math.min(task.rounds, 20)
+            : 4;
 
     const { bitsX, bitsY, k } = bitVectors(x, y);
     const size = 1 << k;
     const amplitudesX = fingerprint(bitsX);
     const amplitudesY = fingerprint(bitsY);
-    const innerProduct = amplitudesX.reduce((sum, amplitude, index) => sum + amplitude * (amplitudesY[index] ?? 0), 0);
+    const innerProduct = amplitudesX.reduce(
+        (sum, amplitude, index) => sum + amplitude * (amplitudesY[index] ?? 0),
+        0,
+    );
     const cleanInner = Math.abs(innerProduct) < 1e-9 ? 0 : innerProduct;
     const swapTestZero = (1 + cleanInner * cleanInner) / 2;
     const equal = bitsX.every((bit, index) => bit === bitsY[index]);
@@ -142,7 +149,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(`Read x = ${bitsX.join("")} and y = ${bitsY.join("")}; pad the shorter string to ${k} bit(s).`, 0);
+    yield emit(
+        `Read x = ${bitsX.join("")} and y = ${bitsY.join("")}; pad the shorter string to ${k} bit(s).`,
+        0,
+    );
     yield emit(`Use the Hadamard code: codeword length m = 2^${k} = ${size}.`, 1);
 
     active = "x";
@@ -151,7 +161,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(`Encode y the same way.`, 3);
 
     active = "both";
-    yield emit(`Normalize both sign vectors by 1 over the square root of ${size} to get unit states.`, 4);
+    yield emit(
+        `Normalize both sign vectors by 1 over the square root of ${size} to get unit states.`,
+        4,
+    );
 
     yield emit(
         `Swap test: the inner product is ${cleanInner.toFixed(6)}, so outcome 0 has probability ${swapTestZero.toFixed(6)}.`,

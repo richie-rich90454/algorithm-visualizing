@@ -84,7 +84,7 @@ function matrixAverage(h: number, u: number, dt: number, slices: number): number
                         if (i === j) {
                             return Math.cosh(dt * h);
                         }
-                        return ((i ^ j) === (1 << shift) ? 1 : 0) * -Math.sinh(dt * h);
+                        return ((i ^ j) === 1 << shift ? 1 : 0) * -Math.sinh(dt * h);
                     }),
                 );
                 vector = apply(step, vector);
@@ -98,8 +98,10 @@ function matrixAverage(h: number, u: number, dt: number, slices: number): number
             });
             vector = vector.map((value, i) => value * (diagonal[i] ?? 0));
         }
-        const numerator = vector.reduce((sum, value, i) =>
-            sum + value * apply(hamilton, vector)[i]!, 0);
+        const numerator = vector.reduce(
+            (sum, value, i) => sum + value * apply(hamilton, vector)[i]!,
+            0,
+        );
         const norm = vector.reduce((sum, value) => sum + value * value, 0);
         energies.push(numerator / norm);
     }
@@ -121,14 +123,24 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 describe("Auxiliary-Field Quantum Monte Carlo", () => {
-    const input = mod.defaultInput as { transverseField: number; interaction: number; dt: number; slices: number };
+    const input = mod.defaultInput as {
+        transverseField: number;
+        interaction: number;
+        dt: number;
+        slices: number;
+    };
 
     it("matches an independent matrix-based path enumeration", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const last = frames[frames.length - 1]?.meta;
         expect(last?.["done"]).toBe(true);
-        const expected = matrixAverage(input.transverseField, input.interaction, input.dt, input.slices);
+        const expected = matrixAverage(
+            input.transverseField,
+            input.interaction,
+            input.dt,
+            input.slices,
+        );
         expect(last?.["averageEnergy"] as number).toBeCloseTo(expected, 8);
     });
 

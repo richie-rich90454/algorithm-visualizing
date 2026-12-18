@@ -48,7 +48,7 @@ function gf2Rank(values: number[]): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; generators?: GeneratorSpec[] } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.min(5, Math.max(1, task.n)) : 4;
+    const n = typeof task.n === "number" ? Math.min(5, Math.max(1, Math.floor(task.n))) : 4;
     const specs: GeneratorSpec[] = (
         task.generators ?? [
             { x: [1, 1, 0, 0], z: [0, 0, 0, 0], label: "X1 X2" },

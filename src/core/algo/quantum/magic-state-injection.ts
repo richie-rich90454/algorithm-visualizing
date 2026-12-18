@@ -38,7 +38,10 @@ function cAbs(a: Complex): number {
 function normalize(state: Amplitude): Amplitude {
     const norm = Math.sqrt(cAbs(state[0]) ** 2 + cAbs(state[1]) ** 2);
     if (norm < 1e-14) {
-        return [[1, 0], [0, 0]];
+        return [
+            [1, 0],
+            [0, 0],
+        ];
     }
     return [
         [state[0][0] / norm, state[0][1] / norm],
@@ -69,7 +72,10 @@ function makeBars(state: Complex[], highlight: number, final: boolean): VisualEn
 
 function jointState(data: Amplitude): Complex[] {
     const magic0: Complex = [1 / Math.SQRT2, 0];
-    const magic1: Complex = [Math.cos(Math.PI / 4) / Math.SQRT2, Math.sin(Math.PI / 4) / Math.SQRT2];
+    const magic1: Complex = [
+        Math.cos(Math.PI / 4) / Math.SQRT2,
+        Math.sin(Math.PI / 4) / Math.SQRT2,
+    ];
     return [
         cMul(data[0], magic0),
         cMul(data[0], magic1),
@@ -79,10 +85,7 @@ function jointState(data: Amplitude): Complex[] {
 }
 
 function branch(joint: Complex[], outcome: number): Amplitude {
-    return normalize([
-        joint[outcome] ?? [0, 0],
-        joint[outcome + 2] ?? [0, 0],
-    ]);
+    return normalize([joint[outcome] ?? [0, 0], joint[outcome + 2] ?? [0, 0]]);
 }
 
 function applyS(state: Amplitude): Amplitude {
@@ -164,7 +167,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 0,
         entities: makeBars(beforeCnot, -1, false),
         edges: [],
-        description: "Prepare the data qubit and the magic state T plus, then entangle them with CNOT.",
+        description:
+            "Prepare the data qubit and the magic state T plus, then entangle them with CNOT.",
         codeLineNumber: 0,
         layout: "array",
         meta: metaFor(-1, "none", data, false),
@@ -184,7 +188,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 2,
         entities: toBars(out0, 0, false),
         edges: [],
-        description: "Outcome zero: the data qubit already holds T times the input, so no correction is needed.",
+        description:
+            "Outcome zero: the data qubit already holds T times the input, so no correction is needed.",
         codeLineNumber: 2,
         layout: "array",
         meta: metaFor(0, "none", out0, false),
@@ -194,7 +199,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 3,
         entities: toBars(out1, 1, false),
         edges: [],
-        description: "Outcome one: the data qubit holds T-dagger times the input up to a global phase.",
+        description:
+            "Outcome one: the data qubit holds T-dagger times the input up to a global phase.",
         codeLineNumber: 3,
         layout: "array",
         meta: metaFor(1, "pending", out1, false),

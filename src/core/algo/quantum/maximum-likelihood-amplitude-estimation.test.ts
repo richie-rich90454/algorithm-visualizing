@@ -61,7 +61,9 @@ describe("Maximum Likelihood Amplitude Estimation", () => {
         for (const input of cases) {
             const frames = [...mod.run(input)];
             const estimate = Number(frames[frames.length - 1]?.meta["estimate"]);
-            expect(Math.abs(estimate - bruteForce(input.zeros, input.ones, input.iterations))).toBeLessThan(1e-4);
+            expect(
+                Math.abs(estimate - bruteForce(input.zeros, input.ones, input.iterations)),
+            ).toBeLessThan(1e-4);
         }
     });
 
@@ -70,7 +72,13 @@ describe("Maximum Likelihood Amplitude Estimation", () => {
         const m = 2;
         const p = predicted(trueA, 2 * m + 1);
         const shots = 4000;
-        const frames = [...mod.run({ zeros: Math.round(shots * p), ones: shots - Math.round(shots * p), iterations: m })];
+        const frames = [
+            ...mod.run({
+                zeros: Math.round(shots * p),
+                ones: shots - Math.round(shots * p),
+                iterations: m,
+            }),
+        ];
         const estimate = Number(frames[frames.length - 1]?.meta["estimate"]);
         expect(Math.abs(estimate - trueA)).toBeLessThan(1e-4);
     });

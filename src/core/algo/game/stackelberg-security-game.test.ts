@@ -31,7 +31,9 @@ function reference(targets: Target[], budget: number, mitigation: number) {
         const allocation = targets.map((_t, i) => i).filter((i) => (mask >> i) & 1);
         if (allocation.length !== budget) continue;
         const coverage = targets.map((_t, i) => allocation.includes(i));
-        const successes = targets.map((t, i) => (coverage[i] ? t.success * (1 - mitigation) : t.success));
+        const successes = targets.map((t, i) =>
+            coverage[i] ? t.success * (1 - mitigation) : t.success,
+        );
         const damages = targets.map((t, i) => successes[i]! * t.value);
         const loss = Math.max(...damages);
         if (loss < bestLoss - 1e-12) {

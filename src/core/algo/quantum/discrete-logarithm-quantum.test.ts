@@ -36,7 +36,10 @@ function checkFrames(frames: VisualFrame[], count: number): void {
 
 describe("quantum discrete logarithm", () => {
     it("recovers every secret by brute force for small primes", () => {
-        for (const [p, g] of [[5, 2], [17, 3]] as const) {
+        for (const [p, g] of [
+            [5, 2],
+            [17, 3],
+        ] as const) {
             const q = p - 1;
             const t = Math.ceil(Math.log2(q)) + 2;
             for (let secret = 0; secret < q; secret += 1) {

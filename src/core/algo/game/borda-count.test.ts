@@ -40,7 +40,8 @@ function bruteScores(ballots: number[][], m: number): number[] {
     for (const ballot of ballots) {
         for (const c of ballot) {
             let below = 0;
-            for (const other of ballot) if (other !== c && ballot.indexOf(other) > ballot.indexOf(c)) below += 1;
+            for (const other of ballot)
+                if (other !== c && ballot.indexOf(other) > ballot.indexOf(c)) below += 1;
             scores[c] = (scores[c] ?? 0) + below;
         }
     }
@@ -81,7 +82,9 @@ describe("BordaCount", () => {
             const winners = expected.map((s, i) => (s === best ? i : -1)).filter((i) => i >= 0);
             expect(last?.meta.winners).toEqual(winners);
             for (const ballot of ballots) {
-                expect(ballot.reduce((s, _c, p) => s + (ballot.length - 1 - p), 0)).toBe((m * (m - 1)) / 2);
+                expect(ballot.reduce((s, _c, p) => s + (ballot.length - 1 - p), 0)).toBe(
+                    (m * (m - 1)) / 2,
+                );
             }
         }
     });

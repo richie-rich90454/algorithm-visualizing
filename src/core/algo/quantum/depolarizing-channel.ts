@@ -103,8 +103,7 @@ function stateMeta(vector: Vector, p: number) {
 
 /** The depolarizing channel generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { theta?: number; phi?: number; probabilities?: unknown } | null) ?? {};
+    const task = (input as { theta?: number; phi?: number; probabilities?: unknown } | null) ?? {};
     const theta = typeof task.theta === "number" ? task.theta : Math.PI / 3;
     const phi = typeof task.phi === "number" ? task.phi : Math.PI / 4;
     const probabilities = Array.isArray(task.probabilities)
@@ -185,7 +184,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const lastP = probabilities[probabilities.length - 1] ?? 0;
-    const finalVector: Vector = [initial[0] * (1 - lastP), initial[1] * (1 - lastP), initial[2] * (1 - lastP)];
+    const finalVector: Vector = [
+        initial[0] * (1 - lastP),
+        initial[1] * (1 - lastP),
+        initial[2] * (1 - lastP),
+    ];
     yield {
         stepNumber: step,
         entities: makeBars(finalVector, "sorted"),

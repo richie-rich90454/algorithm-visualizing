@@ -1,7 +1,12 @@
 /** quantum-gradient-estimation.test.ts - Closed-form Dirichlet oracle, peak accuracy, frame shape, determinism. */
 
 import { describe, expect, it } from "vitest";
-import mod, { derivative, estimateGradient, evaluatePolynomial, inverseQft } from "./quantum-gradient-estimation";
+import mod, {
+    derivative,
+    estimateGradient,
+    evaluatePolynomial,
+    inverseQft,
+} from "./quantum-gradient-estimation";
 import type { VisualFrame } from "@/types";
 
 /** Closed-form probability of frequency k for a linear phase with slope g. */
@@ -64,7 +69,13 @@ describe("Quantum Gradient Estimation", () => {
             expect(evaluatePolynomial(coefficients, x)).toBeCloseTo(2 - 3 * x + 4 * x * x, 12);
             expect(derivative(coefficients, x)).toBeCloseTo(-3 + 8 * x, 12);
         }
-        const roundTrip = inverseQft([{ re: 1, im: 0 }, { re: 0, im: 0 }], 2);
+        const roundTrip = inverseQft(
+            [
+                { re: 1, im: 0 },
+                { re: 0, im: 0 },
+            ],
+            2,
+        );
         expect(roundTrip[0]!.re).toBeCloseTo(Math.SQRT1_2, 12);
         expect(roundTrip[1]!.re).toBeCloseTo(Math.SQRT1_2, 12);
     });

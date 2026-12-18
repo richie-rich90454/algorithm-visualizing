@@ -26,7 +26,7 @@ function bruteForcePartition(epsilon: number, delta: number, dtau: number, slice
     const tunneling = (dtau * delta) / 2;
     const weight = (from: number, to: number): number => {
         const spin = from === 0 ? 1 : -1;
-        const spinWeight = Math.exp(-dtau * spin * epsilon / 2);
+        const spinWeight = Math.exp((-dtau * spin * epsilon) / 2);
         return (from === to ? Math.cosh(tunneling) : Math.sinh(tunneling)) * spinWeight;
     };
     let total = 0;

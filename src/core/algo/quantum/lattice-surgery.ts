@@ -61,16 +61,22 @@ function makeBars(state: number[], sector: number, phase: string): VisualEntity[
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, basis: LABELS[index] ?? String(index), parity: parityOf(index), amplitude },
+            metadata: {
+                index,
+                basis: LABELS[index] ?? String(index),
+                parity: parityOf(index),
+                amplitude,
+            },
         };
     });
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SurgeryInput | null) ?? {};
-    const raw = Array.isArray(task.amplitudes) && task.amplitudes.length === 4
-        ? task.amplitudes.map((value) => Number(value ?? 0))
-        : [Math.SQRT1_2, 0, 0, Math.SQRT1_2];
+    const raw =
+        Array.isArray(task.amplitudes) && task.amplitudes.length === 4
+            ? task.amplitudes.map((value) => Number(value ?? 0))
+            : [Math.SQRT1_2, 0, 0, Math.SQRT1_2];
     const norm = Math.hypot(...raw) || 1;
     const start = raw.map((value) => value / norm);
 
@@ -84,9 +90,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const scale = sectorProb > 1e-12 ? 1 / Math.sqrt(sectorProb) : 0;
     const projected = start.map((value, index) => (parityOf(index) === sector ? value * scale : 0));
     const projectedNorm = Math.sqrt(projected.reduce((sum, value) => sum + value * value, 0));
-    const repeatProbability = projected.reduce((sum, value, index) => (
-        parityOf(index) === sector ? sum + value * value : sum
-    ), 0);
+    const repeatProbability = projected.reduce(
+        (sum, value, index) => (parityOf(index) === sector ? sum + value * value : sum),
+        0,
+    );
 
     const metaBase = {
         parityProbabilities: [...probs],
@@ -110,7 +117,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 1,
         entities: makeBars(start, sector, "projecting"),
         edges: [],
-        description: "A smooth merge joins the rough boundaries, so the joint operator Z0 Z1 becomes measurable.",
+        description:
+            "A smooth merge joins the rough boundaries, so the joint operator Z0 Z1 becomes measurable.",
         codeLineNumber: 1,
         layout: "array",
         meta: { ...metaBase, state: [...start] },
@@ -130,7 +138,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 3,
         entities: makeBars(projected, sector, "projecting"),
         edges: [],
-        description: "Projection keeps only the measured parity sector and renormalizes the surviving amplitudes.",
+        description:
+            "Projection keeps only the measured parity sector and renormalizes the surviving amplitudes.",
         codeLineNumber: 3,
         layout: "array",
         meta: { ...metaBase, state: [...projected] },

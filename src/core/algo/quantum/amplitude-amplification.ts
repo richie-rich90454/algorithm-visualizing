@@ -74,8 +74,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const m = marked.size;
     const theta = Math.asin(Math.sqrt(m / states));
     const optimal = Math.max(0, Math.floor(Math.PI / (4 * theta)));
-    const requested =
-        typeof task.iterations === "number" ? Math.max(0, Math.floor(task.iterations)) : optimal;
+    const requested = Number.isFinite(task.iterations)
+        ? Math.max(0, Math.min(1000, Math.floor(Number(task.iterations))))
+        : optimal;
     const iterations = Math.max(1, requested);
     const amplitudes = new Array<number>(states).fill(1 / Math.sqrt(states));
 

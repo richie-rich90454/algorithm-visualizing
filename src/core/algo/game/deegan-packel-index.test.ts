@@ -19,9 +19,7 @@ function reference(input: Input): { count: number; indices: number[] } {
         if (chosen.length > 0) {
             const total = chosen.reduce((sum, i) => sum + (input.weights[i] ?? 0), 0);
             if (total >= input.quota) {
-                const minimal = chosen.every(
-                    (i) => total - (input.weights[i] ?? 0) < input.quota,
-                );
+                const minimal = chosen.every((i) => total - (input.weights[i] ?? 0) < input.quota);
                 if (minimal) {
                     coalitions.push([...chosen]);
                 }

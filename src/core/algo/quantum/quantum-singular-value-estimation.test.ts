@@ -12,7 +12,10 @@ function referenceSingularValues(a: number, b: number, c: number, d: number): nu
     const m01 = a * b + c * d;
     const m11 = b * b + d * d;
     const root = Math.sqrt((m00 - m11) ** 2 + 4 * m01 * m01);
-    return [Math.sqrt(Math.max(0, (m00 + m11 + root) / 2)), Math.sqrt(Math.max(0, (m00 + m11 - root) / 2))];
+    return [
+        Math.sqrt(Math.max(0, (m00 + m11 + root) / 2)),
+        Math.sqrt(Math.max(0, (m00 + m11 - root) / 2)),
+    ];
 }
 
 function checkFrames(frames: VisualFrame[]): void {
@@ -26,7 +29,7 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode!.length);
         expect(frame.meta).toBeDefined();
-        expect((frame.meta["bits"] as number)).toBe(4);
+        expect(frame.meta["bits"] as number).toBe(4);
     });
 }
 
@@ -52,7 +55,9 @@ describe("QuantumSingularValueEstimation", () => {
     it("returns the diagonal entries as singular values for a diagonal matrix", () => {
         const frames = [...mod.run({ a: 1, b: 0, c: 0, d: 2 })];
         checkFrames(frames);
-        const values = [...(frames[frames.length - 1]!.meta["singularValues"] as number[])].sort((x, y) => x - y);
+        const values = [...(frames[frames.length - 1]!.meta["singularValues"] as number[])].sort(
+            (x, y) => x - y,
+        );
         expect(values).toEqual([1, 2]);
     });
 

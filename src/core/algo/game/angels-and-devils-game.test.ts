@@ -71,13 +71,15 @@ describe("AngelsAndDevilsGame", () => {
         const fs = frames(mod.defaultInput);
         shapes(fs);
         const start = Number(fs[0]?.meta.start);
-        fs.slice(1, -1).filter((f) => f.meta.burn !== undefined).forEach((f) => {
-            const burn = Number(f.meta.burn);
-            expect(burn).toBeGreaterThanOrEqual(0);
-            expect(burn).not.toBe(start);
-            const response = Number(f.meta.response);
-            if (response >= 0) expect(response).not.toBe(burn);
-        });
+        fs.slice(1, -1)
+            .filter((f) => f.meta.burn !== undefined)
+            .forEach((f) => {
+                const burn = Number(f.meta.burn);
+                expect(burn).toBeGreaterThanOrEqual(0);
+                expect(burn).not.toBe(start);
+                const response = Number(f.meta.response);
+                if (response >= 0) expect(response).not.toBe(burn);
+            });
         const w2 = bruteWins(3, 1, 2, 4, 0);
         const w1 = bruteWins(3, 1, 1, 4, 0);
         if (w2) expect(w1).toBe(true);

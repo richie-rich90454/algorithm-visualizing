@@ -27,12 +27,12 @@ const DEFAULT_POINTS: number[][] = [
 ];
 
 function norm(point: number[]): number {
-    return Math.hypot(point[0] ?? 0, point[1] ?? 0) || 1;
+    return Math.hypot(point[0] ?? 0, point[1] ?? 0);
 }
 
 function unit(point: number[]): [number, number] {
     const length = norm(point);
-    return [(point[0] ?? 0) / length, (point[1] ?? 0) / length];
+    return length > 1e-12 ? [(point[0] ?? 0) / length, (point[1] ?? 0) / length] : [1, 0];
 }
 
 function overlap(point: number[], center: number[]): number {

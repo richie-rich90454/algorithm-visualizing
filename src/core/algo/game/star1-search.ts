@@ -91,7 +91,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.isArray(task.leaves) && task.leaves.length > 0
             ? task.leaves.map(Number)
             : [3, 5, 2, 6, 1, 4, 7, 2];
-    const depth = Math.max(1, Math.round(Math.log2(leaves.length)));
+    // The tree has 2^depth leaves, so cap the depth for long inputs.
+    const depth = Math.min(8, Math.max(1, Math.round(Math.log2(leaves.length))));
     const counter = { n: 0 };
     const leafCounter = { n: 0 };
     const root = buildTree(depth, "root", counter, leafCounter);

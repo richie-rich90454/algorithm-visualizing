@@ -76,7 +76,9 @@ function makeGrid(piles: number[], highlight = -1): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { piles?: number[] } | null) ?? {};
-    const piles = Array.isArray(task.piles) ? task.piles : [3, 4, 5];
+    const piles = Array.isArray(task.piles)
+        ? task.piles.map((value) => Math.max(0, Math.floor(Number(value) || 0)))
+        : [3, 4, 5];
 
     let step = 0;
     const nimSum = piles.reduce((a, b) => a ^ b, 0);

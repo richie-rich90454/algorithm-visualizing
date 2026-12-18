@@ -123,9 +123,10 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GkpInput | null) ?? {};
-    const errors: Displacement[] = Array.isArray(task.errors) && task.errors.length > 0
-        ? task.errors.map((e) => ({ q: Number(e?.q ?? 0), p: Number(e?.p ?? 0) }))
-        : DEFAULT_ERRORS.map((e) => ({ ...e }));
+    const errors: Displacement[] =
+        Array.isArray(task.errors) && task.errors.length > 0
+            ? task.errors.map((e) => ({ q: Number(e?.q ?? 0), p: Number(e?.p ?? 0) }))
+            : DEFAULT_ERRORS.map((e) => ({ ...e }));
     const logicalFlags: boolean[] = [];
     let step = 0;
 
@@ -167,12 +168,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const error = errors[i] as Displacement;
         const q = error.q * DELTA;
         const p = error.p * DELTA;
-        yield emit(`Error ${i}: displacement q = ${error.q.toFixed(2)} delta and p = ${error.p.toFixed(2)} delta.`, 1, {
-            current: i,
-            qErr: error.q,
-            pErr: error.p,
-            logical: false,
-        });
+        yield emit(
+            `Error ${i}: displacement q = ${error.q.toFixed(2)} delta and p = ${error.p.toFixed(2)} delta.`,
+            1,
+            {
+                current: i,
+                qErr: error.q,
+                pErr: error.p,
+                logical: false,
+            },
+        );
 
         const syndromeQ = foldHalfCell(q);
         const syndromeP = foldHalfCell(p);
@@ -257,11 +262,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const logicalCount = logicalFlags.filter(Boolean).length;
-    yield emit(
-        `Done: ${errors.length} error(s) processed, ${logicalCount} logical error(s).`,
-        7,
-        { current: -1, logical: logicalCount > 0, logicalCount },
-    );
+    yield emit(`Done: ${errors.length} error(s) processed, ${logicalCount} logical error(s).`, 7, {
+        current: -1,
+        logical: logicalCount > 0,
+        logicalCount,
+    });
 }
 
 const module: AlgorithmModule = {

@@ -26,7 +26,13 @@ function shapes(fs: VisualFrame[]): void {
 
 describe("Gradient ascent with averaging", () => {
     it("keeps average regret near zero in matching pennies", () => {
-        const fs = frames({ payoff: [[1, -1], [-1, 1]], iterations: 200 });
+        const fs = frames({
+            payoff: [
+                [1, -1],
+                [-1, 1],
+            ],
+            iterations: 200,
+        });
         shapes(fs);
         const last = fs[fs.length - 1];
         const strategy = last?.meta["averageStrategy"] as number[];

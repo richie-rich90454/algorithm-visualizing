@@ -47,7 +47,12 @@ function makeBars(values: number[], phase: string): VisualEntity[] {
         type: "bar" as const,
         label: `spin ${index}: ${value.toFixed(3)}`,
         value,
-        state: phase === "echo" || phase === "done" ? "sorted" : phase === "free" ? "comparing" : "idle",
+        state:
+            phase === "echo" || phase === "done"
+                ? "sorted"
+                : phase === "free"
+                  ? "comparing"
+                  : "idle",
         x: index,
         y: 0,
         width: 0,
@@ -66,9 +71,10 @@ function ensembleCoherence(phases: number[]): { re: number; im: number; magnitud
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as EchoInput | null) ?? {};
     const tau = Math.max(0.01, Number(task.tau ?? 1));
-    const detunings = Array.isArray(task.detunings) && task.detunings.length > 0
-        ? task.detunings.slice(0, 16).map((value) => Number(value ?? 0))
-        : defaultDetunings();
+    const detunings =
+        Array.isArray(task.detunings) && task.detunings.length > 0
+            ? task.detunings.slice(0, 16).map((value) => Number(value ?? 0))
+            : defaultDetunings();
 
     // A static offset accumulates phase 2 * delta * t; the pi pulse flips its sign.
     const freePhases = detunings.map((delta) => 4 * delta * tau);
@@ -85,7 +91,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeBars(detunings.map(() => 0), "idle"),
+        entities: makeBars(
+            detunings.map(() => 0),
+            "idle",
+        ),
         edges: [],
         description: `Preparing ${detunings.length} spins with different static frequency offsets.`,
         codeLineNumber: 0,
@@ -95,7 +104,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 1,
-        entities: makeBars(freePhases.map((phase) => Math.cos(phase)), "free"),
+        entities: makeBars(
+            freePhases.map((phase) => Math.cos(phase)),
+            "free",
+        ),
         edges: [],
         description: `After the first interval tau each spin has accumulated phase 2 delta tau, so free induction decays to ${free.magnitude.toFixed(4)}.`,
         codeLineNumber: 1,
@@ -105,9 +117,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 2,
-        entities: makeBars(freePhases.map((phase) => Math.cos(phase)), "free"),
+        entities: makeBars(
+            freePhases.map((phase) => Math.cos(phase)),
+            "free",
+        ),
         edges: [],
-        description: "A pi pulse flips the sign of the detuning, reversing the direction of phase accumulation.",
+        description:
+            "A pi pulse flips the sign of the detuning, reversing the direction of phase accumulation.",
         codeLineNumber: 2,
         layout: "array",
         meta: { ...metaBase, phases: [...freePhases], free: [free.re, free.im, free.magnitude] },
@@ -115,7 +131,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 3,
-        entities: makeBars(echoPhases.map((phase) => Math.cos(phase)), "echo"),
+        entities: makeBars(
+            echoPhases.map((phase) => Math.cos(phase)),
+            "echo",
+        ),
         edges: [],
         description: `The second interval cancels the first exactly for every static detuning, restoring coherence to ${echo.magnitude.toFixed(4)}.`,
         codeLineNumber: 3,
@@ -125,12 +144,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 4,
-        entities: makeBars(echoPhases.map((phase) => Math.cos(phase)), "done"),
+        entities: makeBars(
+            echoPhases.map((phase) => Math.cos(phase)),
+            "done",
+        ),
         edges: [],
         description: `Hahn echo at time 2 tau recovers ${echo.magnitude.toFixed(4)} of coherence versus ${free.magnitude.toFixed(4)} without refocusing.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { ...metaBase, phases: [...echoPhases], free: [free.re, free.im, free.magnitude], echo: [echo.re, echo.im, echo.magnitude], exact: true },
+        meta: {
+            ...metaBase,
+            phases: [...echoPhases],
+            free: [free.re, free.im, free.magnitude],
+            echo: [echo.re, echo.im, echo.magnitude],
+            exact: true,
+        },
     };
 }
 

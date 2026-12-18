@@ -44,14 +44,19 @@ describe("Fusion-Based Quantum Computing", () => {
         expect(Number(final["fidelity"])).toBeCloseTo(1, 10);
         const amplitudes = final["amplitudes"] as number[];
         const target = graphState(2, [[0, 1]]);
-        const overlap = Math.abs(amplitudes.reduce((sum, value, index) => sum + value * (target[index] ?? 0), 0));
+        const overlap = Math.abs(
+            amplitudes.reduce((sum, value, index) => sum + value * (target[index] ?? 0), 0),
+        );
         expect(overlap).toBeCloseTo(1, 10);
         expect(amplitudes.reduce((sum, value) => sum + value * value, 0)).toBeCloseTo(1, 10);
     });
 
     it("builds the initial resources independently", () => {
         const frames = [...mod.run(mod.defaultInput as object)];
-        const resources = graphState(4, [[0, 1], [2, 3]]);
+        const resources = graphState(4, [
+            [0, 1],
+            [2, 3],
+        ]);
         const bars = frames[1]!.entities;
         bars.forEach((bar, index) => {
             expect(Number(bar.value)).toBeCloseTo((resources[index] ?? 0) ** 2, 10);

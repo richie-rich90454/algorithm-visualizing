@@ -83,7 +83,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Search ${n} items with ${qubits} qubits, starting from the basis state |0...0>. The marked index is ${marked}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { qubits, n, marked, iterations, amplitudes: [...amplitudes], probabilities: probabilities(amplitudes), gateCount: 0, markedProbability: amplitudes[marked] ** 2 },
+        meta: {
+            qubits,
+            n,
+            marked,
+            iterations,
+            amplitudes: [...amplitudes],
+            probabilities: probabilities(amplitudes),
+            gateCount: 0,
+            markedProbability: amplitudes[marked] ** 2,
+        },
     };
     step += 1;
 
@@ -97,7 +106,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Hadamard gates create an equal superposition over all N items.",
         codeLineNumber: 1,
         layout: "array",
-        meta: { qubits, n, marked, iterations, amplitudes: [...amplitudes], probabilities: probabilities(amplitudes), gateCount: qubits, markedProbability: amplitudes[marked] ** 2 },
+        meta: {
+            qubits,
+            n,
+            marked,
+            iterations,
+            amplitudes: [...amplitudes],
+            probabilities: probabilities(amplitudes),
+            gateCount: qubits,
+            markedProbability: amplitudes[marked] ** 2,
+        },
     };
     step += 1;
 
@@ -112,7 +130,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Iteration ${iteration + 1}: the oracle flips the sign of the marked amplitude to ${(amplitudes[marked] ?? 0).toFixed(4)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { qubits, n, marked, iterations, iteration: iteration + 1, amplitudes: [...amplitudes], probabilities: probabilities(amplitudes), gateCount, markedProbability: amplitudes[marked] ** 2 },
+            meta: {
+                qubits,
+                n,
+                marked,
+                iterations,
+                iteration: iteration + 1,
+                amplitudes: [...amplitudes],
+                probabilities: probabilities(amplitudes),
+                gateCount,
+                markedProbability: amplitudes[marked] ** 2,
+            },
         };
         step += 1;
 
@@ -128,7 +156,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Diffusion reflects amplitudes about their mean ${mean.toFixed(4)}, amplifying the marked state.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { qubits, n, marked, iterations, iteration: iteration + 1, amplitudes: [...amplitudes], probabilities: probabilities(amplitudes), gateCount, markedProbability: amplitudes[marked] ** 2 },
+            meta: {
+                qubits,
+                n,
+                marked,
+                iterations,
+                iteration: iteration + 1,
+                amplitudes: [...amplitudes],
+                probabilities: probabilities(amplitudes),
+                gateCount,
+                markedProbability: amplitudes[marked] ** 2,
+            },
         };
         step += 1;
     }
@@ -141,7 +179,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `After ${iterations} Grover iteration(s), measuring returns the marked index ${marked} with probability ${(markedProbability * 100).toFixed(1)} percent. Ideal simulator only; no hardware noise or error correction.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { qubits, n, marked, iterations, amplitudes: [...amplitudes], probabilities: probabilities(amplitudes), gateCount, markedProbability, note: "ideal small simulator, not fault-tolerant hardware" },
+        meta: {
+            qubits,
+            n,
+            marked,
+            iterations,
+            amplitudes: [...amplitudes],
+            probabilities: probabilities(amplitudes),
+            gateCount,
+            markedProbability,
+            note: "ideal small simulator, not fault-tolerant hardware",
+        },
     };
 }
 

@@ -9,7 +9,10 @@ interface Complex {
     im: number;
 }
 
-const mul = (a: Complex, b: Complex): Complex => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re });
+const mul = (a: Complex, b: Complex): Complex => ({
+    re: a.re * b.re - a.im * b.im,
+    im: a.re * b.im + a.im * b.re,
+});
 const add = (a: Complex, b: Complex): Complex => ({ re: a.re + b.re, im: a.im + b.im });
 const scale = (a: Complex, k: number): Complex => ({ re: a.re * k, im: a.im * k });
 
@@ -20,7 +23,10 @@ function reference(phi: number): number[] {
         scale(add(state[0]!, state[1]!), h),
         scale({ re: state[0]!.re - state[1]!.re, im: state[0]!.im - state[1]!.im }, h),
     ];
-    let state: Complex[] = [{ re: 1, im: 0 }, { re: 0, im: 0 }];
+    let state: Complex[] = [
+        { re: 1, im: 0 },
+        { re: 0, im: 0 },
+    ];
     state = pulse(state);
     state = [state[0]!, mul(state[1]!, { re: Math.cos(phi), im: Math.sin(phi) })];
     state = pulse(state);

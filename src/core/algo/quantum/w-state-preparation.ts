@@ -151,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(state, "idle", new Set(), n),
             edges: [],
-            description: `Angle ${(theta * 180 / Math.PI).toFixed(2)} degrees keeps sqrt(${k - 1}/${k}) weight on the zero branch.`,
+            description: `Angle ${((theta * 180) / Math.PI).toFixed(2)} degrees keeps sqrt(${k - 1}/${k}) weight on the zero branch.`,
             codeLineNumber: 2,
             layout: "array",
             meta: metaFor({ phase: "angle", k, target, theta }),

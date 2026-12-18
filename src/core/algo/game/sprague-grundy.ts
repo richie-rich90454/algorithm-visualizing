@@ -66,7 +66,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { maxTokens?: number } | null) ?? {};
     const maxTokens = Math.max(
         0,
-        Math.floor(typeof task.maxTokens === "number" ? task.maxTokens : 20),
+        Math.min(200, Math.floor(typeof task.maxTokens === "number" ? task.maxTokens : 20)),
     );
     const moves = [1, 2, 3]; // remove 1, 2, or 3 tokens
 

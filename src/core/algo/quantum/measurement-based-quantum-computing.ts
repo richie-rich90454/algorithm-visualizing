@@ -117,7 +117,10 @@ function phaseQubit(state: Complex[], qubit: number): void {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { theta?: number; seed?: number } | null) ?? {};
     const theta = typeof task.theta === "number" ? task.theta : Math.PI / 3;
-    const inputState: Complex[] = [[Math.cos(theta / 2), 0], [Math.sin(theta / 2), 0]];
+    const inputState: Complex[] = [
+        [Math.cos(theta / 2), 0],
+        [Math.sin(theta / 2), 0],
+    ];
     let seed = (typeof task.seed === "number" ? task.seed : 2026) >>> 0;
     const uniform = () => {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -162,7 +165,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(state, null),
         edges: [],
-        description: "Controlled-Z between the input site and the middle site entangles the first pair.",
+        description:
+            "Controlled-Z between the input site and the middle site entangles the first pair.",
         codeLineNumber: 1,
         layout: "array",
         meta: meta({ phase: "cz-1" }),
@@ -178,7 +182,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(state, null),
         edges: [],
-        description: "Controlled-Z between the middle and output sites completes the cluster chain.",
+        description:
+            "Controlled-Z between the middle and output sites completes the cluster chain.",
         codeLineNumber: 2,
         layout: "array",
         meta: meta({ phase: "cz-2" }),
@@ -226,7 +231,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const sign = (outcome: number, bit: number) => (outcome === 1 && bit === 1 ? -1 : 1) * Math.SQRT1_2;
+    const sign = (outcome: number, bit: number) =>
+        (outcome === 1 && bit === 1 ? -1 : 1) * Math.SQRT1_2;
     const weightA = [sign(inputOutcome, 0), sign(inputOutcome, 1)];
     const weightB = [sign(middleOutcome, 0), sign(middleOutcome, 1)];
     const out0: Complex = [0, 0];

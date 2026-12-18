@@ -145,6 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? task.ballots
               .filter((b) => Array.isArray(b))
               .map((b) => b.filter((x) => Number.isInteger(x) && x >= 0))
+              .slice(0, 10)
         : [
               [0, 1, 2],
               [1, 2, 0],
