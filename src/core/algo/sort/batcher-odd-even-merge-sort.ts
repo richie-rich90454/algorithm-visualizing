@@ -123,6 +123,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         oddEvenMergeSort(lo + half, half);
         oddEvenMerge(lo, count, 1);
     };
+    stageFrames.push({
+        stepNumber: step,
+        entities: makeBars(arr),
+        edges: [],
+        description: `Network size rounded up to ${size}; wires past ${n2} are skipped.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { comparisons, swaps },
+    });
+    step += 1;
     oddEvenMergeSort(0, size);
     for (const frame of stageFrames) yield frame;
     for (let scan = 0; scan < 4; scan += 1) {
@@ -184,8 +194,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with unsorted wires before stage one",
-        "set stride p for this Batcher merge stage",
-        "compare and exchange wires distance p apart; halve the stride and repeat until stride is 0",
+        "round the wire count up to a power of two, skipping out-of-range wires",
+        "compare and exchange wires distance p apart; strides widen then narrow through the recursion",
         "scan wires into final order",
         "done: network output is sorted",
     ],

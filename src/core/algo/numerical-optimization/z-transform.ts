@@ -107,12 +107,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const z of points) {
         const terms = coefficients.map((value, index) => value / z ** index);
         const value = terms.reduce((sum, term) => sum + term, 0);
-        evaluations.push(value);
         yield {
             stepNumber: step,
             entities: makeBars(terms, -1, false),
             edges: [],
-            description: `At z = ${z.toFixed(4)} the terms sum to X(z) = ${value.toFixed(6)}.`,
+            description: `At z = ${z.toFixed(4)} form each term x[n] over z^n.`,
             codeLineNumber: 2,
             layout: "array",
             meta: {
@@ -123,6 +122,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 done: false,
                 z,
                 terms,
+            },
+        };
+        step += 1;
+        evaluations.push(value);
+        yield {
+            stepNumber: step,
+            entities: makeBars(coefficients, -1, false),
+            edges: [],
+            description: `Record X(z) = ${value.toFixed(6)} at z = ${z.toFixed(4)}; ${evaluations.length} evaluation(s) stored.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                n,
+                coefficients: [...coefficients],
+                evaluations: [...evaluations],
+                zPoints: points,
+                done: false,
+                z,
             },
         };
         step += 1;

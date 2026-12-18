@@ -103,9 +103,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const formulas: Array<{ name: string; value: number; line: number }> = [
-        { name: "forward", value: forward, line: 0 },
-        { name: "backward", value: backward, line: 0 },
-        { name: "central", value: central, line: 1 },
+        { name: "forward", value: forward, line: 1 },
+        { name: "backward", value: backward, line: 2 },
+        { name: "central", value: central, line: 3 },
     ];
     for (const formula of formulas) {
         if (exclude !== null && formula.name !== exclude) {
@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([fMinus, fAt, fPlus, richardson, analytic], 3, true),
         edges: [],
         description: `Richardson extrapolation of two centered estimates gives ${richardson.toFixed(9)}, error ${Math.abs(richardson - analytic).toExponential(2)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             func: name,
@@ -192,11 +192,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "evaluate the function at x minus h, x, and x plus h; compute the forward difference from x and x plus h; compute the backward difference from x minus h and x",
+        "evaluate the function at x minus h, x, and x plus h; note the true slope",
+        "compute the forward difference from x and x plus h",
+        "compute the backward difference from x minus h and x",
         "compute the centered difference from the two outer points",
-        "repeat the centered difference with half the step",
-        "apply Richardson extrapolation to cancel leading error",
-        "done: report the estimate and its absolute error",
+        "repeat the centered difference with half the step, apply Richardson extrapolation, and report the estimate with its absolute error",
     ],
 };
 

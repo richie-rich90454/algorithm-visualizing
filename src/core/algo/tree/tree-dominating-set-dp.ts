@@ -69,10 +69,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const dom = (s: Set<string>): boolean =>
         ids.every((v) => [...s].some((u) => adj.get(u)!.has(v)));
     yield frame(
-        `Dominating set – star on ${ids.length} nodes; try subsets by growing size.`,
+        `Closed neighborhoods for ${ids.length} nodes – each node touches itself and its tree neighbors.`,
         0,
         {},
     );
+    step += 1;
+    yield frame("Try subsets in growing size order; stop at the first dominating one.", 1, {});
     step += 1;
     const n = ids.length;
     let best: string[] | null = null;
@@ -100,13 +102,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (const u of c) st.set(u, "comparing");
                 yield frame(
                     `Try {${c.join(", ") || "∅"}} size ${k} – ${ok ? "dominating ✓" : "not dominating"}.`,
-                    1 + (position % 3),
+                    2,
                     { set: c, ok },
                 );
                 step += 1;
             }
             if (ok) {
                 best = c;
+                yield frame(
+                    `First dominating subset {${c.join(", ")}} at size ${k}; nothing smaller can exist.`,
+                    3,
+                    { set: c, ok: true },
+                );
+                step += 1;
                 break;
             }
         }
