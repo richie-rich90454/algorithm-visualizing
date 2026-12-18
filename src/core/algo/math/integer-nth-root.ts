@@ -45,11 +45,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as NthRootInput | null) ?? {};
     const x =
         typeof task.x === "number" && Number.isFinite(task.x) && task.x >= 0
-            ? Math.floor(task.x)
+            ? Math.min(1e15, Math.floor(task.x))
             : 1024;
     const n =
         typeof task.n === "number" && Number.isFinite(task.n) && task.n >= 2
-            ? Math.trunc(task.n)
+            ? Math.min(64, Math.trunc(task.n))
             : 3;
     const limit = BigInt(x);
     let low = 0;

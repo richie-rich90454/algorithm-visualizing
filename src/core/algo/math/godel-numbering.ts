@@ -59,7 +59,10 @@ function firstPrimes(count: number): number[] {
  * @param states Optional "row,col" → state overrides.
  * @returns Cell entities.
  */
-function makeCells(matrix: CellValue[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    matrix: CellValue[][],
+    states: Map<string, EntityState> = new Map(),
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < matrix.length; row += 1) {
         const r = matrix[row];
@@ -108,7 +111,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
 
     let step = 0;
-    let code = 1;
+    let code = 1n;
+    const codeValue = (): number | string =>
+        code <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(code) : code.toString();
 
     const frame = (
         states: Map<string, EntityState>,
@@ -122,10 +127,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber,
         layout: "grid",
-        meta: { entries: count, code, sequence: sequence.slice(), ...extra },
+        meta: { entries: count, code: codeValue(), sequence: sequence.slice(), ...extra },
     });
 
-    const columnStates = (col: number, state: EntityState, rows: number[]): Map<string, EntityState> => {
+    const columnStates = (
+        col: number,
+        state: EntityState,
+        rows: number[],
+    ): Map<string, EntityState> => {
         const states = new Map<string, EntityState>();
         for (let c = 0; c < col; c += 1) {
             for (const row of rows) states.set(`${row},${c}`, "sorted");
@@ -134,69 +143,117 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return states;
     };
 
-    yield frame(new Map(), `Pair each of the ${count} entries with a prime: ${primes.join(", ")}.`, 0);
+    yield frame(
+        new Map(),
+        `Pair each of the ${count} entries with a prime: ${primes.join(", ")}.`,
+        0,
+    );
 
     for (let i = 0; i < count; i += 1) {
         const prime = primes[i] as number;
         const entry = sequence[i] as number;
-        yield frame(columnStates(i, "comparing", [1]), `Entry ${i} is ${entry}.`, 1, { index: i, entry });
+        yield frame(columnStates(i, "comparing", [1]), `Entry ${i} is ${entry}.`, 1, {
+            index: i,
+            entry,
+        });
 
         const exponent = entry + 1;
         matrix[3]![i] = exponent;
-        yield frame(columnStates(i, "comparing", [1, 3]), `Raise ${prime} to ${entry} + 1 = ${exponent}.`, 2, {
-            index: i,
-            prime,
-            exponent,
-        });
+        yield frame(
+            columnStates(i, "comparing", [1, 3]),
+            `Raise ${prime} to ${entry} + 1 = ${exponent}.`,
+            2,
+            {
+                index: i,
+                prime,
+                exponent,
+            },
+        );
 
-        const power = prime ** exponent;
-        matrix[4]![i] = power;
+        const power = BigInt(prime) ** BigInt(exponent);
+        matrix[4]![i] = power <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(power) : power.toString();
         const before = code;
         code *= power;
-        yield frame(columnStates(i, "sorted", [1, 3, 4]), `Multiply ${before} by ${power} to get ${code}.`, 3, {
-            index: i,
-            prime,
-            power,
-            code,
-        });
+        yield frame(
+            columnStates(i, "sorted", [1, 3, 4]),
+            `Multiply ${before} by ${power} to get ${code}.`,
+            3,
+            {
+                index: i,
+                prime,
+                power: power <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(power) : power.toString(),
+                code: codeValue(),
+            },
+        );
     }
 
-    yield frame(new Map(), `The code ${code} is a product of prime powers, so its factorization is unique.`, 4, {
-        code,
-    });
+    yield frame(
+        new Map(),
+        `The code ${code} is a product of prime powers, so its factorization is unique.`,
+        4,
+        {
+            code: codeValue(),
+        },
+    );
 
     let remaining = code;
+    const remainingValue = (): number | string =>
+        remaining <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(remaining) : remaining.toString();
     const decoded: number[] = [];
-    yield frame(new Map(), `Decode ${code} by dividing out the primes in order.`, 5, { remaining });
+    yield frame(new Map(), `Decode ${code} by dividing out the primes in order.`, 5, {
+        remaining: remainingValue(),
+    });
 
     for (let i = 0; i < count; i += 1) {
         const prime = primes[i] as number;
-        yield frame(columnStates(i, "comparing", [2]), `Look at prime ${prime}; remaining is ${remaining}.`, 6, {
-            index: i,
-            prime,
-            remaining,
-        });
+        yield frame(
+            columnStates(i, "comparing", [2]),
+            `Look at prime ${prime}; remaining is ${remaining}.`,
+            6,
+            {
+                index: i,
+                prime,
+                remaining: remainingValue(),
+            },
+        );
 
         let exponent = 0;
-        while (remaining % prime === 0) {
-            remaining /= prime;
+        while (remaining % BigInt(prime) === 0n) {
+            remaining /= BigInt(prime);
             exponent += 1;
         }
-        yield frame(columnStates(i, "comparing", [2]), `Divided ${prime} out ${exponent} time(s); remaining ${remaining}.`, 7, {
-            index: i,
-            prime,
-            exponent,
-            remaining,
-        });
+        yield frame(
+            columnStates(i, "comparing", [2]),
+            `Divided ${prime} out ${exponent} time(s); remaining ${remaining}.`,
+            7,
+            {
+                index: i,
+                prime,
+                exponent,
+                remaining: remainingValue(),
+            },
+        );
 
         decoded.push(exponent - 1);
-        yield frame(columnStates(i, "sorted", [2]), `Append ${exponent} - 1 = ${exponent - 1} to the sequence.`, 8, {
-            index: i,
-            decoded: decoded.slice(),
-        });
+        yield frame(
+            columnStates(i, "sorted", [2]),
+            `Append ${exponent} - 1 = ${exponent - 1} to the sequence.`,
+            8,
+            {
+                index: i,
+                decoded: decoded.slice(),
+            },
+        );
     }
 
-    yield frame(new Map(), `The remaining number is ${remaining}, so there is nothing left to divide.`, 9, { remaining });
+    yield frame(
+        new Map(),
+        `The remaining number is ${remaining}, so there is nothing left to divide.`,
+        9,
+        {
+            remaining: remainingValue(),
+        },
+    );
     yield frame(new Map(), `Done: ${code} decodes to [${decoded.join(", ")}].`, 10, {
         decoded: decoded.slice(),
     });

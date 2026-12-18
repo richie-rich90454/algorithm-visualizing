@@ -74,6 +74,7 @@ function primesUpTo(bound: number): number[] {
     return primes;
 }
 function factorSmooth(value: number, fb: number[]): number[] | null {
+    if (!(value >= 1)) return null;
     let rest = value;
     const exps = new Array<number>(fb.length).fill(0);
     for (let i = 0; i < fb.length; i += 1) {
@@ -198,10 +199,13 @@ function makeCells(matrix: number[][], active: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { p?: number; g?: number; h?: number; bound?: number } | null) ?? {};
-    const p = Math.floor(typeof task.p === "number" ? task.p : 101);
+    const p = Math.max(3, Math.min(100000, Math.floor(typeof task.p === "number" ? task.p : 101)));
     const g = Math.floor(typeof task.g === "number" ? task.g : 2);
     const h = Math.floor(typeof task.h === "number" ? task.h : 83);
-    const bound = Math.floor(typeof task.bound === "number" ? task.bound : 13);
+    const bound = Math.max(
+        2,
+        Math.min(100, Math.floor(typeof task.bound === "number" ? task.bound : 13)),
+    );
     const fb = primesUpTo(bound);
     const M = p - 1;
     let step = 0;

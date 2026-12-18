@@ -57,7 +57,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { length?: number; maxResults?: number } | null) ?? {};
     // The search extends single digits, so the first reachable length is 2.
     const target =
-        typeof task.length === "number" ? Math.max(2, Math.min(30, Math.trunc(task.length))) : 3;
+        typeof task.length === "number" ? Math.max(2, Math.min(15, Math.trunc(task.length))) : 3;
     const limit =
         typeof task.maxResults === "number"
             ? Math.max(1, Math.min(40, Math.trunc(task.maxResults)))
@@ -68,6 +68,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let first = 9; first >= 1; first -= 1) stack.push(first);
     let step = 0;
     let done = false;
+    let nodes = 0;
+    const NODE_LIMIT = 200000;
 
     const frame = (
         text: string,
@@ -102,6 +104,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     function* explore(): Generator<VisualFrame, void, unknown> {
         while (stack.length > 0 && !done) {
+            if (nodes > NODE_LIMIT) {
+                done = true;
+                break;
+            }
+            nodes += 1;
             const prefix = stack.pop()!;
             const length = String(prefix).length;
             const k = length + 1;

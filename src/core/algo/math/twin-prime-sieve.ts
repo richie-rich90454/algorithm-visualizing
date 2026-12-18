@@ -26,7 +26,7 @@ function C(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { limit?: number } | null) ?? {};
-    const limit = typeof t.limit === "number" ? Math.trunc(t.limit) : 20;
+    const limit = Math.min(1000000, typeof t.limit === "number" ? Math.trunc(t.limit) : 20);
     let step = 0;
     if (!(limit >= 3)) {
         yield {
@@ -68,6 +68,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     const pairs: Array<[number, number]> = [];
+    let shownPairs = 0;
     for (const p of primes) {
         if (p === 2) {
             yield {
@@ -85,7 +86,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (p + 2 > limit) break;
         if (isP[p + 2]) {
             pairs.push([p, p + 2]);
-            if (pairs.length <= 4) {
+            if (shownPairs < 4) {
+                shownPairs += 1;
                 yield {
                     stepNumber: step,
                     entities: [
@@ -101,7 +103,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 step += 1;
             }
         }
-        if (step > 12) break;
     }
     yield {
         stepNumber: step,

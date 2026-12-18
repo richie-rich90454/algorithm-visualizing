@@ -46,7 +46,11 @@ function gcd(a: number, b: number): number {
     return x;
 }
 
-function makeCells(values: number[], states: Map<number, EntityState>, active: number): VisualEntity[] {
+function makeCells(
+    values: number[],
+    states: Map<number, EntityState>,
+    active: number,
+): VisualEntity[] {
     return values.map((value, i) => ({
         id: `cell-${i}`,
         type: "cell" as const,
@@ -63,7 +67,7 @@ function makeCells(values: number[], states: Map<number, EntityState>, active: n
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = Math.max(2, Math.floor(typeof task.n === "number" ? task.n : 8051));
+    const n = Math.min(1e12, Math.max(2, Math.floor(typeof task.n === "number" ? task.n : 8051)));
     let factor = 0;
     let step = 0;
     yield {
@@ -129,12 +133,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (lastSquare && step < 200) {
                     yield {
                         stepNumber: step,
-                        entities: makeCells([k, lastSquare.a, lastSquare.residual, lastSquare.b], new Map([[2, "comparing" as EntityState]]), 2),
+                        entities: makeCells(
+                            [k, lastSquare.a, lastSquare.residual, lastSquare.b],
+                            new Map([[2, "comparing" as EntityState]]),
+                            2,
+                        ),
                         edges: [],
                         description: `k=${k}: a=${lastSquare.a} gives a^2-k*n=${lastSquare.residual}=${lastSquare.b}^2.`,
                         codeLineNumber: 3,
                         layout: "grid",
-                        meta: { n, factor, found: factor > 0, k, a: lastSquare.a, residual: lastSquare.residual, square: true },
+                        meta: {
+                            n,
+                            factor,
+                            found: factor > 0,
+                            k,
+                            a: lastSquare.a,
+                            residual: lastSquare.residual,
+                            square: true,
+                        },
                     };
                     step += 1;
                 }
@@ -146,12 +162,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (factor === 0) factor = n;
     yield {
         stepNumber: step,
-        entities: makeCells([n, factor, Math.floor(n / factor), 0], new Map([[1, "sorted" as EntityState]]), -1),
+        entities: makeCells(
+            [n, factor, Math.floor(n / factor), 0],
+            new Map([[1, "sorted" as EntityState]]),
+            -1,
+        ),
         edges: [],
         description: `Lehman found the factor ${factor}, so ${n} = ${factor} * ${Math.floor(n / factor)}.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { n, factor, cofactor: Math.floor(n / factor), divides: n % factor === 0, found: factor > 1 && factor < n },
+        meta: {
+            n,
+            factor,
+            cofactor: Math.floor(n / factor),
+            divides: n % factor === 0,
+            found: factor > 1 && factor < n,
+        },
     };
 }
 
@@ -195,7 +221,7 @@ const module: AlgorithmModule = {
         "for k from one to the limit, scan a between sqrt(k n) and sqrt((k+1) n)",
         "if a squared minus k n is a perfect square b squared, test gcd(a-b, n)",
         "done: return the discovered factor and its cofactor",
-        ],
+    ],
 };
 
 export default module;

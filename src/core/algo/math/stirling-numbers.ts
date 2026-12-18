@@ -36,8 +36,8 @@ function table(n: number, k: number, row: number, col: number, phase: string): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; k?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.max(0, Math.min(30, Math.trunc(task.n))) : 8;
-    const k = typeof task.k === "number" ? Math.max(0, Math.min(30, Math.trunc(task.k))) : 4;
+    const n = typeof task.n === "number" ? Math.max(0, Math.min(15, Math.trunc(task.n))) : 8;
+    const k = typeof task.k === "number" ? Math.max(0, Math.min(15, Math.trunc(task.k))) : 4;
     const dp: number[][] = Array.from({ length: n + 1 }, () => new Array(k + 1).fill(0));
     dp[0]![0] = 1;
     let step = 0;

@@ -49,15 +49,22 @@ function makeBars(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { coefficients?: number[]; initial?: number[]; n?: number } | null) ?? {};
-    const c = task.coefficients ?? [1, 1];
-    const initial = task.initial ?? [0, 1];
-    const n = typeof task.n === "number" ? Math.max(0, Math.floor(task.n)) : 10;
+    const c = (task.coefficients ?? [1, 1])
+        .filter((value) => typeof value === "number" && Number.isFinite(value))
+        .slice(0, 32);
+    const initial = (task.initial ?? [0, 1])
+        .filter((value) => typeof value === "number" && Number.isFinite(value))
+        .slice(0, 32);
+    const n =
+        typeof task.n === "number" && Number.isFinite(task.n)
+            ? Math.min(100000, Math.max(0, Math.floor(task.n)))
+            : 10;
     const d = c.length;
 
     if (d === 0 || initial.length < d) {
         yield {
             stepNumber: 0,
-            entities: [],
+            entities: makeBars([0], new Map(), -1),
             edges: [],
             description: "Kitamasa needs recurrence coefficients and at least d initial terms.",
             codeLineNumber: 0,

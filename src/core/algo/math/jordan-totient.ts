@@ -89,8 +89,8 @@ function table(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as JordanInput | null) ?? {};
-    const n = typeof task.n === "number" && task.n >= 1 ? Math.trunc(task.n) : 12;
-    const k = typeof task.k === "number" && task.k >= 1 ? Math.trunc(task.k) : 2;
+    const n = typeof task.n === "number" && task.n >= 1 ? Math.min(1e9, Math.trunc(task.n)) : 12;
+    const k = typeof task.k === "number" && task.k >= 1 ? Math.min(6, Math.trunc(task.k)) : 2;
     const factors = factor(n);
     let step = 0;
 

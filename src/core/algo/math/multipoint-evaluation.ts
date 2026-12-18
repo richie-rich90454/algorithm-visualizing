@@ -47,17 +47,16 @@ function polyMod(a: Poly, b: Poly): Poly {
     const lead = b[degreeB] ?? 0;
     if (degreeB <= 0 || lead === 0) return [0];
 
-    while (remainder.length - 1 >= degreeB) {
+    let guard = 0;
+    while (remainder.length - 1 >= degreeB && guard < 10000) {
+        guard += 1;
         const degreeR = remainder.length - 1;
         const factor = (remainder[degreeR] ?? 0) / lead;
         for (let k = 0; k <= degreeB; k += 1) {
             remainder[degreeR - degreeB + k] =
                 (remainder[degreeR - degreeB + k] ?? 0) - factor * (b[k] ?? 0);
         }
-        while (
-            remainder.length > 0 &&
-            Math.abs(remainder[remainder.length - 1] ?? 0) < 1e-12
-        ) {
+        while (remainder.length > 0 && Math.abs(remainder[remainder.length - 1] ?? 0) < 1e-12) {
             remainder.pop();
         }
     }
@@ -87,8 +86,7 @@ function fmt(poly: Poly): string {
         .map((value, power) => {
             if (Math.abs(value) < 1e-9) return "";
             const rounded = Math.round(value);
-            const shown =
-                Math.abs(value - rounded) < 1e-9 ? `${rounded}` : value.toFixed(3);
+            const shown = Math.abs(value - rounded) < 1e-9 ? `${rounded}` : value.toFixed(3);
             return power === 0 ? shown : `${shown}x^${power}`;
         })
         .filter((part) => part.length > 0);
@@ -137,8 +135,7 @@ function table(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { coefficients?: number[]; points?: number[] } | null) ?? {};
+    const task = (input as { coefficients?: number[]; points?: number[] } | null) ?? {};
     const rawCoefficients = Array.isArray(task.coefficients) ? task.coefficients : [2, 1, 1];
     const rawPoints = Array.isArray(task.points) ? task.points : [0, 1, 2, 3];
 

@@ -16,4 +16,15 @@ describe("GrayCodeGeneration", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("produces every code once with one-bit adjacency", () => {
+        for (const bits of [1, 2, 3, 4]) {
+            const frames = [...mod.run({ bits })];
+            const codes = frames.at(-1)?.meta["codes"] as number[];
+            expect(new Set(codes).size).toBe(2 ** bits);
+            for (let i = 1; i < codes.length; i += 1) {
+                const flipped = (codes[i] as number) ^ (codes[i - 1] as number);
+                expect(flipped & (flipped - 1)).toBe(0);
+            }
+        }
+    });
 });

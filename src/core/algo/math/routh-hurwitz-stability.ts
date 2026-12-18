@@ -68,10 +68,11 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { coefficients?: number[] } | null) ?? {};
-    const rawInput =
+    const filtered =
         Array.isArray(task.coefficients) && task.coefficients.length > 0
             ? task.coefficients.filter((value) => Number.isFinite(value))
-            : [1, 2, 3, 4, 5];
+            : [];
+    const rawInput = filtered.length > 0 ? filtered.slice(0, 12) : [1, 2, 3, 4, 5];
 
     let step = 0;
     const frame = (

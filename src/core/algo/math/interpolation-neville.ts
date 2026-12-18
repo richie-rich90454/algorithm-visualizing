@@ -90,12 +90,16 @@ function makeEntities(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as NevilleInput | null) ?? {};
     const fallbackXs = [0, 1, 2, 3];
-    const xs = Array.isArray(task.xs) && task.xs.length >= 2 ? task.xs.slice() : fallbackXs;
+    const rawXs =
+        Array.isArray(task.xs) && task.xs.length >= 2
+            ? task.xs.filter((v) => typeof v === "number" && Number.isFinite(v)).slice(0, 12)
+            : fallbackXs;
+    const xs = rawXs.length >= 2 && new Set(rawXs).size === rawXs.length ? rawXs : fallbackXs;
     const ys =
         Array.isArray(task.ys) && task.ys.length === xs.length
             ? task.ys.slice()
             : xs.map((v) => v * v * v - 2 * v + 5);
-    const x = typeof task.x === "number" ? task.x : 1.5;
+    const x = typeof task.x === "number" && Number.isFinite(task.x) ? task.x : 1.5;
     const n = xs.length;
     const table = buildTable(xs, ys, x);
 

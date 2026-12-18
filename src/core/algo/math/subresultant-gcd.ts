@@ -166,8 +166,21 @@ function frameFor(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number[]; b?: number[] } | null) ?? {};
-    const a: Poly = (task.a ?? [3, 0, 1, 1]).map((n) => BigInt(n));
-    const b: Poly = (task.b ?? [1, 1, 1]).map((n) => BigInt(n));
+    const clean = (raw: unknown, fallback: number[]): Poly => {
+        const values = Array.isArray(raw)
+            ? (raw as unknown[])
+                  .filter(
+                      (value): value is number =>
+                          typeof value === "number" &&
+                          Number.isInteger(value) &&
+                          Math.abs(value) <= 1e9,
+                  )
+                  .slice(0, 10)
+            : [];
+        return (values.length > 0 ? values : fallback).map((value) => BigInt(value));
+    };
+    const a: Poly = clean(task.a, [3, 0, 1, 1]);
+    const b: Poly = clean(task.b, [1, 1, 1]);
     const { sequence, gcd } = subresultantSequence(a, b);
 
     let step = 0;

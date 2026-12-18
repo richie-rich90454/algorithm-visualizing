@@ -43,7 +43,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const raw = task.x;
     if (typeof raw === "string" && raw.length > 0) {
         try {
-            x = BigInt(raw);
+            x = BigInt(raw.slice(0, 2048));
         } catch {
             x = DEFAULT_X;
         }

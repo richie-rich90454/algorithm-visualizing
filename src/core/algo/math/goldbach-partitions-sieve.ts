@@ -26,7 +26,7 @@ function C(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { n?: number } | null) ?? {};
-    const n = typeof t.n === "number" ? Math.trunc(t.n) : 20;
+    const n = Math.min(100000, typeof t.n === "number" ? Math.trunc(t.n) : 20);
     let step = 0;
     if (!(n >= 4) || n % 2 !== 0) {
         yield {
@@ -58,32 +58,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     const parts: Array<[number, number]> = [];
+    let shown = 0;
+    const SHOW_LIMIT = 12;
     for (const p of primes) {
         if (p > n / 2) break;
         const q = n - p;
-        yield {
-            stepNumber: step,
-            entities: [C(0, 0, `${p}`, p, "comparing"), C(0, 1, `${q}`, q, "idle")],
-            edges: [],
-            description: `Test ${p} + ${q} = ${n}.`,
-            codeLineNumber: 1,
-            layout: "grid",
-            meta: { step, p, q },
-        };
-        step += 1;
-        if (isP[q]) {
-            parts.push([p, q]);
+        const show = shown < SHOW_LIMIT;
+        if (show) {
             yield {
                 stepNumber: step,
-                entities: [C(0, 0, `${p}`, p, "comparing"), C(0, 1, `${q}`, q, "sorted")],
+                entities: [C(0, 0, `${p}`, p, "comparing"), C(0, 1, `${q}`, q, "idle")],
                 edges: [],
-                description: `${q} is prime – partition ${parts.length}: ${p} + ${q}.`,
-                codeLineNumber: 2,
+                description: `Test ${p} + ${q} = ${n}.`,
+                codeLineNumber: 1,
                 layout: "grid",
                 meta: { step, p, q },
             };
             step += 1;
-        } else {
+            shown += 1;
+        }
+        if (isP[q]) {
+            parts.push([p, q]);
+            if (show) {
+                yield {
+                    stepNumber: step,
+                    entities: [C(0, 0, `${p}`, p, "comparing"), C(0, 1, `${q}`, q, "sorted")],
+                    edges: [],
+                    description: `${q} is prime – partition ${parts.length}: ${p} + ${q}.`,
+                    codeLineNumber: 2,
+                    layout: "grid",
+                    meta: { step, p, q },
+                };
+                step += 1;
+                shown += 1;
+            }
+        } else if (show) {
             yield {
                 stepNumber: step,
                 entities: [C(0, 0, `${p}`, p, "comparing"), C(0, 1, `${q}`, q, "idle")],
@@ -94,8 +103,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 meta: { step, p, q },
             };
             step += 1;
+            shown += 1;
         }
-        if (step > 12) break;
     }
     yield {
         stepNumber: step,

@@ -78,7 +78,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rawCoeffs = Array.isArray(task.coeffs)
         ? task.coeffs.filter((v) => typeof v === "number" && Number.isFinite(v))
         : [];
-    const coeffs = rawCoeffs.length > 0 ? rawCoeffs : [1, 1, 0, 1];
+    const coeffs = rawCoeffs.length > 0 ? rawCoeffs.slice(0, 64) : [1, 1, 0, 1];
 
     let step = 0;
 

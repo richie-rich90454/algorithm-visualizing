@@ -53,7 +53,11 @@ function makeEntities(rows: Row[], done: boolean): VisualEntity[] {
                 type: "cell" as const,
                 label: `${name}=${fmt(value)}`,
                 value,
-                state: (done ? "sorted" : row === rows[rows.length - 1] ? "highlight" : "idle") as EntityState,
+                state: (done
+                    ? "sorted"
+                    : row === rows[rows.length - 1]
+                      ? "highlight"
+                      : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -67,16 +71,30 @@ function makeEntities(rows: Row[], done: boolean): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LambertInput | null) ?? {};
-    const x = typeof task.x === "number" ? task.x : 1;
-    const iterations = typeof task.iterations === "number" && task.iterations > 0
-        ? Math.trunc(task.iterations)
-        : 12;
+    const x = typeof task.x === "number" && Number.isFinite(task.x) ? task.x : 1;
+    const iterations =
+        typeof task.iterations === "number" && task.iterations > 0
+            ? Math.min(50, Math.trunc(task.iterations))
+            : 12;
     const lowerBound = -1 / Math.E;
 
     if (x < lowerBound) {
         yield {
             stepNumber: 0,
-            entities: [],
+            entities: [
+                {
+                    id: "cell-0-0",
+                    type: "cell" as const,
+                    label: `x=${fmt(x)}`,
+                    value: x,
+                    state: "error" as EntityState,
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
+                    metadata: { row: 0, col: 0 },
+                },
+            ],
             edges: [],
             description: `No real Lambert W value exists for x=${fmt(x)} below -1/e.`,
             codeLineNumber: 0,
@@ -138,7 +156,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Newton step ${iteration}: w is now ${fmt(w)} with residual ${fmt(w * Math.exp(w) - x)}.`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { rows: rows.length, cols: 3, x, w, residual: rows[rows.length - 1]?.residual ?? 0 },
+            meta: {
+                rows: rows.length,
+                cols: 3,
+                x,
+                w,
+                residual: rows[rows.length - 1]?.residual ?? 0,
+            },
         };
         step += 1;
     }

@@ -26,7 +26,7 @@ function C(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { n?: number } | null) ?? {};
-    const n = typeof t.n === "number" ? Math.trunc(t.n) : 91;
+    const n = Math.min(1e6, typeof t.n === "number" ? Math.trunc(t.n) : 91);
     let step = 0;
     const show = (
         tried: number[],

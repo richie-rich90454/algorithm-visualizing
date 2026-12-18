@@ -150,8 +150,14 @@ function table(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PolyGcdInput | null) ?? {};
-    const p = Array.isArray(task.p) ? task.p : [-1, 0, 1];
-    const q = Array.isArray(task.q) ? task.q : [-1, 1];
+    const pRaw = Array.isArray(task.p)
+        ? task.p.slice(0, 12).filter((v) => typeof v === "number" && Number.isFinite(v))
+        : [];
+    const qRaw = Array.isArray(task.q)
+        ? task.q.slice(0, 12).filter((v) => typeof v === "number" && Number.isFinite(v))
+        : [];
+    const p = pRaw.length > 0 ? pRaw : [-1, 0, 1];
+    const q = qRaw.length > 0 ? qRaw : [-1, 1];
     let a = trim(p);
     let b = trim(q);
     let step = 0;

@@ -42,7 +42,13 @@ function fmt(value: number): string {
     return value.toFixed(3);
 }
 
-function cell(prefix: string, index: number, value: number, row: number, state: EntityState): VisualEntity {
+function cell(
+    prefix: string,
+    index: number,
+    value: number,
+    row: number,
+    state: EntityState,
+): VisualEntity {
     return {
         id: `${prefix}-${index}`,
         type: "cell" as const,
@@ -57,11 +63,22 @@ function cell(prefix: string, index: number, value: number, row: number, state: 
     };
 }
 
-function rows(p: number[], q: number[], r: number[], states: Map<string, EntityState>): VisualEntity[] {
+function rows(
+    p: number[],
+    q: number[],
+    r: number[],
+    states: Map<string, EntityState>,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
-    p.forEach((value, index) => entities.push(cell("p", index, value, 0, states.get(`p-${index}`) ?? "idle")));
-    q.forEach((value, index) => entities.push(cell("q", index, value, 1, states.get(`q-${index}`) ?? "idle")));
-    r.forEach((value, index) => entities.push(cell("r", index, value, 2, states.get(`r-${index}`) ?? "idle")));
+    p.forEach((value, index) =>
+        entities.push(cell("p", index, value, 0, states.get(`p-${index}`) ?? "idle")),
+    );
+    q.forEach((value, index) =>
+        entities.push(cell("q", index, value, 1, states.get(`q-${index}`) ?? "idle")),
+    );
+    r.forEach((value, index) =>
+        entities.push(cell("r", index, value, 2, states.get(`r-${index}`) ?? "idle")),
+    );
     return entities;
 }
 
@@ -90,13 +107,23 @@ function trim(values: number[]): number[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { p?: number[]; q?: number[] } | null) ?? {};
-    const p = Array.isArray(task.p) && task.p.length > 0 ? task.p.map(Number) : [1, 2, 3];
-    const q = Array.isArray(task.q) && task.q.length > 0 ? task.q.map(Number) : [1, 1];
+    const pRaw = Array.isArray(task.p)
+        ? task.p.slice(0, 8).map(Number).filter(Number.isFinite)
+        : [];
+    const qRaw = Array.isArray(task.q)
+        ? task.q.slice(0, 8).map(Number).filter(Number.isFinite)
+        : [];
+    const p = pRaw.length > 0 ? pRaw : [1, 2, 3];
+    const q = qRaw.length > 0 ? qRaw : [1, 1];
 
     let step = 0;
     let r: number[] = [];
 
-    const frame = (description: string, codeLineNumber: number, states: Map<string, EntityState>): VisualFrame => ({
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        states: Map<string, EntityState>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: rows(p, q, r, states),
         edges: [],
@@ -126,13 +153,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         r = convolve(r, q);
         const multiplied = new Map<string, EntityState>();
         r.forEach((_, index) => multiplied.set(`r-${index}`, "comparing"));
-        yield frame(`Multiply r(x) by q(x): r(x) = ${r.map((c, k) => `${fmt(c)}x^${k}`).join(" + ")}.`, 3, multiplied);
+        yield frame(
+            `Multiply r(x) by q(x): r(x) = ${r.map((c, k) => `${fmt(c)}x^${k}`).join(" + ")}.`,
+            3,
+            multiplied,
+        );
         step += 1;
 
         r[0] = (r[0] ?? 0) + (p[i] as number);
         r = trim(r);
         const added = new Map<string, EntityState>([["r-0", "active"]]);
-        yield frame(`Add p[${i}] to the constant term: r(x) = ${r.map((c, k) => `${fmt(c)}x^${k}`).join(" + ")}.`, 4, added);
+        yield frame(
+            `Add p[${i}] to the constant term: r(x) = ${r.map((c, k) => `${fmt(c)}x^${k}`).join(" + ")}.`,
+            4,
+            added,
+        );
         step += 1;
 
         yield frame(`Folded in p[${i}]; ${i} coefficient(s) of p remain.`, 5, highlight);

@@ -77,19 +77,33 @@ export interface PocklingtonResult {
 /** Apply Pocklington's criterion using only prime factors up to a limit. */
 export function pocklington(n: number, limit = 200): PocklingtonResult {
     const N = BigInt(n);
-    const empty: PocklingtonResult = { proved: false, prime: false, factoredPart: 1n, primes: [], witnesses: [] };
+    const empty: PocklingtonResult = {
+        proved: false,
+        prime: false,
+        factoredPart: 1n,
+        primes: [],
+        witnesses: [],
+    };
     if (n < 2) return empty;
     if (n === 2 || n === 3) {
-        return { proved: true, prime: true, factoredPart: BigInt(n - 1), primes: [], witnesses: [] };
+        return {
+            proved: true,
+            prime: true,
+            factoredPart: BigInt(n - 1),
+            primes: [],
+            witnesses: [],
+        };
     }
-    if (N % 2n === 0n) return { proved: true, prime: false, factoredPart: N - 1n, primes: [], witnesses: [] };
+    if (N % 2n === 0n)
+        return { proved: true, prime: false, factoredPart: N - 1n, primes: [], witnesses: [] };
 
     const factors = smallFactorization(N - 1n, limit);
     let F = 1n;
     for (const [prime, exponent] of factors) {
         for (let i = 0; i < exponent; i += 1) F *= prime;
     }
-    if (F * F <= N) return { proved: false, prime: false, factoredPart: F, primes: [], witnesses: [] };
+    if (F * F <= N)
+        return { proved: false, prime: false, factoredPart: F, primes: [], witnesses: [] };
 
     const witnesses: PocklingtonResult["witnesses"] = [];
     for (const [q] of factors) {
@@ -105,10 +119,22 @@ export function pocklington(n: number, limit = 200): PocklingtonResult {
         }
         if (!found) {
             witnesses.push({ q, a: 0n, ok: false });
-            return { proved: true, prime: false, factoredPart: F, primes: factors.map(([p]) => p), witnesses };
+            return {
+                proved: true,
+                prime: false,
+                factoredPart: F,
+                primes: factors.map(([p]) => p),
+                witnesses,
+            };
         }
     }
-    return { proved: true, prime: true, factoredPart: F, primes: factors.map(([p]) => p), witnesses };
+    return {
+        proved: true,
+        prime: true,
+        factoredPart: F,
+        primes: factors.map(([p]) => p),
+        witnesses,
+    };
 }
 
 function makeBars(values: number[], active: number): VisualEntity[] {
@@ -128,8 +154,8 @@ function makeBars(values: number[], active: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; limit?: number } | null) ?? {};
-    const n = Math.max(2, Math.floor(task.n ?? 101));
-    const limit = Math.max(2, Math.floor(task.limit ?? 200));
+    const n = Math.min(1e9, Math.max(2, Math.floor(task.n ?? 101)));
+    const limit = Math.min(10000, Math.max(2, Math.floor(task.limit ?? 200)));
 
     let step = 0;
     yield {
@@ -144,7 +170,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const result = pocklington(n, limit);
-    const factored = Number(result.factoredPart > BigInt(Number.MAX_SAFE_INTEGER) ? Number.MAX_SAFE_INTEGER : result.factoredPart);
+    const factored = Number(
+        result.factoredPart > BigInt(Number.MAX_SAFE_INTEGER)
+            ? Number.MAX_SAFE_INTEGER
+            : result.factoredPart,
+    );
     yield {
         stepNumber: step,
         entities: makeBars([n, factored], 1),
@@ -231,7 +261,7 @@ const module: AlgorithmModule = {
         "stop the proof if F does not exceed the square root of n",
         "for each prime q in the factorization of F, find a witness a: a^(n-1) = 1 mod n and gcd(a^((n-1)/q) - 1, n) = 1",
         "done: declare prime when every witness is found, composite if any q has none",
-            ],
+    ],
 };
 
 export default module;

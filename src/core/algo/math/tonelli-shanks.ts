@@ -83,7 +83,7 @@ function isPrime(value: number): boolean {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; p?: number } | null) ?? {};
-    const requestedP = typeof task.p === "number" ? Math.trunc(task.p) : 41;
+    const requestedP = typeof task.p === "number" ? Math.min(1e9, Math.trunc(task.p)) : 41;
     const p = isPrime(requestedP) ? requestedP : 41;
     const n = typeof task.n === "number" ? ((Math.trunc(task.n) % p) + p) % p : 5;
 

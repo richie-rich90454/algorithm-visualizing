@@ -42,7 +42,7 @@ function egcd(a: number, b: number): [number, number, number] {
 }
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { p?: number; g?: number; h?: number } | null) ?? {};
-    const p = typeof t.p === "number" ? Math.trunc(t.p) : 11;
+    const p = Math.min(100000, Math.max(3, typeof t.p === "number" ? Math.trunc(t.p) : 11));
     const g = typeof t.g === "number" ? Math.trunc(t.g) : 2;
     const h = typeof t.h === "number" ? Math.trunc(t.h) : 9;
     let step = 0;
@@ -67,21 +67,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             C(0, 2, `q=${q}`, q, "highlight"),
         ],
         edges: [],
-        description: `Solve ${g}^x = ${h} mod ${p}; group order ${q} = 2 x 5.`,
+        description: `Solve ${g}^x = ${h} mod ${p}; group order ${q}.`,
         codeLineNumber: 0,
         layout: "grid",
         meta: { step },
     };
     step += 1;
     const congruences: Array<[number, number]> = [];
-    for (const [qi, ei] of [
-        [2, 5],
-        [5, 2],
-    ] as Array<[number, number]>) {
+    const primePowers: Array<[number, number]> = [];
+    let rest = q;
+    for (let d = 2; d * d <= rest; d += 1) {
+        if (rest % d !== 0) continue;
+        let pp = 1;
+        while (rest % d === 0) {
+            rest /= d;
+            pp *= d;
+        }
+        primePowers.push([d, pp]);
+    }
+    if (rest > 1) primePowers.push([rest, rest]);
+    for (const [pi, pp] of primePowers) {
+        const ei = q / pp;
         const g0 = modPow(g, ei, p);
         const h0 = modPow(h, ei, p);
         let xi = -1;
-        for (let j = 0; j < qi; j += 1) {
+        for (let j = 0; j < pp; j += 1) {
             if (modPow(g0, j, p) === h0) {
                 xi = j;
                 break;
@@ -90,16 +100,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (xi < 0) {
             yield {
                 stepNumber: step,
-                entities: [C(0, 0, `q=${qi}?`, qi, "swapped")],
+                entities: [C(0, 0, `q=${pp}?`, pp, "swapped")],
                 edges: [],
-                description: `No subgroup solution mod ${qi} – stopping honestly.`,
+                description: `No subgroup solution mod ${pp} – stopping honestly.`,
                 codeLineNumber: 1,
                 layout: "grid",
                 meta: { step },
             };
             return;
         }
-        congruences.push([xi, qi]);
+        congruences.push([xi, pp]);
         yield {
             stepNumber: step,
             entities: [
@@ -108,23 +118,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 C(0, 2, `x=${xi}`, xi, "comparing"),
             ],
             edges: [],
-            description: `Mod ${qi}: ${g0}^j = ${h0} gives x = ${xi} (mod ${qi}).`,
+            description: `Mod ${pp} (prime ${pi}): ${g0}^j = ${h0} gives x = ${xi} (mod ${pp}).`,
             codeLineNumber: congruences.length === 1 ? 1 : 2,
             layout: "grid",
-            meta: { xi, qi },
+            meta: { xi, qi: pp },
         };
         step += 1;
     }
-    const [x0, m0] = congruences[0] as [number, number];
-    const [x1, m1] = congruences[1] as [number, number];
-    const [, inv] = egcd(m0, m1);
-    let x = (x0 + m0 * (((((x1 - x0) % m1) + m1) % m1) * (((inv % m1) + m1) % m1))) % (m0 * m1);
+    let x = 0;
+    let combined = 1;
+    for (const [residue, modulus] of congruences) {
+        const [, inv] = egcd(combined % modulus, modulus);
+        const diff = (((residue - x) % modulus) + modulus) % modulus;
+        const factor = (diff * (((inv % modulus) + modulus) % modulus)) % modulus;
+        x += combined * factor;
+        combined *= modulus;
+    }
     x = ((x % q) + q) % q;
     yield {
         stepNumber: step,
         entities: [C(0, 0, `x=${x}`, x, "highlight")],
         edges: [],
-        description: `CRT: x = ${x0} mod ${m0}, x = ${x1} mod ${m1} -> x = ${x} mod ${q}.`,
+        description: `CRT over ${congruences.map(([r0, m0]) => `x = ${r0} mod ${m0}`).join(", ")} -> x = ${x} mod ${q}.`,
         codeLineNumber: 3,
         layout: "grid",
         meta: { x },

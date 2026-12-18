@@ -46,7 +46,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : 7;
     // Cap the denominator: the remainder table can hold up to d entries, each drawn in several frames.
     const denominator = Math.min(1000, Math.abs(rawDenominator) || 1);
-    const sign = rawNumerator < 0 ? "-" : "";
+    const sign = rawNumerator < 0 !== rawDenominator < 0 ? "-" : "";
     const numerator = Math.abs(rawNumerator);
 
     const integerPart = Math.floor(numerator / denominator);

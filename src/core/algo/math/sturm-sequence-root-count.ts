@@ -51,7 +51,9 @@ function remainder(a: number[], b: number[]): number[] {
     let r = a.slice();
     const divisor = trim(b);
     const lead = divisor[0] ?? 0;
-    while (r.length >= divisor.length && Math.abs(r[0] ?? 0) >= 1e-12) {
+    let guard = 0;
+    while (r.length >= divisor.length && Math.abs(r[0] ?? 0) >= 1e-12 && guard < 1000) {
+        guard += 1;
         const factor = (r[0] ?? 0) / lead;
         for (let i = 0; i < divisor.length; i += 1) {
             r[i] = (r[i] ?? 0) - factor * (divisor[i] ?? 0);
@@ -116,10 +118,10 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SturmInput | null) ?? {};
-    const coefficients =
-        Array.isArray(task.coefficients) && task.coefficients.length >= 2
-            ? task.coefficients.slice()
-            : [1, -6, 11, -6];
+    const raw = Array.isArray(task.coefficients)
+        ? task.coefficients.filter((value) => typeof value === "number" && Number.isFinite(value))
+        : [];
+    const coefficients = raw.length >= 2 ? raw.slice(0, 10) : [1, -6, 11, -6];
     const a = typeof task.a === "number" ? task.a : 0;
     const b = typeof task.b === "number" ? task.b : 4;
 

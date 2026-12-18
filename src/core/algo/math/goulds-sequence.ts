@@ -75,7 +75,8 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const limit = typeof task.n === "number" && task.n >= 0 ? Math.floor(task.n) : 15;
+    const limit =
+        typeof task.n === "number" && task.n >= 0 ? Math.min(200, Math.floor(task.n)) : 15;
 
     const values: number[] = [];
     let step = 0;
@@ -159,13 +160,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 /** The Gould's sequence module, registered with the engine. */
 const module: AlgorithmModule = {
     education: {
-        intuition: "Look at a row of Pascal's triangle and count the odd numbers. The answer is always a power of two, and the exponent is the number of 1-bits in the row index written in binary.",
+        intuition:
+            "Look at a row of Pascal's triangle and count the odd numbers. The answer is always a power of two, and the exponent is the number of 1-bits in the row index written in binary.",
         invariants: [
             "Every recorded value is a power of two.",
             "After row n is processed, values contains a(0) through a(n).",
         ],
-        correctness: "Lucas's theorem says C(n, k) is odd modulo 2 exactly when every bit of k is at most the corresponding bit of n. Each 1-bit of n can be either present or absent in k independently, so there are 2^popcount(n) valid k, which is exactly the number of odd entries.",
-        complexityRationale: "Writing n in binary takes O(log n) digits, so the whole scan is O(n log n). The grid stores one entry per row, which is O(n).",
+        correctness:
+            "Lucas's theorem says C(n, k) is odd modulo 2 exactly when every bit of k is at most the corresponding bit of n. Each 1-bit of n can be either present or absent in k independently, so there are 2^popcount(n) valid k, which is exactly the number of odd entries.",
+        complexityRationale:
+            "Writing n in binary takes O(log n) digits, so the whole scan is O(n log n). The grid stores one entry per row, which is O(n).",
         uses: [
             "Combinatorics of Pascal's triangle mod 2",
             "Generating the Sierpinski triangle pattern",
@@ -175,7 +179,8 @@ const module: AlgorithmModule = {
             "OEIS A001316: Gould's sequence",
             "Sloane and Plouffe, The Encyclopedia of Integer Sequences, 1995",
         ],
-        workedExample: "Row 5 of Pascal's triangle is 1, 5, 10, 10, 5, 1, which has four odd entries. Since 5 is 101 in binary with two 1-bits, 2^2 = 4, matching the count.",
+        workedExample:
+            "Row 5 of Pascal's triangle is 1, 5, 10, 10, 5, 1, which has four odd entries. Since 5 is 101 in binary with two 1-bits, 2^2 = 4, matching the count.",
     },
     id: "goulds-sequence",
     name: "Gould's Sequence",

@@ -35,8 +35,26 @@ function factorize(n: number): [number, number][] {
     return factors;
 }
 
-function cell(id: string, row: number, col: number, label: string, value: number | string, state: EntityState): VisualEntity {
-    return { id, type: "cell", label, value, state, x: 0, y: 0, width: 0, height: 0, metadata: { row, col } };
+function cell(
+    id: string,
+    row: number,
+    col: number,
+    label: string,
+    value: number | string,
+    state: EntityState,
+): VisualEntity {
+    return {
+        id,
+        type: "cell",
+        label,
+        value,
+        state,
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        metadata: { row, col },
+    };
 }
 
 /** The Kempner function generator. */
@@ -47,24 +65,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? Math.min(100000, Math.max(1, Math.floor(task.n)))
             : 72;
     const factors = n === 1 ? [] : factorize(n);
-    const progress: Progress[] = factors.map(([prime, power]) => ({ prime, power, m: 0, exponent: 0, history: [] }));
+    const progress: Progress[] = factors.map(([prime, power]) => ({
+        prime,
+        power,
+        m: 0,
+        exponent: 0,
+        history: [],
+    }));
     const requirements: (number | null)[] = factors.map(() => null);
 
     const display = (activeRow: number, result: number | null): VisualEntity[] => {
         const cells: VisualEntity[] = [];
         factors.forEach(([prime, power], index) => {
             cells.push(
-                cell(`factor-${index}`, 0, index, `${prime}^${power}`, prime ** power, index === activeRow ? "highlight" : "idle"),
+                cell(
+                    `factor-${index}`,
+                    0,
+                    index,
+                    `${prime}^${power}`,
+                    prime ** power,
+                    index === activeRow ? "highlight" : "idle",
+                ),
             );
         });
         progress.forEach((row, index) => {
             row.history.forEach((entry, col) => {
                 cells.push(
-                    cell(`row-${index}-${col}`, 1 + index, col, entry, col, index === activeRow ? "comparing" : "visited"),
+                    cell(
+                        `row-${index}-${col}`,
+                        1 + index,
+                        col,
+                        entry,
+                        col,
+                        index === activeRow ? "comparing" : "visited",
+                    ),
                 );
             });
         });
-        if (result !== null) cells.push(cell("result", 1 + factors.length, 0, `K=${result}`, result, "sorted"));
+        if (result !== null)
+            cells.push(cell("result", 1 + factors.length, 0, `K=${result}`, result, "sorted"));
+        if (cells.length === 0) cells.push(cell("n", 0, 0, `n=${n}`, n, "idle"));
         return cells;
     };
 

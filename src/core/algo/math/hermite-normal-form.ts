@@ -97,7 +97,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const matrix =
         raw &&
         raw.length > 0 &&
-        raw.every((row) => Array.isArray(row) && row.length === (raw[0]?.length ?? 0))
+        raw.length <= 8 &&
+        (raw[0]?.length ?? 0) > 0 &&
+        (raw[0]?.length ?? 0) <= 8 &&
+        raw.every(
+            (row) =>
+                Array.isArray(row) &&
+                row.length === (raw[0]?.length ?? 0) &&
+                row.every((value) => typeof value === "number" && Number.isFinite(value)),
+        )
             ? raw.map((row) => row.slice())
             : [
                   [2, 1, 1],

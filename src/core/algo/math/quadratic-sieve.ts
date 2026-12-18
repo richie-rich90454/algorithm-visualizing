@@ -136,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let X = 0;
     let Y = 0;
     const m = relations.length;
-    const rows = relations.map((rel, i) => ({ bits: rel.vec.slice(), id: Math.pow(2, i) }));
+    const rows = relations.map((rel, i) => ({ bits: rel.vec.slice(), id: 1n << BigInt(i) }));
     let pivotCol = 0;
     for (let c = 0; c < base.length && pivotCol < m; c += 1) {
         let pivot = -1;
@@ -156,11 +156,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     for (const row of rows) {
-        if (!row.bits.every((v) => v === 0) || row.id === 0) continue;
+        if (!row.bits.every((v) => v === 0) || row.id === 0n) continue;
         let productX = 1;
         const exponents = new Array(base.length).fill(0);
         for (let i = 0; i < m; i += 1) {
-            if (Math.floor(row.id / Math.pow(2, i)) % 2 !== 1) continue;
+            if (((row.id >> BigInt(i)) & 1n) !== 1n) continue;
             productX = (productX * relations[i]!.x) % n;
             relations[i]!.exp.forEach((v, k) => {
                 exponents[k] += v;

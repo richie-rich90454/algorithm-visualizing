@@ -135,7 +135,7 @@ function factor(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.trunc(task.n) : 10001;
+    const n = Math.min(1e13, typeof task.n === "number" ? Math.trunc(task.n) : 10001);
     let step = 0;
 
     yield {
@@ -152,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (!(n > 1) || !Number.isSafeInteger(n)) {
         yield {
             stepNumber: step,
-            entities: makeBars([], -1),
+            entities: makeBars([Number.isFinite(n) ? n : 0], 0),
             edges: [],
             description: "Input must be an integer greater than one.",
             codeLineNumber: 0,
@@ -166,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (!result) {
         yield {
             stepNumber: step,
-            entities: makeBars([], -1),
+            entities: makeBars([n], 0),
             edges: [],
             description: `No factor was found for ${n}.`,
             codeLineNumber: 4,

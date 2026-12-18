@@ -67,10 +67,13 @@ function cells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { p?: number; g?: number; x?: number; bound?: number } | null) ?? {};
-    const p = typeof task.p === "number" ? Math.max(3, Math.trunc(task.p)) : 101;
+    const p = Math.min(100000, Math.max(3, typeof task.p === "number" ? Math.trunc(task.p) : 101));
     const g = typeof task.g === "number" ? Math.trunc(task.g) : 2;
     const x = typeof task.x === "number" ? Math.trunc(task.x) : 13;
-    const bound = typeof task.bound === "number" ? Math.max(1, Math.trunc(task.bound)) : 25;
+    const bound = Math.min(
+        100000,
+        typeof task.bound === "number" ? Math.max(1, Math.trunc(task.bound)) : 25,
+    );
     const h = modPow(g, x, p);
     const start = Math.floor(bound / 2);
     const maxJump = Math.max(2, Math.floor(Math.sqrt(bound)));

@@ -26,7 +26,7 @@ function C(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { limit?: number } | null) ?? {};
-    const limit = typeof t.limit === "number" ? Math.trunc(t.limit) : 30;
+    const limit = Math.min(100000, typeof t.limit === "number" ? Math.trunc(t.limit) : 30);
     let step = 0;
     if (!(limit >= 2)) {
         yield {

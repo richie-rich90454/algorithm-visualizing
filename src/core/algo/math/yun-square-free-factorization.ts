@@ -189,7 +189,10 @@ const ORDER = ["f", "f'", "a", "b", "c", "d", "p"];
 /** The Yun generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { coeffs?: number[] } | null) ?? {};
-    const raw = Array.isArray(task.coeffs) && task.coeffs.length >= 2 ? task.coeffs : [2, -3, 0, 1];
+    const raw =
+        Array.isArray(task.coeffs) && task.coeffs.length >= 2
+            ? task.coeffs.slice(0, 8)
+            : [2, -3, 0, 1];
     const f = trim(raw.map((k) => frac(Math.round(Number.isFinite(k) ? k : 0))));
 
     let step = 0;

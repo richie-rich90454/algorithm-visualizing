@@ -109,8 +109,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         .filter((n) => typeof n === "number" && Number.isFinite(n) && n > 1)
         .map((n) => BigInt(Math.trunc(n)));
     if (moduli.length === 0) moduli.push(101n, 103n, 107n);
-    const exponent = BigInt(task.exponent ?? 3);
-    const message = BigInt(task.message ?? 42);
+    const rawExponent =
+        typeof task.exponent === "number" && Number.isFinite(task.exponent)
+            ? Math.trunc(task.exponent)
+            : 3;
+    const exponent = BigInt(Math.max(1, Math.min(64, rawExponent)));
+    const message = BigInt(
+        typeof task.message === "number" && Number.isFinite(task.message)
+            ? Math.trunc(task.message)
+            : 42,
+    );
+    if (!moduli.every((a, i) => moduli.every((b, j) => i >= j || egcd(a, b).g === 1n))) {
+        yield {
+            stepNumber: 0,
+            entities: bars(
+                moduli.map((n, i) => ({
+                    id: `bar-${i}`,
+                    label: `n${i}=${n}`,
+                    value: Number(n % 100000n),
+                    state: "error" as EntityState,
+                })),
+            ),
+            edges: [],
+            description: "The moduli must be pairwise coprime for the CRT reconstruction.",
+            codeLineNumber: 0,
+            layout: "array",
+            meta: { moduli: moduli.map(String), coprime: false },
+        };
+        return;
+    }
     const product = moduli.reduce((acc, n) => acc * n, 1n);
     const ciphertexts = moduli.map((n) => modPow(message, exponent, n));
 

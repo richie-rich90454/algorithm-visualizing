@@ -227,9 +227,9 @@ function accumulatorCells(matrix: number[][]): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { values?: number[]; maxSteps?: number; tolerance?: number } | null) ?? {};
-    const values = Array.isArray(task.values)
-        ? (task.values as number[]).map(Number).slice()
-        : [1, 1.4142135623730951, 2.414213562373095];
+    const supplied = Array.isArray(task.values) ? (task.values as number[]).map(Number) : [];
+    const values =
+        supplied.length >= 2 ? supplied.slice(0, 12) : [1, 1.4142135623730951, 2.414213562373095];
     const tolerance =
         typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
     const maxSteps =

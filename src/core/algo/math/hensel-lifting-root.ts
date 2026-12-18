@@ -31,9 +31,9 @@ function modInv(a: number, p: number): number {
 }
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { p?: number; r?: number; power?: number; target?: number } | null) ?? {};
-    const p = typeof t.p === "number" ? Math.trunc(t.p) : 7;
+    const p = Math.min(10007, Math.max(2, typeof t.p === "number" ? Math.trunc(t.p) : 7));
     const r0 = typeof t.r === "number" ? Math.trunc(t.r) : 3;
-    const e = typeof t.power === "number" ? Math.trunc(t.power) : 2;
+    const e = Math.min(12, Math.max(1, typeof t.power === "number" ? Math.trunc(t.power) : 2));
     const a = typeof t.target === "number" ? Math.trunc(t.target) : 2;
     let step = 0;
     if (!(p >= 2) || !(e >= 1)) {
@@ -86,6 +86,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let mod = p;
     for (let k = 1; k < e; k += 1) {
         const next = mod * p;
+        if (!Number.isSafeInteger(next)) break;
         const t0 = Math.trunc(f(r) / mod);
         const t0m = ((t0 % p) + p) % p;
         const inv = modInv(((fp(r) % p) + p) % p, p);

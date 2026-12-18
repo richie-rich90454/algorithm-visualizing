@@ -30,12 +30,15 @@ interface ParsedPresentation {
 function parsePresentation(input: unknown): ParsedPresentation {
     const task = (input as { generators?: unknown; relators?: unknown } | null) ?? {};
     const generators = Array.isArray(task.generators)
-        ? task.generators.filter(
-              (item): item is string => typeof item === "string" && item.length === 1,
-          )
+        ? task.generators
+              .filter((item): item is string => typeof item === "string" && item.length === 1)
+              .slice(0, 4)
         : ["a", "b"];
     const relators = Array.isArray(task.relators)
-        ? task.relators.filter((item): item is string => typeof item === "string")
+        ? task.relators
+              .filter((item): item is string => typeof item === "string")
+              .slice(0, 8)
+              .map((item) => item.slice(0, 50))
         : ["aaa", "bb", "abab"];
     if (generators.length === 0) throw new Error("at least one generator is required");
     if (relators.length === 0) throw new Error("at least one relator is required");

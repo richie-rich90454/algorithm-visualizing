@@ -63,9 +63,16 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const n = typeof input === "number" ? Math.max(0, Math.floor(input)) : 101;
+    const n = Math.min(1000000, typeof input === "number" ? Math.max(0, Math.floor(input)) : 101);
     const frames: VisualFrame[] = [];
-    const push = (factors: number[], witness: number, verdict: string, line: number, states?: Map<number, EntityState>, prime = verdict === "prime"): void => {
+    const push = (
+        factors: number[],
+        witness: number,
+        verdict: string,
+        line: number,
+        states?: Map<number, EntityState>,
+        prime = verdict === "prime",
+    ): void => {
         frames.push({
             stepNumber: frames.length,
             entities: makeCells(n, factors, witness, verdict, states),
@@ -84,7 +91,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         push([], 0, "prime", 0, new Map([[3, "sorted"]]));
     } else {
         const factors = distinctPrimeFactors(n - 1);
-        push(factors, 0, `factored n-1 into ${factors.length} prime factor(s)`, 1, new Map([[1, "active"]]));
+        push(
+            factors,
+            0,
+            `factored n-1 into ${factors.length} prime factor(s)`,
+            1,
+            new Map([[1, "active"]]),
+        );
         const bigN = BigInt(n);
         const bigNm1 = BigInt(n - 1);
         let witness = 0;
@@ -93,7 +106,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const bigA = BigInt(a);
             const fermat = powMod(bigA, bigNm1, bigN);
             if (tested < 8) {
-                push(factors, a, `a=${a}: a^(n-1) mod n = ${fermat}`, 2, new Map([[2, "active"]]), false);
+                push(
+                    factors,
+                    a,
+                    `a=${a}: a^(n-1) mod n = ${fermat}`,
+                    2,
+                    new Map([[2, "active"]]),
+                    false,
+                );
                 tested += 1;
             }
             if (fermat !== 1n) continue;
@@ -106,13 +126,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             if (passes) {
                 witness = a;
-                push(factors, a, `prime with witness a=${a}`, 3, new Map([[2, "sorted"], [3, "sorted"]]), true);
+                push(
+                    factors,
+                    a,
+                    `prime with witness a=${a}`,
+                    3,
+                    new Map([
+                        [2, "sorted"],
+                        [3, "sorted"],
+                    ]),
+                    true,
+                );
             }
         }
         if (witness === 0) {
             push(factors, 0, "composite (no witness)", 4, new Map([[3, "error"]]));
         }
-        push(factors, witness, witness > 0 ? `done: ${n} is prime` : `done: ${n} is composite`, 4, new Map([[3, witness > 0 ? "sorted" : "error"]]), witness > 0);
+        push(
+            factors,
+            witness,
+            witness > 0 ? `done: ${n} is prime` : `done: ${n} is composite`,
+            4,
+            new Map([[3, witness > 0 ? "sorted" : "error"]]),
+            witness > 0,
+        );
     }
 
     for (const frame of frames) yield frame;

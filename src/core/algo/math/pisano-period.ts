@@ -15,7 +15,7 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { modulus?: number } | null) ?? {};
-    const modulus = Math.max(1, Math.trunc(task.modulus ?? 8));
+    const modulus = Math.min(100, Math.max(1, Math.trunc(task.modulus ?? 8)));
 
     let a = 0;
     let b = 1 % modulus;
@@ -24,7 +24,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     seen.set(`${a},${b}`, 0);
     let step = 0;
 
-    const cell = (id: string, label: string, value: number, state: EntityState, col: number): VisualEntity => ({
+    const cell = (
+        id: string,
+        label: string,
+        value: number,
+        state: EntityState,
+        col: number,
+    ): VisualEntity => ({
         id,
         type: "cell" as const,
         label,
@@ -58,11 +64,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: 1, cols: 5, modulus, a, b, next, step: count, ...meta },
     });
 
-    yield frame(
-        0,
-        `Starting from the pair (0, 1) modulo ${modulus} and counting steps.`,
-        0,
-    );
+    yield frame(0, `Starting from the pair (0, 1) modulo ${modulus} and counting steps.`, 0);
 
     for (;;) {
         const next = (a + b) % modulus;
@@ -82,9 +84,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (prior !== undefined) {
             const period = count - prior;
-            yield frame(b, `The pair (${a}, ${b}) repeats from step ${prior}, so the period is ${period}.`, 3, {
-                period,
-            });
+            yield frame(
+                b,
+                `The pair (${a}, ${b}) repeats from step ${prior}, so the period is ${period}.`,
+                3,
+                {
+                    period,
+                },
+            );
             yield frame(b, `Done: the Pisano period modulo ${modulus} is ${period}.`, 4, {
                 period,
                 modulus,

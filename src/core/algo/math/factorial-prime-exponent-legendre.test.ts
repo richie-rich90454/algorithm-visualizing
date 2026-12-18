@@ -17,6 +17,7 @@ describe("FactorialPrimeExponentLegendre", () => {
             [25, 5],
             [100, 2],
             [10, 3],
+            [10000, 2],
         ] as const) {
             const frames = [...mod.run({ n, p })];
             expect(frames.at(-1)?.meta["v"]).toBe(vp(n, p));

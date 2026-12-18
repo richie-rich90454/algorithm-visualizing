@@ -152,6 +152,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const trail: number[] = [];
     let solution: number[] | null = null;
     let step = 0;
+    let aborted = false;
+    let nodes = 0;
+    const NODE_LIMIT = 200000;
 
     const defaultState = (index: number): EntityState => {
         if (given[index]) return "active";
@@ -217,6 +220,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     function* solve(depth: number): Generator<VisualFrame, boolean, unknown> {
+        if (aborted || nodes > NODE_LIMIT) {
+            aborted = true;
+            return false;
+        }
+        nodes += 1;
         const checkpoint = trail.length;
 
         for (;;) {
@@ -349,11 +357,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (!solved) {
         yield frame(
             new Map(),
-            "Done: the search exhausted every branch, so no solution exists.",
+            aborted
+                ? "Done: the search budget was exhausted before a conclusion."
+                : "Done: the search exhausted every branch, so no solution exists.",
             7,
             {
                 solved: false,
                 solution: "",
+                aborted,
             },
         );
     } else {

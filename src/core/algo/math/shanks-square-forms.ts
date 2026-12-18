@@ -145,7 +145,7 @@ function factor(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.trunc(task.n) : 11111;
+    const n = Math.min(1e9, typeof task.n === "number" ? Math.trunc(task.n) : 11111);
     let step = 0;
 
     yield {

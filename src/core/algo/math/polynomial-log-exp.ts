@@ -94,7 +94,10 @@ function integral(a: number[]): number[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { coeffs?: number[] } | null) ?? {};
-    const coeffs = task.coeffs ?? [1, 1, 0, 1];
+    const raw = Array.isArray(task.coeffs)
+        ? task.coeffs.filter((v) => typeof v === "number" && Number.isFinite(v)).slice(0, 64)
+        : [];
+    const coeffs = raw.length > 0 ? raw : [1, 1, 0, 1];
 
     let step = 0;
 

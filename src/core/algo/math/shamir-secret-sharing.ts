@@ -37,7 +37,7 @@ function modInv(a: number, p: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { secret?: number; mod?: number } | null) ?? {};
     const s = typeof t.secret === "number" ? Math.trunc(t.secret) : 7;
-    const p = typeof t.mod === "number" ? Math.trunc(t.mod) : 13;
+    const p = Math.min(100000, Math.max(2, typeof t.mod === "number" ? Math.trunc(t.mod) : 13));
     const c1 = 3;
     let step = 0;
     if (!(p >= 2) || !isPrime(p) || !(s >= 0) || s >= p) {

@@ -20,8 +20,16 @@ function B(i: number, label: string, value: number, state: EntityState = "idle")
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { a?: number; b?: number } | null) ?? {};
-    const ta = typeof t.a === "number" ? Math.trunc(t.a) : 3;
-    const tb = typeof t.b === "number" ? Math.trunc(t.b) : 5;
+    const taRaw = typeof t.a === "number" ? Math.min(500, Math.max(0, Math.trunc(t.a))) : 3;
+    const tbRaw = typeof t.b === "number" ? Math.min(500, Math.trunc(t.b)) : 5;
+    const common = (() => {
+        let x = taRaw,
+            y = tbRaw;
+        while (y) [x, y] = [y, x % y];
+        return x || 1;
+    })();
+    const ta = taRaw / common;
+    const tb = tbRaw / common;
     let step = 0;
     const bars = (
         nums: number[],
@@ -58,7 +66,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield bars([1], -1, `Searching ${ta}/${tb} between 0/1 and 1/0.`, 0);
     step += 1;
     let path = "";
-    for (let guard = 0; guard < 12; guard += 1) {
+    for (let guard = 0; guard < 2000; guard += 1) {
         const m: [number, number] = [lo[0] + hi[0], lo[1] + hi[1]];
         nums.push(m[0]);
         const cmp = ta * m[1] - m[0] * tb;

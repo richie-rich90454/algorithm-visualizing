@@ -56,7 +56,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const base = typeof task.base === "number" ? Math.trunc(task.base) : 2;
     const exponent = typeof task.exponent === "number" ? Math.trunc(task.exponent) : 10;
     const modulus = typeof task.modulus === "number" ? Math.trunc(task.modulus) : 1000;
-    const m = modulus > 1 ? modulus : 1000;
+    const m = modulus > 1 ? Math.min(5e7, modulus) : 1000;
     const exp = exponent >= 0 ? exponent : 0;
     const bits = exp.toString(2).split("").reverse();
 
@@ -96,7 +96,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Exponent ${remaining} is still positive; process bit ${bitIndex}.`,
             codeLineNumber: 1,
             layout: "grid",
-            meta: { base, exponent: exp, modulus: m, result, power, bitIndex, remaining, bits: bits.join("") },
+            meta: {
+                base,
+                exponent: exp,
+                modulus: m,
+                result,
+                power,
+                bitIndex,
+                remaining,
+                bits: bits.join(""),
+            },
         };
         step += 1;
         const bit = bits[bitIndex] === "1";
@@ -113,7 +122,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 : `Bit ${bitIndex} is 0: leave result at ${result}.`,
             codeLineNumber: bit ? 2 : 3,
             layout: "grid",
-            meta: { base, exponent: exp, modulus: m, result, power, bitIndex, remaining, bits: bits.join("") },
+            meta: {
+                base,
+                exponent: exp,
+                modulus: m,
+                result,
+                power,
+                bitIndex,
+                remaining,
+                bits: bits.join(""),
+            },
         };
         step += 1;
         power = (power * power) % m;
@@ -125,7 +143,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Square the power to ${power} modulo ${m}; halve the exponent to ${remaining}.`,
             codeLineNumber: 4,
             layout: "grid",
-            meta: { base, exponent: exp, modulus: m, result, power, bitIndex, remaining, bits: bits.join("") },
+            meta: {
+                base,
+                exponent: exp,
+                modulus: m,
+                result,
+                power,
+                bitIndex,
+                remaining,
+                bits: bits.join(""),
+            },
         };
         step += 1;
         bitIndex += 1;
@@ -138,7 +165,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: ${base}^${exp} modulo ${m} = ${result}, using ${bitIndex} bit step(s).`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { base, exponent: exp, modulus: m, result, bitIndex: bits.length, bits: bits.join("") },
+        meta: {
+            base,
+            exponent: exp,
+            modulus: m,
+            result,
+            bitIndex: bits.length,
+            bits: bits.join(""),
+        },
     };
 }
 

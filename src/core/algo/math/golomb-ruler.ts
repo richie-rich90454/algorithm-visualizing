@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalStates = new Map<number, EntityState>();
     for (let i = 0; i < result.length; i += 1) finalStates.set(i, "sorted");
     yield {
-        stepNumber: Math.min(step, FRAME_LIMIT + 1),
+        stepNumber: Math.min(step, FRAME_LIMIT),
         entities: makeMarks(result, null, finalStates),
         edges: [],
         description: `Shortest ruler found: [${result.join(", ")}] with length ${bestLength}.`,

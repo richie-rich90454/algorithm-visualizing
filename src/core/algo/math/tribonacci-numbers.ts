@@ -41,7 +41,10 @@ const DEFAULT_N = 12;
  * @param states Optional index → state overrides.
  * @returns Bar entities.
  */
-function makeBars(sequence: number[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    sequence: number[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return sequence.map((value, index) => ({
         id: `term-${index}`,
         type: "bar" as const,
@@ -63,7 +66,8 @@ function makeBars(sequence: number[], states: Map<number, EntityState> = new Map
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = typeof task.n === "number" && task.n >= 0 ? Math.floor(task.n) : DEFAULT_N;
+    const n =
+        typeof task.n === "number" && task.n >= 0 ? Math.min(60, Math.floor(task.n)) : DEFAULT_N;
 
     const sequence = [0];
     if (n >= 1) sequence.push(1);

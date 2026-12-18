@@ -59,12 +59,14 @@ function makeBars(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; window?: number; sigma?: number } | null) ?? {};
     const source = Array.isArray(task.values)
-        ? task.values.filter((value) => typeof value === "number" && Number.isFinite(value))
+        ? task.values
+              .filter((value) => typeof value === "number" && Number.isFinite(value))
+              .slice(0, 200)
         : [];
     const values =
         source.length >= 3 ? source : [1, 1.1, 0.9, 1.05, 12, 0.95, 1.02, 0.98, 1.0, 1.03];
     const requested = typeof task.window === "number" ? Math.trunc(task.window) : 5;
-    const window = Math.max(3, requested % 2 === 0 ? requested + 1 : requested);
+    const window = Math.min(99, Math.max(3, requested % 2 === 0 ? requested + 1 : requested));
     const sigma = typeof task.sigma === "number" && task.sigma >= 0 ? task.sigma : 3;
     const radius = Math.floor(window / 2);
     const n = values.length;

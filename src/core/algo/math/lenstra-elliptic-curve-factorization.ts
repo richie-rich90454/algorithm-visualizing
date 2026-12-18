@@ -22,11 +22,19 @@ function invMod(a: number, m: number): number | null {
     return g === 1 ? ((x % m) + m) % m : null;
 }
 function gcd(a: number, b: number): number {
-    a = Math.abs(a); b = Math.abs(b);
-    while (b) { [a, b] = [b, a % b]; }
+    a = Math.abs(a);
+    b = Math.abs(b);
+    while (b) {
+        [a, b] = [b, a % b];
+    }
     return a;
 }
-function add(P: { x: number; y: number }, Q: { x: number; y: number }, a: number, n: number): Point {
+function add(
+    P: { x: number; y: number },
+    Q: { x: number; y: number },
+    a: number,
+    n: number,
+): Point {
     if (P.x === Q.x && (P.y + Q.y) % n === 0) return { inf: true };
     let num: number, den: number;
     if (P.x === Q.x) {
@@ -41,8 +49,8 @@ function add(P: { x: number; y: number }, Q: { x: number; y: number }, a: number
     const inverse = invMod(den, n);
     if (inverse === null) return { inf: true };
     const lambda = (num * inverse) % n;
-    const x3 = ((lambda * lambda - P.x - Q.x) % n + n) % n;
-    const y3 = ((lambda * (P.x - x3) - P.y) % n + n) % n;
+    const x3 = (((lambda * lambda - P.x - Q.x) % n) + n) % n;
+    const y3 = (((lambda * (P.x - x3) - P.y) % n) + n) % n;
     return { x: x3, y: y3 };
 }
 function scalarMultiply(k: number, point: Point, a: number, n: number): Point {
@@ -52,7 +60,8 @@ function scalarMultiply(k: number, point: Point, a: number, n: number): Point {
     while (remaining > 0) {
         if (remaining % 2 === 1) {
             if ("factor" in base) return base;
-            if (!("inf" in base) && !("inf" in result)) result = add(result as { x: number; y: number }, base, a, n);
+            if (!("inf" in base) && !("inf" in result))
+                result = add(result as { x: number; y: number }, base, a, n);
             if ("factor" in result) return result;
         }
         remaining = Math.floor(remaining / 2);
@@ -67,7 +76,8 @@ function scalarMultiply(k: number, point: Point, a: number, n: number): Point {
 function primesUpTo(bound: number): number[] {
     const sieve = new Array(bound + 1).fill(true);
     sieve[0] = sieve[1] = false;
-    for (let i = 2; i * i <= bound; i += 1) if (sieve[i]) for (let j = i * i; j <= bound; j += i) sieve[j] = false;
+    for (let i = 2; i * i <= bound; i += 1)
+        if (sieve[i]) for (let j = i * i; j <= bound; j += i) sieve[j] = false;
     const primes: number[] = [];
     for (let i = 2; i <= bound; i += 1) if (sieve[i]) primes.push(i);
     return primes;
@@ -82,20 +92,33 @@ function stageMultiplier(bound: number): number {
     return k;
 }
 function pointCells(P: Point, label: string, state: EntityState): VisualEntity[] {
-    const value = "inf" in P ? "infinity" : "factor" in P ? `factor ${P.factor}` : `(${P.x},${P.y})`;
+    const value =
+        "inf" in P ? "infinity" : "factor" in P ? `factor ${P.factor}` : `(${P.x},${P.y})`;
     const numeric = "factor" in P ? P.factor : "inf" in P ? 0 : P.x;
     return [
-        { id: "point", type: "cell", label: `${label}=${value}`, value: numeric, state, x: 0, y: 0, width: 0, height: 0, metadata: { row: 0, col: 0 } },
+        {
+            id: "point",
+            type: "cell",
+            label: `${label}=${value}`,
+            value: numeric,
+            state,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { row: 0, col: 0 },
+        },
     ];
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { n?: number; a?: number; x?: number; y?: number; B1?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.max(9, Math.trunc(task.n)) : 455839;
+    const task =
+        (input as { n?: number; a?: number; x?: number; y?: number; B1?: number } | null) ?? {};
+    const n = Math.min(1e7, typeof task.n === "number" ? Math.max(9, Math.trunc(task.n)) : 455839);
     const a = typeof task.a === "number" ? Math.trunc(task.a) : 1;
     const px = typeof task.x === "number" ? Math.trunc(task.x) : 3;
     const py = typeof task.y === "number" ? Math.trunc(task.y) : 1;
-    const B1 = typeof task.B1 === "number" ? Math.max(2, Math.trunc(task.B1)) : 10;
+    const B1 = Math.min(200, Math.max(2, typeof task.B1 === "number" ? Math.trunc(task.B1) : 10));
     const b = py * py - px * px * px - a * px;
     const k = stageMultiplier(B1);
     let step = 0;
@@ -165,7 +188,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: pointCells(factor ? { factor } : accumulator, "result", factor ? "sorted" : "idle"),
+        entities: pointCells(
+            factor ? { factor } : accumulator,
+            "result",
+            factor ? "sorted" : "idle",
+        ),
         edges: [],
         description: factor
             ? `Done: denominator gcd gave factor ${factor}; ${n} = ${factor} * ${n / factor}.`
@@ -190,7 +217,7 @@ const module: AlgorithmModule = {
         "when a denominator d has gcd(d,n) between 1 and n, that gcd is a factor",
         "compute Q = k*P by repeated point addition and doubling; otherwise increase B1 and try another curve",
         "done: report the nontrivial factor and its cofactor",
-        ],
+    ],
     education: {
         intuition:
             "Reducing an elliptic-curve group operation modulo n usually needs an inverse. When the denominator shares a factor with n, the inverse does not exist and the gcd exposes that factor. Multiplying a point by a highly composite k makes many denominators appear, so the chance of hitting a factor of the smallest prime divisor grows quickly.",

@@ -17,45 +17,70 @@ interface BlockMatrixInput {
     block?: number;
 }
 
-function makeEntities(matrix: number[][], activeBlock: number, rows: number, cols: number): VisualEntity[] {
-    return matrix.map((row, r) =>
-        row.map((value, c) => ({
-            id: `cell-${r}-${c}`,
-            type: "cell" as const,
-            label: String(value),
-            value,
-            state: (activeBlock >= 0 && Math.floor(r / rows) + Math.floor(c / cols) === activeBlock
-                ? "active"
-                : "idle") as EntityState,
-            x: 0,
-            y: 0,
-            width: 0,
-            height: 0,
-            metadata: { row: r, col: c },
-        })),
-    ).flat();
+function makeEntities(
+    matrix: number[][],
+    activeBlock: number,
+    rows: number,
+    cols: number,
+): VisualEntity[] {
+    return matrix
+        .map((row, r) =>
+            row.map((value, c) => ({
+                id: `cell-${r}-${c}`,
+                type: "cell" as const,
+                label: String(value),
+                value,
+                state: (activeBlock >= 0 &&
+                Math.floor(r / rows) + Math.floor(c / cols) === activeBlock
+                    ? "active"
+                    : "idle") as EntityState,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: { row: r, col: c },
+            })),
+        )
+        .flat();
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BlockMatrixInput | null) ?? {};
-    const a = Array.isArray(task.a) && task.a.length > 0 && task.a.every((row) => Array.isArray(row) && row.length === task.a!.length)
-        ? task.a.map((row) => row.slice())
-        : [
-              [1, 2, 3, 4],
-              [5, 6, 7, 8],
-              [9, 10, 11, 12],
-              [13, 14, 15, 16],
-          ];
-    const b = Array.isArray(task.b) && task.b.length === a.length && task.b.every((row) => Array.isArray(row) && row.length === a.length)
-        ? task.b.map((row) => row.slice())
-        : [
-              [1, 0, 0, 0],
-              [0, 1, 0, 0],
-              [0, 0, 1, 0],
-              [0, 0, 0, 1],
-          ];
+    const a =
+        Array.isArray(task.a) &&
+        task.a.length > 0 &&
+        task.a.length <= 8 &&
+        task.a.every(
+            (row) =>
+                Array.isArray(row) &&
+                row.length === task.a!.length &&
+                row.every((value) => typeof value === "number" && Number.isFinite(value)),
+        )
+            ? task.a.map((row) => row.slice())
+            : [
+                  [1, 2, 3, 4],
+                  [5, 6, 7, 8],
+                  [9, 10, 11, 12],
+                  [13, 14, 15, 16],
+              ];
+    const b =
+        Array.isArray(task.b) &&
+        task.b.length === a.length &&
+        task.b.every(
+            (row) =>
+                Array.isArray(row) &&
+                row.length === a.length &&
+                row.every((value) => typeof value === "number" && Number.isFinite(value)),
+        )
+            ? task.b.map((row) => row.slice())
+            : Array.from({ length: a.length }, (_, i) =>
+                  Array.from({ length: a.length }, (_, j) => (i === j ? 1 : 0)),
+              );
     const n = a.length;
-    const block = typeof task.block === "number" && task.block >= 1 ? Math.trunc(task.block) : 2;
+    const block =
+        typeof task.block === "number" && task.block >= 1
+            ? Math.min(n, Math.trunc(task.block))
+            : Math.min(n, 2);
     const c = Array.from({ length: n }, () => new Array<number>(n).fill(0));
 
     let step = 0;
@@ -157,7 +182,7 @@ const module: AlgorithmModule = {
         "for each k block, accumulate the A and B block product",
         "within a block use the ordinary triple loop",
         "done: report the completed product matrix C",
-        ],
+    ],
     education: {
         intuition:
             "Matrix multiplication is a long sequence of multiply-adds. Grouping the work into square blocks lets a whole tile of A and B stay in fast cache while many products are accumulated into a tile of C. The arithmetic is identical to the textbook triple loop; only the loop order changes.",

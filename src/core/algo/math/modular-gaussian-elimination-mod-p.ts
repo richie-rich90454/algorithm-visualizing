@@ -31,16 +31,23 @@ function modInv(a: number, p: number): number {
 }
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { mod?: number; rows?: number[][] } | null) ?? {};
-    const p = typeof t.mod === "number" ? Math.trunc(t.mod) : 7;
-    const M = Array.isArray(t.rows)
-        ? (t.rows as number[][]).map((r) => [...r])
+    const p = Math.min(10007, Math.max(2, typeof t.mod === "number" ? Math.trunc(t.mod) : 7));
+    const rawRows: number[][] = Array.isArray(t.rows)
+        ? t.rows
         : [
               [2, 1, 5],
               [1, 3, 6],
           ];
+    const n = Math.min(6, rawRows.length);
+    const M: number[][] = Array.from({ length: n }, (_, r) =>
+        Array.from({ length: n + 1 }, (_, c) => {
+            const value = rawRows[r]?.[c];
+            return typeof value === "number" && Number.isFinite(value) ? value : 0;
+        }),
+    );
+    const original = M.map((row) => row.slice());
     let step = 0;
-    const n = M.length;
-    if (!(p >= 2) || n === 0 || !M.every((r) => r.length === n + 1)) {
+    if (!(p >= 2) || n === 0) {
         yield {
             stepNumber: 0,
             entities: [C(0, 0, "bad?", 0, "highlight")],
@@ -122,10 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { sol },
     };
     step += 1;
-    const src = (t.rows as number[][] | undefined) ?? [
-        [2, 1, 5],
-        [1, 3, 6],
-    ];
+    const src = original;
     const chk = src.map(
         (row) => row.slice(0, n).reduce((s, v, c) => s + v * (sol[c] as number), 0) % p,
     );

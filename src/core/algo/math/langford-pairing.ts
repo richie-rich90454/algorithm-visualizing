@@ -16,8 +16,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let nodes = 0;
     let solutions = 0;
     let result: number[] = [];
+    const FRAME_LIMIT = 4990;
+    const NODE_LIMIT = 200000;
 
-    const frame = (lineNumber: number, description: string, active: number[] = [], done = false): VisualFrame => {
+    function* capFrames<T>(gen: Generator<T, void, unknown>): Generator<T, void, unknown> {
+        let emitted = 0;
+        for (const frame of gen) {
+            if (emitted < FRAME_LIMIT) {
+                emitted += 1;
+                yield frame;
+            }
+        }
+    }
+
+    const frame = (
+        lineNumber: number,
+        description: string,
+        active: number[] = [],
+        done = false,
+    ): VisualFrame => {
         const shown = done && result.length > 0 ? result : line;
         const activeSet = new Set(active);
         const entities: VisualEntity[] = shown.map((value, index) => {
@@ -59,6 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     function* search(k: number): Generator<VisualFrame, boolean, unknown> {
         nodes += 1;
+        if (nodes > NODE_LIMIT) return false;
         if (k === 0) {
             solutions += 1;
             result = [...line];
@@ -98,8 +116,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return false;
     }
 
-    const found = yield* search(n);
-    yield frame(7, found ? `Done: ${result.join(" ")}.` : `Done: no pairing exists for n = ${n}.`, [], true);
+    yield* capFrames(search(n));
+    const found = result.length > 0;
+    step = Math.min(step, FRAME_LIMIT + 1);
+    yield frame(
+        7,
+        found ? `Done: ${result.join(" ")}.` : `Done: no pairing exists for n = ${n}.`,
+        [],
+        true,
+    );
 }
 
 const module: AlgorithmModule = {

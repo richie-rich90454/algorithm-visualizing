@@ -73,7 +73,7 @@ function makePair(tortoise: number, hare: number): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? task.n : 91;
+    const n = Math.min(1e6, Math.max(2, typeof task.n === "number" ? Math.trunc(task.n) : 91));
 
     let step = 0;
 

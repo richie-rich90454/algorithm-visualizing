@@ -94,6 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : 100;
     const rows: Row[] = [];
     let accepted = 0;
+    const FRAME_LIMIT = 300;
 
     yield {
         stepNumber: 0,
@@ -128,20 +129,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             rows.push(row);
             accepted += 1;
-            yield {
-                stepNumber: accepted,
-                entities: makeEntities(rows, false),
-                edges: [],
-                description: `m=${m}, n=${n} gives the primitive triple (${row.a}, ${row.b}, ${row.c}).`,
-                codeLineNumber: accepted === 1 ? 1 : accepted % 2 === 0 ? 3 : 2,
-                layout: "grid",
-                meta: { rows: rows.length, cols: 5, limit, accepted, last: [row.a, row.b, row.c] },
-            };
+            if (accepted <= FRAME_LIMIT)
+                yield {
+                    stepNumber: accepted,
+                    entities: makeEntities(rows, false),
+                    edges: [],
+                    description: `m=${m}, n=${n} gives the primitive triple (${row.a}, ${row.b}, ${row.c}).`,
+                    codeLineNumber: accepted === 1 ? 1 : accepted % 2 === 0 ? 3 : 2,
+                    layout: "grid",
+                    meta: {
+                        rows: rows.length,
+                        cols: 5,
+                        limit,
+                        accepted,
+                        last: [row.a, row.b, row.c],
+                    },
+                };
         }
     }
 
     yield {
-        stepNumber: accepted + 1,
+        stepNumber: Math.min(accepted + 1, FRAME_LIMIT + 1),
         entities: makeEntities(rows, true),
         edges: [],
         description: `Done: found ${accepted} primitive Pythagorean triple(s) with c at most ${limit}.`,

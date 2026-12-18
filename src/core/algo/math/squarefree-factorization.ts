@@ -122,7 +122,10 @@ function gcdPoly(a: Poly, b: Poly, mod: number): Poly {
         y = remainder;
     }
     const scale = leadingInverse(x, mod);
-    return normalize(x.map((c) => (c * scale) % mod), mod);
+    return normalize(
+        x.map((c) => (c * scale) % mod),
+        mod,
+    );
 }
 
 function isZero(p: Poly): boolean {
@@ -148,8 +151,11 @@ function makeBars(poly: Poly, state: EntityState): VisualEntity[] {
 /** The squarefree factorization generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SquarefreeInput | null) ?? {};
-    const mod = Math.max(101, Math.min(997, Math.floor(Number(task.modulus) || 101)));
-    const supplied = Array.isArray(task.coefficients) && task.coefficients.length > 1 ? task.coefficients : [-2, 5, -4, 1];
+    const mod = Math.max(2, Math.min(997, Math.floor(Number(task.modulus) || 101)));
+    const supplied =
+        Array.isArray(task.coefficients) && task.coefficients.length > 1
+            ? task.coefficients
+            : [-2, 5, -4, 1];
     const f = normalize(supplied.slice(0, 9), mod);
     const derivative = derivativePoly(f, mod);
     const c = gcdPoly(f, derivative, mod);
@@ -233,7 +239,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(factors.flatMap((entry) => entry.poly), "active"),
+        entities: makeBars(
+            factors.flatMap((entry) => entry.poly),
+            "active",
+        ),
         edges: [],
         description: `Squarefree decomposition complete: ${factors.length} factor(s) with multiplicities ${factors.map((entry) => entry.multiplicity).join(", ")}.`,
         codeLineNumber: 4,
@@ -291,7 +300,7 @@ const module: AlgorithmModule = {
         "set c to the gcd of the polynomial and its derivative",
         "set w to the polynomial divided by c",
         "for each multiplicity i, peel gcd of w and c; record the quotient as the multiplicity-i factor; done: report the squarefree factors and multiplicities; replace w and c by the division remainders",
-            ],
+    ],
 };
 
 export default module;

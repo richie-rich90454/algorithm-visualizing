@@ -26,21 +26,29 @@ function C(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { points?: number[][]; at?: number } | null) ?? {};
-    const pts = Array.isArray(t.points)
+    const rawPts = Array.isArray(t.points)
         ? (t.points as number[][])
         : [
               [0, 1],
               [1, 3],
               [2, 7],
           ];
-    const at = typeof t.at === "number" ? t.at : 3;
+    const pts = rawPts
+        .filter(
+            (q) =>
+                Array.isArray(q) &&
+                q.length === 2 &&
+                q.every((value) => typeof value === "number" && Number.isFinite(value)),
+        )
+        .slice(0, 20);
+    const at = typeof t.at === "number" && Number.isFinite(t.at) ? t.at : 3;
     let step = 0;
-    if (pts.length < 1 || !pts.every((q) => Array.isArray(q) && q.length === 2)) {
+    if (pts.length < 1 || new Set(pts.map((q) => q[0])).size !== pts.length) {
         yield {
             stepNumber: 0,
             entities: [C(0, 0, "bad?", 0, "highlight")],
             edges: [],
-            description: `Degenerate (needs [x,y] points).`,
+            description: `Degenerate (needs distinct finite [x,y] points).`,
             codeLineNumber: 0,
             layout: "grid",
             meta: { step },
@@ -58,6 +66,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     let total = 0;
+    const FRAME_LIMIT = 20;
+    let shown = 0;
     for (let i = 0; i < pts.length; i += 1) {
         const [xi, yi] = pts[i] as [number, number];
         let num = 1,
@@ -71,6 +81,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const li = num / den;
         const term = (yi as number) * li;
         total += term;
+        if (shown >= FRAME_LIMIT) continue;
         yield {
             stepNumber: step,
             entities: [C(0, 0, `L${i}=${li}`, li, "comparing")],
@@ -94,7 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { li, term, total },
         };
         step += 1;
-        if (step > 10) break;
+        shown += 2;
     }
     yield {
         stepNumber: step,

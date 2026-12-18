@@ -98,7 +98,7 @@ function factorize(d: number, p: number): Factorization {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { d?: number; primes?: number[] } | null) ?? {};
-    const d = typeof task.d === "number" ? task.d : 2;
+    const d = Math.min(1e6, Math.max(-1e6, typeof task.d === "number" ? Math.trunc(task.d) : 2));
     // shortcut: the brute-force square-root search is O(p), so primes above 10000 are dropped
     const primes = (task.primes ?? [3, 5, 7, 11, 17, 23, 2]).filter(
         (p) => Number.isInteger(p) && p >= 2 && p <= 10000,

@@ -47,8 +47,8 @@ function gg(a: number, b: number): number {
 }
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { n?: number; B?: number } | null) ?? {};
-    const n = typeof t.n === "number" ? Math.trunc(t.n) : 91;
-    const B = typeof t.B === "number" ? Math.trunc(t.B) : 3;
+    const n = Math.min(1e6, typeof t.n === "number" ? Math.trunc(t.n) : 91);
+    const B = Math.min(200, typeof t.B === "number" ? Math.trunc(t.B) : 3);
     let step = 0;
     if (!(n >= 4) || !(B >= 2)) {
         yield {

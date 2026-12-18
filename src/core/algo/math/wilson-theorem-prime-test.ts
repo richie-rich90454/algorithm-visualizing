@@ -26,7 +26,7 @@ function C(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { p?: number } | null) ?? {};
-    const p = typeof t.p === "number" ? Math.trunc(t.p) : 7;
+    const p = Math.min(1e6, typeof t.p === "number" ? Math.trunc(t.p) : 7);
     let step = 0;
     if (!(p >= 2)) {
         yield {

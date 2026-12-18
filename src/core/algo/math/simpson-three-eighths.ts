@@ -78,7 +78,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         task.f === "poly2" || task.f === "poly3" || task.f === "sin" || task.f === "exp"
             ? task.f
             : "poly3";
-    const requested = typeof task.n === "number" && task.n >= 3 ? Math.trunc(task.n) : 12;
+    const requested =
+        typeof task.n === "number" && task.n >= 3 ? Math.min(3000, Math.trunc(task.n)) : 12;
     const n = requested + ((3 - (requested % 3)) % 3);
     const h = (b - a) / n;
     const fn = FUNCTIONS[f];

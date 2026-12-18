@@ -12,7 +12,13 @@
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function cell(row: number, col: number, label: string, value: number, state: EntityState = "idle"): VisualEntity {
+function cell(
+    row: number,
+    col: number,
+    label: string,
+    value: number,
+    state: EntityState = "idle",
+): VisualEntity {
     return {
         id: `cell-${row}-${col}`,
         type: "cell" as const,
@@ -37,7 +43,10 @@ function colorState(color: number): EntityState {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { k?: number; colors?: number } | null) ?? {};
     const k = Math.max(2, Math.min(4, typeof task.k === "number" ? Math.trunc(task.k) : 3));
-    const colors = Math.max(2, Math.min(3, typeof task.colors === "number" ? Math.trunc(task.colors) : 2));
+    const colors = Math.max(
+        2,
+        Math.min(3, typeof task.colors === "number" ? Math.trunc(task.colors) : 2),
+    );
     const maxN = 25;
     const budget = 200000;
 
@@ -49,7 +58,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let W = 0;
     let certificate: number[] = [];
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"] = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"] = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = coloring.map((color, index) =>
             cell(0, index, `${index + 1}`, color, colorState(color)),
         );
@@ -94,7 +107,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
 
             if (completesProgression(position)) {
-                yield frame(`Position ${position + 1} closes a monochromatic progression, so undo it.`, 4);
+                yield frame(
+                    `Position ${position + 1} closes a monochromatic progression, so undo it.`,
+                    4,
+                );
                 step += 1;
                 coloring[position] = 0;
                 continue;
@@ -131,16 +147,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
         } else {
             W = n;
-            yield frame(`No coloring of 1..${n} avoids a monochromatic progression, so W = ${n}.`, 6);
+            yield frame(
+                `No coloring of 1..${n} avoids a monochromatic progression, so W = ${n}.`,
+                6,
+            );
             step += 1;
             break;
         }
     }
 
     if (aborted) {
-        yield frame(`Search budget exhausted after ${nodes} assignments; the best proven bound is ${n}.`, 7, {
-            aborted: true,
-        });
+        yield frame(
+            `Search budget exhausted after ${nodes} assignments; the best proven bound is ${n}.`,
+            7,
+            {
+                aborted: true,
+            },
+        );
+    } else if (W === 0) {
+        yield frame(
+            `Done: no N up to ${maxN} forces a progression, so W(${k}, ${colors}) is not determined here.`,
+            7,
+            {
+                undetermined: true,
+            },
+        );
     } else {
         yield frame(`Done: W(${k}, ${colors}) = ${W}.`, 7, { certificate });
     }

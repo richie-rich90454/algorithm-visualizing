@@ -54,7 +54,7 @@ function makeCells(phi: number[], states: Map<number, EntityState> = new Map()):
 /** The Totient Sieve generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.trunc(task.n) : 30;
+    const n = Math.min(5000, typeof task.n === "number" ? Math.trunc(task.n) : 30);
 
     if (!Number.isFinite(n) || n < 1) {
         yield {

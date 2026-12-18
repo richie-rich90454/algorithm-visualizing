@@ -105,7 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         (input as { n?: number; e?: number; a?: number; b?: number; message?: number } | null) ??
         {};
     const n = BigInt(Math.max(3, Math.floor(task.n ?? 1000003)));
-    const e = Math.max(2, Math.floor(task.e ?? 3));
+    const e = Math.min(16, Math.max(2, Math.floor(task.e ?? 3)));
     const a = BigInt(Math.trunc(task.a ?? 2));
     const b = BigInt(Math.trunc(task.b ?? 3));
     const m = BigInt(Math.max(1, Math.floor(task.message ?? 1234)));

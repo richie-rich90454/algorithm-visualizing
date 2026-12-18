@@ -16,4 +16,14 @@ describe("GoldbachPartitionsSieve", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("counts every partition, not just the first few tests", () => {
+        for (const [n, expected] of [
+            [20, 2],
+            [50, 4],
+            [100, 6],
+        ] as const) {
+            const frames = [...mod.run({ n })];
+            expect(frames.at(-1)?.meta["count"]).toBe(expected);
+        }
+    });
 });

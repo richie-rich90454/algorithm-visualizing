@@ -95,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step++,
-        entities: [],
+        entities: makeBars([limit]),
         edges: [],
         description: `Search for Keith numbers between 10 and ${limit}.`,
         codeLineNumber: 0,

@@ -62,8 +62,12 @@ function makeFields(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number[]; b?: number[] } | null) ?? {};
-    const a = task.a ?? [1, 2, 3];
-    const b = task.b ?? [4, 5];
+    const a = (task.a ?? [1, 2, 3])
+        .filter((value) => typeof value === "number" && Number.isFinite(value))
+        .slice(0, 64);
+    const b = (task.b ?? [4, 5])
+        .filter((value) => typeof value === "number" && Number.isFinite(value))
+        .slice(0, 64);
     if (a.length === 0 || b.length === 0) {
         yield {
             stepNumber: 0,
@@ -76,8 +80,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
-
     const maxCoeff = Math.max(1, ...a.map(Math.abs), ...b.map(Math.abs));
+    if (a.some((value) => value < 0) || b.some((value) => value < 0) || maxCoeff > 1e6) {
+        yield {
+            stepNumber: 0,
+            entities: makeFields(a, new Map(), -1),
+            edges: [],
+            description:
+                "Kronecker packing here needs nonnegative coefficients no larger than 10^6.",
+            codeLineNumber: 0,
+            layout: "grid",
+            meta: { result: [], shift: 0, maxCoeff },
+        };
+        return;
+    }
     const bound = Math.min(a.length, b.length) * maxCoeff * maxCoeff;
     const shift = bitLength(bound) + 1;
     const width = BigInt(shift);

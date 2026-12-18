@@ -57,7 +57,9 @@ function scale(a: Matrix, factor: number): Matrix {
 
 /** The n×n identity matrix. */
 function identity(n: number): Matrix {
-    return Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+    return Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+    );
 }
 
 /** Largest absolute entry. */
@@ -70,7 +72,11 @@ function maxAbs(a: Matrix): number {
 /** Largest absolute row sum (the infinity norm). */
 function infinityNorm(a: Matrix): number {
     let best = 0;
-    for (const row of a) best = Math.max(best, row.reduce((sum, value) => sum + Math.abs(value), 0));
+    for (const row of a)
+        best = Math.max(
+            best,
+            row.reduce((sum, value) => sum + Math.abs(value), 0),
+        );
     return best;
 }
 
@@ -82,7 +88,11 @@ function infinityNorm(a: Matrix): number {
  * @param state State applied to the highlighted cell.
  * @returns Cell entities for the matrix layout.
  */
-function makeCells(matrix: Matrix, highlight = "", state: EntityState = "comparing"): VisualEntity[] {
+function makeCells(
+    matrix: Matrix,
+    highlight = "",
+    state: EntityState = "comparing",
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < matrix.length; row += 1) {
         const values = matrix[row] ?? [];
@@ -112,12 +122,20 @@ function makeCells(matrix: Matrix, highlight = "", state: EntityState = "compari
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { matrix?: number[][] } | null) ?? {};
-    const raw = Array.isArray(task.matrix) && task.matrix.length > 0 ? task.matrix : [[0, -2], [2, 0]];
+    const raw =
+        Array.isArray(task.matrix) && task.matrix.length > 0
+            ? task.matrix
+            : [
+                  [0, -2],
+                  [2, 0],
+              ];
     const size = Math.min(4, Math.max(1, raw.length));
     const A: Matrix = Array.from({ length: size }, (_, i) =>
         Array.from({ length: size }, (_, j) => {
             const value = raw[i]?.[j];
-            return typeof value === "number" && Number.isFinite(value) ? value : 0;
+            return typeof value === "number" && Number.isFinite(value)
+                ? Math.max(-1e6, Math.min(1e6, value))
+                : 0;
         }),
     );
 
@@ -183,12 +201,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     if (squarings === 0) {
-        yield frame(sum, "No squaring is needed because the norm was already at most one.", 5, "0,0", { squarings });
+        yield frame(
+            sum,
+            "No squaring is needed because the norm was already at most one.",
+            5,
+            "0,0",
+            { squarings },
+        );
         step += 1;
     } else {
         for (let s = 0; s < squarings; s += 1) {
             sum = multiply(sum, sum);
-            yield frame(sum, `Square the approximation (${s + 1}/${squarings}).`, 5, "0,0", { squared: s + 1 });
+            yield frame(sum, `Square the approximation (${s + 1}/${squarings}).`, 5, "0,0", {
+                squared: s + 1,
+            });
             step += 1;
         }
     }
@@ -202,7 +228,12 @@ const module: AlgorithmModule = {
     name: "Matrix Exponential",
     category: "math",
     complexity: { time: "O(n³(K+s))", space: "O(n²)" },
-    defaultInput: { matrix: [[0, -2], [2, 0]] },
+    defaultInput: {
+        matrix: [
+            [0, -2],
+            [2, 0],
+        ],
+    },
     visualType: "matrix",
     run,
     pseudocode: [

@@ -156,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    const visible = result.residues.slice(0, 16);
+    const visible = result.residues.length > 0 ? result.residues.slice(0, 16) : [result.factor];
     yield {
         stepNumber: step,
         entities: makeBars(visible, -1),

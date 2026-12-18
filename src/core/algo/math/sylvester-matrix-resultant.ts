@@ -114,14 +114,21 @@ function makeEntities(matrix: bigint[][], currentRow: number, done: boolean): Vi
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ResultantInput | null) ?? {};
-    const f = trim(
-        Array.isArray(task.f) && task.f.length >= 2 && task.f[0] !== 0
-            ? task.f.slice()
-            : [1, 0, -1],
-    );
-    const g = trim(
-        Array.isArray(task.g) && task.g.length >= 2 && task.g[0] !== 0 ? task.g.slice() : [1, -2],
-    );
+    const clean = (raw: unknown, fallback: number[]): number[] => {
+        const values = Array.isArray(raw)
+            ? (raw as unknown[])
+                  .filter(
+                      (value): value is number =>
+                          typeof value === "number" &&
+                          Number.isInteger(value) &&
+                          Math.abs(value) <= 1e9,
+                  )
+                  .slice(0, 6)
+            : [];
+        return values.length >= 2 ? values : fallback;
+    };
+    const f = trim(clean(task.f, [1, 0, -1]));
+    const g = trim(clean(task.g, [1, -2]));
     const matrix = sylvester(f, g);
 
     yield {

@@ -138,7 +138,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const matrix =
         raw &&
         raw.length > 0 &&
-        raw.every((row) => Array.isArray(row) && row.length === raw[0]!.length)
+        raw.every(
+            (row) =>
+                Array.isArray(row) &&
+                row.length === raw[0]!.length &&
+                row.every((value) => typeof value === "number" && Number.isFinite(value)),
+        )
             ? raw.map((row) => row.slice())
             : [
                   [2, 4],

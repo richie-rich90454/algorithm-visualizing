@@ -37,7 +37,7 @@ function modPow(b: number, e: number, m: number): number {
 }
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { p?: number } | null) ?? {};
-    const p = typeof t.p === "number" ? Math.trunc(t.p) : 11;
+    const p = Math.min(1000000, Math.max(3, typeof t.p === "number" ? Math.trunc(t.p) : 11));
     let step = 0;
     if (!(p >= 3)) {
         yield {

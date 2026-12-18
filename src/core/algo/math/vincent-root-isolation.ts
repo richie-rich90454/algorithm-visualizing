@@ -128,7 +128,13 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as VincentInput | null) ?? {};
-    const roots = Array.isArray(task.roots) && task.roots.length > 0 ? task.roots : [-1, 0.5, 2];
+    const roots =
+        Array.isArray(task.roots) && task.roots.length > 0
+            ? task.roots
+                  .filter((value) => typeof value === "number" && Number.isFinite(value))
+                  .slice(0, 6)
+            : [];
+    const rootList = roots.length > 0 ? roots : [-1, 0.5, 2];
     const requested: Interval =
         Array.isArray(task.interval) && task.interval.length === 2
             ? [task.interval[0] ?? -4, task.interval[1] ?? 4]
@@ -141,9 +147,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const maxDepth =
         typeof task.maxDepth === "number" && task.maxDepth >= 1
-            ? Math.min(64, Math.trunc(task.maxDepth))
+            ? Math.min(20, Math.trunc(task.maxDepth))
             : 32;
-    const coeffs = polynomialFromRoots(roots);
+    const coeffs = polynomialFromRoots(rootList);
     const degree = coeffs.length - 1;
     const [a, b] = interval;
     const initialChanges = signChanges(transform(coeffs, a, b));

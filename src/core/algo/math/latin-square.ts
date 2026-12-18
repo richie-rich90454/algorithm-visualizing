@@ -63,6 +63,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let solutions = 0;
     let placements = 0;
     let backtracks = 0;
+    let truncated = false;
+    const NODE_LIMIT = 200000;
 
     const frame = (
         current: number,
@@ -99,6 +101,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     function* solve(cell: number): Generator<VisualFrame, void, unknown> {
+        if (placements > NODE_LIMIT) {
+            truncated = true;
+            return;
+        }
         if (cell === n * n) {
             solutions += 1;
             const states = new Map<string, EntityState>();
@@ -152,9 +158,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         -1,
         new Map(),
-        `There are ${solutions} Latin square(s) of order ${n}, found with ${placements} placement(s).`,
+        truncated
+            ? `Search stopped after the node limit with at least ${solutions} Latin square(s) of order ${n} (${placements} placements).`
+            : `There are ${solutions} Latin square(s) of order ${n}, found with ${placements} placement(s).`,
         5,
-        { total: solutions },
+        { total: solutions, truncated },
     );
 }
 

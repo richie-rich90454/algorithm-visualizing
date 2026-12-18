@@ -197,12 +197,13 @@ function makeBars(values: number[], highlight: number): VisualEntity[] {
 
 /** Parse a nonnegative decimal input, falling back when it is not one. */
 function parseBigInt(value: unknown, fallback: bigint): bigint {
-    if (typeof value === "bigint") return value >= 0n ? value : fallback;
+    if (typeof value === "bigint") return value >= 0n ? value % 10n ** 200n : fallback;
     if (typeof value === "number" && Number.isFinite(value)) {
         const truncated = Math.trunc(value);
         return truncated >= 0 ? BigInt(truncated) : fallback;
     }
-    if (typeof value === "string" && /^\d+$/.test(value.trim())) return BigInt(value.trim());
+    if (typeof value === "string" && /^\d+$/.test(value.trim()))
+        return BigInt(value.trim().slice(0, 200));
     return fallback;
 }
 

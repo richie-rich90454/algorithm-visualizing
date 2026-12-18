@@ -57,7 +57,9 @@ function jacobi(a: number, n: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { n?: number; bases?: number[] } | null) ?? {};
     const n = typeof t.n === "number" ? Math.trunc(t.n) : 13;
-    const bases = Array.isArray(t.bases) ? (t.bases as number[]).map(Math.trunc) : [2, 5];
+    const bases = Array.isArray(t.bases)
+        ? (t.bases as number[]).map(Math.trunc).slice(0, 16)
+        : [2, 5];
     let step = 0;
     if (!(n >= 3) || n % 2 === 0) {
         yield {

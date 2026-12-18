@@ -55,11 +55,19 @@ function bar(index: number, value: number, state: EntityState, tag: string): Vis
 /** The wheel-factorization generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; basePrimes?: number[] } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.trunc(task.n) : 943;
-    const basePrimes: number[] =
+    const n = Math.min(1e6, typeof task.n === "number" ? Math.trunc(task.n) : 943);
+    const rawBasePrimes =
         Array.isArray(task.basePrimes) && task.basePrimes.length > 0
-            ? task.basePrimes.filter((p) => p >= 2)
+            ? task.basePrimes.filter((p) => Number.isInteger(p) && p >= 2)
             : [2, 3, 5];
+    const basePrimes: number[] = [];
+    let wheelSize = 1;
+    for (const prime of rawBasePrimes) {
+        if (wheelSize * prime > 10000) break;
+        wheelSize *= prime;
+        basePrimes.push(prime);
+    }
+    if (basePrimes.length === 0) basePrimes.push(2);
 
     let step = 0;
 

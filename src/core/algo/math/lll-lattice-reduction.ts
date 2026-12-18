@@ -53,7 +53,8 @@ function gramSchmidt(basis: Vec[]): { bstar: Vec[]; mu: number[][]; norm: number
     for (let i = 0; i < n; i += 1) {
         let v = basis[i]!.slice();
         for (let j = 0; j < i; j += 1) {
-            mu[i]![j] = dot(basis[i]!, bstar[j]!) / norm[j]!;
+            const denominator = norm[j]!;
+            mu[i]![j] = denominator === 0 ? 0 : dot(basis[i]!, bstar[j]!) / denominator;
             const factor = mu[i]![j]!;
             v = v.map((x, k) => x - factor * (bstar[j]![k] ?? 0));
         }
@@ -91,16 +92,51 @@ function makeCells(basis: Vec[], states: Map<number, EntityState>, active: numbe
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { basis?: Vec[]; delta?: number } | null) ?? {};
-    const source = task.basis ?? [[1, 1, 1], [-2, 0, 1], [4, 1, 0]];
+    const rawBasis = Array.isArray(task.basis)
+        ? task.basis
+        : [
+              [1, 1, 1],
+              [-2, 0, 1],
+              [4, 1, 0],
+          ];
+    const source = rawBasis
+        .slice(0, 8)
+        .map((row) =>
+            Array.isArray(row)
+                ? row
+                      .slice(0, 8)
+                      .map((value) =>
+                          typeof value === "number" && Number.isFinite(value)
+                              ? Math.trunc(value)
+                              : 0,
+                      )
+                : [],
+        );
     let basis = cloneMatrix(source);
     const n = basis.length;
     const U = identity(n);
-    const delta = typeof task.delta === "number" ? task.delta : 0.75;
+    const delta =
+        typeof task.delta === "number" && Number.isFinite(task.delta)
+            ? Math.max(0.25, Math.min(0.99, task.delta))
+            : 0.75;
 
     if (n === 0 || basis.some((row) => row.length !== n)) {
         yield {
             stepNumber: 0,
-            entities: [],
+            entities: [
+                {
+                    id: "cell-0-0",
+                    type: "cell" as const,
+                    label: "invalid basis",
+                    value: 0,
+                    state: "error" as EntityState,
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
+                    metadata: { row: 0, col: 0 },
+                },
+            ],
             edges: [],
             description: "LLL expects a square matrix whose rows are the lattice basis vectors.",
             codeLineNumber: 0,
@@ -120,7 +156,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Reducing a ${n}-dimensional lattice basis with delta = ${delta}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { reducedBasis: matrixString(basis), transform: matrixString(U), reductions, swaps, delta },
+        meta: {
+            reducedBasis: matrixString(basis),
+            transform: matrixString(U),
+            reductions,
+            swaps,
+            delta,
+        },
     };
     step += 1;
 
@@ -146,7 +188,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Size reduction: b_${k} <- b_${k} - ${q}*b_${j}.`,
                     codeLineNumber: 1,
                     layout: "grid",
-                    meta: { reducedBasis: matrixString(basis), transform: matrixString(U), reductions, swaps, k, j, quotient: q },
+                    meta: {
+                        reducedBasis: matrixString(basis),
+                        transform: matrixString(U),
+                        reductions,
+                        swaps,
+                        k,
+                        j,
+                        quotient: q,
+                    },
                 };
                 step += 1;
             }
@@ -164,7 +214,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Lovasz holds for b_${k}, so advance to the next vector.`,
                     codeLineNumber: 2,
                     layout: "grid",
-                    meta: { reducedBasis: matrixString(basis), transform: matrixString(U), reductions, swaps, k },
+                    meta: {
+                        reducedBasis: matrixString(basis),
+                        transform: matrixString(U),
+                        reductions,
+                        swaps,
+                        k,
+                    },
                 };
                 step += 1;
             }
@@ -182,12 +238,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (step < 120) {
             yield {
                 stepNumber: step,
-                entities: makeCells(basis, new Map([[k, "active" as EntityState], [k - 1, "active" as EntityState]]), -1),
+                entities: makeCells(
+                    basis,
+                    new Map([
+                        [k, "active" as EntityState],
+                        [k - 1, "active" as EntityState],
+                    ]),
+                    -1,
+                ),
                 edges: [],
                 description: `Lovasz condition failed: swap b_${k} with b_${k - 1} and step back.`,
                 codeLineNumber: 3,
                 layout: "grid",
-                meta: { reducedBasis: matrixString(basis), transform: matrixString(U), reductions, swaps, k },
+                meta: {
+                    reducedBasis: matrixString(basis),
+                    transform: matrixString(U),
+                    reductions,
+                    swaps,
+                    k,
+                },
             };
             step += 1;
         }
@@ -201,7 +270,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (Math.abs(finalGs.mu[i]![j]!) > 0.500001) reduced = false;
         }
         if (i > 0) {
-            const ok = finalGs.norm[i]! + 1e-9 >= (delta - finalGs.mu[i]![i - 1]! ** 2) * finalGs.norm[i - 1]!;
+            const ok =
+                finalGs.norm[i]! + 1e-9 >=
+                (delta - finalGs.mu[i]![i - 1]! ** 2) * finalGs.norm[i - 1]!;
             if (!ok) reduced = false;
         }
     }
@@ -255,7 +326,14 @@ const module: AlgorithmModule = {
     name: "LLL Lattice Reduction",
     category: "math",
     complexity: { time: "O(n^4 log B)", space: "O(n^2)" },
-    defaultInput: { basis: [[1, 1, 1], [-2, 0, 1], [4, 1, 0]], delta: 0.75 },
+    defaultInput: {
+        basis: [
+            [1, 1, 1],
+            [-2, 0, 1],
+            [4, 1, 0],
+        ],
+        delta: 0.75,
+    },
     visualType: "grid",
     run,
     pseudocode: [
@@ -264,7 +342,7 @@ const module: AlgorithmModule = {
         "if the Lovasz inequality holds advance to the next vector",
         "otherwise swap vectors k and k-1 and repeat from the previous index",
         "record each operation in the unimodular transform matrix; done: return the reduced basis and the transform",
-        ],
+    ],
 };
 
 export default module;

@@ -81,7 +81,8 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const limit = typeof task.n === "number" && task.n >= 0 ? Math.floor(task.n) : 40;
+    const limit =
+        typeof task.n === "number" && task.n >= 0 ? Math.min(500, Math.floor(task.n)) : 40;
 
     const found = new Set<number>();
     const checked = new Set<number>();
@@ -156,13 +157,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 /** The Moser-de Bruijn module, registered with the engine. */
 const module: AlgorithmModule = {
     education: {
-        intuition: "Powers of 4 grow like 1, 4, 16, 64, and each may be used at most once. Writing a number in base 4 shows exactly which powers it uses, so the allowed numbers are those whose base-4 digits are only 0 or 1.",
+        intuition:
+            "Powers of 4 grow like 1, 4, 16, 64, and each may be used at most once. Writing a number in base 4 shows exactly which powers it uses, so the allowed numbers are those whose base-4 digits are only 0 or 1.",
         invariants: [
             "Every number before the current one has been classified.",
             "A recorded number has a base-4 representation over {0, 1}.",
         ],
-        correctness: "The value of a base-4 numeral is the sum of each digit times a power of 4. If every digit is 0 or 1, the number is a sum of distinct powers of 4. Conversely, any sum of distinct powers of 4 has each digit equal to the number of times that power appears, which is 0 or 1. The test is therefore exactly the defining property.",
-        complexityRationale: "Converting a number to base 4 takes O(log n) digits, so testing every number up to n costs O(n log n). The grid and the result list hold O(n) entries.",
+        correctness:
+            "The value of a base-4 numeral is the sum of each digit times a power of 4. If every digit is 0 or 1, the number is a sum of distinct powers of 4. Conversely, any sum of distinct powers of 4 has each digit equal to the number of times that power appears, which is 0 or 1. The test is therefore exactly the defining property.",
+        complexityRationale:
+            "Converting a number to base 4 takes O(log n) digits, so testing every number up to n costs O(n log n). The grid and the result list hold O(n) entries.",
         uses: [
             "Constructing space-filling and paper-folding patterns",
             "Teaching base representation and digit restrictions",
@@ -172,7 +176,8 @@ const module: AlgorithmModule = {
             "OEIS A003714: Moser-de Bruijn sequence",
             "Allouche and Shallit, Automatic Sequences: Theory, Applications, Generalizations, 2003",
         ],
-        workedExample: "5 is 11 in base 4, so 5 = 4 + 1 and belongs. 6 is 12 in base 4, which uses a 2, so 6 is not a sum of distinct powers of 4.",
+        workedExample:
+            "5 is 11 in base 4, so 5 = 4 + 1 and belongs. 6 is 12 in base 4, which uses a 2, so 6 is not a sum of distinct powers of 4.",
     },
     id: "moser-de-bruijn-sequence",
     name: "Moser-de Bruijn Sequence",

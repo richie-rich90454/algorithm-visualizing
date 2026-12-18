@@ -96,7 +96,13 @@ function makeEntities(rows: DigitRow[], done: boolean, shown: number): VisualEnt
                 type: "cell" as const,
                 label: `${name}=${value}`,
                 value,
-                state: (done ? "sorted" : row.factor === 0 ? "error" : i === shown - 1 ? "highlight" : "idle") as EntityState,
+                state: (done
+                    ? "sorted"
+                    : row.factor === 0
+                      ? "error"
+                      : i === shown - 1
+                        ? "highlight"
+                        : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -110,7 +116,7 @@ function makeEntities(rows: DigitRow[], done: boolean, shown: number): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ModularBinomialInput | null) ?? {};
-    const n = typeof task.n === "number" ? Math.trunc(task.n) : 100;
+    const n = typeof task.n === "number" ? Math.min(1000000, Math.max(0, Math.trunc(task.n))) : 100;
     const kInput = typeof task.k === "number" ? Math.trunc(task.k) : 50;
     const k = Math.min(Math.max(kInput, 0), n);
     const p = typeof task.p === "number" && task.p > 1 ? Math.trunc(task.p) : 1000000007;
@@ -196,7 +202,7 @@ const module: AlgorithmModule = {
         "for each digit position i",
         "multiply C(n_i, k_i) modulo p into the product (zero when k_i > n_i)",
         "done: report the product as C(n,k) modulo p",
-        ],
+    ],
     education: {
         intuition:
             "Computing a huge binomial coefficient directly overflows, but only its residue modulo a prime p is often needed. Lucas' theorem says the answer factors digit by digit in base p: reduce n and k to their base-p digits, take the small binomial of each digit pair, and multiply the results modulo p.",

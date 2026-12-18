@@ -53,7 +53,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     let s = 1;
-    for (let guard = 0; guard < 20 && x !== 0; guard += 1) {
+    for (let guard = 0; guard < 1000 && x !== 0; guard += 1) {
         while (x % 2 === 0) {
             x = Math.trunc(x / 2);
             const r = y % 8;
@@ -108,7 +108,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { s },
         };
         step += 1;
-        if (step > 10) break;
     }
     const out = y === 1 ? s : 0;
     yield {

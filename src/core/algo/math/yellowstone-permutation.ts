@@ -99,7 +99,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
-        for (;;) {
+        let chosen = -1;
+        for (let attempt = 0; attempt < 100000; attempt += 1) {
             while (used.has(candidate)) candidate += 1;
 
             const withPrevious = gcd(candidate, previous);
@@ -126,7 +127,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
             step += 1;
 
-            if (withPrevious === 1 && withBefore > 1) break;
+            if (withPrevious === 1 && withBefore > 1) {
+                chosen = candidate;
+                break;
+            }
 
             yield {
                 stepNumber: step,
@@ -140,17 +144,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
             candidate += 1;
         }
+        if (chosen < 0) break;
 
-        sequence.push(candidate);
-        used.add(candidate);
+        sequence.push(chosen);
+        used.add(chosen);
         yield {
             stepNumber: step,
             entities: bars(sequence),
             edges: [],
-            description: `Accept ${candidate}; it is now used.`,
+            description: `Accept ${chosen}; it is now used.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { candidate, sequence: sequence.slice(), used: used.size },
+            meta: { candidate: chosen, sequence: sequence.slice(), used: used.size },
         };
         step += 1;
 

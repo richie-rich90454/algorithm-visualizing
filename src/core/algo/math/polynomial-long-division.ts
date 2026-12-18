@@ -26,8 +26,12 @@ function C(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { dividend?: number[]; divisor?: number[] } | null) ?? {};
-    const dvd = Array.isArray(t.dividend) ? [...(t.dividend as number[])] : [1, 2, 3, 4];
-    const dvs = Array.isArray(t.divisor) ? [...(t.divisor as number[])] : [1, 1];
+    const dvd = Array.isArray(t.dividend)
+        ? (t.dividend as number[]).slice(0, 32).map(Number).filter(Number.isFinite)
+        : [1, 2, 3, 4];
+    const dvs = Array.isArray(t.divisor)
+        ? (t.divisor as number[]).slice(0, 32).map(Number).filter(Number.isFinite)
+        : [1, 1];
     let step = 0;
     if (dvd.length === 0 || dvs.length === 0 || dvs[0] === 0) {
         yield {
@@ -77,7 +81,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
         round += 1;
-        if (step > 12) break;
     }
     const r0 = rem.length > 0 ? (rem[0] as number) : 0;
     yield {

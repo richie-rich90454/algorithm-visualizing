@@ -54,7 +54,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let total = 0;
     let div = p;
     let k = 1;
-    while (div <= n && k < 12) {
+    while (div <= n && k < 64) {
         const term = Math.trunc(n / div);
         total += term;
         yield {
@@ -84,19 +84,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { v: total },
     };
     step += 1;
+    // shortcut: cross-check is O(n), capped for very large n; raise the limit if exactness there matters.
+    const checked = Math.min(n, 100000);
     let multi = 0;
-    for (let k = 1; k <= n; k += 1) {
+    for (let k = 1; k <= checked; k += 1) {
         let q = k;
         while (q - Math.trunc(q / p) * p === 0) {
             multi += 1;
             q = Math.trunc(q / p);
         }
     }
+    const crossChecked = checked === n;
     yield {
         stepNumber: step,
         entities: [C(0, 0, `v=${total}`, total, "sorted")],
         edges: [],
-        description: `Direct count of ${p}s in 1..${n} also gives ${multi} – confirmed.`,
+        description: crossChecked
+            ? `Direct count of ${p}s in 1..${n} also gives ${multi} – confirmed.`
+            : `Direct count of ${p}s in the first ${checked} terms gives ${multi} (full n = ${n} not cross-checked).`,
         codeLineNumber: 4,
         layout: "grid",
         meta: { v: total },

@@ -100,25 +100,43 @@ function cells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: Matrix; b?: Matrix; c?: Matrix } | null) ?? {};
-    const A: Matrix = Array.isArray(task.a)
-        ? task.a
-        : [
-              [1, 2],
-              [0, 1],
-          ];
-    const B: Matrix = Array.isArray(task.b)
-        ? task.b
-        : [
-              [2, 0],
-              [1, 2],
-          ];
-    const C: Matrix = Array.isArray(task.c)
-        ? task.c
-        : [
-              [1, 0],
-              [0, 1],
-          ];
-    const n = A.length;
+    const readMatrix = (raw: unknown, fallback: Matrix, n: number): Matrix =>
+        Array.from({ length: n }, (_, i) =>
+            Array.from({ length: n }, (_, j) => {
+                const value = Array.isArray(raw)
+                    ? (raw[i] as unknown[] | undefined)?.[j]
+                    : undefined;
+                return typeof value === "number" && Number.isFinite(value)
+                    ? value
+                    : (fallback[i]?.[j] ?? 0);
+            }),
+        );
+    const nRaw = Array.isArray(task.a) ? task.a.length : 2;
+    const n = Math.max(1, Math.min(5, nRaw));
+    const A: Matrix = readMatrix(
+        task.a,
+        [
+            [1, 2],
+            [0, 1],
+        ],
+        n,
+    );
+    const B: Matrix = readMatrix(
+        task.b,
+        [
+            [2, 0],
+            [1, 2],
+        ],
+        n,
+    );
+    const C: Matrix = readMatrix(
+        task.c,
+        [
+            [1, 0],
+            [0, 1],
+        ],
+        n,
+    );
     const size = n * n;
 
     let step = 0;

@@ -302,7 +302,7 @@ const module: AlgorithmModule = {
         "for i from the last basis vector down to the first",
         "round the residual projection on b* i to an integer; subtract that integer times b i from the residual; accumulate the same integer times b i in the answer",
         "done: the accumulated lattice point is a close vector",
-        ],
+    ],
 };
 
 export default module;

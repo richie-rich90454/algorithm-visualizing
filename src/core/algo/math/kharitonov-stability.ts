@@ -38,8 +38,8 @@ function kharitonovPolynomials(lower: number[], upper: number[]): number[][] {
         const phase = i % 4;
         (polynomials[0] as number[]).push(phase === 0 || phase === 1 ? lo : hi);
         (polynomials[1] as number[]).push(phase === 0 || phase === 1 ? hi : lo);
-        (polynomials[2] as number[]).push(phase === 0 || phase === 2 ? hi : lo);
-        (polynomials[3] as number[]).push(phase === 0 || phase === 2 ? lo : hi);
+        (polynomials[2] as number[]).push(phase === 0 || phase === 3 ? hi : lo);
+        (polynomials[3] as number[]).push(phase === 1 || phase === 2 ? hi : lo);
     }
     return polynomials;
 }
@@ -82,8 +82,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const fallbackLower = [1, 2, 3, 1];
     const fallbackUpper = [1.5, 2.5, 3.5, 1.5];
     const clean = (raw: unknown, fallback: number[]): number[] =>
-        Array.isArray(raw) && raw.length >= 2 && raw.every((value) => typeof value === "number" && Number.isFinite(value))
-            ? raw.slice()
+        Array.isArray(raw) &&
+        raw.length >= 2 &&
+        raw.every((value) => typeof value === "number" && Number.isFinite(value))
+            ? raw.slice(0, 12)
             : fallback.slice();
 
     const lower = clean(task.lower, fallbackLower);
@@ -104,7 +106,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let display = lower.slice();
     let step = 0;
 
-    const frame = (description: string, codeLineNumber: number, active: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        active: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: bars(display, active),
         edges: [],
@@ -114,36 +121,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame(`Read the coefficient intervals for a polynomial of degree ${size - 1}.`, 0, lower.length - 1, {
-        lower: lower.slice(),
-        upper: upper.slice(),
-    });
+    yield frame(
+        `Read the coefficient intervals for a polynomial of degree ${size - 1}.`,
+        0,
+        lower.length - 1,
+        {
+            lower: lower.slice(),
+            upper: upper.slice(),
+        },
+    );
     step += 1;
 
     display = [...lower, ...upper];
-    yield frame("Form the four Kharitonov polynomials by alternating the bounds.", 1, display.length - 1, {
-        polynomials: polynomials.map((poly) => poly.slice()),
-    });
+    yield frame(
+        "Form the four Kharitonov polynomials by alternating the bounds.",
+        1,
+        display.length - 1,
+        {
+            polynomials: polynomials.map((poly) => poly.slice()),
+        },
+    );
     step += 1;
 
     for (let index = 0; index < polynomials.length; index += 1) {
         const coefficients = polynomials[index] as number[];
-        yield frame(`Check Kharitonov polynomial ${index + 1} of 4.`, 2, -1, { index, coefficients: coefficients.slice() });
-        step += 1;
-
-        display = coefficients.slice();
-        yield frame(`Coefficients from constant term to leading term: ${coefficients.join(", ")}.`, 3, coefficients.length - 1, {
+        yield frame(`Check Kharitonov polynomial ${index + 1} of 4.`, 2, -1, {
             index,
             coefficients: coefficients.slice(),
         });
         step += 1;
 
+        display = coefficients.slice();
+        yield frame(
+            `Coefficients from constant term to leading term: ${coefficients.join(", ")}.`,
+            3,
+            coefficients.length - 1,
+            {
+                index,
+                coefficients: coefficients.slice(),
+            },
+        );
+        step += 1;
+
         const firstColumn = routhFirstColumn(coefficients);
         display = firstColumn;
-        yield frame(`Routh first column: ${firstColumn.map((value) => value.toFixed(4)).join(", ")}.`, 4, firstColumn.length - 1, {
-            index,
-            firstColumn: firstColumn.slice(),
-        });
+        yield frame(
+            `Routh first column: ${firstColumn.map((value) => value.toFixed(4)).join(", ")}.`,
+            4,
+            firstColumn.length - 1,
+            {
+                index,
+                firstColumn: firstColumn.slice(),
+            },
+        );
         step += 1;
 
         const stable = isHurwitzStable(firstColumn);

@@ -38,7 +38,10 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const n = typeof input === "number" ? Math.max(0, Math.floor(input)) : 65;
+    const n =
+        typeof input === "number" && Number.isFinite(input)
+            ? Math.min(1e8, Math.max(0, Math.floor(input)))
+            : 65;
     const frames: VisualFrame[] = [];
     const push = (
         a: number,

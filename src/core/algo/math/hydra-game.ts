@@ -33,19 +33,14 @@
  *     strictly decreasing sequence of ordinals.
  */
 
-import type {
-    AlgorithmModule,
-    EntityState,
-    VisualEdge,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
 /** A hydra is a list of child hydras; the top level is the root's children. */
 type Hydra = Hydra[];
 
 const DEFAULT_TREE: Hydra = [[[], []], [[]]];
 const MAX_NODES = 200;
+const MAX_TREE = 1000;
 
 /** Deep copy of a hydra. */
 function clone(hydra: Hydra): Hydra {
@@ -160,7 +155,8 @@ function pathStates(path: number[]): Map<string, EntityState> {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { tree?: unknown; steps?: number } | null) ?? {};
     const parsed = parseTree(task.tree);
-    const tree: Hydra = parsed !== null && countNodes(parsed) <= MAX_NODES ? clone(parsed) : clone(DEFAULT_TREE);
+    const tree: Hydra =
+        parsed !== null && countNodes(parsed) <= MAX_NODES ? clone(parsed) : clone(DEFAULT_TREE);
     const budget = Math.max(1, Math.min(12, Math.trunc(Number(task.steps ?? 6))));
 
     let step = 0;
@@ -193,12 +189,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(new Map(), `Hercules faces a hydra with ${countNodes(tree)} head(s).`, 0);
 
-    while (regrowth <= budget && tree.length > 0) {
+    while (regrowth <= budget && tree.length > 0 && countNodes(tree) <= MAX_TREE) {
         const path = rightmostLeaf(tree);
         if (!path) break;
-        yield frame(pathStates(path), `Step ${regrowth}: the rightmost head is at depth ${path.length}.`, 4, {
-            headDepth: path.length,
-        });
+        yield frame(
+            pathStates(path),
+            `Step ${regrowth}: the rightmost head is at depth ${path.length}.`,
+            4,
+            {
+                headDepth: path.length,
+            },
+        );
 
         const parentPath = path.slice(0, -1);
         const index = path[path.length - 1] as number;
@@ -216,29 +217,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             const grandPath = parentPath.slice(0, -1);
             const parentIndex = parentPath[parentPath.length - 1] as number;
-            yield frame(pathStates(path), `Parent p is at path [${parentPath}], grandparent g at [${grandPath}].`, 1);
+            yield frame(
+                pathStates(path),
+                `Parent p is at path [${parentPath}], grandparent g at [${grandPath}].`,
+                1,
+            );
 
             parent.splice(index, 1);
-            yield frame(pathStates(parentPath), `Cut the head from p; p now has ${parent.length} child(ren).`, 2, {
-                parentChildren: parent.length,
-            });
+            yield frame(
+                pathStates(parentPath),
+                `Cut the head from p; p now has ${parent.length} child(ren).`,
+                2,
+                {
+                    parentChildren: parent.length,
+                },
+            );
 
             const copies: Hydra[] = Array.from({ length: regrowth }, () => clone(parent));
-            yield frame(pathStates(parentPath), `Make ${regrowth} copy(ies) of the remaining subtree at p.`, 3, {
-                copies: regrowth,
-            });
+            yield frame(
+                pathStates(parentPath),
+                `Make ${regrowth} copy(ies) of the remaining subtree at p.`,
+                3,
+                {
+                    copies: regrowth,
+                },
+            );
 
             const grand = nodeAt(tree, grandPath);
             grand.splice(parentIndex, 1, ...copies);
-            yield frame(new Map(), `Attach the copies to g in place of p; the hydra now has ${countNodes(tree)} head(s).`, 6, {
-                nodes: countNodes(tree),
-            });
+            yield frame(
+                new Map(),
+                `Attach the copies to g in place of p; the hydra now has ${countNodes(tree)} head(s).`,
+                6,
+                {
+                    nodes: countNodes(tree),
+                },
+            );
         }
 
         regrowth += 1;
-        yield frame(new Map(), `Increment the step counter to ${regrowth}; heads remain: ${tree.length > 0}.`, 7, {
-            nextRegrowth: regrowth,
-        });
+        yield frame(
+            new Map(),
+            `Increment the step counter to ${regrowth}; heads remain: ${tree.length > 0}.`,
+            7,
+            {
+                nextRegrowth: regrowth,
+            },
+        );
     }
 
     yield frame(

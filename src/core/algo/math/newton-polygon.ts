@@ -110,7 +110,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         typeof task.prime === "number" && Number.isInteger(task.prime) && task.prime >= 2
             ? task.prime
             : 2;
-    const coefficients = task.coefficients ?? [8, 0, 2, 1];
+    const coefficients = (Array.isArray(task.coefficients) ? task.coefficients : [8, 0, 2, 1])
+        .filter((value) => typeof value === "number" && Number.isFinite(value))
+        .slice(0, 32);
     const points: Point[] = [];
     coefficients.forEach((coefficient, index) => {
         if (coefficient !== 0) points.push([index, valuation(coefficient, p)]);
