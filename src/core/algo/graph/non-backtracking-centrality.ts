@@ -42,7 +42,9 @@ interface Arc {
 
 /** Normalize an undirected adjacency list into a deduplicated edge list. */
 function undirectedEdges(adjacency: Record<string, string[]>): Array<[string, string]> {
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const known = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -75,19 +77,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const iterations = Math.max(1, Math.min(40, Math.floor(task.iterations ?? 20)));
 
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const known = new Set(vertices);
     const nodes = makeGraphNodes(vertices);
     const pairs = undirectedEdges(adjacency);
-    const neighbors = new Map<string, string[]>();
-    for (const vertex of vertices) {
-        const unique = new Set(
-            (adjacency[vertex] ?? [])
-                .map(String)
-                .filter((other) => known.has(other) && other !== vertex),
-        );
-        neighbors.set(vertex, [...unique].sort());
+    const neighbors = new Map<string, string[]>(vertices.map((vertex) => [vertex, []]));
+    for (const [a, b] of pairs) {
+        neighbors.get(a)?.push(b);
+        neighbors.get(b)?.push(a);
     }
+    for (const list of neighbors.values()) list.sort();
 
     const arcs: Arc[] = [];
     for (const [a, b] of pairs) {

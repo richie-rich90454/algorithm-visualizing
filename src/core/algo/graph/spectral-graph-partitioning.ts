@@ -40,7 +40,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["C", "F"],
         F: ["D", "E"],
     };
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const maxIterations =
         typeof task.maxIterations === "number"
             ? Math.min(2000, Math.max(1, Math.floor(task.maxIterations)))
@@ -49,7 +51,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const seen = new Set<string>();
     for (const a of vertices) {
         for (const b of adjacency[a] ?? []) {
-            if (!adjacency[b] || a === b) continue;
+            if (a === b) continue;
             const key = [a, b].sort().join("|");
             if (seen.has(key)) continue;
             seen.add(key);

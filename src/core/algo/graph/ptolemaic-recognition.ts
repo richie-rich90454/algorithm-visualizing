@@ -74,7 +74,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["D"],
     };
 
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const known = new Set(vertices);
     const nodes = makeGraphNodes(vertices);
 

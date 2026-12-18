@@ -127,6 +127,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
     );
 
+    // shortcut: the determinant is expanded along rows, which is n! work.
+    if (n > 8) {
+        yield snap(`Input has ${n} vertices; the exact determinant is capped at 8.`, 0, {
+            eulerian: "undecided",
+            capped: true,
+        });
+        return;
+    }
+
     const unbalanced = labels.filter((l) => (outdeg.get(l) ?? 0) !== (indeg.get(l) ?? 0));
     const balanced = unbalanced.length === 0;
     yield snap(

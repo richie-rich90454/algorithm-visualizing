@@ -54,7 +54,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["D", "F"],
         F: ["E", "A"],
     };
-    const labels = Object.keys(adjacency);
+    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const n = labels.length;
     const nodes = makeGraphNodes(labels);
     const edges = makeGraphEdges(adjacency);

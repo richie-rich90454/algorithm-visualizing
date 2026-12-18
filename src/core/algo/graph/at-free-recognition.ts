@@ -38,7 +38,7 @@ function undirectedEdges(adjacency: Adj): Array<[string, string]> {
     const out: Array<[string, string]> = [];
     for (const a of Object.keys(adjacency).sort()) {
         for (const b of [...(adjacency[a] ?? [])].sort()) {
-            if (!adjacency[b] || a === b) continue;
+            if (a === b) continue;
             const key = a < b ? `${a}|${b}` : `${b}|${a}`;
             if (seen.has(key)) continue;
             seen.add(key);
@@ -71,7 +71,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         state: "idle",
         directed: false,
     }));
-    const neighbor = new Map(vertices.map((v) => [v, new Set(adjacency[v] ?? [])]));
+    const neighbor = new Map(vertices.map((v) => [v, new Set<string>()]));
+    for (const [a, b] of pairs) {
+        neighbor.get(a)?.add(b);
+        neighbor.get(b)?.add(a);
+    }
 
     let step = 0;
     let triplesChecked = 0;

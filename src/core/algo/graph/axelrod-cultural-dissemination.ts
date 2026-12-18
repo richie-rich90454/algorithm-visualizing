@@ -72,7 +72,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         G: ["F", "H"],
         H: ["G", "A"],
     };
-    const ids = Object.keys(graph).sort();
+    const ids = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])].sort();
     const source = task.cultures ?? {
         A: [0, 0, 0],
         B: [0, 0, 1],

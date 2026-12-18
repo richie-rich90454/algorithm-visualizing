@@ -46,7 +46,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["B", "C"],
     };
     const beta = typeof task.beta === "number" && Number.isFinite(task.beta) ? task.beta : 0.6;
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const index = new Map(vertices.map((v, i) => [v, i] as const));
     const nodes = makeGraphNodes(vertices);
     const byId = new Map(nodes.map((n) => [n.id, n]));

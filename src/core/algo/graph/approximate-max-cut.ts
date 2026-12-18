@@ -50,7 +50,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["A", "D", "F"],
         F: ["D", "E"],
     };
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     if (vertices.length === 0) {
         yield {
             stepNumber: 0,
@@ -68,7 +70,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const a of vertices) {
         for (const raw of adjacency[a] ?? []) {
             const b = String(raw);
-            if (!adjacency[b] || a === b) continue;
+            if (a === b) continue;
             const key = [a, b].sort().join("|");
             if (seen.has(key)) continue;
             seen.add(key);

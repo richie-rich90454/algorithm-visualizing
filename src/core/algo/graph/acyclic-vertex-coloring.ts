@@ -48,7 +48,7 @@ function undirectedEdges(adjacency: Adj): Array<[string, string]> {
     const out: Array<[string, string]> = [];
     for (const a of Object.keys(adjacency).sort()) {
         for (const b of [...(adjacency[a] ?? [])].sort()) {
-            if (!adjacency[b] || a === b) continue;
+            if (a === b) continue;
             const key = a < b ? `${a}|${b}` : `${b}|${a}`;
             if (seen.has(key)) continue;
             seen.add(key);
@@ -79,7 +79,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         state: "idle",
         directed: false,
     }));
-    const neighbors = new Map(vertices.map((v) => [v, new Set(adjacency[v] ?? [])]));
+    const neighbors = new Map(vertices.map((v) => [v, new Set<string>()]));
+    for (const [a, b] of edges) {
+        neighbors.get(a)?.add(b);
+        neighbors.get(b)?.add(a);
+    }
     const maxColors = Math.max(
         1,
         Math.min(
@@ -149,6 +153,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("Empty graph - zero colors already give an acyclic coloring.", 7, {
             acyclicChromaticNumber: 0,
         });
+        return;
+    }
+    // shortcut: exact backtracking is exponential, so refuse oversized inputs.
+    if (vertices.length > 12) {
+        yield snap(
+            `Input has ${vertices.length} vertices; the exact search is capped at 12, so no acyclic chromatic number is computed.`,
+            7,
+            { acyclicChromaticNumber: "undecided", capped: true },
+        );
         return;
     }
 

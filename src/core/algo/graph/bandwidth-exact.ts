@@ -164,6 +164,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
+    // shortcut: the exact search explores n! orderings.
+    if (n > 8) {
+        yield snap(`Input has ${n} vertices; the exact search is capped at 8.`, 0, {
+            bandwidth: "undecided",
+            capped: true,
+        });
+        return;
+    }
+
     yield snap("Exact bandwidth – search orderings, pruning hopeless prefixes.", 0);
     yield snap(`Initial upper bound best = ${best}: no edge can span more than n − 1.`, 1);
 

@@ -68,9 +68,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));
-    const neighbors = new Map<string, Set<string>>(
-        vertices.map((v) => [v, new Set(adjacency[v] ?? [])]),
-    );
+    const neighbors = new Map<string, Set<string>>(vertices.map((v) => [v, new Set<string>()]));
+    for (const edge of edges) {
+        const from = edge.sourceId.replace("node-", "");
+        const to = edge.targetId.replace("node-", "");
+        neighbors.get(from)?.add(to);
+        neighbors.get(to)?.add(from);
+    }
 
     const color = new Map<string, number>();
 
@@ -113,6 +117,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let best = 0;
     let witness: number[] = [];
     let stop = false;
+
+    // shortcut: the exact search enumerates Bell(V) colorings.
+    if (n > 12) {
+        yield snap(`Input has ${n} vertices; the exact search is capped at 12.`, 0, {
+            bChromatic: "undecided",
+            capped: true,
+        });
+        return;
+    }
 
     for (let k = n; k >= 1 && !stop; k -= 1) {
         color.clear();

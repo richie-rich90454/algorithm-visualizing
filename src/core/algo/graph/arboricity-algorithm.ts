@@ -154,6 +154,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const total = (1 << vertices.length) - 1;
+    // shortcut: the exact scan is 2^V subsets, so refuse very large inputs.
+    if (vertices.length > 20) {
+        yield {
+            ...snap(
+                `Input has ${vertices.length} vertices; the exact subset scan is capped at 20, so no arboricity is computed.`,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+            ),
+            stepNumber: step,
+            meta: { arboricity: "undecided", capped: true, vertexCount: vertices.length },
+        };
+        return;
+    }
     let bestDensity = 0;
     let bestMask = 0;
     const improvements: Array<{ mask: number; density: number }> = [];

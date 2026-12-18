@@ -52,13 +52,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         P: ["L", "N"],
     };
     const leafSize = typeof task.leafSize === "number" ? Math.max(1, Math.floor(task.leafSize)) : 2;
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const undirected = new Map<string, Set<string>>(vertices.map((v) => [v, new Set<string>()]));
     const edgeList: Array<[string, string]> = [];
     const seenEdge = new Set<string>();
     for (const a of vertices) {
         for (const b of adjacency[a] ?? []) {
-            if (!adjacency[b] || a === b) continue;
+            if (a === b) continue;
             undirected.get(a)?.add(b);
             undirected.get(b)?.add(a);
             const key = [a, b].sort().join("|");

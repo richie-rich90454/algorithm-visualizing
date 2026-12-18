@@ -40,17 +40,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         C: ["A", "B", "D"],
         D: ["A", "C"],
     };
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const neighbor = new Map<string, Set<string>>();
     for (const v of vertices) {
-        neighbor.set(
-            v,
-            new Set(
-                (adjacency[v] ?? [])
-                    .filter((u) => Object.prototype.hasOwnProperty.call(adjacency, String(u)))
-                    .map(String),
-            ),
-        );
+        neighbor.set(v, new Set((adjacency[v] ?? []).map(String)));
     }
     const edges: UndirectedEdge[] = [];
     const seen = new Set<string>();

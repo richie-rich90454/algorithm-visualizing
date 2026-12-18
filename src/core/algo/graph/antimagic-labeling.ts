@@ -158,6 +158,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     const labels = Array.from({ length: edges.length }, (_, i) => i + 1);
+    // shortcut: permutations are m! in count and all are materialized, so cap m.
+    if (edges.length > 6) {
+        yield snapshot(
+            `Input has ${edges.length} edges; the exact permutation search is capped at 6, so no antimagic decision is made.`,
+            0,
+            { antimagic: "undecided", capped: true, edges: edges.length },
+        );
+        return;
+    }
     const permutations = permutationsOf(labels);
     let found: number[] | null = null;
     let attempted = 0;

@@ -57,13 +57,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const start = task.start ?? "A";
 
-    const vertices = Object.keys(adjacency);
+    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
-    const neighborSets = new Map(
-        vertices.map((vertex) => [vertex, new Set(adjacency[vertex] ?? [])]),
-    );
+    const neighborSets = new Map(vertices.map((vertex) => [vertex, new Set<string>()]));
+    for (const [vertex, targets] of Object.entries(adjacency)) {
+        for (const target of targets) {
+            neighborSets.get(vertex)?.add(target);
+            neighborSets.get(target)?.add(vertex);
+        }
+    }
 
     let step = 0;
     const queue: string[] = [start];

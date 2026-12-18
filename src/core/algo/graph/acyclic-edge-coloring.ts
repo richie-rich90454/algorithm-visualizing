@@ -263,6 +263,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         lowerBound,
     });
 
+    // shortcut: exact backtracking over colors is exponential in the edges.
+    if (edgeCount > 12) {
+        yield snapshot(
+            `Input has ${edgeCount} edges; the exact search is capped at 12, so no acyclic edge chromatic number is computed.`,
+            0,
+            { lowerBound, optimal: false, undecided: true },
+        );
+        return;
+    }
+
     for (let k = lowerBound; k <= edgeCount; k += 1) {
         colors.fill(0);
         cursor = -1;

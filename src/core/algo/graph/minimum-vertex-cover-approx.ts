@@ -31,13 +31,15 @@ import { makeGraphNodes } from "./graph-util";
 type Adj = Record<string, string[]>;
 
 function undirectedEdges(adjacency: Adj): Array<{ a: string; b: string; id: string }> {
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const seen = new Set<string>();
     const out: Array<{ a: string; b: string; id: string }> = [];
     for (const a of vertices) {
         for (const raw of adjacency[a] ?? []) {
             const b = String(raw);
-            if (!adjacency[b] || a === b) continue;
+            if (a === b) continue;
             const key = [a, b].sort().join("|");
             if (seen.has(key)) continue;
             seen.add(key);
@@ -57,7 +59,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["C", "D", "F"],
         F: ["D", "E"],
     };
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     if (vertices.length === 0) {
         yield {
             stepNumber: 0,
