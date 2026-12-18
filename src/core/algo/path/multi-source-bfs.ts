@@ -118,8 +118,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         setN(u, "sorted");
     }
+    const reachable = labels.filter((v) => Number.isFinite(dist.get(v))).length;
     yield snap("Queue empty – every reachable vertex is claimed by its nearest source.", 3, {
-        settled: labels.filter((v) => (dist.get(v) as number) < Infinity).length,
+        settled: reachable,
         visits: step,
     });
     step += 1;
@@ -135,9 +136,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         4,
         {
             regions: idx.size,
-            settled: labels.length,
-            visits: labels.length,
-            distance: 1,
+            settled: reachable,
+            visits: step,
+            distance: Math.max(0, ...[...dist.values()].filter((value) => Number.isFinite(value))),
             path: [...owner.keys()].join("→"),
         },
     );

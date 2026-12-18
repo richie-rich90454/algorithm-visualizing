@@ -83,8 +83,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const lowBits = Math.max(1, Math.floor(bits / 2));
     const blockSize = 2 ** lowBits;
     const blockCount = Math.ceil((bound + 1) / blockSize) + 2;
-    const blocks: Array<Array<Array<string>>> = Array.from({ length: blockCount }, () =>
-        Array.from({ length: blockSize }, () => []),
+    const blocks: Array<Array<Array<{ vertex: string; distance: number }>>> = Array.from(
+        { length: blockCount },
+        () => Array.from({ length: blockSize }, () => []),
     );
 
     const dist = new Map<string, number>(labels.map((v) => [v, Infinity]));
@@ -96,11 +97,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const push = (vertex: string, distance: number): void => {
         const block = Math.floor(distance / blockSize);
-        const offset = distance % blockSize;
+        const offset = Math.min(blockSize - 1, Math.floor(distance - block * blockSize));
         while (blocks.length <= block) {
             blocks.push(Array.from({ length: blockSize }, () => []));
         }
-        blocks[block]![offset]!.push(vertex);
+        blocks[block]![offset]!.push({ vertex, distance });
         if (block < minBlock) {
             minBlock = block;
         }
@@ -110,9 +111,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let o = 0; o < blockSize; o += 1) {
                 const bucket = blocks[b]![o]!;
                 if (bucket.length > 0) {
-                    const vertex = bucket.pop()!;
                     minBlock = b;
-                    return { vertex, distance: b * blockSize + o };
+                    return bucket.pop()!;
                 }
             }
         }

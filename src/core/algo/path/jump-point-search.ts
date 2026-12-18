@@ -118,22 +118,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const jump = (x: number, y: number, dx: number, dy: number): [number, number] | null => {
+        let prevX = x;
+        let prevY = y;
         let cx = x + dx;
         let cy = y + dy;
-        while (free(cx, cy)) {
+        let guard = 0;
+        while (free(cx, cy) && guard < size * size) {
+            guard += 1;
             if (cx === gk[0] && cy === gk[1]) return [cx, cy];
-            if (
-                dx !== 0 &&
-                ((!free(cx, cy + 1) && free(cx + dx, cy + 1)) ||
-                    (!free(cx, cy - 1) && free(cx + dx, cy - 1)))
-            )
-                return [cx, cy];
-            if (
-                dy !== 0 &&
-                ((!free(cx + 1, cy) && free(cx + 1, cy + dy)) ||
-                    (!free(cx - 1, cy) && free(cx - 1, cy + dy)))
-            )
-                return [cx, cy];
+            let branches = 0;
+            for (const [ax, ay] of dirs) {
+                const nx = cx + ax;
+                const ny = cy + ay;
+                if (nx === prevX && ny === prevY) continue;
+                if (nx === cx + dx && ny === cy + dy) continue;
+                if (free(nx, ny)) branches += 1;
+            }
+            if (branches > 0) return [cx, cy];
+            prevX = cx;
+            prevY = cy;
             cx += dx;
             cy += dy;
         }
@@ -142,24 +145,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     setN(skk, "comparing");
     setN(gkk, "highlight");
     yield snap(
-        `Jump Point Search from ${skk} to ${gkk}: jumping east along the corridor past cells with no forced neighbors.`,
+        `Jump Point Search from ${skk} to ${gkk}: jumping in each direction past cells where the route cannot branch.`,
         0,
         { settled: 0, visits: 0 },
     );
     step += 1;
     const g = new Map([[skk, 0]]);
     const parent = new Map<string, string | null>([[skk, null]]);
-    const open: Array<[number, string]> = [
-        [
-            Math.abs((sk[0] as number) - (gk[0] as number)) +
-                Math.abs((sk[1] as number) - (gk[1] as number)),
-            skk,
-        ],
-    ];
+    const heuristic = (x: number, y: number): number =>
+        Math.abs(x - (gk[0] as number)) + Math.abs(y - (gk[1] as number));
+    const open: Array<[number, string]> = [[heuristic(sk[0] as number, sk[1] as number), skk]];
     const closed = new Set<string>();
     let found = false;
     let guard = 0;
-    while (open.length > 0 && !found && guard < 12) {
+    while (open.length > 0 && !found && guard < size * size * 4) {
         guard += 1;
         open.sort((a, b) => a[0] - b[0]);
         const [, cur] = open.shift() as [number, string];
@@ -170,37 +169,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             visits: closed.size,
         });
         step += 1;
+        if (cur === gkk) {
+            found = true;
+            break;
+        }
         const [cx, cy] = cur.split(",").map(Number) as [number, number];
-        const jp = jump(cx, cy, 1, 0);
-        if (!jp) {
-            setN(cur, "visited");
-            yield snap(
-                `Cell ${cur} at distance ${g.get(cur)}: eastward jump from here runs into the wall, a dead end.`,
-                3,
-                { settled: closed.size, visits: closed.size },
-            );
-            step += 1;
-            continue;
+        const targets: string[] = [];
+        for (const [dx, dy] of dirs) {
+            const jp = jump(cx, cy, dx, dy);
+            if (!jp) continue;
+            const target = jp;
+            const jk = key(target[0], target[1]);
+            const ng = (g.get(cur) as number) + Math.abs(target[0] - cx) + Math.abs(target[1] - cy);
+            if (ng < (g.get(jk) ?? Infinity)) {
+                g.set(jk, ng);
+                parent.set(jk, cur);
+                open.push([ng + heuristic(target[0], target[1]), jk]);
+            }
+            if (!targets.includes(jk)) targets.push(jk);
         }
-        const jk = key(jp[0], jp[1]);
-        const ng = (g.get(cur) as number) + Math.abs(jp[0] - cx);
-        if (ng < (g.get(jk) ?? Infinity)) {
-            g.set(jk, ng);
-            parent.set(jk, cur);
-            const h = Math.abs(jp[0] - (gk[0] as number)) + Math.abs(jp[1] - (gk[1] as number));
-            open.push([ng + h, jk]);
-        }
-        clr();
+        for (const n of nodes) n.state = closed.has(String(n.value)) ? "sorted" : "unvisited";
         setN(cur, "sorted");
-        setN(jk, "comparing");
+        for (const t of targets) setN(t, "comparing");
         setN(gkk, "highlight");
         yield snap(
-            `Jump from ${cur} to ${jk} with cost ${ng}${jk === gkk ? " reaching goal " + gkk : " stopping at a forced neighbor by the wall"}.`,
-            jk === gkk ? 3 : 2,
-            { cost: ng, settled: closed.size, visits: closed.size },
+            targets.length > 0
+                ? `Expanded ${cur} into ${targets.length} jump point(s): ${targets.join(", ")}.`
+                : `Cell ${cur} has no free successor; it is a dead end.`,
+            2,
+            { settled: closed.size, visits: closed.size },
         );
         step += 1;
-        if (jk === gkk) found = true;
     }
     const path: string[] = [];
     let cur2: string | null = found ? gkk : null;
@@ -209,13 +208,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         cur2 = parent.get(cur2) as string | null;
     }
     const line: string[] = [];
+    const pushCell = (k: string): void => {
+        if (!line.includes(k)) line.push(k);
+    };
     for (let i = 0; i + 1 < path.length; i += 1) {
         const [x1, y1] = (path[i] as string).split(",").map(Number) as [number, number];
-        const [x2] = (path[i + 1] as string).split(",").map(Number) as [number, number];
-        const d = x2 > x1 ? 1 : -1;
-        for (let x = x1; x !== x2 + d; x += d) {
-            const k = key(x, y1);
-            if (!line.includes(k)) line.push(k);
+        const [x2, y2] = (path[i + 1] as string).split(",").map(Number) as [number, number];
+        const sx = Math.sign(x2 - x1);
+        const sy = Math.sign(y2 - y1);
+        let x = x1;
+        let y = y1;
+        for (;;) {
+            pushCell(key(x, y));
+            if (x === x2 && y === y2) break;
+            x += sx;
+            y += sy;
         }
     }
     clr();
@@ -241,14 +248,14 @@ const module: AlgorithmModule = {
         intuition:
             "Jump Point Search speeds up A* on uniform grids by ignoring symmetric paths. Instead of stepping to every neighbor, it jumps along a row or column past cells that have no forced neighbors, and only creates nodes at jump points where a wall forces a turn.",
         invariants: [
-            "Every jumped-over cell lies on a path that has an equally short symmetric alternative.",
-            "A jump point is the first cell with a forced neighbor or the goal.",
+            "Every jumped-over cell lies on a corridor with no branch, so any path through it is forced.",
+            "A jump point is the first cell where the route can branch, or the goal.",
             "The path through jump points has the same cost as the optimal grid path.",
         ],
         correctness:
-            "On a uniform-cost grid, paths that differ only by the order of moves through an open area have equal cost, so skipping them loses no optimal path. The only places where a unique continuation is forced are jump points near obstacles, so exploring just those preserves at least one optimal path and A* remains optimal.",
+            "On a uniform-cost grid, a cell with exactly one way forward cannot change the route: skipping it loses no alternative. Only cells where the path can branch, plus the goal, need to be graph nodes, so the compressed graph contains an optimal path of exactly the same cost for every route in the full grid. A* with the Manhattan heuristic is therefore optimal on the compressed graph, and expanding each edge back into its cells yields an optimal grid path.",
         complexityRationale:
-            "Worst-case cost is O(E log V) like A*, but open grids expand far fewer nodes; the open set and bookkeeping use O(V) space.",
+            "Worst-case cost is O(E log V) like A*, but long straight corridors collapse into single jumps, so open grids expand far fewer nodes; the open set and bookkeeping use O(V) space.",
         uses: [
             "Fast pathfinding on uniform grid maps for games",
             "Robot motion planning on tiled environments",
@@ -259,7 +266,7 @@ const module: AlgorithmModule = {
             "Hart, Nilsson, and Raphael, A Formal Basis for Heuristic Search (1968)",
         ],
         workedExample:
-            "With a vertical wall except a gap at (2,2), the search jumps straight down the corridor from (0,2) to (2,2) and then to (4,2). Intermediate open cells are skipped because moving through them in a different order costs the same, giving optimal cost 4.",
+            "With a vertical wall except a gap at (2,2), the search walks the open row toward the gap; the gap cell itself is skipped because it is a sealed corridor with no branch, and the route through it costs 4.",
     },
     id: "jump-point-search",
     name: "Jump Point Search",

@@ -232,6 +232,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             visits: vertices.length,
             negativeCycle: hasNegativeCycle,
             sources: vertices.length,
+            distances: results,
         },
     };
 }

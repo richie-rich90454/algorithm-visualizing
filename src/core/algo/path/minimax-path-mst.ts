@@ -97,7 +97,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const start = task.start && wadj[task.start] !== undefined ? task.start : (labels[0] as string);
-    const target = task.target ?? "D";
+    const target =
+        task.target && labels.includes(task.target)
+            ? task.target
+            : (labels[labels.length - 1] as string);
     const seenE = new Set<string>();
     const allE: Array<{ u: string; v: string; w: number }> = [];
     for (const [u, vs] of Object.entries(wadj))
@@ -177,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let cur: string | null = target;
     while (cur !== null) {
         path.unshift(cur);
-        cur = prev.get(cur) as string | null;
+        cur = prev.get(cur) ?? null;
     }
     let mm = 0;
     for (let i = 1; i < path.length; i += 1)
@@ -186,6 +189,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const e of mst) {
         setE(e.u, e.v, "sorted");
         setE(e.v, e.u, "sorted");
+    }
+    if (!seen.has(target)) {
+        yield snap(`Target ${target} is unreachable from ${start} – no minimax path exists.`, 3, {
+            minimax: -1,
+            distance: -1,
+            path: "",
+            settled: labels.length,
+            visits: labels.length,
+        });
+        return;
     }
     for (const v of path) setN(v, "path");
     yield snap(

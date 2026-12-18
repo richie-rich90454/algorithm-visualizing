@@ -108,6 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const paint = (current: Pose | null, path: Set<string> = new Set()): void => {
         for (const node of nodes) {
             const cell = node.id.slice("node-".length);
+            node.label = cell;
             if (path.has(cell)) node.state = "path";
             else if (closedCells.has(cell)) node.state = "sorted";
             else if (openCells.has(cell)) node.state = "visited";

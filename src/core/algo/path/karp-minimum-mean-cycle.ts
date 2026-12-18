@@ -95,7 +95,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // dp[v] = best walk cost of the current length ending at v.
     // Use a virtual source so every vertex starts at 0 with length 0.
     const dp: number[] = new Array(n).fill(0);
-    const prev: number[] = new Array(n).fill(Infinity);
     // history[k] records dp after exactly k edges.
     const history: number[][] = [new Array(n).fill(0)];
 
@@ -131,6 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // Show the current DP row (clearing last row's highlights first).
         for (const node of nodes) {
             node.state = "unvisited";
+            node.label = node.id.slice("node-".length);
         }
         for (let v = 0; v < n; v += 1) {
             if (next[v] !== Infinity) {
@@ -199,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description:
             bestVertex === ""
                 ? "No directed cycle exists among the vertices, so no finite minimum mean weight exists."
-                : `Minimum mean cycle weight about ${bestMean.toFixed(2)} through vertex ${bestVertex} on cycle A to B to C to A.`,
+                : `Minimum mean cycle weight about ${bestMean.toFixed(2)}, attained at vertex ${bestVertex}.`,
         codeLineNumber: 4,
         layout: "graph",
         meta: {

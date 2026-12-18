@@ -100,7 +100,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const key = (i: number, j: number): string => `${i}-${j}`;
     for (const [i, j] of allPairs) covered.add(key(i, j));
 
-    const maxHubs = Math.max(0, Math.min(n, Math.floor(Number(task.hubCount ?? n)) || n));
+    const requestedHubs = task.hubCount === undefined ? n : Math.floor(Number(task.hubCount));
+    const maxHubs = Number.isFinite(requestedHubs) ? Math.max(0, Math.min(n, requestedHubs)) : n;
     const hubs: number[] = [];
     let step = 0;
 
@@ -242,7 +243,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeNodes(),
         edges: edges.map((e) => ({ ...e })),
-        description: `Hub labeling complete: ${hubs.length} hub(s) cover all ${allPairs.length} reachable pairs.`,
+        description:
+            covered.size === 0
+                ? `Hub labeling complete: ${hubs.length} hub(s) cover all ${allPairs.length} reachable pairs.`
+                : `Hub labeling stopped after ${hubs.length} hub(s); ${covered.size} of ${allPairs.length} pair(s) remain uncovered.`,
         codeLineNumber: 4,
         layout: "graph",
         meta: {

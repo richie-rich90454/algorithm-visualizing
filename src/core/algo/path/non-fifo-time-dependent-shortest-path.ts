@@ -86,9 +86,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const start = task.start ?? "A";
     const target = task.target ?? "C";
-    const horizon =
-        task.horizon ??
-        Math.max(0, ...edges.flatMap(([, , segments]) => segments.map(([, hi, d]) => hi + d))) + 2;
+    const horizon = Math.max(
+        0,
+        Math.min(
+            10000,
+            task.horizon ??
+                Math.max(
+                    0,
+                    ...edges.flatMap(([, , segments]) => segments.map(([, hi, d]) => hi + d)),
+                ) + 2,
+        ),
+    );
 
     const seen = new Map<string, Set<number>>(vertices.map((v) => [v, new Set<number>()]));
     const seenOf = (v: string): Set<number> => {

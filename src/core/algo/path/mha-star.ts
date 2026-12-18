@@ -52,6 +52,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const start: Cell = task.start ?? [0, 0];
     const goal: Cell = task.goal ?? [rows - 1, cols - 1];
     const weights = task.weights ?? [1, 3];
+    const admissibleIndex = weights.findIndex((weight) => weight <= 1);
     const anchorWeight = Math.min(...weights.filter((w) => w >= 1), 1);
     const heuristics = weights.map(
         (w) =>
@@ -199,7 +200,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 { goalCost: entry.g },
             );
             step += 1;
-            if (listIndex === 0) {
+            if (listIndex === admissibleIndex) {
                 optimal = entry.g;
                 break;
             }

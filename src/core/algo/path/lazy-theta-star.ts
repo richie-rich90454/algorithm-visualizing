@@ -41,8 +41,7 @@ const DEFAULT_GRID: number[][] = [
 type Point = [number, number];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { grid?: number[][]; start?: Point; goal?: Point } | null) ?? {};
+    const task = (input as { grid?: number[][]; start?: Point; goal?: Point } | null) ?? {};
     const grid = task.grid ?? DEFAULT_GRID;
     const rows = grid.length;
     const cols = rows > 0 ? (grid[0]?.length ?? 0) : 0;
@@ -154,13 +153,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("Empty grid – nothing to search.", 0);
         return;
     }
+    if (!free(start[0], start[1]) || !free(goal[0], goal[1])) {
+        yield snap("Start or goal cell is blocked – no path.", 0);
+        return;
+    }
 
     yield snap(
         `Lazy Theta* from S (${start[0]},${start[1]}) to G (${goal[0]},${goal[1]}) – line of sight is checked when a node is expanded.`,
         0,
     );
 
-    while (open.length > 0) {
+    const maxExpansions = rows * cols * 8;
+    while (open.length > 0 && expanded < maxExpansions) {
         let bestIndex = 0;
         for (let i = 1; i < open.length; i += 1) {
             const a = open[i] as string;

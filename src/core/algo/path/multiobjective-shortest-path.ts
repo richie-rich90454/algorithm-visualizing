@@ -241,7 +241,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         hotEdge = null;
     }
 
-    yield render(`The queue of candidate labels is empty; stop the search.`, 7);
+    yield render(
+        queue.length === 0
+            ? `The queue of candidate labels is empty; stop the search.`
+            : `The label budget of ${pops} pops is exhausted with ${queue.length} label(s) still queued.`,
+        7,
+    );
 
     current = null;
     const finalFrontier = [...(frontier.get(target) ?? [])].sort((a, b) =>

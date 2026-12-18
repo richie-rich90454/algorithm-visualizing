@@ -130,6 +130,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         1,
         "Every (cell, direction) state is ∞ except the four first moves from the start, which cost 1.",
     );
+    if (startRow === goalRow && startCol === goalCol) {
+        pathCells = [[startRow, startCol]];
+        segments = 0;
+        yield snap(5, "Start equals goal; rebuild the trivial path from parents.");
+        yield snap(6, "Done: minimum-link path length is 0 segment(s).");
+        return;
+    }
 
     for (let dir = 0; dir < 4; dir += 1) {
         const [dr, dc] = DIRECTIONS[dir] as [number, number];
@@ -196,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (row === goalRow && col === goalCol) {
             goalState = state;
-            break;
+            if (cost === (best[goalRow]?.[goalCol] ?? Infinity)) break;
         }
     }
 
