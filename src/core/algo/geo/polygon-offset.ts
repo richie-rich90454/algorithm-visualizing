@@ -140,6 +140,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Each edge gets a shifted supporting line; intersect adjacent lines.
     const n = polygon.length;
+    let signedArea = 0;
+    for (let i = 0; i < n; i += 1) {
+        const p = polygon[i] as Point;
+        const q = polygon[(i + 1) % n] as Point;
+        signedArea += p[0] * q[1] - q[0] * p[1];
+    }
+    const orientation = signedArea < 0 ? -1 : 1;
     const shiftedPoint: Point[] = [];
     const direction: Point[] = [];
     for (let i = 0; i < n; i += 1) {
@@ -148,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const dx = q[0] - p[0];
         const dy = q[1] - p[1];
         const len = Math.hypot(dx, dy) || 1;
-        const normal: Point = [dy / len, -dx / len];
+        const normal: Point = [(orientation * dy) / len, (-orientation * dx) / len];
         shiftedPoint.push([p[0] + distance * normal[0], p[1] + distance * normal[1]]);
         direction.push([dx, dy]);
         yield {
@@ -218,7 +225,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Offset polygon has ${offset.length} vertices and area ${area(offset).toFixed(2)} (original ${area(polygon).toFixed(2)}).`,
         codeLineNumber: 5,
         layout: "point",
-        meta: { distance, offset: offset.flatMap((point) => [point[0], point[1]]), offsetCount: offset.length, area: area(offset), originalArea: area(polygon) },
+        meta: {
+            distance,
+            offset: offset.flatMap((point) => [point[0], point[1]]),
+            offsetCount: offset.length,
+            area: area(offset),
+            originalArea: area(polygon),
+        },
     };
 }
 

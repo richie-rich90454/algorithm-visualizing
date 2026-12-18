@@ -239,7 +239,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const target =
         typeof task.minAngle === "number" ? Math.max(5, Math.min(40, task.minAngle)) : 25;
     const budget =
-        typeof task.maxIterations === "number" ? Math.max(1, Math.trunc(task.maxIterations)) : 24;
+        typeof task.maxIterations === "number"
+            ? Math.min(200, Math.max(1, Math.trunc(task.maxIterations)))
+            : 24;
     const seedCount = seed.length;
     const pts = seed.slice();
 

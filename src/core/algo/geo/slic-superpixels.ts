@@ -55,18 +55,32 @@ function clamp(value: number, low: number, high: number): number {
 function gradient(image: number[][], r: number, c: number): number {
     const rows = image.length;
     const cols = image[0]?.length ?? 0;
-    const gx = (image[r]?.[clamp(c + 1, 0, cols - 1)] ?? 0) - (image[r]?.[clamp(c - 1, 0, cols - 1)] ?? 0);
-    const gy = (image[clamp(r + 1, 0, rows - 1)]?.[c] ?? 0) - (image[clamp(r - 1, 0, rows - 1)]?.[c] ?? 0);
+    const gx =
+        (image[r]?.[clamp(c + 1, 0, cols - 1)] ?? 0) - (image[r]?.[clamp(c - 1, 0, cols - 1)] ?? 0);
+    const gy =
+        (image[clamp(r + 1, 0, rows - 1)]?.[c] ?? 0) - (image[clamp(r - 1, 0, rows - 1)]?.[c] ?? 0);
     return gx * gx + gy * gy;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { image?: number[][]; clusters?: number; iterations?: number; m?: number } | null) ?? {};
+    const task =
+        (input as {
+            image?: number[][];
+            clusters?: number;
+            iterations?: number;
+            m?: number;
+        } | null) ?? {};
     const image = task.image ?? DEFAULT_IMAGE;
     const rows = image.length;
     const cols = image[0]?.length ?? 0;
-    const clusters = typeof task.clusters === "number" ? Math.max(1, Math.floor(task.clusters)) : K;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : ITERATIONS;
+    const clusters =
+        typeof task.clusters === "number"
+            ? Math.min(rows * cols, Math.max(1, Math.floor(task.clusters)))
+            : K;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.min(20, Math.max(1, Math.floor(task.iterations)))
+            : ITERATIONS;
     const m = typeof task.m === "number" && task.m > 0 ? task.m : M;
     const s = Math.sqrt((rows * cols) / clusters);
 
@@ -83,7 +97,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    let labels: number[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => -1));
+    let labels: number[][] = Array.from({ length: rows }, () =>
+        Array.from({ length: cols }, () => -1),
+    );
     let step = 0;
 
     const snapshot = (
@@ -102,7 +118,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const label = labelsNow[r]?.[c] ?? -1;
                 const seed = seedAt.get(`${r},${c}`);
                 const state: EntityState =
-                    seed !== undefined ? "pivot" : scanning ? "comparing" : label >= 0 ? "sorted" : "unvisited";
+                    seed !== undefined
+                        ? "pivot"
+                        : scanning
+                          ? "comparing"
+                          : label >= 0
+                            ? "sorted"
+                            : "unvisited";
                 entities.push({
                     id: `cell-${r}-${c}`,
                     type: "cell" as const,
@@ -135,7 +157,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 cols,
                 s: Number(s.toFixed(4)),
                 m,
-                centers: centersNow.map((center) => [center.row, center.col, Number(center.value.toFixed(6))]),
+                centers: centersNow.map((center) => [
+                    center.row,
+                    center.col,
+                    Number(center.value.toFixed(6)),
+                ]),
                 labels: labelsNow.map((row) => [...row]),
                 ...meta,
             },
@@ -152,7 +178,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return out;
     };
 
-    yield snapshot("Sample K initial cluster centers on a regular grid.", 0, centers, labelSeedCells(labels, centers));
+    yield snapshot(
+        "Sample K initial cluster centers on a regular grid.",
+        0,
+        centers,
+        labelSeedCells(labels, centers),
+    );
 
     centers = centers.map((center) => {
         let best = center;
@@ -170,10 +201,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         return best;
     });
-    yield snapshot("Move each center to the lowest-gradient pixel nearby.", 1, centers, labelSeedCells(labels, centers));
+    yield snapshot(
+        "Move each center to the lowest-gradient pixel nearby.",
+        1,
+        centers,
+        labelSeedCells(labels, centers),
+    );
 
     for (let it = 0; it < iterations; it += 1) {
-        yield snapshot(`Iteration ${it + 1}: S = ${s.toFixed(2)}, begin the assign-update round.`, 2, centers, labelSeedCells(labels, centers));
+        yield snapshot(
+            `Iteration ${it + 1}: S = ${s.toFixed(2)}, begin the assign-update round.`,
+            2,
+            centers,
+            labelSeedCells(labels, centers),
+        );
 
         yield snapshot(
             `Iteration ${it + 1}: scan a 2S x 2S window around each of the ${centers.length} centers.`,
@@ -184,8 +225,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             true,
         );
 
-        const distances: number[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => Infinity));
-        const nextLabels: number[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => -1));
+        const distances: number[][] = Array.from({ length: rows }, () =>
+            Array.from({ length: cols }, () => Infinity),
+        );
+        const nextLabels: number[][] = Array.from({ length: rows }, () =>
+            Array.from({ length: cols }, () => -1),
+        );
         centers.forEach((center, k) => {
             const r0 = clamp(Math.floor(center.row - s), 0, rows - 1);
             const r1 = clamp(Math.ceil(center.row + s), 0, rows - 1);
@@ -208,9 +253,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let energy = 0;
         for (const row of distances) for (const d of row) if (Number.isFinite(d)) energy += d;
 
-        yield snapshot(`Iteration ${it + 1}: every pixel takes its nearest center's label.`, 4, centers, labels, {
-            energy: Number(energy.toFixed(4)),
-        });
+        yield snapshot(
+            `Iteration ${it + 1}: every pixel takes its nearest center's label.`,
+            4,
+            centers,
+            labels,
+            {
+                energy: Number(energy.toFixed(4)),
+            },
+        );
 
         yield snapshot(
             `Iteration ${it + 1}: D = dI^2 + (m/S)^2 * dXY^2 with m = ${m}.`,
@@ -235,10 +286,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         centers = centers.map((center, k) => {
             const acc = sums[k] as { row: number; col: number; value: number; count: number };
             if (acc.count === 0) return center;
-            return { row: acc.row / acc.count, col: acc.col / acc.count, value: acc.value / acc.count };
+            return {
+                row: acc.row / acc.count,
+                col: acc.col / acc.count,
+                value: acc.value / acc.count,
+            };
         });
 
-        yield snapshot(`Iteration ${it + 1}: centers move to the mean of their pixels.`, 6, centers, labels);
+        yield snapshot(
+            `Iteration ${it + 1}: centers move to the mean of their pixels.`,
+            6,
+            centers,
+            labels,
+        );
     }
 
     yield snapshot("Done: compact, nearly uniform superpixels.", 7, centers, labels);

@@ -53,7 +53,13 @@ function clamp01(value: number): number {
 
 function hexToRgb(hex: string): [number, number, number] {
     const clean = hex.replace("#", "").trim();
-    const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean.padEnd(6, "0");
+    const full =
+        clean.length === 3
+            ? clean
+                  .split("")
+                  .map((c) => c + c)
+                  .join("")
+            : clean.padEnd(6, "0");
     const value = Number.parseInt(full.slice(0, 6), 16);
     if (!Number.isFinite(value)) return [0, 0, 0];
     return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
@@ -128,7 +134,7 @@ export function ciede2000(lab1: Lab, lab2: Lab): number {
     const T =
         1 -
         0.17 * Math.cos(((hbarp - 30) * Math.PI) / 180) +
-        0.24 * Math.cos(((2 * hbarp) * Math.PI) / 180) +
+        0.24 * Math.cos((2 * hbarp * Math.PI) / 180) +
         0.32 * Math.cos(((3 * hbarp + 6) * Math.PI) / 180) -
         0.2 * Math.cos(((4 * hbarp - 63) * Math.PI) / 180);
     const dTheta = 30 * Math.exp(-(((hbarp - 275) / 25) ** 2));
@@ -200,7 +206,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => ({
         stepNumber: step++,
         entities: cells.map((cell) =>
-            cellEntity({ ...cell, state: active.includes(cell.row * 100 + cell.col) ? "active" : cell.state }),
+            cellEntity({
+                ...cell,
+                state: active.includes(cell.row * 100 + cell.col) ? "active" : cell.state,
+            }),
         ),
         edges: [],
         description,
@@ -222,7 +231,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { row: 1, col: 4, label: `G ${lin2[1].toFixed(3)}`, state: "visited" },
         { row: 1, col: 5, label: `B ${lin2[2].toFixed(3)}`, state: "visited" },
     );
-    yield frame(1, "Undo the sRGB transfer curve so the channels are linear light.", { linear: [...lin1, ...lin2] });
+    yield frame(1, "Undo the sRGB transfer curve so the channels are linear light.", {
+        linear: [...lin1, ...lin2],
+    });
 
     cells.push(
         { row: 2, col: 0, label: `X ${xyz1[0].toFixed(3)}`, state: "visited" },
@@ -266,7 +277,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { row: 5, col: 1, label: `a' ${((1 + G) * lab1[1]).toFixed(2)}`, state: "visited" },
         { row: 5, col: 2, label: `a' ${((1 + G) * lab2[1]).toFixed(2)}`, state: "visited" },
     );
-    yield frame(5, "Stretch the a axis by 1 + G so low-chroma colors are not over-penalized.", { G });
+    yield frame(5, "Stretch the a axis by 1 + G so low-chroma colors are not over-penalized.", {
+        G,
+    });
 
     const a1p = (1 + G) * lab1[1];
     const a2p = (1 + G) * lab2[1];
@@ -275,10 +288,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const dLp = lab2[0] - lab1[0];
     const dCp = C2p - C1p;
 
+    let dhp = 0;
+    if (C1p * C2p !== 0) {
+        dhp = h2 - h1;
+        if (dhp > 180) dhp -= 360;
+        else if (dhp < -180) dhp += 360;
+    }
+    const dHp = 2 * Math.sqrt(C1p * C2p) * Math.sin((dhp * Math.PI) / 360);
     cells.push(
         { row: 6, col: 0, label: `dL' ${dLp.toFixed(2)}`, state: "visited" },
         { row: 6, col: 1, label: `dC' ${dCp.toFixed(2)}`, state: "visited" },
-        { row: 6, col: 2, label: `dH' ${(2 * Math.sqrt(C1p * C2p) * Math.sin((((h2 - h1) * Math.PI) / 360))).toFixed(2)}`, state: "visited" },
+        { row: 6, col: 2, label: `dH' ${dHp.toFixed(2)}`, state: "visited" },
     );
     yield frame(6, "Form the three component differences in the corrected space.", {
         dLp,
@@ -287,11 +307,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         C2p,
     });
 
-    const hbarp = (h1 + h2) / 2;
+    let hbarp = h1 + h2;
+    if (C1p * C2p !== 0) {
+        if (Math.abs(h1 - h2) <= 180) hbarp = (h1 + h2) / 2;
+        else if (h1 + h2 < 360) hbarp = (h1 + h2 + 360) / 2;
+        else hbarp = (h1 + h2 - 360) / 2;
+    }
     const T =
         1 -
         0.17 * Math.cos(((hbarp - 30) * Math.PI) / 180) +
-        0.24 * Math.cos(((2 * hbarp) * Math.PI) / 180) +
+        0.24 * Math.cos((2 * hbarp * Math.PI) / 180) +
         0.32 * Math.cos(((3 * hbarp + 6) * Math.PI) / 180) -
         0.2 * Math.cos(((4 * hbarp - 63) * Math.PI) / 180);
     const Lbar = (lab1[0] + lab2[0]) / 2;
@@ -309,24 +334,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { row: 7, col: 3, label: `SH ${SH.toFixed(3)}`, state: "visited" },
         { row: 7, col: 4, label: `RT ${RT.toFixed(3)}`, state: "visited" },
     );
-    yield frame(7, "Weight each term by how sensitive the eye is to it, and add the blue-region rotation.", {
-        T,
-        SL,
-        SC,
-        SH,
-        RC,
-        RT,
-    });
+    yield frame(
+        7,
+        "Weight each term by how sensitive the eye is to it, and add the blue-region rotation.",
+        {
+            T,
+            SL,
+            SC,
+            SH,
+            RC,
+            RT,
+        },
+    );
 
     const difference = ciede2000(lab1, lab2);
     cells.push({ row: 8, col: 0, label: `dE00 ${difference.toFixed(4)}`, state: "sorted" });
     yield frame(8, `Combine the weighted terms: dE00 = ${difference.toFixed(4)}.`, { difference });
 
-    yield frame(9, "Done: dE00 about 1 is a just-noticeable difference, larger values are clearly distinct.", {
-        answer: difference,
-        lab1,
-        lab2,
-    });
+    yield frame(
+        9,
+        "Done: dE00 about 1 is a just-noticeable difference, larger values are clearly distinct.",
+        {
+            answer: difference,
+            lab1,
+            lab2,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

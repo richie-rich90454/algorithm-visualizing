@@ -21,4 +21,10 @@ describe("RectangleUnionKleeMeasureSweep", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("computes the exact union area of the default rectangles", () => {
+        const frames = [...klee.run(klee.defaultInput)];
+        const last = frames[frames.length - 1];
+        expect(Number(last?.meta.area)).toBe(9);
+    });
 });
