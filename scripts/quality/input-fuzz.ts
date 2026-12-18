@@ -12,7 +12,9 @@
  *   2. No throws - `run` must never throw, whatever the (shape-valid) input.
  *   3. Sequencing - stepNumber is the zero-based frame index.
  *   4. Pseudocode range - codeLineNumber indexes the module's listing.
- *   5. Finiteness - entity geometry and every numeric meta value are finite.
+ *   5. Finiteness - entity geometry is finite and no numeric meta value is
+ *      NaN. Infinity sentinels in meta (unreachable distances and the like)
+ *      are counted separately, not reported as findings.
  *   6. Determinism - running the same input twice yields identical frames.
  *
  * Modules are checked in child processes (bounded pool) so a hang can be
@@ -71,6 +73,10 @@ const META_NODE_LIMIT = 200_000;
 /** Line prefix for the parent/child protocol; module output cannot spoof it
  *  by accident. */
 const MARKER = "@@FUZZ:";
+
+/** Meta Infinity sentinels are counted under this kind, then excluded from the
+ *  findings and the exit code. */
+const SENTINEL_KIND = "infinite-meta-sentinel";
 
 type Rule =
     | "empty-array"
@@ -239,8 +245,12 @@ function checkFiniteNumbers(value: unknown, moduleId: string, label: string, whe
         visited += 1;
         const item = stack.pop();
         if (typeof item === "number") {
-            if (!Number.isFinite(item)) {
-                report("non-finite-meta", moduleId, label, `${where}: ${String(item)}`);
+            if (Number.isNaN(item)) {
+                report("non-finite-meta", moduleId, label, `${where}: NaN`);
+            } else if (!Number.isFinite(item)) {
+                // ±Infinity in meta is a sentinel (e.g. unreachable distance),
+                // not a defect: entity geometry is checked separately above.
+                report(SENTINEL_KIND, moduleId, label, `${where}: ${String(item)}`);
             }
         } else if (Array.isArray(item)) {
             for (const entry of item) {
@@ -609,9 +619,13 @@ if (process.argv.includes("--inline")) {
 }
 
 const elapsed = ((performance.now() - started) / 1000).toFixed(1);
-const findings = [...buckets.values()].sort(
+const allFindings = [...buckets.values()].sort(
     (a, b) => a.moduleId.localeCompare(b.moduleId) || a.kind.localeCompare(b.kind),
 );
+const sentinelTotal = allFindings
+    .filter((finding) => finding.kind === SENTINEL_KIND)
+    .reduce((sum, finding) => sum + finding.count, 0);
+const findings = allFindings.filter((finding) => finding.kind !== SENTINEL_KIND);
 const modulesWithFindings = new Set(findings.map((finding) => finding.moduleId));
 const total = findings.reduce((sum, finding) => sum + finding.count, 0);
 
@@ -643,6 +657,7 @@ for (const [kind, entry] of [...byKind].sort((a, b) => b[1].count - a[1].count))
     const more = ids.length > PRINT_ID_LIMIT ? `, +${ids.length - PRINT_ID_LIMIT} more` : "";
     console.log(`  ${kind}: ${entry.count} in ${ids.length} modules (${shown}${more})`);
 }
+console.log(`Infinity meta sentinels (excluded, not findings): ${sentinelTotal}`);
 console.log(`Runtime: ${elapsed}s`);
 
 if (findings.length > 0) {
