@@ -228,7 +228,7 @@ const module: AlgorithmModule = {
             "Weisstein, Haversine, MathWorld",
         ],
         workedExample:
-            "New York (40.7128, -74.0060) to London (51.5074, -0.1278) gives a ≈ 0.2147 and c ≈ 0.9304 rad. With radius 6371 km the distance is about 5927 km.",
+            "New York (40.7128, -74.0060) to London (51.5074, -0.1278) gives a ≈ 0.1792 and c ≈ 0.8743 rad. With radius 6371 km the distance is about 5570 km.",
     },
 };
 

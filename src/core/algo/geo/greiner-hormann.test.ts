@@ -34,7 +34,8 @@ function referenceClip(subject: Point[], clip: Point[]): Point[] {
         if (input.length === 0) {
             break;
         }
-        const side = (p: Point): number => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+        const side = (p: Point): number =>
+            (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
         for (let j = 0; j < input.length; j += 1) {
             const cur = input[j] as Point;
             const prev = input[(j + input.length - 1) % input.length] as Point;
@@ -73,12 +74,46 @@ describe("Greiner-Hormann Polygon Clipping", () => {
     it("matches an independent Sutherland-Hodgman intersection area", () => {
         const cases: Array<{ subject: Point[]; clip: Point[] }> = [
             {
-                subject: [[0, 0], [4, 0], [4, 4], [0, 4]],
-                clip: [[2, 2], [6, 2], [6, 6], [2, 6]],
+                subject: [
+                    [0, 0],
+                    [4, 0],
+                    [4, 4],
+                    [0, 4],
+                ],
+                clip: [
+                    [2, 2],
+                    [6, 2],
+                    [6, 6],
+                    [2, 6],
+                ],
             },
             {
-                subject: [[0, 0], [6, 0], [6, 5], [0, 5]],
-                clip: [[1, 1], [8, 1], [8, 4], [1, 4]],
+                subject: [
+                    [0, 0],
+                    [6, 0],
+                    [6, 5],
+                    [0, 5],
+                ],
+                clip: [
+                    [1, 1],
+                    [8, 1],
+                    [8, 4],
+                    [1, 4],
+                ],
+            },
+            {
+                subject: [
+                    [1, 1],
+                    [2, 1],
+                    [2, 2],
+                    [1, 2],
+                ],
+                clip: [
+                    [0, 0],
+                    [4, 0],
+                    [4, 4],
+                    [0, 4],
+                ],
             },
         ];
         for (const input of cases) {
@@ -88,14 +123,27 @@ describe("Greiner-Hormann Polygon Clipping", () => {
             const output = JSON.parse(final.meta["output"] as string) as Point[];
             expect(Array.isArray(output)).toBe(true);
             expect(output.length).toBeGreaterThanOrEqual(3);
-            expect(twiceArea(output)).toBeCloseTo(twiceArea(referenceClip(input.subject, input.clip)), 6);
+            expect(twiceArea(output)).toBeCloseTo(
+                twiceArea(referenceClip(input.subject, input.clip)),
+                6,
+            );
         }
     });
 
     it("reports an empty intersection for disjoint polygons", () => {
         const input = {
-            subject: [[0, 0], [2, 0], [2, 2], [0, 2]] as Point[],
-            clip: [[5, 5], [7, 5], [7, 7], [5, 7]] as Point[],
+            subject: [
+                [0, 0],
+                [2, 0],
+                [2, 2],
+                [0, 2],
+            ] as Point[],
+            clip: [
+                [5, 5],
+                [7, 5],
+                [7, 7],
+                [5, 7],
+            ] as Point[],
         };
         const frames = [...mod.run(input)];
         checkFrames(frames);

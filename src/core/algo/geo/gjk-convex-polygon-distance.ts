@@ -33,6 +33,21 @@ function support(poly: Pt[], dx: number, dy: number): number {
     });
     return bi;
 }
+function orient(a: Pt, b: Pt, c: Pt): number {
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+}
+function pointInPolygon(p: Pt, poly: Pt[]): boolean {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i, i += 1) {
+        const a = poly[i] as Pt,
+            b = poly[j] as Pt;
+        if (a[1] > p[1] !== b[1] > p[1]) {
+            const x = a[0] + ((p[1] - a[1]) * (b[0] - a[0])) / (b[1] - a[1]);
+            if (p[0] < x) inside = !inside;
+        }
+    }
+    return inside;
+}
 function segDist(a: Pt, b: Pt, c: Pt, d: Pt): number {
     const ux = b[0] - a[0],
         uy = b[1] - a[1],
@@ -40,6 +55,9 @@ function segDist(a: Pt, b: Pt, c: Pt, d: Pt): number {
         vy = d[1] - c[1];
     const denom = ux * ux + uy * uy;
     const denom2 = vx * vx + vy * vy;
+    if (orient(a, b, c) * orient(a, b, d) < 0 && orient(c, d, a) * orient(c, d, b) < 0) {
+        return 0;
+    }
     let best = Infinity;
     const pts: Pt[] = [a, b];
     for (const p of pts) {
@@ -61,6 +79,9 @@ function segDist(a: Pt, b: Pt, c: Pt, d: Pt): number {
     return best;
 }
 function exactDist(A: Pt[], B: Pt[]): number {
+    if (A.some((p) => pointInPolygon(p, B)) || B.some((p) => pointInPolygon(p, A))) {
+        return 0;
+    }
     let m = Infinity;
     for (let i = 0; i < A.length; i += 1)
         for (let j = 0; j < B.length; j += 1)
@@ -202,24 +223,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 const module: AlgorithmModule = {
     education: {
-        "intuition": "The Gilbert-Johnson-Keerthi algorithm estimates the distance between convex shapes by repeatedly choosing support points, the extreme points in a search direction, and maintaining a small simplex that closes in on the closest features. Because the support function of a convex polygon is easy to evaluate, each iteration is cheap.",
-        "invariants": [
+        intuition:
+            "The Gilbert-Johnson-Keerthi algorithm estimates the distance between convex shapes by repeatedly choosing support points, the extreme points in a search direction, and maintaining a small simplex that closes in on the closest features. Because the support function of a convex polygon is easy to evaluate, each iteration is cheap.",
+        invariants: [
             "Every simplex vertex is a support point of one polygon in some direction.",
             "The closest point of the simplex to the origin is a lower bound improvement over the previous iterate.",
-            "The search direction is always toward the origin from the current simplex closest point."
+            "The search direction is always toward the origin from the current simplex closest point.",
         ],
-        "correctness": "For convex sets, the difference body contains the origin exactly when the shapes overlap, and the support mapping of the difference is the difference of the two support mappings. GJK searches that difference body with simplices; when the new support point fails to move past the origin, the current simplex closest point is the exact distance to the difference body, which is the shape distance. The visualization also reports the direct edge-pair minimum so the answer can be checked exactly.",
-        "complexityRationale": "Each iteration evaluates a support point on both polygons in O(n + m) time and the simplex has at most three vertices, so the iteration count is small in practice on these shapes. Space is O(n + m) for the polygons plus a constant-size simplex.",
-        "uses": [
+        correctness:
+            "For convex sets, the difference body contains the origin exactly when the shapes overlap, and the support mapping of the difference is the difference of the two support mappings. GJK searches that difference body with simplices; when the new support point fails to move past the origin, the current simplex closest point is the exact distance to the difference body, which is the shape distance. The visualization also reports the direct edge-pair minimum so the answer can be checked exactly.",
+        complexityRationale:
+            "Each iteration evaluates a support point on both polygons in O(n + m) time and the simplex has at most three vertices, so the iteration count is small in practice on these shapes. Space is O(n + m) for the polygons plus a constant-size simplex.",
+        uses: [
             "Collision detection in physics engines",
             "Computing separation distances between obstacles in robotics",
-            "Broad-phase and narrow-phase checks in game engines"
+            "Broad-phase and narrow-phase checks in game engines",
         ],
-        "references": [
+        references: [
             "Gilbert, Johnson, and Keerthi, A Fast Procedure for Computing the Distance Between Complex Objects, IEEE Robotics and Automation 4 (1988)",
-            "Ericson, Real-Time Collision Detection, Chapter 10"
+            "Ericson, Real-Time Collision Detection, Chapter 10",
         ],
-        "workedExample": "Take unit square A from (0,0) to (1,1) and unit square B from (3,0) to (4,1). The support point of A in direction (1,0) is its right edge and of B in direction (-1,0) is its left edge. The simplex closes on a horizontal separation of 2, which equals the exact closest edge-pair distance."
+        workedExample:
+            "Take unit square A from (0,0) to (1,1) and unit square B from (3,0) to (4,1). The support point of A in direction (1,0) is its right edge and of B in direction (-1,0) is its left edge. The simplex closes on a horizontal separation of 2, which equals the exact closest edge-pair distance.",
     },
 
     id: "gjk-convex-polygon-distance",
