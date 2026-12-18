@@ -19,4 +19,12 @@ describe("AKS Sorting Network", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("sorts the input", () => {
+        const input = [8, 4, 6, 2, 7, 3, 5, 1];
+        const frames = [...mod.run(input)];
+        const final = frames[frames.length - 1]!;
+        expect(final.entities.map((entity) => entity.value)).toEqual(
+            [...input].sort((a, b) => a - b),
+        );
+    });
 });

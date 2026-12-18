@@ -195,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description:
                 fastPath === "mixed"
                     ? "The mask is mixed, so the general path runs the gather."
-                    : `The mask is ${fastPath}, so the engine takes the fast path and skips the gather.`,
+                    : `The mask is ${fastPath}, so the engine can take the fast path for this batch.`,
             codeLineNumber: 3,
             layout: "grid",
             meta: { stage: "fast", batch: state.batch, fastPath },

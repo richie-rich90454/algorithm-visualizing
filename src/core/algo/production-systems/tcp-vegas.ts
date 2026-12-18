@@ -95,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as VegasInput | null) ?? {};
     const rtts: number[] =
         Array.isArray(task.rtts) && task.rtts.length > 0
-            ? task.rtts
+            ? task.rtts.slice(0, 100)
             : [10, 10, 11, 13, 16, 18, 20, 19, 16, 14, 12, 11, 10, 10];
     const baseRtt = Math.max(1e-6, Number(task.baseRtt ?? Math.min(...rtts)));
     const cwnd0 = Math.max(1, Math.floor(Number(task.cwnd ?? 2)) || 2);

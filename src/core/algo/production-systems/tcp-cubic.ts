@@ -55,7 +55,7 @@ function makeBars(trace: number[], newest: EntityState): VisualEntity[] {
 /** The TCP CUBIC generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rounds?: number; losses?: number[] } | null) ?? {};
-    const rounds = Math.max(1, Math.floor(Number(task.rounds ?? ROUNDS)));
+    const rounds = Math.min(200, Math.max(1, Math.floor(Number(task.rounds ?? ROUNDS))));
     const losses = new Set<number>(
         Array.isArray(task.losses)
             ? task.losses.map((value) => Math.floor(Number(value)))

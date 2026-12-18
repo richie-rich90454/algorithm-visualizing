@@ -122,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Row r (1-based, bottom-up) holds c_r = count of values >= r beads. A value
     // equal to r occurs exactly c_r - c_{r+1} times, so rebuild the multiset
     // from the differences instead of assuming the input is a permutation.
-    const sorted: number[] = [];
+    const sorted: number[] = new Array<number>(arr.filter((v) => v === 0).length).fill(0);
     for (let level = 1; level <= levels.length; level += 1) {
         const count = levels[level - 1] ?? 0;
         const above = levels[level] ?? 0;

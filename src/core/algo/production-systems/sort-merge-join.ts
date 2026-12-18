@@ -68,9 +68,9 @@ function makeCells(left: Row[], right: Row[], i: number, j: number, phase: strin
     return entities;
 }
 
-/** Merge sort that records the key order after each merge. */
-function mergeSortWithSnapshots(rows: Row[]): { sorted: Row[]; snapshots: number[][] } {
-    const snapshots: number[][] = [];
+/** Merge sort that records the row order after each merge. */
+function mergeSortWithSnapshots(rows: Row[]): { sorted: Row[]; snapshots: Row[][] } {
+    const snapshots: Row[][] = [];
     const sort = (values: Row[]): Row[] => {
         if (values.length <= 1) return [...values];
         const middle = Math.floor(values.length / 2);
@@ -97,7 +97,7 @@ function mergeSortWithSnapshots(rows: Row[]): { sorted: Row[]; snapshots: number
             merged.push(right[j] as Row);
             j += 1;
         }
-        if (snapshots.length < 40) snapshots.push(merged.map((row) => row.key));
+        if (snapshots.length < 40) snapshots.push(merged.map((row) => ({ ...row })));
         return merged;
     };
     return { sorted: sort(rows), snapshots };
@@ -169,29 +169,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const totalSnapshots = Math.max(leftSort.snapshots.length, rightSort.snapshots.length);
     for (let index = 0; index < totalSnapshots; index += 1) {
         const leftView =
-            leftSort.snapshots[index] ??
-            leftSort.snapshots[leftSort.snapshots.length - 1] ??
-            left.map((r) => r.key);
+            leftSort.snapshots[index] ?? leftSort.snapshots[leftSort.snapshots.length - 1] ?? left;
         const rightView =
             rightSort.snapshots[index] ??
             rightSort.snapshots[rightSort.snapshots.length - 1] ??
-            right.map((r) => r.key);
+            right;
+        const leftKeys = leftView.map((r) => r.key);
+        const rightKeys = rightView.map((r) => r.key);
         yield {
             stepNumber: step,
-            entities: makeCells(
-                leftView.map((key, at) => ({ key, value: left[at]?.value ?? 0 })),
-                rightView.map((key, at) => ({ key, value: right[at]?.value ?? 0 })),
-                0,
-                0,
-                "sort",
-            ),
+            entities: makeCells(leftView, rightView, 0, 0, "sort"),
             edges: [],
-            description: `Merge-sort pass ${index + 1}: left keys [${leftView.join(", ")}], right keys [${rightView.join(", ")}].`,
+            description: `Merge-sort pass ${index + 1}: left keys [${leftKeys.join(", ")}], right keys [${rightKeys.join(", ")}].`,
             codeLineNumber: 1,
             layout: "grid",
             meta: {
-                leftKeys: leftView,
-                rightKeys: rightView,
+                leftKeys,
+                rightKeys,
                 i: 0,
                 j: 0,
                 matches: [],

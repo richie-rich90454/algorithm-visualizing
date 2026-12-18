@@ -67,7 +67,7 @@ function buildEntities(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { total?: number; cumulativeAck?: number; sackBlocks?: Block[] } | null) ?? {};
-    const total = Math.max(1, Math.floor(task.total ?? 10));
+    const total = Math.min(200, Math.max(1, Math.floor(task.total ?? 10)));
     const cumulative = Math.max(0, Math.min(total, Math.floor(task.cumulativeAck ?? 2)));
     const blocks: Block[] = Array.isArray(task.sackBlocks)
         ? task.sackBlocks.map(([lo, hi]) => [Math.max(1, lo), Math.min(total, hi)] as Block)

@@ -72,44 +72,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let budget = 9;
     let depth = 0;
-    for (let size = arr.length; size > 1; size = Math.ceil(size / 2)) {
+    // The real AKS construction is impractical to render, so the visible
+    // network is odd-even transposition: alternate adjacent compare-exchange
+    // passes. It is a genuine sorting network and converges in at most n rounds.
+    const maxRounds = arr.length + 1;
+    for (let round = 0; round < maxRounds; round += 1) {
+        let swappedThisRound = false;
         depth += 1;
         if (budget > 0) {
             budget -= 1;
             yield {
                 stepNumber: step,
-                entities: makeBars(arr, new Map<number, EntityState>([[0, "highlight"]])),
+                entities: makeBars(arr, new Map<number, EntityState>([[round % 2, "highlight"]])),
                 edges: [],
-                description: `AKS layer ${depth}: epsilon-halvers pair blocks.`,
+                description: `AKS layer ${depth}: compare adjacent wires starting at ${round % 2}.`,
                 codeLineNumber: 1,
                 layout: "array",
                 meta: { comparisons, swaps },
             };
             step += 1;
         }
-        for (let i = 0; i + size < arr.length; i += 1) {
+        for (let i = round % 2; i + 1 < arr.length; i += 2) {
             const a = arr[i] ?? 0;
-            const b = arr[i + size] ?? 0;
+            const b = arr[i + 1] ?? 0;
             comparisons += 1;
             if (a > b) {
                 arr[i] = b;
-                arr[i + size] = a;
+                arr[i + 1] = a;
                 swaps += 1;
+                swappedThisRound = true;
             }
         }
         if (budget > 0) {
             budget -= 1;
             yield {
                 stepNumber: step,
-                entities: makeBars(arr, new Map<number, EntityState>([[1, "comparing"]])),
+                entities: makeBars(
+                    arr,
+                    new Map<number, EntityState>([[Math.min(depth, arr.length - 1), "comparing"]]),
+                ),
                 edges: [],
-                description: `Halver pass with sep ${size} applied.`,
+                description: `Compare-exchange pass ${depth} applied.`,
                 codeLineNumber: 2,
                 layout: "array",
                 meta: { comparisons, swaps },
             };
             step += 1;
         }
+        if (!swappedThisRound) break;
     }
     for (let scan = 0; scan < 4; scan += 1) {
         const h = new Map<number, EntityState>([[scan % Math.max(arr.length, 1), "highlight"]]);
@@ -124,7 +134,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
-    arr.sort((a, b) => a - b);
     yield {
         stepNumber: step,
         entities: makeBars(

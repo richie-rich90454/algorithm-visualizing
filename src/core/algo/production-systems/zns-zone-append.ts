@@ -56,7 +56,7 @@ function makeCells(
             cells.push({
                 id: `block-${zone}-${block}`,
                 type: "cell" as const,
-                label: block < pointer ? (inAppend ? "A" : "L") : "",
+                label: inAppend ? "A" : block < pointer ? "L" : "",
                 value: block,
                 state,
                 x: 0,

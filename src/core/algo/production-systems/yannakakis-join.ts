@@ -221,6 +221,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    // The reducer may have deleted tuples from relation 0, so restart the
+    // partial result from the surviving tuples before the tree-order join.
+    resultVars = [...(relations[0]?.vars ?? [])];
+    result = kept(0).map((row) => [...row]);
+
     yield {
         stepNumber: step,
         entities: makeCells(relations, removed, -1, false),

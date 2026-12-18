@@ -127,9 +127,11 @@ function buildEntities(costs: number[], active: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
+    // shortcut: the naive O(n^2 * maxMatch) search is capped at 256 bytes to
+    // keep a pathological input from stalling the tab; raise it if needed.
     const text =
         typeof task.text === "string" && task.text.length > 0
-            ? task.text
+            ? task.text.slice(0, 256)
             : "TOBEORNOTTOBEORTOBEORNOT";
     const bytes = [...text].map((ch) => ch.charCodeAt(0));
     const n = bytes.length;
