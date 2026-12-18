@@ -40,7 +40,11 @@ function makeBars(bits: number[], produced: number): VisualEntity[] {
         type: "bar" as const,
         label: String(bit),
         value: bit,
-        state: (index < produced ? "sorted" : index === produced ? "comparing" : "idle") as EntityState,
+        state: (index < produced
+            ? "sorted"
+            : index === produced
+              ? "comparing"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -52,8 +56,8 @@ function makeBars(bits: number[], produced: number): VisualEntity[] {
 /** The BBS generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GeneratorInput | null) ?? {};
-    const p = typeof task.p === "number" ? task.p : 11;
-    const q = typeof task.q === "number" ? task.q : 23;
+    const p = typeof task.p === "number" && task.p >= 2 ? Math.floor(task.p) : 11;
+    const q = typeof task.q === "number" && task.q >= 2 ? Math.floor(task.q) : 23;
     const n = p * q;
     const count = typeof task.bits === "number" ? Math.max(1, Math.floor(task.bits)) : 16;
     let x = (typeof task.seed === "number" ? task.seed : 7) % n;
@@ -97,7 +101,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Generated ${bits.join("")} from modulus ${n}. Parameters are too small for security.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { p, q, n, x, index: count, bit: bits[count - 1] ?? 0, bits: bits.slice(), params: "toy, not secure" },
+        meta: {
+            p,
+            q,
+            n,
+            x,
+            index: count,
+            bit: bits[count - 1] ?? 0,
+            bits: bits.slice(),
+            params: "toy, not secure",
+        },
     };
 }
 

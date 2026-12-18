@@ -88,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeStack(stack, states),
             edges: [],
             description: `Pushed ${value} – stack is now [${stack.join(", ")}].`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { size: stack.length },
         };
@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeStack([...stack, popped ?? 0], states),
             edges: [],
             description: `Popped ${popped} (LIFO – the most recently pushed).`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { size: stack.length },
         };
@@ -115,36 +115,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeStack(stack),
             edges: [],
             description: `Stack is now [${stack.join(", ")}].`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { size: stack.length },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeStack(stack.length ? stack : [0]).map((c) =>
+            stack.length ? c : { ...c, label: "", value: 0 },
+        ),
+        edges: [],
+        description: `Final stack [${stack.join(", ")}] with size ${stack.length}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { size: stack.length },
+    };
 }
 
 /** The Stack (array) module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A stack is last in, first out. An array stack keeps a top index: push writes at top and increments, pop decrements and reads. Since all work happens at one end, every operation is O(1).",
-        "invariants": [
+        intuition:
+            "A stack is last in, first out. An array stack keeps a top index: push writes at top and increments, pop decrements and reads. Since all work happens at one end, every operation is O(1).",
+        invariants: [
             "Slots below top hold the stack in arrival order.",
             "Top points one past the newest element.",
-            "Pop returns the most recently pushed surviving value."
+            "Pop returns the most recently pushed surviving value.",
         ],
-        "correctness": "Writing and reading at the same moving end means the last pushed element is the first popped, which is LIFO. Decrementing top before reading exposes exactly the previous element, so successive pops reverse the push order.",
-        "complexityRationale": "Push, pop, and peek touch one slot and one index, O(1); occasional resizing copies n elements but is O(1) amortized. Storage is one slot per element, O(n).",
-        "uses": [
+        correctness:
+            "Writing and reading at the same moving end means the last pushed element is the first popped, which is LIFO. Decrementing top before reading exposes exactly the previous element, so successive pops reverse the push order.",
+        complexityRationale:
+            "Push, pop, and peek touch one slot and one index, O(1); occasional resizing copies n elements but is O(1) amortized. Storage is one slot per element, O(n).",
+        uses: [
             "Function call and expression evaluation stacks",
             "Undo and redo history",
-            "Depth-first traversal"
+            "Depth-first traversal",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 10",
-            "Knuth, The Art of Computer Programming, Vol. 1, Section 2.2.2 on stacks"
+            "Knuth, The Art of Computer Programming, Vol. 1, Section 2.2.2 on stacks",
         ],
-        "workedExample": "Push 5, 3, 8 into slots 0, 1, 2; pop returns 8 as top moves to 2, then 3; the remaining stack [5] with top 1 reflects LIFO order."
+        workedExample:
+            "Push 5, 3, 8 into slots 0, 1, 2; pop returns 8 as top moves to 2, then 3; the remaining stack [5] with top 1 reflects LIFO order.",
     },
     id: "stack-array",
     name: "Stack (Array)",
@@ -156,11 +171,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with an empty array stack with top at index 0",
         "push value: write it at top and increment top",
-        "repeat until every pushed value sits in arrival order",
         "pop: decrement top and read the exposed value (LIFO)",
-        "each pop returns the most recently pushed survivor",
         "track size as top after every operation",
-        "done: pops left in LIFO order and the final stack state holds",
+        "done: the final stack keeps arrival order",
     ],
 };
 

@@ -22,7 +22,11 @@ export interface AnonymizationResult {
 }
 
 /** Generalize, group, and suppress until every class has at least k members. */
-export function kanonymize(records: number[][], k: number, bucketWidth: number): AnonymizationResult {
+export function kanonymize(
+    records: number[][],
+    k: number,
+    bucketWidth: number,
+): AnonymizationResult {
     const threshold = Math.max(1, Math.trunc(k));
     const width = Math.max(1, Math.trunc(bucketWidth));
     const generalized = records.map((row) => row.map((value) => Math.floor(value / width) * width));
@@ -45,7 +49,8 @@ export function kanonymize(records: number[][], k: number, bucketWidth: number):
     kept.sort((a, b) => a - b);
     suppressed.sort((a, b) => a - b);
     const satisfies = [...groups.values()].every(
-        (members) => members.length >= threshold || members.every((index) => suppressed.includes(index)),
+        (members) =>
+            members.length >= threshold || members.every((index) => suppressed.includes(index)),
     );
     return { generalized, groups, kept, suppressed, satisfies };
 }
@@ -78,7 +83,12 @@ function makeCells(
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row, col, generalized: phase >= 1 ? 1 : 0, kept: kept.has(row) ? 1 : 0 },
+                metadata: {
+                    row,
+                    col,
+                    generalized: phase >= 1 ? 1 : 0,
+                    kept: kept.has(row) ? 1 : 0,
+                },
             });
         }
     }
@@ -86,21 +96,23 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { records?: number[][]; k?: number; bucketWidth?: number } | null
-    ) ?? {};
-    const records = Array.isArray(task.records) && task.records.length > 0
-        ? task.records.map((row) => (Array.isArray(row) ? row.map((value) => Math.trunc(value)) : []))
-        : [
-              [23, 94105],
-              [25, 94105],
-              [27, 94105],
-              [40, 10001],
-              [42, 10001],
-              [61, 30301],
-          ];
+    const task = (input as { records?: number[][]; k?: number; bucketWidth?: number } | null) ?? {};
+    const records =
+        Array.isArray(task.records) && task.records.length > 0
+            ? task.records.map((row) =>
+                  Array.isArray(row) ? row.map((value) => Math.trunc(value)) : [],
+              )
+            : [
+                  [23, 94105],
+                  [25, 94105],
+                  [27, 94105],
+                  [40, 10001],
+                  [42, 10001],
+                  [61, 30301],
+              ];
     const k = typeof task.k === "number" ? Math.max(1, Math.trunc(task.k)) : 2;
-    const bucketWidth = typeof task.bucketWidth === "number" ? Math.max(1, Math.trunc(task.bucketWidth)) : 10;
+    const bucketWidth =
+        typeof task.bucketWidth === "number" ? Math.max(1, Math.trunc(task.bucketWidth)) : 10;
     const result = kanonymize(records, k, bucketWidth);
     const cols = Math.max(1, ...records.map((row) => row.length));
     const rows = records.length;
@@ -115,7 +127,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Raw table of ${rows} record(s); require every group to have at least ${k} members.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows, cols, k, bucketWidth, phase: "raw", classSizes: [] as number[], kept: 0, suppressed: 0 },
+        meta: {
+            rows,
+            cols,
+            k,
+            bucketWidth,
+            phase: "raw",
+            classSizes: [] as number[],
+            kept: 0,
+            suppressed: 0,
+        },
     };
     step += 1;
 
@@ -125,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(records, result.generalized, kept, i + 1, 1),
             edges: [],
             description: `Record ${i} generalized to ${result.generalized[i]?.join(", ")} with bucket width ${bucketWidth}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: {
                 rows,
@@ -144,10 +165,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeCells(records, result.generalized, new Set(), rows, 1),
+        edges: [],
+        description: `Equivalence class sizes are ${classSizes.join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows, cols, k, bucketWidth, phase: "count", classSizes, kept: 0, suppressed: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeCells(records, result.generalized, kept, rows, 2),
         edges: [],
-        description: `Equivalence class sizes are ${classSizes.join(", ")}; classes below ${k} are suppressed.`,
-        codeLineNumber: 4,
+        description: `Suppress every class below ${k} members; release the rest.`,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             rows,
@@ -167,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(records, result.generalized, kept, rows, 2),
         edges: [],
         description: `Released ${result.kept.length} row(s), suppressed ${result.suppressed.length}; k-anonymity holds: ${result.satisfies}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows,
@@ -229,11 +261,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose a bucket width for each numeric attribute",
         "replace each value by its bucket lower bound",
-        "group records by their generalized tuple",
-        "count the members of every equivalence class",
+        "group records by their generalized tuple and count class members",
         "suppress every class with fewer than k members",
-        "release the remaining generalized records",
-        "verify that each released class has at least k members",
+        "release the remaining records and verify each class has at least k",
     ],
 };
 

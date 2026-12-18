@@ -55,48 +55,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const at = 1;
     const val = 9;
-    arr.splice(Math.min(at, arr.length), 0, val);
+    const slot = Math.min(at, arr.length);
+    yield show([slot], "highlight", `Index ${at} maps to a top-directory leaf and an offset.`, 1);
+    step += 1;
+    arr.splice(slot, 0, val);
     yield show(
         [Math.min(at, arr.length - 1)],
         "comparing",
         `Insert ${val} at ${at}: [${arr.join(", ")}].`,
-        1,
+        2,
     );
     step += 1;
     const out = arr.splice(0, 1)[0];
-    yield show([0], "highlight", `Delete first (${out}): [${arr.join(", ")}].`, 2);
+    yield show([0], "highlight", `Delete first (${out}): [${arr.join(", ")}].`, 3);
     step += 1;
     const ok = arr.includes(val);
     yield show(
         arr.map((_, i) => i),
         "sorted",
         `Final [${arr.join(", ")}]; contains ${val}: ${ok}. Length ${arr.length} verified.`,
-        6,
+        4,
         { ok, operations: step, size: arr.length },
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A hashed array tree stores an array as a two-level structure: a top directory of leaf blocks, with the high bits of an index selecting the leaf and the low bits the offset. This keeps elements contiguous within leaves while avoiding the large single allocation of a dynamic array.",
-        "invariants": [
+        intuition:
+            "A hashed array tree stores an array as a two-level structure: a top directory of leaf blocks, with the high bits of an index selecting the leaf and the low bits the offset. This keeps elements contiguous within leaves while avoiding the large single allocation of a dynamic array.",
+        invariants: [
             "Index bits split into a top part and an offset part.",
             "Each leaf stores a fixed number of elements contiguously.",
-            "The directory grows when a new leaf is needed."
+            "The directory grows when a new leaf is needed.",
         ],
-        "correctness": "Splitting the index by bits gives a unique (leaf, offset) pair, so reading and writing an index always targets the correct slot. Appending fills the current leaf before allocating the next, preserving order. Growing the directory copies pointers, not elements.",
-        "complexityRationale": "Indexed access is two array dereferences, O(1). Storage is O(n) for elements plus a small directory, with geometric growth amortized.",
-        "uses": [
+        correctness:
+            "Splitting the index by bits gives a unique (leaf, offset) pair, so reading and writing an index always targets the correct slot. Appending fills the current leaf before allocating the next, preserving order. Growing the directory copies pointers, not elements.",
+        complexityRationale:
+            "Indexed access is two array dereferences, O(1). Storage is O(n) for elements plus a small directory, with geometric growth amortized.",
+        uses: [
             "Append-friendly arrays with stable blocks",
             "Persistent vector implementations",
-            "Large arrays that grow without full copies"
+            "Large arrays that grow without full copies",
         ],
-        "references": [
+        references: [
             "Chris Okasaki, Purely Functional Data Structures, Chapter 12",
-            "Robert Sedgewick and Kevin Wayne, Algorithms, Section 1.4 on dynamic arrays"
+            "Robert Sedgewick and Kevin Wayne, Algorithms, Section 1.4 on dynamic arrays",
         ],
-        "workedExample": "Build from [4, 1, 7, 3, 6] with leaf size 4: the top directory has two leaves, the first holding 4, 1, 7, 3 and the second holding 6. Reading index 5 uses high bits to pick leaf 1 and low bits to pick offset 1."
+        workedExample:
+            "Build from [4, 1, 7, 3, 6] with leaf size 4: the top directory has two leaves, the first holding 4, 1, 7, 3 and the second holding 6. Reading index 5 uses high bits to pick leaf 1 and low bits to pick offset 1.",
     },
     id: "hashed-array-tree",
     name: "Hashed Array Tree",
@@ -108,11 +114,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize hashed array tree with top directory",
         "map index to top and leaf positions by bit split",
-        "compare size against capacity to grow directory",
         "insert value at leaf slot for logical index",
-        "read value by two-level dereference in O(1)",
-        "count stored elements for size",
-        "done: tree holds array values with indexed state",
+        "delete by clearing the leaf slot",
+        "done: read the values and report the indexed state",
     ],
 };
 export default module;

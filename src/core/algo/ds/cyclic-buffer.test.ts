@@ -13,6 +13,17 @@ describe("CyclicBuffer", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("retains exactly the last capacity values", () => {
+        const input = { capacity: 5, writes: [1, 2, 3, 4, 5, 6, 7] };
+        const frames = [...cyclicBuffer.run(input)];
+        const last = frames[frames.length - 1];
+        const kept = (last?.entities ?? [])
+            .map((entity) => Number(entity.label))
+            .filter((value) => !Number.isNaN(value))
+            .sort((a, b) => a - b);
+        expect(kept).toEqual([3, 4, 5, 6, 7]);
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = cyclicBuffer.run(cyclicBuffer.defaultInput);
         let frames = 0;

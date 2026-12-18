@@ -88,7 +88,10 @@ function insert(root: PNode | null, node: PNode): PNode {
     return root;
 }
 
-function collect(root: PNode | null, states: Map<string, string>): { nodes: VisualEntity[]; edges: VisualEdge[] } {
+function collect(
+    root: PNode | null,
+    states: Map<string, string>,
+): { nodes: VisualEntity[]; edges: VisualEdge[] } {
     const nodes: VisualEntity[] = [];
     const edges: VisualEdge[] = [];
     const walk = (node: PNode, parentId: string | null): void => {
@@ -129,7 +132,8 @@ function collect(root: PNode | null, states: Map<string, string>): { nodes: Visu
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { points?: Point[]; xlo?: number; xhi?: number; ytho?: number } | null) ?? {};
+    const task =
+        (input as { points?: Point[]; xlo?: number; xhi?: number; ytho?: number } | null) ?? {};
     const points: Point[] = task.points ?? [
         [5, 9],
         [2, 7],
@@ -170,6 +174,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: initial.nodes,
+        edges: initial.edges,
+        description: `Start at the root with x in [${xlo}, ${xhi}] and y at least ${ytho}.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { xlo, xhi, ytho, points: points.length },
+    };
+    step += 1;
+
     const visited: string[] = [];
     const reported: string[] = [];
     const visit = (node: PNode | null): void => {
@@ -204,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: frame.nodes,
             edges: frame.edges,
             description: `Visiting node ${current} at query step ${i + 1}; the y threshold and x key decide which branches are searched.`,
-            codeLineNumber: i === visited.length - 1 ? 4 : 3,
+            codeLineNumber: reported.includes(current) ? 3 : 2,
             layout: "tree",
             meta: { xlo, xhi, ytho, visiting: current, visitedCount: i + 1 },
         };
@@ -225,7 +240,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: final.nodes,
         edges: final.edges,
         description: `Three-sided query returns ${result.length} point(s) with x in [${xlo}, ${xhi}] and y at least ${ytho}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: {
             xlo,
@@ -287,11 +302,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build a binary search tree on x that is a max heap on y",
         "start at the root with the query range and threshold",
-        "if the node y is below the threshold stop on this branch",
-        "if the node x is left of the range continue only to the right",
-        "if the node x is right of the range continue only to the left",
+        "prune a branch when its y is below the threshold or its x is outside the range",
         "otherwise report the node and recurse into both children",
-        "collect the reported points as the query answer",
+        "done: collect the reported points as the query answer",
     ],
 };
 

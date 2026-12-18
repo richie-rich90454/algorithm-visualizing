@@ -32,7 +32,10 @@ function multiply(a: number[], b: number[], modulus: number): number[] {
     const result = Array(n).fill(0);
     for (let i = 0; i < n; i += 1) {
         for (let j = 0; j < n; j += 1) {
-            result[(i + j) % n] = mod(result[(i + j) % n] + mod(a[i], modulus) * mod(b[j], modulus), modulus);
+            result[(i + j) % n] = mod(
+                result[(i + j) % n] + mod(a[i], modulus) * mod(b[j], modulus),
+                modulus,
+            );
         }
     }
     return result;
@@ -116,12 +119,17 @@ function makeCells(values: number[], label: string): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as NTRUInput | null) ?? {};
-    const p = typeof task.p === "number" ? Math.trunc(task.p) : 3;
-    const q = typeof task.q === "number" ? Math.trunc(task.q) : 97;
-    const f = Array.isArray(task.f) ? [...task.f] : [1, 3, 3, 0, 0, 0, 0];
-    const g = Array.isArray(task.g) ? [...task.g] : [1, -1, 1, 0, 0, 0, 0];
-    const r = Array.isArray(task.r) ? [...task.r] : [0, 1, 0, -1, 0, 1, 0];
-    const m = Array.isArray(task.m) ? [...task.m] : [1, 0, 1, 1, 0, 1, 0];
+    const p = typeof task.p === "number" && task.p >= 2 ? Math.trunc(task.p) : 3;
+    const q = typeof task.q === "number" && task.q >= 2 ? Math.trunc(task.q) : 97;
+    const f = Array.isArray(task.f) && task.f.length > 0 ? [...task.f] : [1, 3, 3, 0, 0, 0, 0];
+    // Every polynomial must share f's length: the ring product assumes it.
+    const fit = (source: number[] | undefined, fallback: number[]): number[] => {
+        const base = Array.isArray(source) ? source : fallback;
+        return f.map((_, index) => base[index] ?? 0);
+    };
+    const g = fit(task.g, [1, -1, 1, 0, 0, 0, 0]);
+    const r = fit(task.r, [0, 1, 0, -1, 0, 1, 0]);
+    const m = fit(task.m, [1, 0, 1, 1, 0, 1, 0]);
     const n = f.length;
 
     let step = 0;
@@ -143,7 +151,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(f, "f"),
             edges: [],
-            description: "The private polynomial is not invertible in one of the rings; choose a different f.",
+            description:
+                "The private polynomial is not invertible in one of the rings; choose a different f.",
             codeLineNumber: 1,
             layout: "grid",
             meta: { rows: 1, cols: n, p, q, n, invertible: false, f, g, r, m },
@@ -179,7 +188,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const fa = multiply(f, e, q);
     const a = center(fa, q);
-    const recovered = multiply(Fp, a.map((value) => mod(value, p)), p);
+    const recovered = multiply(
+        Fp,
+        a.map((value) => mod(value, p)),
+        p,
+    );
     const match = recovered.every((value, i) => value === mod(m[i] ?? 0, p));
     yield {
         stepNumber: step,

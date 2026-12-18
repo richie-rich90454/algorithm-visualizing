@@ -27,7 +27,16 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-const ROWS = ["p", "q", "n = p*q", "phi", "e (public)", "d (private)", "e*d mod phi", "round trip"] as const;
+const ROWS = [
+    "p",
+    "q",
+    "n = p*q",
+    "phi",
+    "e (public)",
+    "d (private)",
+    "e*d mod phi",
+    "round trip",
+] as const;
 
 /** Modular exponentiation using BigInt so intermediate products stay exact. */
 function powMod(base: number, exponent: number, modulus: number): number {
@@ -72,7 +81,8 @@ function makeCells(values: Array<string | null>, current: number): VisualEntity[
     const entities: VisualEntity[] = [];
     for (let row = 0; row < ROWS.length; row += 1) {
         const value = values[row];
-        const state: EntityState = row === current ? "comparing" : value !== null ? "sorted" : "idle";
+        const state: EntityState =
+            row === current ? "comparing" : value !== null ? "sorted" : "idle";
         entities.push({
             id: `cell-${row}-0`,
             type: "cell",
@@ -104,8 +114,8 @@ function makeCells(values: Array<string | null>, current: number): VisualEntity[
 /** The RSA key-generation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { p?: number; q?: number; e?: number; message?: number } | null) ?? {};
-    const p = typeof task.p === "number" ? task.p : 61;
-    const q = typeof task.q === "number" ? task.q : 53;
+    const p = typeof task.p === "number" && task.p >= 2 ? Math.floor(task.p) : 61;
+    const q = typeof task.q === "number" && task.q >= 2 ? Math.floor(task.q) : 53;
     const n = p * q;
     const phi = (p - 1) * (q - 1);
     let e = typeof task.e === "number" ? task.e : 17;
@@ -175,7 +185,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Extended Euclid: ${stepText}.`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { rows: ROWS.length, cols: 2, p, q, n, phi, e, d: 0, valid: false, euclidStep: stepText },
+            meta: {
+                rows: ROWS.length,
+                cols: 2,
+                p,
+                q,
+                n,
+                phi,
+                e,
+                d: 0,
+                valid: false,
+                euclidStep: stepText,
+            },
         };
         step += 1;
     }
@@ -216,7 +237,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Round trip: ${message} encrypted to ${cipher} and decrypted back to ${recovered}.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: ROWS.length, cols: 2, p, q, n, phi, e, d, valid: recovered === message, message, cipher, recovered },
+        meta: {
+            rows: ROWS.length,
+            cols: 2,
+            p,
+            q,
+            n,
+            phi,
+            e,
+            d,
+            valid: recovered === message,
+            message,
+            cipher,
+            recovered,
+        },
     };
     step += 1;
 

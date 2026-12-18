@@ -38,7 +38,10 @@ import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/t
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { size?: number; unions?: Array<[number, number]> } | null) ?? {};
-    const size = typeof task.size === "number" ? task.size : 6;
+    const size =
+        typeof task.size === "number" && Number.isFinite(task.size)
+            ? Math.max(0, Math.floor(task.size))
+            : 6;
     const unions = task.unions ?? [
         [0, 1],
         [2, 3],
@@ -142,6 +145,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Perform the unions.
     for (const [a, b] of unions) {
+        if (!(a >= 0 && a < size && b >= 0 && b < size)) {
+            continue;
+        }
         const ra = yield* find(a);
         const rb = yield* find(b);
         yield buildFrame(`Compare roots ${ra} and ${rb} for union(${a}, ${b}).`, 3);

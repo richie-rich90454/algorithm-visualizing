@@ -33,7 +33,10 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { slabSize?: number; ops?: Array<["alloc" | "free", number?]> } | null) ?? {};
-    const slabSize = task.slabSize ?? 4;
+    const slabSize =
+        typeof task.slabSize === "number" && Number.isInteger(task.slabSize) && task.slabSize > 0
+            ? task.slabSize
+            : 4;
     const ops = task.ops ?? [["alloc"], ["alloc"], ["free", 0], ["alloc"], ["alloc"], ["alloc"]];
     let step = 0;
 

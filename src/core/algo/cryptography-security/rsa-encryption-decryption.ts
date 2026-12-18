@@ -73,8 +73,8 @@ function makeCells(rows: Array<[string, number]>, highlight: number): VisualEnti
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RSAInput | null) ?? {};
-    const p = typeof task.p === "number" ? Math.trunc(task.p) : 11;
-    const q = typeof task.q === "number" ? Math.trunc(task.q) : 13;
+    const p = typeof task.p === "number" && task.p >= 2 ? Math.trunc(task.p) : 11;
+    const q = typeof task.q === "number" && task.q >= 2 ? Math.trunc(task.q) : 13;
     const e = typeof task.e === "number" ? Math.trunc(task.e) : 7;
     const n = p * q;
     const phi = (p - 1) * (q - 1);

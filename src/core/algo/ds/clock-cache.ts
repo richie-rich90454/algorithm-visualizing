@@ -9,7 +9,10 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { capacity?: number; accesses?: string[] } | null) ?? {};
-    const capacity = task.capacity ?? 3;
+    const capacity =
+        typeof task.capacity === "number" && Number.isInteger(task.capacity) && task.capacity > 0
+            ? task.capacity
+            : 3;
     const accesses = task.accesses ?? ["a", "b", "c", "a", "d"];
     let step = 0;
     let hits = 0;

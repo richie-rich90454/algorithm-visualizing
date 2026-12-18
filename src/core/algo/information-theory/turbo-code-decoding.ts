@@ -79,7 +79,10 @@ for (let state = 0; state < STATES; state += 1) {
 function normalize(input: unknown): Task {
     const raw = (input as Partial<Task> | null) ?? {};
     const info = Array.isArray(raw.info)
-        ? raw.info.map(Number).filter((bit) => bit === 0 || bit === 1).slice(0, 6)
+        ? raw.info
+              .map(Number)
+              .filter((bit) => bit === 0 || bit === 1)
+              .slice(0, 6)
         : [];
     const bits = info.length >= 2 ? info : [...DEFAULT_TASK.info];
     const k = bits.length;
@@ -88,16 +91,28 @@ function normalize(input: unknown): Task {
         candidate.length === k &&
         new Set(candidate).size === k &&
         candidate.every((value) => Number.isInteger(value) && value >= 0 && value < k);
-    const interleaver = valid ? candidate : [...DEFAULT_TASK.interleaver.slice(0, k)];
+    const interleaver = valid ? candidate : Array.from({ length: k }, (_, index) => index);
     const corrupt = Array.isArray(raw.corrupt)
-        ? [...new Set(raw.corrupt.map(Number).filter((index) => Number.isInteger(index) && index >= 0 && index < 3 * k))]
+        ? [
+              ...new Set(
+                  raw.corrupt
+                      .map(Number)
+                      .filter((index) => Number.isInteger(index) && index >= 0 && index < 3 * k),
+              ),
+          ]
         : [...DEFAULT_TASK.corrupt];
     return {
         info: bits,
         corrupt,
         interleaver,
-        iterations: Math.max(1, Math.min(6, Math.floor(Number(raw.iterations ?? DEFAULT_TASK.iterations)))),
-        reliability: Math.max(0.5, Math.min(6, Number(raw.reliability ?? DEFAULT_TASK.reliability))),
+        iterations: Math.max(
+            1,
+            Math.min(6, Math.floor(Number(raw.iterations ?? DEFAULT_TASK.iterations))),
+        ),
+        reliability: Math.max(
+            0.5,
+            Math.min(6, Number(raw.reliability ?? DEFAULT_TASK.reliability)),
+        ),
     };
 }
 
@@ -123,7 +138,11 @@ function logAdd(a: number, b: number): number {
 }
 
 /** BCJR in the log domain: returns the posterior and the extrinsic LLRs. */
-function bcjr(systematic: number[], parity: number[], prior: number[]): { posterior: number[]; extrinsic: number[] } {
+function bcjr(
+    systematic: number[],
+    parity: number[],
+    prior: number[],
+): { posterior: number[]; extrinsic: number[] } {
     const n = systematic.length;
     const gamma: number[][][] = [];
     for (let t = 0; t < n; t += 1) {
@@ -141,7 +160,9 @@ function bcjr(systematic: number[], parity: number[], prior: number[]): { poster
         gamma[t] = slice;
     }
 
-    const alpha: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(STATES).fill(-Infinity));
+    const alpha: number[][] = Array.from({ length: n + 1 }, () =>
+        new Array<number>(STATES).fill(-Infinity),
+    );
     (alpha[0] as number[])[0] = 0;
     for (let t = 0; t < n; t += 1) {
         for (let state = 0; state < STATES; state += 1) {
@@ -150,7 +171,10 @@ function bcjr(systematic: number[], parity: number[], prior: number[]): { poster
             for (const bit of [0, 1]) {
                 const next = (NEXT[state] as number[])[bit] as number;
                 const value = from + ((gamma[t] as number[][])[state] as number[])[bit]!;
-                (alpha[t + 1] as number[])[next] = logAdd((alpha[t + 1] as number[])[next] as number, value);
+                (alpha[t + 1] as number[])[next] = logAdd(
+                    (alpha[t + 1] as number[])[next] as number,
+                    value,
+                );
             }
         }
     }
@@ -161,7 +185,9 @@ function bcjr(systematic: number[], parity: number[], prior: number[]): { poster
             let value = -Infinity;
             for (const bit of [0, 1]) {
                 const next = (NEXT[state] as number[])[bit] as number;
-                const metric = ((gamma[t] as number[][])[state] as number[])[bit]! + ((beta[t + 1] as number[])[next] as number);
+                const metric =
+                    ((gamma[t] as number[][])[state] as number[])[bit]! +
+                    ((beta[t + 1] as number[])[next] as number);
                 value = logAdd(value, metric);
             }
             (beta[t] as number[])[state] = value;
@@ -174,9 +200,16 @@ function bcjr(systematic: number[], parity: number[], prior: number[]): { poster
         const totals = [0, 1].map((wanted) => {
             let value = -Infinity;
             for (let state = 0; state < STATES; state += 1) {
-                const base = ((alpha[t] as number[])[state] as number) + ((beta[t + 1] as number[])[(NEXT[state] as number[])[wanted] as number] as number);
+                const base =
+                    ((alpha[t] as number[])[state] as number) +
+                    ((beta[t + 1] as number[])[
+                        (NEXT[state] as number[])[wanted] as number
+                    ] as number);
                 if (base === -Infinity) continue;
-                value = logAdd(value, base + ((gamma[t] as number[][])[state] as number[])[wanted]!);
+                value = logAdd(
+                    value,
+                    base + ((gamma[t] as number[][])[state] as number[])[wanted]!,
+                );
             }
             return value;
         });
@@ -221,10 +254,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let iteration = 0;
     let step = 0;
 
-    const frame = (line: number, description: string, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        line: number,
+        description: string,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = total.map((value, index) => {
             const state: EntityState =
-                stage === "decision" ? "sorted" : stage === "decode-1" || stage === "decode-2" ? "comparing" : "visited";
+                stage === "decision"
+                    ? "sorted"
+                    : stage === "decode-1" || stage === "decode-2"
+                      ? "comparing"
+                      : "visited";
             return {
                 id: `bit-${index}`,
                 type: "bar",
@@ -268,50 +309,83 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     stage = "setup";
-    yield frame(0, `Info ${systematicBits.join("")}: parity 1 ${parity1.join("")}, interleaved ${interleaved.join("")}, parity 2 ${parity2.join("")}.`, {
-        systematicBits: [...systematicBits],
-        parityBits1: [...parity1],
-        parityBits2: [...parity2],
-        interleavedBits: [...interleaved],
-    });
-    yield frame(1, `Receive LLRs (${task.reliability} per bit) with ${task.corrupt.length} corrupted position(s); priors start at zero.`);
+    yield frame(
+        0,
+        `Info ${systematicBits.join("")}: parity 1 ${parity1.join("")}, interleaved ${interleaved.join("")}, parity 2 ${parity2.join("")}.`,
+        {
+            systematicBits: [...systematicBits],
+            parityBits1: [...parity1],
+            parityBits2: [...parity2],
+            interleavedBits: [...interleaved],
+        },
+    );
+    yield frame(
+        1,
+        `Receive LLRs (${task.reliability} per bit) with ${task.corrupt.length} corrupted position(s); priors start at zero.`,
+    );
 
     for (iteration = 1; iteration <= task.iterations; iteration += 1) {
         stage = "iteration";
-        yield frame(2, `Iteration ${iteration} of ${task.iterations}: exchange extrinsic information.`);
+        yield frame(
+            2,
+            `Iteration ${iteration} of ${task.iterations}: exchange extrinsic information.`,
+        );
 
         stage = "decode-1";
         const first = bcjr(systematicLlr, parityLlr1, prior1);
         extrinsic1 = first.extrinsic;
         total = first.posterior;
         decision = total.map((value) => (value > 0 ? 1 : 0));
-        yield frame(3, `BCJR on trellis 1: compute forward and backward state metrics for ${k} bit(s).`, {
-            posterior1: [...first.posterior],
-        });
-        yield frame(4, `Extrinsic 1 = posterior 1 - systematic - prior 1 = [${extrinsic1.map((value) => value.toFixed(2)).join(", ")}].`);
+        yield frame(
+            3,
+            `BCJR on trellis 1: compute forward and backward state metrics for ${k} bit(s).`,
+            {
+                posterior1: [...first.posterior],
+            },
+        );
+        yield frame(
+            4,
+            `Extrinsic 1 = posterior 1 - systematic - prior 1 = [${extrinsic1.map((value) => value.toFixed(2)).join(", ")}].`,
+        );
 
         stage = "interleave";
         prior2 = interleaver.map((source) => extrinsic1[source] as number);
-        yield frame(5, `Interleave extrinsic 1 into the prior of decoder 2: [${prior2.map((value) => value.toFixed(2)).join(", ")}].`);
+        yield frame(
+            5,
+            `Interleave extrinsic 1 into the prior of decoder 2: [${prior2.map((value) => value.toFixed(2)).join(", ")}].`,
+        );
 
         stage = "decode-2";
         const second = bcjr(interleavedSystematic, parityLlr2, prior2);
         extrinsic2 = second.extrinsic;
-        yield frame(6, `BCJR on trellis 2: the same bits in a different order, so its errors decorrelate.`, {
-            posterior2: [...second.posterior],
-        });
-        yield frame(7, `Extrinsic 2 = posterior 2 - interleaved systematic - prior 2 = [${extrinsic2.map((value) => value.toFixed(2)).join(", ")}].`);
+        yield frame(
+            6,
+            `BCJR on trellis 2: the same bits in a different order, so its errors decorrelate.`,
+            {
+                posterior2: [...second.posterior],
+            },
+        );
+        yield frame(
+            7,
+            `Extrinsic 2 = posterior 2 - interleaved systematic - prior 2 = [${extrinsic2.map((value) => value.toFixed(2)).join(", ")}].`,
+        );
 
         stage = "deinterleave";
         prior1 = inverse.map((source) => extrinsic2[source] as number);
         total = systematicLlr.map((value, index) => value + prior1[index]! + extrinsic1[index]!);
         decision = total.map((value) => (value > 0 ? 1 : 0));
-        yield frame(8, `Deinterleave extrinsic 2 for the next round; total LLR = [${total.map((value) => value.toFixed(2)).join(", ")}].`);
+        yield frame(
+            8,
+            `Deinterleave extrinsic 2 for the next round; total LLR = [${total.map((value) => value.toFixed(2)).join(", ")}].`,
+        );
     }
 
     stage = "decision";
     decision = total.map((value) => (value > 0 ? 1 : 0));
-    yield frame(9, `Done: decided ${decision.join("")} from the total LLRs after ${task.iterations} iteration(s).`);
+    yield frame(
+        9,
+        `Done: decided ${decision.join("")} from the total LLRs after ${task.iterations} iteration(s).`,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -319,7 +393,12 @@ const module: AlgorithmModule = {
     name: "Turbo Code Decoding",
     category: "information-theory",
     complexity: { time: "O(I·K·S)", space: "O(K·S)" },
-    defaultInput: { ...DEFAULT_TASK, info: [...DEFAULT_TASK.info], corrupt: [...DEFAULT_TASK.corrupt], interleaver: [...DEFAULT_TASK.interleaver] },
+    defaultInput: {
+        ...DEFAULT_TASK,
+        info: [...DEFAULT_TASK.info],
+        corrupt: [...DEFAULT_TASK.corrupt],
+        interleaver: [...DEFAULT_TASK.interleaver],
+    },
     visualType: "array",
     run,
     pseudocode: [
@@ -353,8 +432,8 @@ const module: AlgorithmModule = {
             "Comparing iterative decoding with LDPC and polar codes",
         ],
         references: [
-            "C. Berrou, A. Glavieux, P. Thitimajshima, \"Near Shannon Limit Error-Correcting Coding and Decoding: Turbo Codes\", ICC 1993",
-            "L. Bahl, J. Cocke, F. Jelinek, J. Raviv, \"Optimal Decoding of Linear Codes for Minimizing Symbol Error Rate\", IEEE Transactions on Information Theory 1974",
+            'C. Berrou, A. Glavieux, P. Thitimajshima, "Near Shannon Limit Error-Correcting Coding and Decoding: Turbo Codes", ICC 1993',
+            'L. Bahl, J. Cocke, F. Jelinek, J. Raviv, "Optimal Decoding of Linear Codes for Minimizing Symbol Error Rate", IEEE Transactions on Information Theory 1974',
             "S. Lin and D. Costello, Error Control Coding, Chapter 16",
         ],
         workedExample:

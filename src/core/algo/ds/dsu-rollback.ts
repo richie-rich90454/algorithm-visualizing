@@ -14,7 +14,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             n?: number;
             ops?: Array<["union" | "undo" | "query", number?, number?]>;
         } | null) ?? {};
-    const n = task.n ?? 4;
+    const n =
+        typeof task.n === "number" && Number.isFinite(task.n) ? Math.max(0, Math.floor(task.n)) : 4;
     const ops = task.ops ?? [
         ["union", 0, 1],
         ["union", 2, 3],
@@ -35,7 +36,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return r;
     };
     const snap = (hot: Set<number>, message: string, line: number): VisualFrame => ({
-        stepNumber: step,
+        stepNumber: step++,
         entities: parent.map((p, i) => ({
             id: `dr-${i}`,
             type: "cell" as const,
@@ -56,9 +57,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     yield snap(new Set(), `DSU over ${n} singletons – roots highlighted.`, 0);
-    step += 1;
+    const valid = (x: number | undefined): x is number =>
+        x !== undefined && Number.isInteger(x) && x >= 0 && x < n;
     for (const [op, a, b] of ops) {
-        if (op === "union" && a !== undefined && b !== undefined) {
+        if (op === "union" && valid(a) && valid(b)) {
             let ra = find(a);
             let rb = find(b);
             if (ra === rb) {
@@ -94,7 +96,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             } else {
                 yield snap(new Set(), "undo – top of stack was a no-op.", 2);
             }
-        } else if (op === "query" && a !== undefined && b !== undefined) {
+        } else if (op === "query" && valid(a) && valid(b)) {
             const same = find(a) === find(b);
             yield snap(
                 new Set([a, b]),
@@ -102,32 +104,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 3,
             );
         }
-        step += 1;
     }
     yield snap(new Set(), `Final components: ${new Set(parent.map((_, i) => find(i))).size}.`, 4);
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A rollback DSU supports undo by recording every parent or rank change on a stack and never using path compression. To rewind, it pops changes back to a saved snapshot. This makes union-find usable in offline algorithms that need to revisit earlier states, such as divide-and-conquer connectivity.",
-        "invariants": [
+        intuition:
+            "A rollback DSU supports undo by recording every parent or rank change on a stack and never using path compression. To rewind, it pops changes back to a saved snapshot. This makes union-find usable in offline algorithms that need to revisit earlier states, such as divide-and-conquer connectivity.",
+        invariants: [
             "Each union pushes the previous values of the modified parent and rank.",
             "Rollback restores exactly the state at the chosen snapshot.",
-            "Without path compression, find follows an unchanged parent chain."
+            "Without path compression, find follows an unchanged parent chain.",
         ],
-        "correctness": "Because every mutation is recorded before it happens, popping the stack in reverse order restores each field to its prior value. Union by size keeps trees shallow enough without compression. Therefore a query after rollback sees precisely the partition that existed at the snapshot.",
-        "complexityRationale": "Find costs O(log n) because union by size bounds tree height, and rollback is proportional to the number of changes undone. Recording each change uses O(n + ops) space for the stack.",
-        "uses": [
+        correctness:
+            "Because every mutation is recorded before it happens, popping the stack in reverse order restores each field to its prior value. Union by size keeps trees shallow enough without compression. Therefore a query after rollback sees precisely the partition that existed at the snapshot.",
+        complexityRationale:
+            "Find costs O(log n) because union by size bounds tree height, and rollback is proportional to the number of changes undone. Recording each change uses O(n + ops) space for the stack.",
+        uses: [
             "Offline dynamic connectivity",
             "Divide-and-conquer over time intervals",
-            "Problems requiring undo of merges"
+            "Problems requiring undo of merges",
         ],
-        "references": [
-            "Robert Tarjan, \"Efficiency of a Good But Not Linear Set Union Algorithm\", JACM 1975",
-            "Steven Halim, Competitive Programming 3, rollback union-find section"
+        references: [
+            'Robert Tarjan, "Efficiency of a Good But Not Linear Set Union Algorithm", JACM 1975',
+            "Steven Halim, Competitive Programming 3, rollback union-find section",
         ],
-        "workedExample": "Union(1,2) records that parent[2] changed from 2 to 1; snapshot depth is 1. Union(3,4) adds another change. Rolling back to depth 1 pops the second change, so 3 and 4 are separate again while 1 and 2 remain joined."
+        workedExample:
+            "Union(1,2) records that parent[2] changed from 2 to 1; snapshot depth is 1. Union(3,4) adds another change. Rolling back to depth 1 pops the second change, so 3 and 4 are separate again while 1 and 2 remain joined.",
     },
     id: "dsu-rollback",
     name: "DSU Rollback",

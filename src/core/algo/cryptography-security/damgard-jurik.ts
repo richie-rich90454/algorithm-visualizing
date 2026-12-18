@@ -128,12 +128,20 @@ function makeCells(values: string[], activeRow: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { p?: number; q?: number; scale?: number; m1?: number; m2?: number; r1?: number; r2?: number } | null
-    ) ?? {};
-    const p = BigInt(typeof task.p === "number" ? task.p : 11);
-    const q = BigInt(typeof task.q === "number" ? task.q : 13);
-    const scale = typeof task.scale === "number" ? Math.max(1, Math.min(4, Math.floor(task.scale))) : 2;
+    const task =
+        (input as {
+            p?: number;
+            q?: number;
+            scale?: number;
+            m1?: number;
+            m2?: number;
+            r1?: number;
+            r2?: number;
+        } | null) ?? {};
+    const p = BigInt(typeof task.p === "number" && task.p >= 2 ? Math.floor(task.p) : 11);
+    const q = BigInt(typeof task.q === "number" && task.q >= 2 ? Math.floor(task.q) : 13);
+    const scale =
+        typeof task.scale === "number" ? Math.max(1, Math.min(4, Math.floor(task.scale))) : 2;
     const m1 = BigInt(typeof task.m1 === "number" ? Math.max(0, task.m1) : 7);
     const m2 = BigInt(typeof task.m2 === "number" ? Math.max(0, task.m2) : 5);
     const r1 = BigInt(typeof task.r1 === "number" ? task.r1 : 3);
@@ -169,7 +177,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    set(0, p); set(1, q); set(2, key.n); set(3, key.phi); set(4, scale); set(5, key.modulus);
+    set(0, p);
+    set(1, q);
+    set(2, key.n);
+    set(3, key.phi);
+    set(4, scale);
+    set(5, key.modulus);
     yield {
         stepNumber: step,
         entities: makeCells(values, 5),
@@ -181,7 +194,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    set(6, m1); set(7, r1); set(8, c1);
+    set(6, m1);
+    set(7, r1);
+    set(8, c1);
     yield {
         stepNumber: step,
         entities: makeCells(values, 8),
@@ -193,7 +208,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    set(9, m2); set(10, r2); set(11, c2);
+    set(9, m2);
+    set(10, r2);
+    set(11, c2);
     yield {
         stepNumber: step,
         entities: makeCells(values, 11),

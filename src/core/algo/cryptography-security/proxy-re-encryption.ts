@@ -73,7 +73,7 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ProofInput | null) ?? {};
-    const p = BigInt(task.p ?? 1000003);
+    const p = BigInt(typeof task.p === "number" && task.p >= 2 ? Math.floor(task.p) : 1000003);
     const g = BigInt(task.g ?? 2);
     const a = BigInt(task.a ?? 137);
     const b = BigInt(task.b ?? 911);
@@ -119,7 +119,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     yield snap(
-        [["A", Number(A)], ["B", Number(B)]],
+        [
+            ["A", Number(A)],
+            ["B", Number(B)],
+        ],
         `Publish Alice key A = g^a = ${A} and Bob key B = g^b = ${B} modulo ${p}.`,
         0,
         null,
@@ -127,7 +130,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     yield snap(
-        [["rk", Number(rk)], ["A", Number(A)], ["B", Number(B)]],
+        [
+            ["rk", Number(rk)],
+            ["A", Number(A)],
+            ["B", Number(B)],
+        ],
         `Proxy receives re-encryption key rk = b - a mod (p-1) = ${rk}.`,
         1,
         0,
@@ -135,7 +142,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     yield snap(
-        [["c1", Number(c1)], ["c2", Number(c2)]],
+        [
+            ["c1", Number(c1)],
+            ["c2", Number(c2)],
+        ],
         `Encrypt message ${m} for Alice: c1 = g^k = ${c1}, c2 = m*A^k = ${c2}.`,
         2,
         1,
@@ -143,9 +153,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     yield snap(
-        [["c1", Number(c1)], ["c2", Number(c2)], ["c2'", Number(c2Prime)]],
+        [
+            ["c1", Number(c1)],
+            ["c2", Number(c2)],
+            ["c2'", Number(c2Prime)],
+        ],
         `Proxy re-encrypts: c2' = c2 * c1^rk = ${c2Prime}, now encoded for Bob's key.`,
-        4,
+        3,
         2,
     );
     step += 1;
@@ -158,17 +172,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ["bob", Number(decBob)],
         ],
         `Alice decrypts c2 to ${decAlice}; Bob decrypts c2' to ${decBob}. Both should equal ${m}.`,
-        6,
+        4,
         3,
     );
     step += 1;
 
     yield snap(
-        [["alice", Number(decAlice)], ["bob", Number(decBob)], ["m", Number(m)]],
+        [
+            ["alice", Number(decAlice)],
+            ["bob", Number(decBob)],
+            ["m", Number(m)],
+        ],
         works
             ? "Toy proxy re-encryption succeeded: the proxy transformed the ciphertext without the plaintext."
             : "Toy proxy re-encryption failed: a recovered message differs from the original.",
-        7,
+        5,
         null,
     );
 }
@@ -210,10 +228,8 @@ const module: AlgorithmModule = {
         "publish public keys A as g^a and B as g^b mod p",
         "give the proxy re-encryption key rk as b minus a",
         "encrypt m for Alice as c1 = g^k and c2 = m times A^k",
-        "proxy computes c2 prime as c2 times c1 to the rk",
-        "the transformed ciphertext is now under Bob's key",
-        "Alice decrypts c2 using her secret a",
-        "Bob decrypts c2 prime using his secret b",
+        "proxy computes c2' = c2 times c1^rk, so the ciphertext is now under Bob's key",
+        "Bob decrypts c2' with his secret b (Alice's c2 with a also checks out)",
         "done: confirm both recover the original message",
     ],
 };

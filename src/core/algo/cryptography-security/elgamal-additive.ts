@@ -75,12 +75,21 @@ export function additiveEncrypt(
 }
 
 /** Homomorphically combine two ciphertexts into an encryption of the sum. */
-export function additiveMultiply(p: bigint, a: AdditiveCiphertext, b: AdditiveCiphertext): AdditiveCiphertext {
+export function additiveMultiply(
+    p: bigint,
+    a: AdditiveCiphertext,
+    b: AdditiveCiphertext,
+): AdditiveCiphertext {
     return { c1: (a.c1 * b.c1) % p, c2: (a.c2 * b.c2) % p };
 }
 
 /** Decrypt by removing the mask and solving the small discrete log. */
-export function additiveDecrypt(p: bigint, g: bigint, a: bigint, ciphertext: AdditiveCiphertext): bigint {
+export function additiveDecrypt(
+    p: bigint,
+    g: bigint,
+    a: bigint,
+    ciphertext: AdditiveCiphertext,
+): bigint {
     const mask = modPow(ciphertext.c1, a, p);
     const gm = (ciphertext.c2 * modInverse(mask, p)) % p;
     let power = 1n % p;
@@ -136,10 +145,17 @@ function makeCells(values: string[], activeRow: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { p?: number; g?: number; a?: number; m1?: number; m2?: number; r1?: number; r2?: number } | null
-    ) ?? {};
-    const p = BigInt(typeof task.p === "number" ? task.p : 101);
+    const task =
+        (input as {
+            p?: number;
+            g?: number;
+            a?: number;
+            m1?: number;
+            m2?: number;
+            r1?: number;
+            r2?: number;
+        } | null) ?? {};
+    const p = BigInt(typeof task.p === "number" && task.p >= 2 ? Math.floor(task.p) : 101);
     const g = BigInt(typeof task.g === "number" ? task.g : 2);
     const a = BigInt(typeof task.a === "number" ? task.a : 7);
     const m1 = BigInt(typeof task.m1 === "number" ? Math.max(0, task.m1) : 7);
@@ -178,7 +194,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    set(0, p); set(1, g); set(2, a); set(3, h);
+    set(0, p);
+    set(1, g);
+    set(2, a);
+    set(3, h);
     yield {
         stepNumber: step,
         entities: makeCells(values, 3),
@@ -190,7 +209,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    set(4, m1); set(5, r1); set(6, cipher1.c1); set(7, cipher1.c2);
+    set(4, m1);
+    set(5, r1);
+    set(6, cipher1.c1);
+    set(7, cipher1.c2);
     yield {
         stepNumber: step,
         entities: makeCells(values, 7),
@@ -202,7 +224,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    set(8, m2); set(9, r2); set(10, cipher2.c1); set(11, cipher2.c2);
+    set(8, m2);
+    set(9, r2);
+    set(10, cipher2.c1);
+    set(11, cipher2.c2);
     yield {
         stepNumber: step,
         entities: makeCells(values, 11),
@@ -214,7 +239,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    set(12, combined.c1); set(13, combined.c2);
+    set(12, combined.c1);
+    set(13, combined.c2);
     yield {
         stepNumber: step,
         entities: makeCells(values, 13),

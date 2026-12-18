@@ -30,7 +30,17 @@ function hex(bytes: number[]): string {
     return bytes.map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function hmac(key: string, message: string): { mac: number; inner: number; keyBlock: number[]; ipad: number[]; opad: number[]; msg: number[] } {
+function hmac(
+    key: string,
+    message: string,
+): {
+    mac: number;
+    inner: number;
+    keyBlock: number[];
+    ipad: number[];
+    opad: number[];
+    msg: number[];
+} {
     let keyBytes = toBytes(key);
     if (keyBytes.length > BLOCK) {
         keyBytes = fromInt(hash(keyBytes));
@@ -60,9 +70,8 @@ function makeCells(
     for (let row = 0; row < rows.length; row += 1) {
         for (let col = 0; col < cols; col += 1) {
             const present = col < (rows[row]?.length ?? 0);
-            const value = present ? rows[row]?.[col] ?? 0 : -1;
-            const state: EntityState =
-                row === phase ? "active" : row < phase ? "sorted" : "idle";
+            const value = present ? (rows[row]?.[col] ?? 0) : -1;
+            const state: EntityState = row === phase ? "active" : row < phase ? "sorted" : "idle";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -95,7 +104,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Pad the key to ${BLOCK} bytes and XOR with ipad 0x36: ${hex(result.ipad)}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 4, cols, phase: "ipad", mac: hex(fromInt(result.mac)), keyLen: toBytes(key).length, msgLen: result.msg.length },
+        meta: {
+            rows: 4,
+            cols,
+            phase: "ipad",
+            mac: hex(fromInt(result.mac)),
+            keyLen: toBytes(key).length,
+            msgLen: result.msg.length,
+        },
     };
     yield {
         stepNumber: 1,
@@ -104,25 +120,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Append the message and hash it for the inner digest: ${hex(innerBytes)}.`,
         codeLineNumber: 2,
         layout: "grid",
-        meta: { rows: 4, cols, phase: "inner", mac: hex(fromInt(result.mac)), inner: hex(innerBytes), keyLen: toBytes(key).length, msgLen: result.msg.length },
+        meta: {
+            rows: 4,
+            cols,
+            phase: "inner",
+            mac: hex(fromInt(result.mac)),
+            inner: hex(innerBytes),
+            keyLen: toBytes(key).length,
+            msgLen: result.msg.length,
+        },
     };
     yield {
         stepNumber: 2,
         entities: makeCells(result.ipad, result.msg, innerBytes, result.opad, cols, 3),
         edges: [],
         description: `XOR the key block with opad 0x5c: ${hex(result.opad)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 1,
         layout: "grid",
-        meta: { rows: 4, cols, phase: "opad", mac: hex(fromInt(result.mac)), keyLen: toBytes(key).length, msgLen: result.msg.length },
+        meta: {
+            rows: 4,
+            cols,
+            phase: "opad",
+            mac: hex(fromInt(result.mac)),
+            keyLen: toBytes(key).length,
+            msgLen: result.msg.length,
+        },
     };
     yield {
         stepNumber: 3,
         entities: makeCells(result.ipad, result.msg, innerBytes, result.opad, cols, 2),
         edges: [],
         description: `Hash opad together with the inner digest to get the MAC: ${hex(fromInt(result.mac))}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: 4,
+            cols,
+            phase: "mac",
+            mac: hex(fromInt(result.mac)),
+            inner: hex(innerBytes),
+            keyLen: toBytes(key).length,
+            msgLen: result.msg.length,
+        },
+    };
+    yield {
+        stepNumber: 4,
+        entities: makeCells(result.ipad, result.msg, innerBytes, result.opad, cols, 2),
+        edges: [],
+        description: `Done: HMAC of "${message}" under this key is ${hex(fromInt(result.mac))}.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: 4, cols, phase: "mac", mac: hex(fromInt(result.mac)), inner: hex(innerBytes), keyLen: toBytes(key).length, msgLen: result.msg.length },
+        meta: {
+            rows: 4,
+            cols,
+            phase: "mac",
+            mac: hex(fromInt(result.mac)),
+            inner: hex(innerBytes),
+            keyLen: toBytes(key).length,
+            msgLen: result.msg.length,
+        },
     };
 }
 
@@ -159,11 +215,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "pad or hash the key to one block and call it K prime",
-        "form the inner pad by XORing K prime with 0x36 bytes",
-        "form the outer pad by XORing K prime with 0x5c bytes",
-        "hash the inner pad followed by the message",
-        "hash the outer pad followed by that inner digest",
+        "pad or hash the key to one block and XOR with the inner pad 0x36",
+        "XOR the key block with the outer pad 0x5c",
+        "append the message and hash the inner pad block for the inner digest",
+        "hash the outer pad with the inner digest to get the MAC",
         "done: report the final message authentication code",
     ],
 };

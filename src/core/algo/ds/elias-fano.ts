@@ -159,9 +159,9 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as EliasFanoTask | null) ?? {};
-    const values = [...(task.values ?? [3, 4, 7, 13, 14, 15, 21, 25, 30, 31])].sort(
-        (a, b) => a - b,
-    );
+    const values = [...(task.values ?? [3, 4, 7, 13, 14, 15, 21, 25, 30, 31])]
+        .map((value) => (Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0))
+        .sort((a, b) => a - b);
     const universe = task.universe ?? 32;
     const accesses = task.accesses ?? [0, 3, 5, 9];
 
@@ -201,6 +201,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(ef),
+        edges: [],
+        description: `Packed ${ef.lowBits.length} low bits and set ${ef.ones.length} one bits in the upper vector.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { n: ef.n, lowBits: ef.lowBits.length, ones: ef.ones.length },
+    };
+    step += 1;
+
     const decoded: number[] = [];
     for (const index of accesses) {
         if (index < 0 || index >= ef.n) {
@@ -212,14 +223,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let bit = 0; bit < ef.lowWidth; bit += 1) {
             active.add(`0:${index * ef.lowWidth + bit}`);
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(ef, active),
+            edges: [],
+            description: `Access ${index}: the i-th one sits at upper position ${selectPosition}, so high = ${selectPosition - index}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                index,
+                select: selectPosition,
+                high: selectPosition - index,
+            },
+        };
+        step += 1;
         const value = access(ef, index);
         decoded.push(value);
         yield {
             stepNumber: step,
             entities: makeCells(ef, active, value),
             edges: [],
-            description: `Access ${index}: select gives upper position ${selectPosition}, high = ${selectPosition - index}, decoded ${value}.`,
-            codeLineNumber: 3,
+            description: `Access ${index}: decode low field ${index} against high ${selectPosition - index} to get ${value}.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 index,
@@ -241,7 +266,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(ef),
         edges: [],
         description: `Round trip decoded [${all.join(", ")}] from the succinct encoding.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             n: ef.n,
@@ -296,11 +321,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "sort the sequence and choose U greater than every value",
         "l ← floor(log2(U / n)) – the number of low bits",
-        "for each value x: store x mod 2^l in the low bit array",
-        "for each value x: set the (x >> l) + i-th bit of the upper vector",
-        "access(i): p ← position of the i-th one in upper",
-        "high ← p - i; low ← the i-th low field",
-        "return (high << l) or low",
+        "for each value x: store x mod 2^l and set the (x >> l) + i-th upper bit",
+        "access(i): p ← position of the i-th one in upper; high ← p - i",
+        "low ← the i-th low field; return (high << l) or low",
     ],
 };
 

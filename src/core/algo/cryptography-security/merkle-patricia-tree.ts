@@ -211,9 +211,7 @@ function toDrawing(
 
 /** The Merkle Patricia trie generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { entries?: Array<[string, string]>; query?: string } | null
-    ) ?? {};
+    const task = (input as { entries?: Array<[string, string]>; query?: string } | null) ?? {};
     const raw = Array.isArray(task.entries) ? task.entries : [];
     const entries: Array<[string, string]> = raw
         .filter((pair): pair is [string, string] => Array.isArray(pair) && pair.length === 2)
@@ -264,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             node.id,
             "comparing",
             `Hash node "${node.prefix === "" ? "root" : node.prefix}": FNV-1a gives ${hash}.`,
-            3,
+            node === root ? 3 : 2,
             "",
         );
         step += 1;
@@ -278,7 +276,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             root.id,
             "sorted",
             `Root hash ${rootHash} commits to all ${entries.length} entry or entries.`,
-            5,
+            4,
             rootHash,
         ),
         meta: {
@@ -334,8 +332,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "create an empty root node",
-        "for each key and value insert into the compressed trie",
-        "split a child when a key diverges inside its prefix",
+        "for each key and value insert into the compressed trie, splitting on divergence",
         "post-order traversal: hash children then the node",
         "combine fragment, value, and ordered child hashes",
         "done: report the root hash as the commitment",

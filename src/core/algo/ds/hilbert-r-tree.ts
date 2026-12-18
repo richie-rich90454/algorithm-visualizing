@@ -48,17 +48,36 @@ const mbr = (rects: Rect[]): Box => ({
     x2: Math.max(...rects.map((r) => r.x2)),
     y2: Math.max(...rects.map((r) => r.y2)),
 });
-const overlaps = (a: Box, b: Box): boolean => a.x1 <= b.x2 && b.x1 <= a.x2 && a.y1 <= b.y2 && b.y1 <= a.y2;
+const overlaps = (a: Box, b: Box): boolean =>
+    a.x1 <= b.x2 && b.x1 <= a.x2 && a.y1 <= b.y2 && b.y1 <= a.y2;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { rectangles?: Array<[number, number, number, number]>; queries?: Array<[number, number, number, number]> } | null) ?? {};
+    const task =
+        (input as {
+            rectangles?: Array<[number, number, number, number]>;
+            queries?: Array<[number, number, number, number]>;
+        } | null) ?? {};
     const rawRects: Array<[number, number, number, number]> = task.rectangles ?? [
-        [0, 0, 2, 2], [3, 0, 5, 2], [1, 4, 3, 6], [6, 5, 8, 7], [5, 1, 7, 3], [2, 7, 4, 9], [7, 7, 9, 9], [0, 6, 2, 8],
+        [0, 0, 2, 2],
+        [3, 0, 5, 2],
+        [1, 4, 3, 6],
+        [6, 5, 8, 7],
+        [5, 1, 7, 3],
+        [2, 7, 4, 9],
+        [7, 7, 9, 9],
+        [0, 6, 2, 8],
     ];
     const queries: Array<[number, number, number, number]> = task.queries ?? [
-        [0, 0, 4, 4], [5, 4, 9, 9],
+        [0, 0, 4, 4],
+        [5, 4, 9, 9],
     ];
-    const rects: Rect[] = rawRects.map(([x1, y1, x2, y2], i) => ({ id: `rect-${i}`, x1, y1, x2, y2 }));
+    const rects: Rect[] = rawRects.map(([x1, y1, x2, y2], i) => ({
+        id: `rect-${i}`,
+        x1,
+        y1,
+        x2,
+        y2,
+    }));
 
     const allX = rects.flatMap((r) => [r.x1, r.x2]);
     const allY = rects.flatMap((r) => [r.y1, r.y2]);
@@ -66,8 +85,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const maxX = Math.max(...allX);
     const minY = Math.min(...allY);
     const maxY = Math.max(...allY);
-    const scaleX = (x: number): number => Math.round(((x - minX) / (maxX - minX || 1)) * (GRID - 1));
-    const scaleY = (y: number): number => Math.round(((y - minY) / (maxY - minY || 1)) * (GRID - 1));
+    const scaleX = (x: number): number =>
+        Math.round(((x - minX) / (maxX - minX || 1)) * (GRID - 1));
+    const scaleY = (y: number): number =>
+        Math.round(((y - minY) / (maxY - minY || 1)) * (GRID - 1));
 
     const sorted = [...rects].sort((a, b) => {
         const ha = hilbertIndex(scaleX((a.x1 + a.x2) / 2), scaleY((a.y1 + a.y2) / 2));
@@ -75,7 +96,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return ha - hb;
     });
 
-    type TreeNode = { id: string; box: Box; rectIds: string[]; children: TreeNode[]; leaf: boolean };
+    type TreeNode = {
+        id: string;
+        box: Box;
+        rectIds: string[];
+        children: TreeNode[];
+        leaf: boolean;
+    };
     let nodeSeq = 0;
     const buildLevel = (items: Array<{ rectIds: string[]; box: Box }>): TreeNode[] => {
         const groups: TreeNode[] = [];
@@ -93,7 +120,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return groups;
     };
 
-    let leaves = buildLevel(sorted.map((r) => ({ rectIds: [r.id], box: { x1: r.x1, y1: r.y1, x2: r.x2, y2: r.y2 } })));
+    let leaves = buildLevel(
+        sorted.map((r) => ({ rectIds: [r.id], box: { x1: r.x1, y1: r.y1, x2: r.x2, y2: r.y2 } })),
+    );
+    if (leaves.length === 0) {
+        leaves = [
+            {
+                id: "node-0",
+                box: { x1: 0, y1: 0, x2: 0, y2: 0 },
+                rectIds: [],
+                children: [],
+                leaf: true,
+            },
+        ];
+    }
     let level = leaves;
     const allLevels: TreeNode[][] = [level];
     while (level.length > 1) {
@@ -108,7 +148,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         allLevels.push(level);
     }
     const root = level[0] as TreeNode;
-    root.children.length > 0 ? (root.leaf = false) : (root.leaf = root.rectIds.every((id) => id.startsWith("rect")));
+    root.children.length > 0
+        ? (root.leaf = false)
+        : (root.leaf = root.rectIds.every((id) => id.startsWith("rect")));
 
     const queryTree = (node: TreeNode, window: Box, out: Set<string>): void => {
         if (!overlaps(node.box, window)) {
@@ -125,7 +167,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const makeFrame = (message: string, codeLine: number, highlight: Set<string>, meta: Record<string, number | string | boolean | Array<number | string>>): VisualFrame => {
+    const makeFrame = (
+        message: string,
+        codeLine: number,
+        highlight: Set<string>,
+        meta: Record<string, number | string | boolean | Array<number | string>>,
+    ): VisualFrame => {
         const entities: VisualEntity[] = rects.map((r) => ({
             id: r.id,
             type: "node" as const,
@@ -191,23 +238,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta,
         };
     };
-    const emit = (message: string, codeLine: number, highlight: Set<string>, meta: Record<string, number | string | boolean | Array<number | string>>): VisualFrame => {
+    const emit = (
+        message: string,
+        codeLine: number,
+        highlight: Set<string>,
+        meta: Record<string, number | string | boolean | Array<number | string>>,
+    ): VisualFrame => {
         const frame = makeFrame(message, codeLine, highlight, meta);
         frame.stepNumber = step;
         step += 1;
         return frame;
     };
 
-    yield emit(`Placed ${rects.length} rectangles; assigning each a Hilbert curve position from its center.`, 1, new Set(), { rects: rects.length, leaves: leaves.length, levels: allLevels.length });
+    yield emit(
+        `Placed ${rects.length} rectangles; assigning each a Hilbert curve position from its center.`,
+        0,
+        new Set(),
+        { rects: rects.length, leaves: leaves.length, levels: allLevels.length },
+    );
 
     yield emit(
         `Sorted rectangles along the Hilbert curve and grouped ${leaves.length} leaves of up to ${CAPACITY}.`,
-        3,
+        1,
         new Set(sorted.slice(0, CAPACITY).map((r) => r.id)),
-        { rects: rects.length, leaves: leaves.length, levels: allLevels.length, order: sorted.map((r) => r.id) },
+        {
+            rects: rects.length,
+            leaves: leaves.length,
+            levels: allLevels.length,
+            order: sorted.map((r) => r.id),
+        },
     );
 
-    yield emit(`Bulk-loaded an R-tree of height ${allLevels.length} with a single root bounding box.`, 4, new Set(), { rects: rects.length, leaves: leaves.length, levels: allLevels.length });
+    yield emit(
+        `Bulk-loaded an R-tree of height ${allLevels.length} with a single root bounding box.`,
+        2,
+        new Set(),
+        { rects: rects.length, leaves: leaves.length, levels: allLevels.length },
+    );
 
     const results: string[][] = [];
     for (let qi = 0; qi < queries.length; qi += 1) {
@@ -219,13 +286,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         results.push(ids);
         yield emit(
             `Window query ${qi + 1} found ${ids.length} rectangle(s) by visiting overlapping bounding boxes only.`,
-            6,
+            3,
             found,
             { rects: rects.length, query: qi, matches: ids },
         );
     }
 
-    yield emit(`Done: answered ${queries.length} window queries with the Hilbert-packed R-tree.`, 7, new Set(), { rects: rects.length, resultsJson: JSON.stringify(results) });
+    yield emit(
+        `Done: answered ${queries.length} window queries with the Hilbert-packed R-tree.`,
+        4,
+        new Set(),
+        { rects: rects.length, resultsJson: JSON.stringify(results) },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -259,21 +331,27 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n log n) build", space: "O(n)" },
     defaultInput: {
         rectangles: [
-            [0, 0, 2, 2], [3, 0, 5, 2], [1, 4, 3, 6], [6, 5, 8, 7],
-            [5, 1, 7, 3], [2, 7, 4, 9], [7, 7, 9, 9], [0, 6, 2, 8],
+            [0, 0, 2, 2],
+            [3, 0, 5, 2],
+            [1, 4, 3, 6],
+            [6, 5, 8, 7],
+            [5, 1, 7, 3],
+            [2, 7, 4, 9],
+            [7, 7, 9, 9],
+            [0, 6, 2, 8],
         ],
-        queries: [[0, 0, 4, 4], [5, 4, 9, 9]],
+        queries: [
+            [0, 0, 4, 4],
+            [5, 4, 9, 9],
+        ],
     },
     visualType: "point",
     run,
     pseudocode: [
         "compute a Hilbert curve position for each rectangle center",
-        "sort rectangles by increasing Hilbert position",
-        "slice the sorted rectangles into leaves of fixed capacity",
-        "compute a bounding box for every group",
-        "repeat grouping boxes into higher levels until one root remains",
-        "for a query skip any node whose box misses the window",
-        "at each reached leaf test rectangles against the window",
+        "sort rectangles by Hilbert position and slice into leaves",
+        "compute a bounding box per group, repeating until one root remains",
+        "for a query skip nodes missing the window and test reached leaves",
         "done: return all rectangles intersecting the query window",
     ],
 };

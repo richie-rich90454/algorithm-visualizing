@@ -74,9 +74,8 @@ function makeBars(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { message?: string; key?: number; rounds?: number; prime?: number } | null
-    ) ?? {};
+    const task =
+        (input as { message?: string; key?: number; rounds?: number; prime?: number } | null) ?? {};
     const message = typeof task.message === "string" ? task.message : "abc";
     const key = typeof task.key === "number" ? Math.trunc(task.key) : 11;
     const rounds = typeof task.rounds === "number" ? Math.max(1, Math.trunc(task.rounds)) : 6;
@@ -91,7 +90,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `MiMC over the field modulo ${prime}: ${message.length} message word(s), ${rounds} cube round(s) each.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { prime, key, rounds, hash: 0, phase: "init", words: [...message].map((c) => c.charCodeAt(0)) },
+        meta: {
+            prime,
+            key,
+            rounds,
+            hash: 0,
+            phase: "init",
+            words: [...message].map((c) => c.charCodeAt(0)),
+        },
     };
     step += 1;
 
@@ -102,9 +108,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(message, result.states, i, 1),
             edges: [],
             description: `Loaded message word ${i} with code ${words[i]}; the state starts the cube rounds.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { prime, key, rounds, hash: 0, phase: "word", word: words[i] ?? 0, index: i, words },
+            meta: {
+                prime,
+                key,
+                rounds,
+                hash: 0,
+                phase: "word",
+                word: words[i] ?? 0,
+                index: i,
+                words,
+            },
         };
         step += 1;
     }
@@ -115,9 +130,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(message, result.states, i - 1, 1),
             edges: [],
             description: `Round ${((i - 1) % rounds) + 1}: state becomes (state + word + key + round)^3 mod p = ${result.states[i]}.`,
-            codeLineNumber: 4,
+            codeLineNumber: i === result.states.length - 1 ? 3 : 2,
             layout: "array",
-            meta: { prime, key, rounds, hash: result.states[i] ?? 0, phase: "round", round: i, words },
+            meta: {
+                prime,
+                key,
+                rounds,
+                hash: result.states[i] ?? 0,
+                phase: "round",
+                round: i,
+                words,
+            },
         };
         step += 1;
     }
@@ -127,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(message, result.states, -1, 2),
         edges: [],
         description: `Final MiMC digest is ${result.hash} after ${words.length * rounds} cube round(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { prime, key, rounds, hash: result.hash, phase: "done", words },
     };
@@ -166,13 +189,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "choose a prime field, a key, and a round count",
-        "start the state at zero",
+        "choose a prime field, a key, and a round count; start the state at zero",
         "for each message word take its character code",
-        "for each round add word, key, and round index to the state",
-        "cube the sum and reduce modulo the prime",
+        "for each round add the word, key, and round index and cube modulo the prime",
         "carry the result into the next round",
-        "after all words report the final state as the digest",
+        "done: report the final state as the digest",
     ],
 };
 

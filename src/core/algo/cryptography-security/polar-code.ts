@@ -81,7 +81,10 @@ function makeInput(message: number[]): number[] {
 }
 
 /** Exhaustive maximum-likelihood decode over all information words. */
-function exhaustiveDecode(y: number[], g: number[][]): { decoded: number[]; chosen: number; distance: number } {
+function exhaustiveDecode(
+    y: number[],
+    g: number[][],
+): { decoded: number[]; chosen: number; distance: number } {
     let best: number[] = [];
     let bestWord = 0;
     let bestDistance = Number.POSITIVE_INFINITY;
@@ -105,7 +108,11 @@ function buildEntities(u: number[], x: number[], active: number): VisualEntity[]
         type: "cell" as const,
         label: String(bit),
         value: bit,
-        state: (FROZEN.includes(col) ? "idle" : col <= active ? "active" : "unvisited") as EntityState,
+        state: (FROZEN.includes(col)
+            ? "idle"
+            : col <= active
+              ? "active"
+              : "unvisited") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -148,7 +155,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Polar code N=${N}, k=${K}: message ${message.join("")} placed on information positions ${INFO.join(", ")}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 2, cols: N, N, k: K, frozen: FROZEN, info: INFO, u: u.slice(), x: x.slice(), decoded: [], phase: "start" },
+        meta: {
+            rows: 2,
+            cols: N,
+            N,
+            k: K,
+            frozen: FROZEN,
+            info: INFO,
+            u: u.slice(),
+            x: x.slice(),
+            decoded: [],
+            phase: "start",
+        },
     };
 
     for (let i = 0; i < K; i += 1) {
@@ -157,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: buildEntities(u, x, INFO[i] as number),
             edges: [],
             description: `Information bit ${message[i]} assigned to synthetic channel ${INFO[i]}; other positions stay frozen at zero.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -180,9 +198,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities(u, x, N - 1),
         edges: [],
         description: `Polar transform produced codeword ${x.join("")} by multiplying u by G modulo 2.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
-        meta: { rows: 2, cols: N, N, k: K, frozen: FROZEN, info: INFO, u: u.slice(), x: x.slice(), decoded: [], phase: "encode" },
+        meta: {
+            rows: 2,
+            cols: N,
+            N,
+            k: K,
+            frozen: FROZEN,
+            info: INFO,
+            u: u.slice(),
+            x: x.slice(),
+            decoded: [],
+            phase: "encode",
+        },
     };
 
     const result = exhaustiveDecode(x.slice(), g);
@@ -195,7 +224,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: buildEntities(makeInput(candidate), candidateCodeword, N - 1),
             edges: [],
             description: `Candidate ${candidate.join("")} gives codeword ${candidateCodeword.join("")} at Hamming distance ${distance} from the received word.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -220,7 +249,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities(makeInput(result.decoded), x, N - 1),
         edges: [],
         description: `Closest codeword gives message ${result.decoded.join("")} at distance ${result.distance}; ${correct ? "message recovered" : "mismatch"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 2,
@@ -243,26 +272,26 @@ const module: AlgorithmModule = {
     education: {
         intuition:
             "A polar code splits a channel into synthetic subchannels, some reliable and some useless. Put message bits on the reliable ones and fixed zero bits on the rest, then multiply by a structured matrix to spread each bit across the whole codeword. This miniature keeps the encoder faithful and decodes by trying every possible short message and keeping the one whose codeword matches the received bits best.",
-    invariants: [
-        "Frozen positions always carry zero.",
-        "The codeword equals u multiplied by G modulo 2.",
-        "The decoder picks the information word with the smallest Hamming distance to the received bits.",
-    ],
-    correctness:
-        "The generator matrix is invertible over the binary field, so distinct information words produce distinct codewords. On a noiseless channel the transmitted codeword has distance zero from itself and every other codeword has positive distance, so exhaustive maximum-likelihood decoding returns the transmitted bits uniquely. This miniature freezes a fixed prefix rather than channel-optimized positions, which is sufficient to demonstrate the transform and the decoding search.",
-    complexityRationale:
-        "Encoding multiplies an N-bit vector by an N by N matrix, costing O(N log N) with the structured generator. Decoding tries 2^k information words and encodes each one, so time is O(2^k * N log N); with k = 3 and N = 8 this is a small constant. The matrix and the displayed bits use O(N log N) space.",
-    uses: [
-        "Error correction in 5G control channels",
-        "Teaching channel polarization and maximum-likelihood decoding",
-        "A building block for more advanced list-decoded polar codes",
-    ],
-    references: [
-        "Arikan, Channel Polarization, IEEE Trans. Information Theory 2009",
-        "Wikipedia, Polar code",
-    ],
-    workedExample:
-        "With N=8 and message 101 placed on positions 5,6,7, the input vector is 00000101. Multiplying by G modulo 2 yields the 8-bit codeword. The decoder tries all eight messages and finds that 101 is the one whose codeword matches exactly.",
+        invariants: [
+            "Frozen positions always carry zero.",
+            "The codeword equals u multiplied by G modulo 2.",
+            "The decoder picks the information word with the smallest Hamming distance to the received bits.",
+        ],
+        correctness:
+            "The generator matrix is invertible over the binary field, so distinct information words produce distinct codewords. On a noiseless channel the transmitted codeword has distance zero from itself and every other codeword has positive distance, so exhaustive maximum-likelihood decoding returns the transmitted bits uniquely. This miniature freezes a fixed prefix rather than channel-optimized positions, which is sufficient to demonstrate the transform and the decoding search.",
+        complexityRationale:
+            "Encoding multiplies an N-bit vector by an N by N matrix, costing O(N log N) with the structured generator. Decoding tries 2^k information words and encodes each one, so time is O(2^k * N log N); with k = 3 and N = 8 this is a small constant. The matrix and the displayed bits use O(N log N) space.",
+        uses: [
+            "Error correction in 5G control channels",
+            "Teaching channel polarization and maximum-likelihood decoding",
+            "A building block for more advanced list-decoded polar codes",
+        ],
+        references: [
+            "Arikan, Channel Polarization, IEEE Trans. Information Theory 2009",
+            "Wikipedia, Polar code",
+        ],
+        workedExample:
+            "With N=8 and message 101 placed on positions 5,6,7, the input vector is 00000101. Multiplying by G modulo 2 yields the 8-bit codeword. The decoder tries all eight messages and finds that 101 is the one whose codeword matches exactly.",
     },
     id: "polar-code",
     name: "Polar Code (Toy Teaching Model)",
@@ -273,10 +302,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose the block length, frozen positions and information positions",
-        "place the message bits on the information positions",
-        "set every frozen position to zero",
-        "build the generator matrix as a Kronecker power",
-        "multiply the input vector by the matrix modulo 2 to get the codeword",
+        "place the message bits on information positions, frozen positions stay zero",
+        "multiply the input by the Kronecker generator modulo 2 to get the codeword",
         "for each possible information word, encode it and measure its distance",
         "select the word whose codeword is closest to the received bits",
     ],

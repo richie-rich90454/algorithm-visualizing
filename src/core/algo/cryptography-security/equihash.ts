@@ -33,7 +33,7 @@ interface Item {
     indices: number[];
 }
 
-const MAX_ATTEMPTS = 512;
+const MAX_ATTEMPTS = 128;
 const ROW_WIDTH = 8;
 
 /** 32-bit integer mixer used as the toy hash core. */
@@ -67,11 +67,7 @@ function makeCells(
     hexWidth: number,
 ): VisualEntity[] {
     return list.map((item, index) => {
-        const state: EntityState = done
-            ? "sorted"
-            : highlighted.has(index)
-              ? "comparing"
-              : "idle";
+        const state: EntityState = done ? "sorted" : highlighted.has(index) ? "comparing" : "idle";
         return {
             id: `item-${index}`,
             type: "cell" as const,
@@ -95,9 +91,11 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; k?: number } | null) ?? {};
-    const requestedK = typeof task.k === "number" && Number.isFinite(task.k) ? Math.floor(task.k) : 3;
+    const requestedK =
+        typeof task.k === "number" && Number.isFinite(task.k) ? Math.floor(task.k) : 3;
     const k = Math.max(2, Math.min(4, requestedK));
-    const requestedN = typeof task.n === "number" && Number.isFinite(task.n) ? Math.floor(task.n) : 12;
+    const requestedN =
+        typeof task.n === "number" && Number.isFinite(task.n) ? Math.floor(task.n) : 12;
     const c = Math.max(1, Math.min(8, Math.floor(requestedN / (k + 1))));
     const n = c * (k + 1);
     const initialSize = 2 ** (c + 1);
@@ -143,7 +141,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let attempt = 0;
     for (; attempt < MAX_ATTEMPTS && solution.length === 0; attempt += 1) {
         const nonce = attempt;
-        const hashes = Array.from({ length: initialSize }, (_, index) => hashCandidate(nonce, index, n));
+        const hashes = Array.from({ length: initialSize }, (_, index) =>
+            hashCandidate(nonce, index, n),
+        );
         let list: Item[] = hashes.map((value, index) => ({ xor: value, indices: [index] }));
 
         yield {
@@ -180,10 +180,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const next: Item[] = [];
             const paired = new Set<number>();
             const seen = new Set<string>();
-            for (let start = 0; start < sorted.length; ) {
+            for (let start = 0; start < sorted.length;) {
                 let end = start + 1;
                 const prefix = prefixAt(sorted[start]!.xor, round, c);
-                while (end < sorted.length && prefixAt(sorted[end]!.xor, round, c) === prefix) end += 1;
+                while (end < sorted.length && prefixAt(sorted[end]!.xor, round, c) === prefix)
+                    end += 1;
                 for (let p = start; p + 1 < end; p += 2) {
                     const left = sorted[p]!;
                     const right = sorted[p + 1]!;
@@ -206,19 +207,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Round ${round + 1}: paired ${paired.size / 2} entries that share the block and xored each pair.`,
                 codeLineNumber: 3,
                 layout: "grid",
-                meta: meta(attempt + 1, nonce, round + 1, sorted.length, paired.size / 2, [], false, hashes),
+                meta: meta(
+                    attempt + 1,
+                    nonce,
+                    round + 1,
+                    sorted.length,
+                    paired.size / 2,
+                    [],
+                    false,
+                    hashes,
+                ),
             };
             step += 1;
 
             list = next;
             yield {
                 stepNumber: step,
-                entities: makeCells(list, round, new Set(list.map((_, index) => index)), false, hexWidth),
+                entities: makeCells(
+                    list,
+                    round,
+                    new Set(list.map((_, index) => index)),
+                    false,
+                    hexWidth,
+                ),
                 edges: [],
                 description: `Round ${round + 1}: kept ${list.length} combined entries with their index lists.`,
                 codeLineNumber: 4,
                 layout: "grid",
-                meta: meta(attempt + 1, nonce, round + 1, list.length, paired.size / 2, [], false, hashes),
+                meta: meta(
+                    attempt + 1,
+                    nonce,
+                    round + 1,
+                    list.length,
+                    paired.size / 2,
+                    [],
+                    false,
+                    hashes,
+                ),
             };
             step += 1;
         }
@@ -229,7 +254,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             solvedHashes = hashes;
             yield {
                 stepNumber: step,
-                entities: makeCells(list, k, new Set(list.map((_, index) => index)), true, hexWidth),
+                entities: makeCells(
+                    list,
+                    k,
+                    new Set(list.map((_, index) => index)),
+                    true,
+                    hexWidth,
+                ),
                 edges: [],
                 description: `After ${k} rounds an entry xored to zero, so indices [${solution.join(", ")}] are a valid solution.`,
                 codeLineNumber: 5,
@@ -255,9 +286,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: [],
         edges: [],
-        description: solution.length > 0
-            ? `Done: nonce ${attempt - 1} solved Equihash with ${solution.length} indices.`
-            : `Done: no solution within ${MAX_ATTEMPTS} nonces.`,
+        description:
+            solution.length > 0
+                ? `Done: nonce ${attempt - 1} solved Equihash with ${solution.length} indices.`
+                : `Done: no solution within ${MAX_ATTEMPTS} nonces.`,
         codeLineNumber: 6,
         layout: "grid",
         meta: meta(attempt, attempt - 1, k, 0, 0, solution, solution.length > 0, solvedHashes),

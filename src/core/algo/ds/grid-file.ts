@@ -71,6 +71,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let bi = 0;
     let bd = pts.length ? dist(pts[0]!, q) : Infinity;
+    yield {
+        stepNumber: step,
+        entities: nodes(pts, new Map()),
+        edges: [],
+        description: `Query (${q[0]},${q[1]}): start the range search with best distance infinite.`,
+        codeLineNumber: 2,
+        layout: "tree",
+        meta: { operations: step },
+    };
+    step += 1;
     for (let i = 1; i < pts.length; i += 1) {
         const d = dist(pts[i]!, q);
         if (d < bd) {
@@ -84,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(pts, new Map([[bi, "highlight"]])),
             edges: [],
             description: `Query (${q[0]},${q[1]}): nearest (${pts[bi]![0]},${pts[bi]![1]}) d=${bd.toFixed(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "tree",
             meta: { operations: step },
         };
@@ -112,33 +122,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: pts.length
             ? `Partition invariant holds. Nearest to (${q[0]},${q[1]}) is (${pts[bi]![0]},${pts[bi]![1]}).`
             : "No points indexed.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { nearest: pts[bi] ?? [] },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A grid file is a multidimensional index that partitions space into rectangular cells, each mapped to a disk bucket. When a bucket overflows, the cell is split by refining one of the linear scales, and the directory grows along that dimension. Range queries visit only cells overlapping the query region.",
-        "invariants": [
+        intuition:
+            "A grid file is a multidimensional index that partitions space into rectangular cells, each mapped to a disk bucket. When a bucket overflows, the cell is split by refining one of the linear scales, and the directory grows along that dimension. Range queries visit only cells overlapping the query region.",
+        invariants: [
             "Each grid cell maps to at most one bucket.",
             "A bucket holds points inside its cell's region.",
-            "Splitting refines a scale and partitions only the overflowing cell."
+            "Splitting refines a scale and partitions only the overflowing cell.",
         ],
-        "correctness": "Linear scales map a point's coordinates to exactly one cell, so insertion places it in the correct bucket. Splitting an overflowing cell partitions its points between two new cells without loss. A range query translates bounds to cell indices and scans only overlapping cells, returning all and only points inside the range.",
-        "complexityRationale": "Point access is expected O(1) after directory lookup, and range queries cost proportional to overlapping cells plus points. Space is O(n) for points and a modest directory.",
-        "uses": [
+        correctness:
+            "Linear scales map a point's coordinates to exactly one cell, so insertion places it in the correct bucket. Splitting an overflowing cell partitions its points between two new cells without loss. A range query translates bounds to cell indices and scans only overlapping cells, returning all and only points inside the range.",
+        complexityRationale:
+            "Point access is expected O(1) after directory lookup, and range queries cost proportional to overlapping cells plus points. Space is O(n) for points and a modest directory.",
+        uses: [
             "Spatial databases and geographic indexes",
             "Multidimensional range searching",
-            "Image and feature indexing"
+            "Image and feature indexing",
         ],
-        "references": [
-            "J. Nievergelt, H. Hinterberger, and K. C. Sevcik, \"The Grid File: An Adaptable, Symmetric Multikey File Structure\", ACM TODS 1984",
-            "H. Samet, Foundations of Multidimensional and Metric Data Structures, Chapter 2"
+        references: [
+            'J. Nievergelt, H. Hinterberger, and K. C. Sevcik, "The Grid File: An Adaptable, Symmetric Multikey File Structure", ACM TODS 1984',
+            "H. Samet, Foundations of Multidimensional and Metric Data Structures, Chapter 2",
         ],
-        "workedExample": "Index points (1,1), (2,2), (9,9) in one cell. When it overflows, split on x at 5 into a left cell for the first two points and a right cell for (9,9). Querying the range x in [0,3] visits only the left cell and returns those two points."
+        workedExample:
+            "Index points (1,1), (2,2), (9,9) in one cell. When it overflows, split on x at 5 into a left cell for the first two points and a right cell for (9,9). Querying the range x in [0,3] visits only the left cell and returns those two points.",
     },
     id: "grid-file",
     name: "Grid File",
@@ -157,8 +170,6 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize grid file with one cell covering all points",
-        "compare insert point against linear scales",
-        "split overflowing cell by refining scale interval",
         "insert point into matching grid cell bucket",
         "search range by scanning overlapping cells only",
         "count points per cell for load balance",

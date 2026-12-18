@@ -65,7 +65,11 @@ const parseSet = (raw: unknown, fallback: number[]): number[] => {
         return raw.map((v) => mod(Math.floor(Number(v)))).filter((v) => Number.isFinite(v));
     }
     if (typeof raw === "string") {
-        return raw.split(",").map((s) => Number(s.trim())).filter((n) => Number.isFinite(n)).map(mod);
+        return raw
+            .split(",")
+            .map((s) => Number(s.trim()))
+            .filter((n) => Number.isFinite(n))
+            .map(mod);
     }
     return fallback;
 };
@@ -97,24 +101,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(polynomial.slice(0, 8), 0),
+        entities: makeBars(server.slice(0, 8), 0),
         edges: [],
-        description: `Private set intersection: build a polynomial whose roots are the server's ${server.length} element(s).`,
+        description: `Received server set {${server.join(", ")}}; the client holds {${client.join(", ")}}.`,
         codeLineNumber: 0,
         layout: "array",
         meta: { client: client.join(","), server: server.join(","), intersection: "", tested: "" },
     };
     step += 1;
 
-    const evaluations = client.map((element) => ({ element, value: evaluatePolynomial(polynomial, element) }));
+    yield {
+        stepNumber: step,
+        entities: makeBars(polynomial.slice(0, 8), 0),
+        edges: [],
+        description: `Build a polynomial whose roots are the server's ${server.length} element(s).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { client: client.join(","), server: server.join(","), intersection: "", tested: "" },
+    };
+    step += 1;
+
+    const evaluations = client.map((element) => ({
+        element,
+        value: evaluatePolynomial(polynomial, element),
+    }));
     yield {
         stepNumber: step,
         entities: makeBars(evaluations.map((e) => e.value).slice(0, 8), 0),
         edges: [],
         description: `Obliviously evaluate the polynomial at each client element; zero means membership.`,
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "array",
-        meta: { client: client.join(","), server: server.join(","), intersection: "", tested: evaluations.map((e) => `${e.element}:${e.value}`).join(",") },
+        meta: {
+            client: client.join(","),
+            server: server.join(","),
+            intersection: "",
+            tested: evaluations.map((e) => `${e.element}:${e.value}`).join(","),
+        },
+    };
+    step += 1;
+
+    const marked = evaluations.filter((e) => e.value === 0).map((e) => e.element);
+    yield {
+        stepNumber: step,
+        entities: makeBars(marked.slice(0, 8), 0),
+        edges: [],
+        description:
+            marked.length > 0
+                ? `Zero evaluations mark ${marked.join(", ")} as common elements.`
+                : "No client element evaluated to zero.",
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            client: client.join(","),
+            server: server.join(","),
+            intersection: "",
+            tested: evaluations.map((e) => `${e.element}:${e.value}`).join(","),
+        },
     };
     step += 1;
 
@@ -123,9 +166,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(result.slice(0, 8), 0),
         edges: [],
         description: `Intersection is ${result.length === 0 ? "empty" : result.join(", ")}; non-members were never revealed. Simulated OT, toy field.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { client: client.join(","), server: server.join(","), intersection: result.join(","), tested: evaluations.map((e) => `${e.element}:${e.value}`).join(","), size: result.length },
+        meta: {
+            client: client.join(","),
+            server: server.join(","),
+            intersection: result.join(","),
+            tested: evaluations.map((e) => `${e.element}:${e.value}`).join(","),
+            size: result.length,
+        },
     };
 }
 
@@ -163,12 +212,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "receive the server set and build a polynomial with those roots",
+        "receive the server set",
+        "build a polynomial with the server elements as roots",
         "for each client element evaluate the polynomial obliviously",
-        "mark the element as common when the evaluation is zero",
-        "collect all marked elements into the intersection",
-        "report only the common elements to both parties",
-        "done: reveal the intersection and nothing else",
+        "mark elements whose evaluation is zero as common",
+        "done: collect and report the intersection",
     ],
 };
 

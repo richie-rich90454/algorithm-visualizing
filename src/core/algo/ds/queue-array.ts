@@ -88,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeQueue(queue, states),
             edges: [],
             description: `Enqueued ${value} at the rear – queue is [${queue.join(", ")}].`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { size: queue.length },
         };
@@ -97,42 +97,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Dequeue from the front (FIFO order).
     for (let i = 0; i < dequeueCount && queue.length > 0; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeQueue(queue, new Map<number, EntityState>([[0, "comparing"]])),
+            edges: [],
+            description: `Front slot holds ${queue[0]}; dequeue advances past it.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { size: queue.length },
+        };
+        step += 1;
         const dequeued = queue.shift();
         yield {
             stepNumber: step,
             entities: makeQueue(queue),
             edges: [],
-            description: `Dequeued ${dequeued} from the front (FIFO).`,
+            description: `Dequeued ${dequeued} from the front (FIFO); remaining slots keep arrival order.`,
             codeLineNumber: 3,
             layout: "grid",
             meta: { size: queue.length },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeQueue(queue.length ? queue : [0]).map((c) =>
+            queue.length ? c : { ...c, label: "", value: 0 },
+        ),
+        edges: [],
+        description: `Final queue [${queue.join(", ")}] with size ${queue.length}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { size: queue.length },
+    };
 }
 
 /** The Queue (array) module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A queue is first in, first out. An array queue keeps a front index for reads and a rear index for writes; a circular layout wraps the rear around so dequeues do not shift the remaining elements.",
-        "invariants": [
+        intuition:
+            "A queue is first in, first out. An array queue keeps a front index for reads and a rear index for writes; a circular layout wraps the rear around so dequeues do not shift the remaining elements.",
+        invariants: [
             "Elements between front and rear modulo capacity are in arrival order.",
             "Enqueue advances rear and dequeue advances front.",
-            "No element is reported twice."
+            "No element is reported twice.",
         ],
-        "correctness": "Writing at the rear and reading at the front makes the oldest surviving element the next returned, which is exactly FIFO. Circular indexing preserves the linear order of live elements, so wrapping does not skip or duplicate anything.",
-        "complexityRationale": "Each enqueue or dequeue reads or writes one slot and advances one index, O(1); resizing when full copies n elements, O(n) occasionally but O(1) amortized. Storage is one slot per element, O(n).",
-        "uses": [
+        correctness:
+            "Writing at the rear and reading at the front makes the oldest surviving element the next returned, which is exactly FIFO. Circular indexing preserves the linear order of live elements, so wrapping does not skip or duplicate anything.",
+        complexityRationale:
+            "Each enqueue or dequeue reads or writes one slot and advances one index, O(1); resizing when full copies n elements, O(n) occasionally but O(1) amortized. Storage is one slot per element, O(n).",
+        uses: [
             "Breadth-first search frontiers",
             "Print and message queues",
-            "Buffering producer and consumer pipelines"
+            "Buffering producer and consumer pipelines",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 10",
-            "Knuth, The Art of Computer Programming, Vol. 1, Section 2.2.2 on queues"
+            "Knuth, The Art of Computer Programming, Vol. 1, Section 2.2.2 on queues",
         ],
-        "workedExample": "Enqueue 5, 3, 8 gives [5,3,8]; dequeue twice returns 5 then 3, leaving [8]. A new enqueue writes at the wrapped rear slot without shifting 8."
+        workedExample:
+            "Enqueue 5, 3, 8 gives [5,3,8]; dequeue twice returns 5 then 3, leaving [8]. A new enqueue writes at the wrapped rear slot without shifting 8.",
     },
     id: "queue-array",
     name: "Queue (Array)",
@@ -144,11 +169,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with an empty array queue where front equals rear",
         "enqueue value: write it at the rear and advance rear",
-        "if the array is full: allocate a larger array and copy over",
-        "repeat until every value is queued in order",
-        "dequeue: read the front slot and advance front (FIFO)",
-        "remaining slots keep their arrival order",
-        "done: dequeued values left in FIFO order and the queue state holds",
+        "dequeue: read the front slot",
+        "advance front; remaining slots keep their arrival order",
+        "done: the final queue state holds",
     ],
 };
 

@@ -70,7 +70,7 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ProofInput | null) ?? {};
-    const p = BigInt(task.p ?? 1000003);
+    const p = BigInt(typeof task.p === "number" && task.p >= 2 ? Math.floor(task.p) : 1000003);
     const g = BigInt(task.g ?? 2);
     const w = BigInt(task.w ?? 12345);
     const r = BigInt(task.r ?? 6789);
@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ["t", Number(t)],
         ],
         `Prover commitment: choose nonce r and send t = g^r mod p = ${t}.`,
-        2,
+        1,
         1,
     );
     step += 1;
@@ -137,7 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ["c", Number(c)],
         ],
         `Verifier challenge c = ${c} is derived from the commitment.`,
-        3,
+        2,
         2,
     );
     step += 1;
@@ -150,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ["s", Number(s)],
         ],
         `Prover response: s = r + c*w mod (p-1) = ${s}.`,
-        4,
+        3,
         3,
     );
     step += 1;
@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ["t*h^c", Number(right)],
         ],
         `Verify g^s = ${left} and t*h^c mod p = ${right}; ${accepts ? "they match" : "they differ"}.`,
-        5,
+        4,
         4,
     );
     step += 1;
@@ -182,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         accepts
             ? "Sigma protocol accepts: the prover demonstrated knowledge of w."
             : "Sigma protocol rejects: the verification equation failed.",
-        7,
+        5,
         null,
         { verdict: accepts ? "accept" : "reject" },
     );
@@ -223,12 +223,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute the public value h as g to the w mod p",
-        "prover chooses a fresh nonce r",
-        "send the commitment t as g to the r mod p",
+        "prover picks a nonce r and sends the commitment t = g^r mod p",
         "verifier sends a challenge c derived from t",
         "respond with s as r plus c times w mod p minus one",
-        "verifier computes g to the s and t times h to the c",
-        "accept when the two group elements are equal",
+        "verifier computes g^s and t*h^c and accepts when they are equal",
         "done: report the accept or reject verdict",
     ],
 };

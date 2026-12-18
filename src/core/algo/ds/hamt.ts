@@ -57,7 +57,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(shown, new Map([[shown.length - 1, "comparing"]])),
             edges: [],
             description: `Inserted word "${w}" by walking characters and creating missing nodes.`,
-            codeLineNumber: 1,
+            codeLineNumber: shown.length === 1 ? 1 : 2,
             layout: "tree",
             meta: { size: set.size },
         };
@@ -69,7 +69,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes(shown, new Map()),
         edges: [],
         description: `Search "${q}": ${hit ? "found" : "absent"}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "tree",
         meta: { operations: step },
     };
@@ -81,33 +81,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes(shown, new Map()),
         edges: [],
         description: `Search "${miss}": ${mhit ? "found" : "absent"}. Trie compress invariant holds. "${q}" ${hit ? "found" : "not found"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { hit },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A hash array mapped trie, or HAMT, is a persistent hash trie that consumes a hash in small chunks, typically five bits per level. A bitmap marks which of the 32 slots are occupied, and a population count turns a chunk into a compact array index. This makes nodes small and lookups fast.",
-        "invariants": [
+        intuition:
+            "A hash array mapped trie, or HAMT, is a persistent hash trie that consumes a hash in small chunks, typically five bits per level. A bitmap marks which of the 32 slots are occupied, and a population count turns a chunk into a compact array index. This makes nodes small and lookups fast.",
+        invariants: [
             "The bitmap bit for chunk c is set exactly when child c exists.",
             "A child's array index is the number of set bits before c.",
-            "Each level consumes a distinct five-bit chunk of the hash."
+            "Each level consumes a distinct five-bit chunk of the hash.",
         ],
-        "correctness": "The bitmap records precisely which branches exist, so a population count maps a chunk to the right compact slot. Insertion sets the bit and adds the child; lookup repeats the same chunk walk. Collisions at full depth are stored in a leaf bucket, so two equal hashes remain distinct entries.",
-        "complexityRationale": "Each operation consumes one 5-bit chunk per level, so depth is O(log32 n) and time matches that. Compressed nodes store only occupied children, using O(n) space.",
-        "uses": [
+        correctness:
+            "The bitmap records precisely which branches exist, so a population count maps a chunk to the right compact slot. Insertion sets the bit and adds the child; lookup repeats the same chunk walk. Collisions at full depth are stored in a leaf bucket, so two equal hashes remain distinct entries.",
+        complexityRationale:
+            "Each operation consumes one 5-bit chunk per level, so depth is O(log32 n) and time matches that. Compressed nodes store only occupied children, using O(n) space.",
+        uses: [
             "Persistent maps and sets in functional languages",
             "Clojure and Scala collection implementations",
-            "Memory-efficient associative arrays"
+            "Memory-efficient associative arrays",
         ],
-        "references": [
-            "Phil Bagwell, \"Ideal Hash Trees\", INRIA tech report 2001",
-            "Steven Prokopec et al., \"Efficient Immutable Collections\", 2012"
+        references: [
+            'Phil Bagwell, "Ideal Hash Trees", INRIA tech report 2001',
+            'Steven Prokopec et al., "Efficient Immutable Collections", 2012',
         ],
-        "workedExample": "Hash car and cat; their first five-bit chunks agree, so they share the root bitmap and descend together. At the next chunk they differ, so two bits are set in the child node. Searching cat follows its chunk sequence, uses population counts to find compact slots, and reaches the terminal."
+        workedExample:
+            "Hash car and cat; their first five-bit chunks agree, so they share the root bitmap and descend together. At the next chunk they differ, so two bits are set in the child node. Searching cat follows its chunk sequence, uses population counts to find compact slots, and reaches the terminal.",
     },
     id: "hamt",
     name: "HAMT",
@@ -118,11 +121,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize empty HAMT with null root",
-        "hash key and take 5-bit chunk per level",
-        "compare bitmap bit to test child presence",
-        "insert by setting bitmap bit and adding child",
-        "descend using population count as compact index",
-        "lookup by repeating hash chunk walk",
+        "hash key and take the 5-bit chunk for this level",
+        "insert by setting the bitmap bit and adding the child",
+        "lookup by repeating the hash chunk walk",
         "done: HAMT holds keys with lookup answer",
     ],
 };

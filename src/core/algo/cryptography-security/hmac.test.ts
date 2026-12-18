@@ -24,7 +24,9 @@ function reference(key: string, message: string): string {
     let kb = toBytes(key);
     if (kb.length > 8) kb = fromInt(hash(kb));
     const block = new Array<number>(8).fill(0);
-    kb.forEach((b, i) => { block[i] = b; });
+    kb.forEach((b, i) => {
+        block[i] = b;
+    });
     const ipad = block.map((b) => b ^ 0x36);
     const opad = block.map((b) => b ^ 0x5c);
     const inner = hash([...ipad, ...toBytes(message)]);
@@ -32,7 +34,7 @@ function reference(key: string, message: string): string {
 }
 
 function checkFrames(frames: VisualFrame[], keyLen: number, msgLen: number): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(5);
     const cols = Math.max(8, msgLen, 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);

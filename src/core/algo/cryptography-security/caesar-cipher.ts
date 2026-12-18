@@ -35,16 +35,12 @@ function wrap(shift: number): number {
 }
 
 /** Build the two grid rows for the current state of the shift. */
-function makeCells(
-    plain: string,
-    cipher: string,
-    current: number,
-    done: boolean,
-): VisualEntity[] {
+function makeCells(plain: string, cipher: string, current: number, done: boolean): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < plain.length; i += 1) {
-        const state: EntityState = done || i < current ? "sorted" : i === current ? "comparing" : "idle";
-        const cipherLabel = done || i < current ? cipher[i] ?? "?" : "?";
+        const state: EntityState =
+            done || i < current ? "sorted" : i === current ? "comparing" : "idle";
+        const cipherLabel = done || i < current ? (cipher[i] ?? "?") : "?";
         entities.push({
             id: `cell-0-${i}`,
             type: "cell",
@@ -101,7 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(plain, cipher, i, false),
             edges: [],
             description: `Letter ${i}: ${plain[i]} shifted by ${shift} becomes ${cipher[i]}.`,
-            codeLineNumber: 2,
+            codeLineNumber: i === 0 ? 1 : 2,
             layout: "grid",
             meta: { rows: 2, cols: plain.length, shift, processed: i + 1 },
         };
@@ -117,6 +113,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(plain, cipher, plain.length - 1, true),
         edges: [],
         description: `Ciphertext ${cipher} shifts back to ${decrypted}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols: plain.length,
+            shift,
+            processed: plain.length,
+            ciphertext: cipher,
+            plaintext: decrypted,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(plain, cipher, plain.length, true),
+        edges: [],
+        description: `Done: "${plain}" encrypts to "${cipher}" and decrypts back to "${decrypted}".`,
         codeLineNumber: 4,
         layout: "grid",
         meta: {
@@ -164,11 +177,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "normalize the plaintext to uppercase letters",
-        "reduce the shift into the range zero through twenty-five",
+        "normalize the plaintext to uppercase letters and reduce the shift modulo 26",
         "for each plaintext letter in order",
-        "add the shift modulo twenty-six to get the cipher letter",
-        "subtract the shift modulo twenty-six to decrypt",
+        "add the shift modulo 26 to get the cipher letter",
+        "subtract the shift modulo 26 to decrypt",
         "done: report the ciphertext and the recovered plaintext",
     ],
 };
