@@ -163,45 +163,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (c === d.source) break;
         c = r2.prev.get(c);
     }
+    const hasSecond = p2[0] === d.source;
     yield FR(
         step++,
         N(verts),
         ME(rw, new Map(), true),
-        `P2 = ${p2.join("->")} in the residual graph.`,
+        hasSecond
+            ? `P2 = ${p2.join("->")} in the residual graph.`
+            : `No second path reaches ${d.source} from ${d.sink}.`,
         3,
     );
+    // Combine by symmetric difference: cancel every pair of opposite arcs.
+    const originalWeight = (a: string, b: string): number =>
+        list.find((e) => e.a === a && e.b === b)?.w ?? 0;
+    const pair: E3[] = [];
+    const addPair = (a: string, b: string): void => {
+        const opposite = pair.findIndex((x) => x.a === b && x.b === a);
+        if (opposite >= 0) pair.splice(opposite, 1);
+        else pair.push({ a, b, w: originalWeight(a, b) });
+    };
+    for (let i = 0; i + 1 < p1.length; i += 1) addPair(p1[i] as string, p1[i + 1] as string);
+    if (hasSecond) {
+        for (let i = 0; i + 1 < p2.length; i += 1) addPair(p2[i] as string, p2[i + 1] as string);
+    }
+    const totalLength = hasSecond ? pair.reduce((sum, e) => sum + e.w, 0) : -1;
+    const pairText = pair.map((e) => `${e.a}-${e.b}`).join(", ");
+    const pairStates = new Map<number, EntityState>();
+    list.forEach((e, i) => {
+        if (pair.some((p) => p.a === e.a && p.b === e.b)) pairStates.set(i, "sorted");
+    });
     yield FR(
         step++,
         N(verts),
-        ME(
-            list,
-            new Map([
-                [0, "sorted"],
-                [2, "sorted"],
-            ] as [number, EntityState][]),
-            true,
-        ),
-        "Combine: cancel opposite arcs; here P1 and P2 share none.",
+        ME(list, pairStates, true),
+        `Combine: cancel opposite arcs; the pair is {${pairText || "none"}}.`,
         4,
     );
     yield {
         ...FR(
             step++,
             N(verts),
-            ME(
-                list,
-                new Map([
-                    [0, "sorted"],
-                    [2, "sorted"],
-                    [1, "sorted"],
-                    [3, "sorted"],
-                ] as [number, EntityState][]),
-                true,
-            ),
-            `Disjoint pair 0-1-3 and 0-2-3, total length ${d1} + ${d1} = 6.`,
+            ME(list, pairStates, true),
+            hasSecond
+                ? `Edge-disjoint pair {${pairText}}, total length ${totalLength}.`
+                : `No edge-disjoint pair exists; only P1 = ${p1.join("->")} with length ${d1}.`,
             5,
         ),
-        meta: { totalLength: d1 + d1, paths: [p1.join("-"), p2.join("-")] },
+        meta: {
+            totalLength,
+            paths: [p1.join("-"), p2.join("-")],
+            pair: pairText,
+        },
     };
 }
 

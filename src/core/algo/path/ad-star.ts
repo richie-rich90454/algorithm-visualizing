@@ -29,6 +29,7 @@ function inflatedAStar(
     start: string,
     goal: string,
     epsilon: number,
+    scale = 1,
 ): SearchResult {
     const dist = new Map<string, number>();
     const parent = new Map<string, string>();
@@ -40,7 +41,7 @@ function inflatedAStar(
         const a = coords[v];
         const b = coords[goal];
         if (!a || !b) return 0;
-        return Math.hypot(a[0] - b[0], a[1] - b[1]);
+        return scale * Math.hypot(a[0] - b[0], a[1] - b[1]);
     };
     const f = (v: string): number => (dist.get(v) ?? Infinity) + epsilon * h(v);
     for (let guard = 0; open.size > 0 && guard < 500; guard += 1) {
@@ -99,14 +100,15 @@ function optimum(wadj: WAdj, start: string, goal: string): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        graph?: WAdj;
-        coords?: Coords;
-        start?: string;
-        goal?: string;
-        epsilons?: number[];
-        change?: [string, string, number];
-    } | null) ?? {};
+    const task =
+        (input as {
+            graph?: WAdj;
+            coords?: Coords;
+            start?: string;
+            goal?: string;
+            epsilons?: number[];
+            change?: [string, string, number];
+        } | null) ?? {};
     // Clone the caller's structures: a dynamic search mutates the graph, and
     // the module's defaultInput must stay pristine across runs.
     const wadj: WAdj = task.graph
@@ -117,22 +119,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               ]),
           )
         : {
-              A: [["B", 1], ["C", 3]],
-              B: [["D", 2], ["E", 5]],
-              C: [["D", 1], ["E", 4]],
+              A: [
+                  ["B", 1],
+                  ["C", 3],
+              ],
+              B: [
+                  ["D", 2],
+                  ["E", 5],
+              ],
+              C: [
+                  ["D", 1],
+                  ["E", 4],
+              ],
               D: [["F", 3]],
               E: [["F", 1]],
               F: [],
           };
     const coords: Coords = task.coords
         ? Object.fromEntries(
-              Object.entries(task.coords).map(([node, [x, y]]) => [node, [x, y] as [number, number]]),
+              Object.entries(task.coords).map(([node, [x, y]]) => [
+                  node,
+                  [x, y] as [number, number],
+              ]),
           )
         : {
-              A: [0, 0], B: [1, 0], C: [0, 1], D: [1, 1], E: [2, 1], F: [2, 2],
+              A: [0, 0],
+              B: [1, 0],
+              C: [0, 1],
+              D: [1, 1],
+              E: [2, 1],
+              F: [2, 2],
           };
     const start = task.start ?? "A";
     const goal = task.goal ?? "F";
+    // Scale straight-line distance so it never overestimates a real edge cost.
+    const heuristicScale = (): number => {
+        let best = Infinity;
+        for (const [u, pairs] of Object.entries(wadj)) {
+            for (const [v, weight] of pairs) {
+                const a = coords[u];
+                const b = coords[v];
+                if (!a || !b) continue;
+                const distance = Math.hypot(a[0] - b[0], a[1] - b[1]);
+                if (distance > 0) best = Math.min(best, weight / distance);
+            }
+        }
+        return Number.isFinite(best) ? best : 0;
+    };
     const epsilons = (task.epsilons ?? [2.5, 1.5, 1]).slice().sort((a, b) => b - a);
     const change: [string, string, number] = task.change
         ? [task.change[0], task.change[1], task.change[2]]
@@ -194,7 +227,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { epsilon, cost: -1, optimal: optimum(wadj, start, goal) },
         );
         step += 1;
-        const result = inflatedAStar(wadj, coords, start, goal, epsilon);
+        const result = inflatedAStar(wadj, coords, start, goal, epsilon, heuristicScale());
         for (const v of result.visited.slice(0, 12)) {
             clear();
             const n = byLabel.get(v);
@@ -211,7 +244,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             `Pass epsilon ${epsilon} found ${result.path.join(" -> ") || "no path"} with cost ${result.cost}.`,
             3,
-            { epsilon, cost: result.cost, optimal: optimum(wadj, start, goal), pathString: result.path.join("->") },
+            {
+                epsilon,
+                cost: result.cost,
+                optimal: optimum(wadj, start, goal),
+                pathString: result.path.join("->"),
+            },
         );
         step += 1;
     }
@@ -234,7 +272,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
-    const repaired = inflatedAStar(wadj, coords, start, goal, 1);
+    const repaired = inflatedAStar(wadj, coords, start, goal, 1, heuristicScale());
     for (const v of repaired.visited.slice(0, 12)) {
         clear();
         const n = byLabel.get(v);
@@ -294,15 +332,29 @@ const module: AlgorithmModule = {
     complexity: { time: "O(k E log V)", space: "O(V + E)" },
     defaultInput: {
         graph: {
-            A: [["B", 1], ["C", 3]],
-            B: [["D", 2], ["E", 5]],
-            C: [["D", 1], ["E", 4]],
+            A: [
+                ["B", 1],
+                ["C", 3],
+            ],
+            B: [
+                ["D", 2],
+                ["E", 5],
+            ],
+            C: [
+                ["D", 1],
+                ["E", 4],
+            ],
             D: [["F", 3]],
             E: [["F", 1]],
             F: [],
         },
         coords: {
-            A: [0, 0], B: [1, 0], C: [0, 1], D: [1, 1], E: [2, 1], F: [2, 2],
+            A: [0, 0],
+            B: [1, 0],
+            C: [0, 1],
+            D: [1, 1],
+            E: [2, 1],
+            F: [2, 2],
         },
         start: "A",
         goal: "F",

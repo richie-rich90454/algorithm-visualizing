@@ -235,14 +235,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(`All ${required} unit(s) of supply shipped; stop the loop.`, 7, null, totalFlow);
-    const finalFrame = frame(
-        `Minimum transshipment cost is ${totalCost}.`,
-        8,
-        totalCost,
-        totalFlow,
-    );
     highlight.clear();
-    yield finalFrame;
+    yield frame(`Minimum transshipment cost is ${totalCost}.`, 8, totalCost, totalFlow);
 }
 
 const module: AlgorithmModule = {

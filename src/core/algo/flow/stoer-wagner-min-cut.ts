@@ -83,6 +83,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const W = (a: string, b: string): number => w.get(a + ">" + b) ?? 0;
     let active = [...verts];
     let best = Infinity;
+    // Frame budget: keep the algorithm running, only stop emitting frames.
+    const FRAME_CAP = 12;
     while (active.length > 1) {
         const added: string[] = [active[0] as string];
         const ws = new Map<string, number>(active.map((v) => [v, 0]));
@@ -103,50 +105,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const s = added[added.length - 2] as string;
         const cut = active.filter((v) => v !== t).reduce((sum, v) => sum + W(t, v), 0);
         if (cut < best) best = cut;
-        yield FR(
-            step++,
-            N(active),
-            ME(list.filter((e) => active.includes(e.a) && active.includes(e.b))),
-            `Maximum adjacency ordering grown: [${added.join(" > ")}].`,
-            1,
-        );
-        yield FR(
-            step++,
-            N(active),
-            ME(list.filter((e) => active.includes(e.a) && active.includes(e.b))),
-            `Cut of the phase isolating {${t}} = ${cut}.`,
-            2,
-        );
-        yield FR(
-            step++,
-            N(active),
-            ME(list.filter((e) => active.includes(e.a) && active.includes(e.b))),
-            `Lightest phase cut so far: ${best}${cut === best ? " (this phase)" : " (kept from an earlier phase)"}.`,
-            4,
-        );
+        const live = (): VisualFrame["edges"] =>
+            ME(list.filter((e) => active.includes(e.a) && active.includes(e.b)));
+        if (step < FRAME_CAP)
+            yield FR(
+                step++,
+                N(active),
+                live(),
+                `Maximum adjacency ordering grown: [${added.join(" > ")}].`,
+                1,
+            );
+        if (step < FRAME_CAP)
+            yield FR(step++, N(active), live(), `Cut of the phase isolating {${t}} = ${cut}.`, 2);
+        if (step < FRAME_CAP)
+            yield FR(
+                step++,
+                N(active),
+                live(),
+                `Lightest phase cut so far: ${best}${cut === best ? " (this phase)" : " (kept from an earlier phase)"}.`,
+                4,
+            );
         for (const v of active)
             if (v !== s && v !== t) {
                 w.set(s + ">" + v, W(s, v) + W(t, v));
                 w.set(v + ">" + s, W(s, v) + W(t, v));
             }
         active = active.filter((v) => v !== t);
-        yield FR(
-            step++,
-            N(active),
-            ME(list.filter((e) => active.includes(e.a) && active.includes(e.b))),
-            `Contracted ${s}+${t}: ${active.length} supernodes remain.`,
-            3,
-        );
-        if (step > 12) break;
+        if (step < FRAME_CAP)
+            yield FR(
+                step++,
+                N(active),
+                ME(list.filter((e) => active.includes(e.a) && active.includes(e.b))),
+                `Contracted ${s}+${t}: ${active.length} supernodes remain.`,
+                3,
+            );
     }
     yield {
-        ...FR(
-            step++,
-            N(verts),
-            ME(list),
-            `Global min cut = ${best} (singleton {2}: edges 1-2 and 0-2 sum to 3).`,
-            5,
-        ),
+        ...FR(step++, N(verts), ME(list), `Global min cut = ${best}.`, 5),
         meta: { cutValue: best },
     };
 }

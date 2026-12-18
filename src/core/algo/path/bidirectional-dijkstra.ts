@@ -104,6 +104,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const start = task.start && wadj[task.start] !== undefined ? task.start : (labels[0] as string);
     const target = task.target ?? "D";
+    // The backward search must follow incoming edges, not outgoing ones.
+    const revAdj: Record<string, Array<[string, number]>> = Object.fromEntries(
+        labels.map((v) => [v, [] as Array<[string, number]>]),
+    );
+    for (const [u, pairs] of Object.entries(wadj)) {
+        for (const [v, w] of pairs) revAdj[v]?.push([u, w]);
+    }
     const df = new Map(labels.map((v) => [v, Infinity]));
     const db = new Map(labels.map((v) => [v, Infinity]));
     const pf = new Map<string, string | null>(labels.map((v) => [v, null]));
@@ -141,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 df.set(v, (df.get(u) as number) + c);
                 pf.set(v, u);
             }
-        for (const [v, c] of wadj[w] ?? [])
+        for (const [v, c] of revAdj[w] ?? [])
             if ((db.get(w) as number) + c < (db.get(v) as number)) {
                 db.set(v, (db.get(w) as number) + c);
                 pb.set(v, w);

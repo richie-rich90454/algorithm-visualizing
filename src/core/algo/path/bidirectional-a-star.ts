@@ -23,21 +23,21 @@ interface Result {
     backward: string[];
 }
 
-function neighbors(wadj: WAdj, v: string): Array<[string, number]> {
-    const out: Array<[string, number]> = [...(wadj[v] ?? [])];
+function neighbors(wadj: WAdj, v: string, incoming = false): Array<[string, number]> {
+    if (!incoming) return [...(wadj[v] ?? [])];
+    const out: Array<[string, number]> = [];
     for (const [source, adj] of Object.entries(wadj)) {
-        if (source === v) continue;
         for (const [target, weight] of adj) if (target === v) out.push([source, weight]);
     }
     return out;
 }
 
-function search(wadj: WAdj, coords: Coords, start: string, goal: string): Result {
+function search(wadj: WAdj, coords: Coords, start: string, goal: string, scale = 1): Result {
     const heur = (v: string, t: string): number => {
         const a = coords[v];
         const b = coords[t];
         if (!a || !b) return 0;
-        return Math.hypot(a[0] - b[0], a[1] - b[1]);
+        return scale * Math.hypot(a[0] - b[0], a[1] - b[1]);
     };
     const gF = new Map<string, number>([[start, 0]]);
     const gB = new Map<string, number>([[goal, 0]]);
@@ -84,7 +84,7 @@ function search(wadj: WAdj, coords: Coords, start: string, goal: string): Result
             const cost = (gF.get(u) ?? Infinity) + (gB.get(u) ?? Infinity);
             if (cost < bestCost) [bestCost, meet] = [cost, u];
         }
-        for (const [next, weight] of neighbors(wadj, u)) {
+        for (const [next, weight] of neighbors(wadj, u, !useForward)) {
             if (closed.has(next)) continue;
             const candidate = (g.get(u) as number) + weight;
             if (candidate < (g.get(next) ?? Infinity)) {
@@ -188,7 +188,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    const result = search(wadj, coords, start, goal);
+    // Scale straight-line distances so the heuristic never overestimates.
+    let scaleRatio = Infinity;
+    for (const [u, pairs] of Object.entries(wadj)) {
+        for (const [v, weight] of pairs) {
+            const a = coords[u];
+            const b = coords[v];
+            if (!a || !b) continue;
+            const distance = Math.hypot(a[0] - b[0], a[1] - b[1]);
+            if (distance > 0) scaleRatio = Math.min(scaleRatio, weight / distance);
+        }
+    }
+    const result = search(wadj, coords, start, goal, Number.isFinite(scaleRatio) ? scaleRatio : 1);
     clear();
     yield snap(
         `Bidirectional A* from ${start} and ${goal}; both frontiers are ordered by f = g + h.`,

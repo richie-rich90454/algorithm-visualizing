@@ -132,33 +132,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         "Hochbaum pseudoflow: saturate source arcs, then resolve excesses by mergers.",
         0,
     );
+    const sourceOut = list.filter((e) => e.a === s).reduce((sum, e) => sum + e.cap, 0);
     yield FR(
         step++,
         N(verts, new Map([[s, "highlight"]] as [string, EntityState][])),
         ME(show, new Map(), true),
-        `Normalize: saturate out of ${s} (5 + 4 units); excesses pile at 1 and 2.`,
+        `Normalize: saturate out of ${s} (${sourceOut} units); excesses pile at its neighbors.`,
         1,
     );
     const f = maxflow(verts, list, s, t);
+    const towardSink = show
+        .map((e, i) => ({ e, i }))
+        .filter(({ e }) => e.b === t)
+        .map(({ i }) => [i, "highlight" as EntityState] as [number, EntityState]);
     yield FR(
         step++,
         N(verts),
-        ME(
-            show,
-            new Map([
-                [3, "highlight"],
-                [4, "highlight"],
-            ] as [number, EntityState][]),
-            true,
-        ),
-        `Push phase: 1->3 and 2->3 carry flow to the sink (value now ${f.value}).`,
+        ME(show, new Map(towardSink), true),
+        `Push phase: excess moves along residual arcs toward ${t} (value now ${f.value}).`,
         2,
     );
     yield FR(
         step++,
         N(verts),
-        ME(show, new Map([[2, "highlight"]] as [number, EntityState][]), true),
-        `Merger along 1->2 balances the leftover excess between components.`,
+        ME(show, new Map(), true),
+        "Merger: balancing arcs join components that hold leftover excess.",
         3,
     );
     yield FR(

@@ -77,8 +77,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const level = new Map<string, number>();
     const support = new Map<string, number>();
     const deleted = new Set<string>();
-    const key = (a: string, b: string): string =>
-        a < b ? `${a}|${b}` : `${b}|${a}`;
+    const key = (a: string, b: string): string => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
     const bfs = (): void => {
         for (const v of vertices) {
@@ -121,12 +120,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "node" as const,
                 label: `${name}:${d === Infinity ? "∞" : d}`,
                 value: name,
-                state: overrides.get(name) ?? (d === Infinity ? "unvisited" : name === source ? "sorted" : "idle"),
+                state:
+                    overrides.get(name) ??
+                    (d === Infinity ? "unvisited" : name === source ? "sorted" : "idle"),
                 x: 0,
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { label: name, level: d === Infinity ? -1 : d, support: support.get(name) ?? 0 },
+                metadata: {
+                    label: name,
+                    level: d === Infinity ? -1 : d,
+                    support: support.get(name) ?? 0,
+                },
             };
         });
 
@@ -183,7 +188,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: step,
-            entities: nodes(new Map([[u, "comparing"], [v, "comparing"]])),
+            entities: nodes(
+                new Map([
+                    [u, "comparing"],
+                    [v, "comparing"],
+                ]),
+            ),
             edges: edges(new Map([[key(u, v), "error"]])),
             description: `Deleting edge ${u}–${v}.`,
             codeLineNumber: 1,
@@ -245,6 +255,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 best = Infinity;
             }
             level.set(x, best);
+            // x now has a supporter again if any neighbor sits one level below.
+            support.set(
+                x,
+                best === Infinity
+                    ? 0
+                    : [...(adj.get(x) ?? [])].filter((y) => (level.get(y) ?? Infinity) + 1 === best)
+                          .length,
+            );
 
             yield {
                 stepNumber: step,

@@ -144,19 +144,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
-        clr();
-        setN(v, "swapped");
-        yield snap(
-            `Contract vertex ${v}: preserving distances with ${shortcuts.length} shortcut(s) added so far.`,
-            1,
-            {
-                shortcuts: shortcuts.length,
-                settled: contracted.size,
-                visits: contracted.size,
-            },
-        );
-        step += 1;
-        if (shortcuts.length > shortcutsBefore) {
+        // Frame budget only: contraction itself always runs to completion.
+        if (step < 10) {
+            clr();
+            setN(v, "swapped");
+            yield snap(
+                `Contract vertex ${v}: preserving distances with ${shortcuts.length} shortcut(s) added so far.`,
+                1,
+                {
+                    shortcuts: shortcuts.length,
+                    settled: contracted.size,
+                    visits: contracted.size,
+                },
+            );
+            step += 1;
+        }
+        if (shortcuts.length > shortcutsBefore && step < 10) {
             yield snap(
                 `${shortcuts.length - shortcutsBefore} shortcut(s) added through ${v} – it was the only short route for those pairs.`,
                 1,
@@ -168,7 +171,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             step += 1;
         }
-        if (step > 10) break;
     }
     const upF = (u: string): Array<[string, number]> =>
         (up[u] ?? []).filter(([t]) => (rank.get(t) as number) > (rank.get(u) as number));
@@ -229,7 +231,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
     yield snap(
-        `Contraction hierarchies: shortest path ${start} to ${target} costs ${dExact} with shortcut A to C of weight 3.`,
+        `Contraction hierarchies: shortest path ${start} to ${target} costs ${dExact} using ${shortcuts.length} shortcut(s).`,
         4,
         {
             distance: dExact,

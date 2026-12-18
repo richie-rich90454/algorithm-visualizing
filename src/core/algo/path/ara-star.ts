@@ -31,11 +31,11 @@ type Adjacency = Record<string, Array<[string, number]>>;
 type Coords = Record<string, [number, number]>;
 
 /** Euclidean heuristic, admissible when every edge costs at least its length. */
-function heuristic(coords: Coords, node: string, goal: string): number {
+function heuristic(coords: Coords, node: string, goal: string, scale = 1): number {
     const a = coords[node];
     const b = coords[goal];
     if (!a || !b) return 0;
-    return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    return scale * Math.hypot(a[0] - b[0], a[1] - b[1]);
 }
 
 /** The ARA* generator. */
@@ -105,6 +105,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const start = task.start ?? "A";
     const goal = task.goal ?? "I";
+    // Scale coordinates so Euclidean distance never exceeds an edge cost.
+    let scaleRatio = Infinity;
+    for (const [u, pairs] of Object.entries(adjacency)) {
+        for (const [v, weight] of pairs) {
+            const a = coords[u];
+            const b = coords[v];
+            if (!a || !b) continue;
+            const distance = Math.hypot(a[0] - b[0], a[1] - b[1]);
+            if (distance > 0) scaleRatio = Math.min(scaleRatio, weight / distance);
+        }
+    }
+    const hScale = Number.isFinite(scaleRatio) ? scaleRatio : 1;
     const epsilons =
         Array.isArray(task.epsilons) && task.epsilons.length > 0
             ? task.epsilons.map(Number)
@@ -200,7 +212,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let bestF = Number.POSITIVE_INFINITY;
             let bestH = Number.POSITIVE_INFINITY;
             for (const v of open) {
-                const h = heuristic(coords, v, goal);
+                const h = heuristic(coords, v, goal, hScale);
                 const f = (g.get(v) as number) + epsilon * h;
                 if (f < bestF - 1e-12 || (Math.abs(f - bestF) <= 1e-12 && h < bestH)) {
                     bestF = f;

@@ -117,6 +117,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
         for (const v of adjacency[u] ?? []) {
+            // Paths must start at `start`; ignore edges that flow back into it.
+            if (v === start) continue;
             ways.set(v, (ways.get(v) as number) + (ways.get(u) as number));
             setE(u, v, "active");
         }

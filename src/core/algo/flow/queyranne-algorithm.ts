@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const edgeIds = clean
         .filter(([a, b]) => a !== b)
-        .map(([a, b, w]) => ({ a, b, w, id: `edge-${a}-${b}` }));
+        .map(([a, b, w], index) => ({ a, b, w, id: `edge-${a}-${b}-${index}` }));
 
     let bestValue = Infinity;
     let bestSide = new Array<boolean>(n).fill(false);

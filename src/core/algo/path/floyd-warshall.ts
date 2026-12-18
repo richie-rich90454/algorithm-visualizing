@@ -100,7 +100,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         D: [["C", 5]],
     };
-    const vertices = task.vertices ?? ["A", "B", "C", "D"];
+    const vertices = task.vertices ?? [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph).flatMap((neighbors) => neighbors.map(([v]) => v)),
+        ]),
+    ];
 
     const n = vertices.length;
 
@@ -115,7 +120,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const [to, weight] of neighbors) {
             const toIndex = vertices.indexOf(to);
             if (fromIndex >= 0 && toIndex >= 0) {
-                dist[fromIndex][toIndex] = weight;
+                dist[fromIndex]![toIndex] = Math.min(
+                    dist[fromIndex]?.[toIndex] ?? Infinity,
+                    weight,
+                );
             }
         }
     }

@@ -117,7 +117,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let guard = 0;
     for (;;) {
         guard += 1;
-        if (guard > 12) break;
+        // Safety cap far above any natural run: the buckets always drain first.
+        if (guard > 100000) break;
         const keys = [...buckets.keys()].filter((k) => (buckets.get(k) as Set<string>).size > 0);
         if (keys.length === 0) break;
         const b = Math.min(...keys);

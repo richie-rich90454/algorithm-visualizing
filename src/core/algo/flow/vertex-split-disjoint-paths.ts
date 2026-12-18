@@ -167,15 +167,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         k += 1;
         if (step > 11) break;
     }
+    const cleaned = f.paths.map((p) => clean(p).join("-"));
     yield {
         ...FR(
             step++,
             N(verts),
             ME(show, new Map(), true),
-            `Maximum ${f.value} vertex-disjoint paths: 0-1-3 and 0-2-3.`,
+            `Maximum ${f.value} vertex-disjoint path(s)${cleaned.length > 0 ? `: ${cleaned.join(" and ")}` : ""}.`,
             4,
         ),
-        meta: { count: f.value, paths: f.paths.map((p) => clean(p).join("-")) },
+        meta: { count: f.value, paths: cleaned },
     };
 }
 
