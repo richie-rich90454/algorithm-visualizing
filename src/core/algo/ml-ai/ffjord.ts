@@ -57,13 +57,14 @@ function gaussian(next: () => number): number {
 /** Hutchinson trace estimate: average of epsilon-transpose times A times epsilon. */
 export function hutchinsonTrace(matrix: number[][], samples: number, seed: number): number {
     const next = uniformGen(seed);
+    const nSamples = Math.max(0, Math.floor(samples));
     let total = 0;
-    for (let s = 0; s < samples; s += 1) {
+    for (let s = 0; s < nSamples; s += 1) {
         const eps = matrix.map(() => gaussian(next));
         const product = matVec(matrix, eps);
         total += eps.reduce((sum, value, i) => sum + value * (product[i] ?? 0), 0);
     }
-    return total / Math.max(1, samples);
+    return total / Math.max(1, nSamples);
 }
 
 /** Integrate a linear continuous flow, tracking the log-density change. */
@@ -76,12 +77,13 @@ export function ffjordFlow(
     seed: number,
 ): { trajectory: number[][]; logp: number; trace: number; logps: number[] } {
     const trace = hutchinsonTrace(matrix, traceSamples, seed);
-    const h = totalTime / Math.max(1, steps);
+    const nSteps = Math.max(0, Math.floor(steps));
+    const h = totalTime / Math.max(1, nSteps);
     const trajectory: number[][] = [x0];
     const logps: number[] = [0];
     let x = x0;
     let logp = 0;
-    for (let i = 0; i < steps; i += 1) {
+    for (let i = 0; i < nSteps; i += 1) {
         const dx = matVec(matrix, x).map((value) => h * value);
         x = x.map((value, j) => value + (dx[j] ?? 0));
         logp -= trace * h;

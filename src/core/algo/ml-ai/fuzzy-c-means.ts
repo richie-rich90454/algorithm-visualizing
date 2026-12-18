@@ -22,7 +22,9 @@ interface FcmInput {
 
 function initialMemberships(n: number, c: number): number[][] {
     return Array.from({ length: n }, (_unused, i) =>
-        Array.from({ length: c }, (_u, j) => (j === i % c ? 0.8 : 0.2 / Math.max(1, c - 1))),
+        c === 1
+            ? [1]
+            : Array.from({ length: c }, (_u, j) => (j === i % c ? 0.8 : 0.2 / Math.max(1, c - 1))),
     );
 }
 

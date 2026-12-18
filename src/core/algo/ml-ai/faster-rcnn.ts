@@ -127,8 +127,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ]
     ).map((row) => [...row]);
     const roi: Box = [...(task.roi ?? [0.5, 0.5, 3.5, 3.5])] as Box;
-    const pooledSize: [number, number] = task.pooledSize ?? [2, 2];
-    const topN = Math.max(1, Math.floor(task.topN ?? 2));
+    const requested = task.pooledSize ?? [2, 2];
+    const pooledSize: [number, number] = [
+        Math.min(64, Math.max(1, Math.floor(requested[0]) || 1)),
+        Math.min(64, Math.max(1, Math.floor(requested[1]) || 1)),
+    ];
+    const topN = Math.max(
+        1,
+        typeof task.topN === "number" && Number.isFinite(task.topN) ? Math.floor(task.topN) : 2,
+    );
     const ranked = topProposals(proposals, topN);
     const pooled = roiPool(featureMap, roi, pooledSize[0], pooledSize[1]);
     const rows = Math.max(ranked.length, pooled.length);

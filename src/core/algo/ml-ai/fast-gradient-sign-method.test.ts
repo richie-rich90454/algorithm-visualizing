@@ -94,6 +94,14 @@ describe("Fast Gradient Sign Method", () => {
         (meta["perturbation"] as number[]).forEach((v) => expect(v).toBe(0));
     });
 
+    it("keeps adversarial examples finite when the input is wider than the weights", () => {
+        const meta = [...mod.run({ x: [0.5, 0.5, 0.5, 0.5], epsilon: 0.1 })].at(-1)!.meta;
+        const adversarial = meta["adversarial"] as number[];
+        expect(adversarial).toHaveLength(4);
+        adversarial.forEach((value) => expect(Number.isFinite(value)).toBe(true));
+        expect((meta["perturbation"] as number[]).length).toBe(4);
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;

@@ -50,7 +50,7 @@ export function glaForward(
         const query = queries[t] ?? [];
         const gate = forgetGates[t] ?? [];
         state = state.map((row, i) =>
-            row.map((cell, j) => cell * (gate[i] ?? 0) + (key[i] ?? 0) * (value[j] ?? 0)),
+            row.map((cell, j) => cell * (gate[i] ?? 1) + (key[i] ?? 0) * (value[j] ?? 0)),
         );
         const output = Array.from({ length: dv }, (_, j) =>
             state.reduce((sum, row, i) => sum + row[j]! * (query[i] ?? 0), 0),

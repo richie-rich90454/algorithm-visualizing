@@ -53,10 +53,13 @@ describe("FedAdam", () => {
     });
 
     it("averages client deltas correctly", () => {
-        const avg = averageClientDeltas([0, 0], [
-            [1, 2],
-            [3, 4],
-        ]);
+        const avg = averageClientDeltas(
+            [0, 0],
+            [
+                [1, 2],
+                [3, 4],
+            ],
+        );
         expect(avg[0]).toBeCloseTo(2, 10);
         expect(avg[1]).toBeCloseTo(3, 10);
         expect(averageClientDeltas([1, 1], []).join(",")).toBe("0,0");
@@ -68,9 +71,37 @@ describe("FedAdam", () => {
     });
 
     it("produces well-formed frames and terminates", () => {
-        const input = mod.defaultInput as { globalWeights: number[] };
+        const input = mod.defaultInput as {
+            globalWeights: number[];
+            clientDeltas: number[][];
+            learningRate: number;
+            beta1: number;
+            beta2: number;
+            tau: number;
+            rounds: number;
+        };
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames, input.globalWeights.length);
+        let expected = [...input.globalWeights];
+        let m = input.globalWeights.map(() => 0);
+        let v = input.globalWeights.map(() => 0);
+        const delta = input.globalWeights.map(
+            (_w, d) =>
+                input.clientDeltas.reduce((sum, client) => sum + (client[d] ?? 0), 0) /
+                input.clientDeltas.length,
+        );
+        for (let t = 1; t <= input.rounds; t += 1) {
+            m = m.map((mv, i) => input.beta1 * mv + (1 - input.beta1) * (delta[i] ?? 0));
+            v = v.map((vv, i) => input.beta2 * vv + (1 - input.beta2) * (delta[i] ?? 0) ** 2);
+            expected = expected.map(
+                (w, i) =>
+                    w +
+                    (input.learningRate * (m[i]! / (1 - input.beta1 ** t))) /
+                        (Math.sqrt(v[i]! / (1 - input.beta2 ** t)) + input.tau),
+            );
+        }
+        const finalWeights = frames[frames.length - 1]!.meta["weights"] as number[];
+        expected.forEach((value, i) => expect(finalWeights[i]).toBeCloseTo(value, 10));
         const gen = mod.run(mod.defaultInput);
         let count = 0;
         for (const _f of gen) count += 1;

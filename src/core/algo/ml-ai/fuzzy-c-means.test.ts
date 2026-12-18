@@ -102,6 +102,17 @@ describe("Fuzzy C-means", () => {
         }
     });
 
+    it("keeps the single-cluster membership a valid probability vector", () => {
+        const frames = [...mod.run({ ...input, clusters: 1 })];
+        checkFrames(frames, input.points.length, 1);
+        for (const frame of frames) {
+            const u = frame.meta["memberships"] as number[];
+            for (let i = 0; i < input.points.length; i += 1) {
+                expect(u[i]).toBe(1);
+            }
+        }
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;

@@ -52,13 +52,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : [1, -1, 0.5];
     const bias = typeof task.bias === "number" ? task.bias : 0;
     const label = typeof task.label === "number" ? task.label : 1;
-    const epsilon = Math.max(0, task.epsilon ?? 0.2);
+    const epsilon =
+        typeof task.epsilon === "number" && Number.isFinite(task.epsilon)
+            ? Math.max(0, task.epsilon)
+            : 0.2;
     const d = x.length;
 
     const scoreBefore = scoreOf(x, weights, bias);
     const errorBefore = scoreBefore - label;
     const lossBefore = 0.5 * errorBefore * errorBefore;
-    const gradient = weights.map((w) => errorBefore * w);
+    const gradient = x.map((_value, i) => errorBefore * (weights[i] ?? 0));
     const perturbation = gradient.map((g) => (g > 0 ? epsilon : g < 0 ? -epsilon : 0));
     const adversarial = x.map((value, i) => value + perturbation[i]!);
     const scoreAfter = scoreOf(adversarial, weights, bias);

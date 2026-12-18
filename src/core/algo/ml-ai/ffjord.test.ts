@@ -69,6 +69,16 @@ describe("FFJORD", () => {
         expect(flow.logps[0]).toBe(0);
     });
 
+    it("integrates only whole steps and accumulates the trace linearly", () => {
+        const A = [
+            [-2, 0],
+            [0, -0.5],
+        ];
+        const flow = ffjordFlow(A, [1, 2], 1, 3.7, 100, 7);
+        expect(flow.trajectory).toHaveLength(4);
+        flow.logps.forEach((value, i) => expect(value).toBeCloseTo(-flow.trace * (i / 3), 10));
+    });
+
     it("emits well-formed frames consistent with the reference", () => {
         const input = mod.defaultInput as {
             matrix: number[][];

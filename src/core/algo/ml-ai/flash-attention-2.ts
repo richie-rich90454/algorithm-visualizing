@@ -111,10 +111,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.isArray(task.K) && task.K.length > 0 ? task.K.map((r) => [...r]) : base.K;
     const V: number[][] =
         Array.isArray(task.V) && task.V.length > 0 ? task.V.map((r) => [...r]) : base.V;
-    const block = Math.max(
-        1,
-        Math.min(typeof task.block === "number" ? Math.trunc(task.block) : 2, K.length),
-    );
+    const rawBlock =
+        typeof task.block === "number" && Number.isFinite(task.block) ? Math.trunc(task.block) : 2;
+    const block = Math.max(1, Math.min(rawBlock, K.length));
     const n = Q.length;
     const d = K[0]?.length ?? 1;
     const dv = V[0]?.length ?? 1;

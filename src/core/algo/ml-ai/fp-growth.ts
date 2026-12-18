@@ -49,6 +49,9 @@ interface FpInput {
     minSupport?: number;
 }
 
+// shortcut: mining stops at this many itemsets to bound frame output; raise it if a full enumeration is needed.
+const MAX_ITEMSETS = 5000;
+
 function normalizeTransactions(value: unknown): string[][] {
     if (!Array.isArray(value)) {
         return [
@@ -178,9 +181,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(0, `FP-Growth on ${transactions.length} transactions with minimum support ${minSupport}.`, {
-        extra: { itemUniverse: [...new Set(transactions.flat())].sort() },
-    });
+    yield emit(
+        0,
+        `FP-Growth on ${transactions.length} transactions with minimum support ${minSupport}.`,
+        {
+            extra: { itemUniverse: [...new Set(transactions.flat())].sort() },
+        },
+    );
 
     const counts = new Map<string, number>();
     for (const transaction of transactions) {
@@ -199,16 +206,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const diff = (counts.get(b) ?? 0) - (counts.get(a) ?? 0);
         return diff !== 0 ? diff : a < b ? -1 : a > b ? 1 : 0;
     });
-    yield emit(2, `Kept ${frequent.length} frequent items and ordered them by descending support.`, {
-        extra: { frequentItems: insertionOrder },
-    });
+    const orderRank = new Map<string, number>(insertionOrder.map((item, index) => [item, index]));
+    yield emit(
+        2,
+        `Kept ${frequent.length} frequent items and ordered them by descending support.`,
+        {
+            extra: { frequentItems: insertionOrder },
+        },
+    );
 
     for (let t = 0; t < transactions.length; t += 1) {
-        const ordered = transactions[t]!.filter((item) => frequent.includes(item));
+        const ordered = transactions[t]!.filter((item) => frequent.includes(item)).sort(
+            (a, b) => (orderRank.get(a) ?? 0) - (orderRank.get(b) ?? 0),
+        );
         const created = new Set<number>();
         let cursor = 0;
         for (const item of ordered) {
-            const existing = nodes[cursor]!.children.find((childId) => nodes[childId]!.item === item);
+            const existing = nodes[cursor]!.children.find(
+                (childId) => nodes[childId]!.item === item,
+            );
             if (existing !== undefined) {
                 nodes[existing]!.count += 1;
                 cursor = existing;
@@ -232,11 +248,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    const orderRank = new Map<string, number>(insertionOrder.map((item, index) => [item, index]));
-
     // The initial conditional base is every transaction path in insertion order.
     const initialPaths: PathRecord[] = transactions
-        .map((transaction) => transaction.filter((item) => frequent.includes(item)))
+        .map((transaction) =>
+            transaction
+                .filter((item) => frequent.includes(item))
+                .sort((a, b) => (orderRank.get(a) ?? 0) - (orderRank.get(b) ?? 0)),
+        )
         .filter((items) => items.length > 0)
         .map((items) => ({ items, count: 1 }));
 
@@ -252,6 +270,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
 
         for (const item of candidates) {
+            if (itemsets.length >= MAX_ITEMSETS) return;
             const support = baseCounts.get(item) ?? 0;
             const rawBase = base
                 .filter((path) => path.items.includes(item))
@@ -261,66 +280,102 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }));
             const baseItems = new Set(rawBase.flatMap((path) => path.items));
 
-            yield emit(4, `Collect the conditional pattern base of ${item}: ${rawBase.length} prefix paths, support ${support}.`, {
-                prefix,
-                currentItem: item,
-                baseItems,
-                extra: {
-                    conditionalBase: rawBase.map((path) => `${path.items.join("+") || "(root)"}:${path.count}`),
+            yield emit(
+                4,
+                `Collect the conditional pattern base of ${item}: ${rawBase.length} prefix paths, support ${support}.`,
+                {
+                    prefix,
+                    currentItem: item,
+                    baseItems,
+                    extra: {
+                        conditionalBase: rawBase.map(
+                            (path) => `${path.items.join("+") || "(root)"}:${path.count}`,
+                        ),
+                    },
                 },
-            });
+            );
 
             const conditionalCounts = new Map<string, number>();
             for (const path of rawBase) {
                 for (const ancestor of path.items) {
-                    conditionalCounts.set(ancestor, (conditionalCounts.get(ancestor) ?? 0) + path.count);
+                    conditionalCounts.set(
+                        ancestor,
+                        (conditionalCounts.get(ancestor) ?? 0) + path.count,
+                    );
                 }
             }
             const surviving = rawBase
                 .map((path) => ({
-                    items: path.items.filter((ancestor) => (conditionalCounts.get(ancestor) ?? 0) >= minSupport),
+                    items: path.items.filter(
+                        (ancestor) => (conditionalCounts.get(ancestor) ?? 0) >= minSupport,
+                    ),
                     count: path.count,
                 }))
                 .filter((path) => path.items.length > 0);
             const survivingCounts = new Map<string, number>();
             for (const path of surviving) {
                 for (const ancestor of path.items) {
-                    survivingCounts.set(ancestor, (survivingCounts.get(ancestor) ?? 0) + path.count);
+                    survivingCounts.set(
+                        ancestor,
+                        (survivingCounts.get(ancestor) ?? 0) + path.count,
+                    );
                 }
             }
-            const survivingItems = [...survivingCounts.entries()].sort((a, b) => (orderRank.get(a[0]) ?? 0) - (orderRank.get(b[0]) ?? 0));
+            const survivingItems = [...survivingCounts.entries()].sort(
+                (a, b) => (orderRank.get(a[0]) ?? 0) - (orderRank.get(b[0]) ?? 0),
+            );
 
-            yield emit(5, `Prune the base of ${item}: discard ancestors below ${minSupport} occurrences.`, {
-                prefix,
-                currentItem: item,
-                baseItems: new Set(survivingItems.map(([ancestor]) => ancestor)),
-                extra: {
-                    conditionalCounts: [...conditionalCounts.entries()].sort((a, b) => (orderRank.get(a[0]) ?? 0) - (orderRank.get(b[0]) ?? 0)),
-                    survivingPaths: surviving.map((path) => `${path.items.join("+") || "(root)"}:${path.count}`),
+            yield emit(
+                5,
+                `Prune the base of ${item}: discard ancestors below ${minSupport} occurrences.`,
+                {
+                    prefix,
+                    currentItem: item,
+                    baseItems: new Set(survivingItems.map(([ancestor]) => ancestor)),
+                    extra: {
+                        conditionalCounts: [...conditionalCounts.entries()].sort(
+                            (a, b) => (orderRank.get(a[0]) ?? 0) - (orderRank.get(b[0]) ?? 0),
+                        ),
+                        survivingPaths: surviving.map(
+                            (path) => `${path.items.join("+") || "(root)"}:${path.count}`,
+                        ),
+                    },
                 },
-            });
+            );
 
-            yield emit(6, `Build the conditional FP-tree of ${item}: ${survivingItems.length} items survive.`, {
-                prefix,
-                currentItem: item,
-                baseItems: new Set(survivingItems.map(([ancestor]) => ancestor)),
-                extra: { conditionalTree: survivingItems },
-            });
+            yield emit(
+                6,
+                `Build the conditional FP-tree of ${item}: ${survivingItems.length} items survive.`,
+                {
+                    prefix,
+                    currentItem: item,
+                    baseItems: new Set(survivingItems.map(([ancestor]) => ancestor)),
+                    extra: { conditionalTree: survivingItems },
+                },
+            );
 
             const newPrefix = [...prefix, item];
-            yield emit(7, `Recurse on the suffix ${newPrefix.join(", ")} to extend it with deeper items.`, {
-                prefix: newPrefix,
-                currentItem: item,
-                baseItems: new Set(survivingItems.map(([ancestor]) => ancestor)),
-            });
+            yield emit(
+                7,
+                `Recurse on the suffix ${newPrefix.join(", ")} to extend it with deeper items.`,
+                {
+                    prefix: newPrefix,
+                    currentItem: item,
+                    baseItems: new Set(survivingItems.map(([ancestor]) => ancestor)),
+                },
+            );
 
             itemsets.push(newPrefix.join("|"));
             itemsetSupports.push(support);
-            yield emit(7, `Record frequent itemset {${newPrefix.join(", ")}} with support ${support}.`, {
-                prefix: newPrefix,
-                currentItem: item,
-                baseItems: new Set(survivingItems.map(([ancestor]) => ancestor)),
-            });
+            yield emit(
+                7,
+                `Record frequent itemset {${newPrefix.join(", ")}} with support ${support}.`,
+                {
+                    prefix: newPrefix,
+                    currentItem: item,
+                    baseItems: new Set(survivingItems.map(([ancestor]) => ancestor)),
+                },
+            );
 
             yield* mine(newPrefix, surviving);
         }
@@ -328,10 +383,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield* mine([], initialPaths);
 
-    yield emit(8, `Done: found ${itemsets.length} frequent itemsets with support at least ${minSupport}.`, {
-        final: true,
-        extra: { frequentCount: itemsets.length },
-    });
+    yield emit(
+        8,
+        `Done: found ${itemsets.length} frequent itemsets with support at least ${minSupport}.`,
+        {
+            final: true,
+            extra: { frequentCount: itemsets.length, capped: itemsets.length >= MAX_ITEMSETS },
+        },
+    );
 }
 
 const module: AlgorithmModule = {

@@ -76,7 +76,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const d = tokens[0]?.length ?? 2;
     const dk = d;
     const seed = typeof task.seed === "number" ? Math.trunc(task.seed) : 11;
-    const tileK = Math.max(1, Math.min(Math.trunc(task.tileK ?? 2), n));
+    const rawTile =
+        typeof task.tileK === "number" && Number.isFinite(task.tileK) ? Math.trunc(task.tileK) : 2;
+    const tileK = Math.max(1, Math.min(rawTile, n));
     const next = weightStream(seed);
 
     const Wq = Array.from({ length: d }, () => Array.from({ length: dk }, next));
@@ -259,7 +261,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Add this tile's exponentials to the normalizer l = ${l.map((x) => x.toFixed(3)).join(", ")} and the weighted values to the accumulator.`,
                 codeLineNumber: 5,
                 layout: "matrix",
-                meta: { rows: n, cols: n, n, dk, tileK, rowSum: l, revealed: ks },
+                meta: { rows: n, cols: n, n, dk, tileK, rowSum: [...l], revealed: ks },
             };
             step += 1;
         }
@@ -283,7 +285,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 out: [],
                 revealed: ke,
                 rowMax: m.map((x) => (Number.isFinite(x) ? x : 0)),
-                rowSum: l,
+                rowSum: [...l],
             },
         };
         step += 1;
@@ -311,7 +313,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             out: out.flat(),
             referenceOut: refOut.flat(),
             revealed: n,
-            rowSum: l,
+            rowSum: [...l],
         },
     };
     step += 1;
@@ -334,7 +336,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             out: out.flat(),
             referenceOut: refOut.flat(),
             revealed: n,
-            rowSum: l,
+            rowSum: [...l],
             done: true,
         },
     };
