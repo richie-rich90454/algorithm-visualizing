@@ -80,22 +80,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const id of ids) kids.set(id, []);
     for (const [c, p] of pm) if (p && kids.has(p)) kids.get(p)?.push(c);
     const root = ids.find((id) => !pm.get(id)) ?? ids[0]!;
+    const walked = new Set<string>();
     const walk = (u: string, d: number): void => {
+        if (walked.has(u)) return;
+        walked.add(u);
         depth.set(u, d);
         tin.set(u, timer++);
         for (const v of kids.get(u) ?? []) walk(v, d + 1);
     };
     walk(root, 0);
     const lca = (a: string, b: string): string => {
-        let x = a,
-            y = b;
-        while ((depth.get(x) ?? 0) > (depth.get(y) ?? 0)) x = pm.get(x) ?? root;
-        while ((depth.get(y) ?? 0) > (depth.get(x) ?? 0)) y = pm.get(y) ?? root;
-        while (x !== y) {
-            x = pm.get(x) ?? root;
-            y = pm.get(y) ?? root;
+        const seen = new Set<string>();
+        let cursor: string | null = a;
+        let guard = ids.length + 2;
+        while (cursor !== null && guard-- > 0 && !seen.has(cursor)) {
+            seen.add(cursor);
+            cursor = pm.get(cursor) ?? null;
         }
-        return x;
+        const seenB = new Set<string>();
+        cursor = b;
+        guard = ids.length + 2;
+        while (cursor !== null && guard-- > 0 && !seenB.has(cursor)) {
+            if (seen.has(cursor)) return cursor;
+            seenB.add(cursor);
+            cursor = pm.get(cursor) ?? null;
+        }
+        return root;
     };
     yield frame(`Virtual tree – important nodes: ${imp.join(", ")}.`, 0, { important: imp });
     step += 1;
@@ -161,24 +171,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 const module: AlgorithmModule = {
     education: {
-        "intuition": "A virtual tree is a compact tree that keeps only a set of important nodes plus the lowest common ancestors needed to connect them. It preserves the ancestry relationships among those nodes while shrinking a large tree down to O(k) relevant vertices.",
-        "invariants": [
+        intuition:
+            "A virtual tree is a compact tree that keeps only a set of important nodes plus the lowest common ancestors needed to connect them. It preserves the ancestry relationships among those nodes while shrinking a large tree down to O(k) relevant vertices.",
+        invariants: [
             "Every important node appears in the virtual tree.",
             "The LCA of any two important nodes is included when needed to connect them.",
-            "Ancestry order among kept nodes matches the original tree."
+            "Ancestry order among kept nodes matches the original tree.",
         ],
-        "correctness": "Sorting important nodes by Euler entry time and inserting LCAs of neighboring pairs captures every branching point needed to connect them, because the LCA of a set of nodes appears as the LCA of some adjacent pair in that order. Rewiring parent links to skip non-kept nodes then yields a tree whose induced relationships among important nodes match the original, so any query expressible on those nodes gives the same answer on the virtual tree.",
-        "complexityRationale": "Sorting k important nodes costs O(k log k), and building LCAs plus the compact tree is linear in the number of kept nodes, giving O(k log k) time and O(k) space.",
-        "uses": [
+        correctness:
+            "Sorting important nodes by Euler entry time and inserting LCAs of neighboring pairs captures every branching point needed to connect them, because the LCA of a set of nodes appears as the LCA of some adjacent pair in that order. Rewiring parent links to skip non-kept nodes then yields a tree whose induced relationships among important nodes match the original, so any query expressible on those nodes gives the same answer on the virtual tree.",
+        complexityRationale:
+            "Sorting k important nodes costs O(k log k), and building LCAs plus the compact tree is linear in the number of kept nodes, giving O(k log k) time and O(k) space.",
+        uses: [
             "Answering queries on a small subset of tree nodes",
             "Compressing large trees for DP over marked vertices",
-            "Competitive programming multi-query tree problems"
+            "Competitive programming multi-query tree problems",
         ],
-        "references": [
+        references: [
             "Competitive Programming 3, Hall and Li, tree chapter",
-            "CLRS, Introduction to Algorithms, Chapter 22 (lowest common ancestors)"
+            "CLRS, Introduction to Algorithms, Chapter 22 (lowest common ancestors)",
         ],
-        "workedExample": "In a tree rooted at A with children B and C, if B and C are the important nodes, their LCA A is added and edges A-B and A-C are kept. The virtual tree has exactly three nodes and preserves their original relationships."
+        workedExample:
+            "In a tree rooted at A with children B and C, if B and C are the important nodes, their LCA A is added and edges A-B and A-C are kept. The virtual tree has exactly three nodes and preserves their original relationships.",
     },
 
     id: "virtual-tree",

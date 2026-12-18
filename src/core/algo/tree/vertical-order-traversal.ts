@@ -32,7 +32,14 @@
  *     geometric, not key order.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 import { makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface TreeNodeSpec {
@@ -59,7 +66,8 @@ const DEFAULT_ROOT = "A";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as VerticalInput | null) ?? {};
-    const rawNodes = Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
+    const rawNodes =
+        Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
     const nodes: Array<{ id: string; left: string | null; right: string | null }> = [];
     const seen = new Set<string>();
     for (const raw of rawNodes) {
@@ -75,7 +83,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
     }
     if (nodes.length === 0) {
-        nodes.push(...DEFAULT_NODES.map((n) => ({ id: n.id as string, left: n.left ?? null, right: n.right ?? null })));
+        nodes.push(
+            ...DEFAULT_NODES.map((n) => ({
+                id: n.id as string,
+                left: n.left ?? null,
+                right: n.right ?? null,
+            })),
+        );
     }
     const ids = nodes.map((n) => n.id);
     const idSet = new Set(ids);
@@ -113,7 +127,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stateOf.set(id, "unvisited");
     }
 
-    const snapshot = (description: string, codeLineNumber: number, meta: Record<string, MetaValue>): VisualFrame => ({
+    const snapshot = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, MetaValue>,
+    ): VisualFrame => ({
         stepNumber: 0,
         entities: baseNodes.map((n) => ({
             ...n,
@@ -132,7 +150,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     let step = 0;
-    const emit = (description: string, codeLineNumber: number, meta: Record<string, MetaValue> = {}): VisualFrame => {
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const frame = snapshot(description, codeLineNumber, meta);
         frame.stepNumber = step;
         step += 1;
@@ -147,6 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const queue: Array<{ id: string; column: number; level: number }> = [];
     const order: string[] = [];
     const visited: string[] = [];
+    const processed = new Set<string>();
     queue.push({ id: root, column: 0, level: 0 });
     columnOf.set(root, 0);
     levelOf.set(root, 0);
@@ -155,9 +178,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     while (queue.length > 0) {
         const current = queue.shift();
-        if (!current) {
+        if (!current || processed.has(current.id)) {
             continue;
         }
+        processed.add(current.id);
         columnOf.set(current.id, current.column);
         levelOf.set(current.id, current.level);
         visited.push(current.id);
@@ -179,17 +203,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             children.push({ id: right, column: current.column + 1 });
         }
         for (const child of children) {
+            if (processed.has(child.id)) {
+                continue;
+            }
             columnOf.set(child.id, child.column);
             levelOf.set(child.id, current.level + 1);
             stateOf.set(child.id, "active");
             queue.push({ id: child.id, column: child.column, level: current.level + 1 });
         }
         if (children.length > 0) {
-            yield emit(
-                `Enqueue ${children.map((c) => `${c.id} at ${c.column}`).join(", ")}.`,
-                3,
-                { queue: queue.map((q) => q.id) },
-            );
+            yield emit(`Enqueue ${children.map((c) => `${c.id} at ${c.column}`).join(", ")}.`, 3, {
+                queue: queue.map((q) => q.id),
+            });
         }
     }
 

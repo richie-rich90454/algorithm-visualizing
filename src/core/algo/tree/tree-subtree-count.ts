@@ -73,9 +73,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const order: string[] = [];
+    const visited = new Set<string>();
     const stack: string[] = [root];
     while (stack.length > 0) {
         const current = stack.pop() as string;
+        if (visited.has(current)) {
+            continue;
+        }
+        visited.add(current);
         order.push(current);
         for (const child of children.get(current) ?? []) {
             stack.push(child);

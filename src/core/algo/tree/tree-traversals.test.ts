@@ -16,4 +16,13 @@ describe("TreeTraversals", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+    it("matches hand-computed traversal orders", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const last = frames[frames.length - 1];
+        expect(last?.meta).toMatchObject({
+            preorder: ["A", "B", "D", "E", "C"],
+            postorder: ["D", "E", "B", "C", "A"],
+            level: ["A", "B", "C", "D", "E"],
+        });
+    });
 });

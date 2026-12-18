@@ -93,9 +93,14 @@ function analyze(parentMap: Map<string, string | null>, ids: string[]): TreeInfo
     for (const root of roots) {
         depth.set(root, 0);
     }
+    const reached = new Set<string>(roots);
     for (let i = 0; i < queue.length; i += 1) {
         const current = queue[i] as string;
         for (const kid of children.get(current) ?? []) {
+            if (reached.has(kid)) {
+                continue;
+            }
+            reached.add(kid);
             depth.set(kid, (depth.get(current) ?? 0) + 1);
             queue.push(kid);
         }
@@ -106,12 +111,14 @@ function analyze(parentMap: Map<string, string | null>, ids: string[]): TreeInfo
 function lca(info: TreeInfo, u: string, v: string): string {
     const seen = new Set<string>();
     let cursor: string | null = u;
-    while (cursor) {
+    while (cursor && !seen.has(cursor)) {
         seen.add(cursor);
         cursor = info.parent.get(cursor) ?? null;
     }
+    const seenV = new Set<string>();
     cursor = v;
-    while (cursor && !seen.has(cursor)) {
+    while (cursor && !seen.has(cursor) && !seenV.has(cursor)) {
+        seenV.add(cursor);
         cursor = info.parent.get(cursor) ?? null;
     }
     return cursor ?? u;
@@ -171,8 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const sharedIds = idsA.filter((id) => idsB.includes(id));
     const leaves =
-        task.leaves ??
-        sharedIds.filter((id) => (infoA.children.get(id) ?? []).length === 0);
+        task.leaves ?? sharedIds.filter((id) => (infoA.children.get(id) ?? []).length === 0);
 
     const prefixA = "a:";
     const prefixB = "b:";
@@ -273,11 +279,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const node of lcasB) {
             mark(eid(prefixB, node), "pivot");
         }
-        yield snap(
-            `Pairwise LCAs in A: ${lcasA.join(", ")}; in B: ${lcasB.join(", ")}.`,
-            2,
-            { triplet: triplet.join(",") },
-        );
+        yield snap(`Pairwise LCAs in A: ${lcasA.join(", ")}; in B: ${lcasB.join(", ")}.`, 2, {
+            triplet: triplet.join(","),
+        });
 
         const topoA = tripletTopology(infoA, triplet);
         const topoB = tripletTopology(infoB, triplet);

@@ -107,6 +107,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const v of chain(term)) kept.add(v);
         steps.push({ term, added });
     }
+    // The root-ward union also keeps ancestors above the terminals' LCA.
+    // Prune non-terminal leaves until only the paths between terminals remain.
+    const neighbors = new Map<string, string[]>(ids.map((id) => [id, []]));
+    for (const id of ids) {
+        const p = parent.get(id);
+        if (p && ids.includes(p)) {
+            neighbors.get(id)?.push(p);
+            neighbors.get(p)?.push(id);
+        }
+    }
+    let prunedAbove = true;
+    while (prunedAbove) {
+        prunedAbove = false;
+        for (const id of [...kept]) {
+            if (terminals.includes(id)) continue;
+            const degree = (neighbors.get(id) ?? []).filter((u) => kept.has(u)).length;
+            if (degree <= 1) {
+                kept.delete(id);
+                prunedAbove = true;
+            }
+        }
+    }
     const hot = new Set<string>();
     for (const id of kept) {
         const p = parent.get(id);
@@ -145,9 +167,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         2,
     );
     step += 1;
-    yield emit(pstates, hot, `Collected ${kept.size} kept node(s) and ${hot.size} Steiner edge(s).`, 3, {
-        steinerEdges: hot.size,
-    });
+    yield emit(
+        pstates,
+        hot,
+        `Collected ${kept.size} kept node(s) and ${hot.size} Steiner edge(s).`,
+        3,
+        {
+            steinerEdges: hot.size,
+        },
+    );
     step += 1;
     const fstates: Record<string, EntityState> = {};
     for (const id of ids)
@@ -163,24 +191,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 const module: AlgorithmModule = {
     education: {
-        "intuition": "The minimal subtree spanning a set of terminal nodes is the union of the paths from each terminal to the root, with branches that lead to no terminal pruned away. Marking ancestors of every terminal keeps exactly the nodes needed to connect them.",
-        "invariants": [
+        intuition:
+            "The minimal subtree spanning a set of terminal nodes is the union of the paths from each terminal to the root, with branches that lead to no terminal pruned away. Marking ancestors of every terminal keeps exactly the nodes needed to connect them.",
+        invariants: [
             "Every terminal is included in the kept set.",
             "Every kept node lies on a path from some terminal to the root or between terminals.",
-            "Nodes and leaves not needed to connect terminals are removed."
+            "Nodes and leaves not needed to connect terminals are removed.",
         ],
-        "correctness": "In a tree the union of the root-to-terminal paths for all terminals contains every simple path between any two terminals, because their lowest common ancestor lies on both paths. Removing branches that contain no terminal cannot disconnect any two terminals, since those branches are dead ends. What remains is the smallest connected subgraph containing all terminals, which is the Steiner subtree for this tree setting.",
-        "complexityRationale": "Marking each terminal's ancestor chain costs O(k*h) where h is the tree height, up to O(n*k); pruning is a single traversal costing O(n). Storage for markers uses O(n) space.",
-        "uses": [
+        correctness:
+            "In a tree the union of the root-to-terminal paths for all terminals contains every simple path between any two terminals, because their lowest common ancestor lies on both paths. Removing branches that contain no terminal cannot disconnect any two terminals, since those branches are dead ends. What remains is the smallest connected subgraph containing all terminals, which is the Steiner subtree for this tree setting.",
+        complexityRationale:
+            "Marking each terminal's ancestor chain costs O(k*h) where h is the tree height, up to O(n*k); pruning is a single traversal costing O(n). Storage for markers uses O(n) space.",
+        uses: [
             "Finding the minimal network connecting given sites",
             "Pruning phylogenetic trees to selected species",
-            "Computing relevant subgraphs in routing"
+            "Computing relevant subgraphs in routing",
         ],
-        "references": [
+        references: [
             "Garey and Johnson, Computers and Intractability, Steiner tree chapter",
-            "Competitive Programming 3, Hall and Li, tree chapter"
+            "Competitive Programming 3, Hall and Li, tree chapter",
         ],
-        "workedExample": "In a tree where terminals D, E, and G lie in one branch and H is an unrelated leaf, the union of their root paths keeps seven nodes and drops H, leaving the smallest subtree that connects all three terminals."
+        workedExample:
+            "In a tree where terminals D, E, and G lie in one branch and H is an unrelated leaf, the union of their root paths keeps seven nodes and drops H, leaving the smallest subtree that connects all three terminals.",
     },
 
     id: "tree-steiner-subtree",

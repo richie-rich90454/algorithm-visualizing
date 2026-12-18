@@ -50,6 +50,16 @@ interface RfInput {
     treeB?: TreeSpec;
 }
 
+const DEFAULT_LEAF_IDS = ["A", "B", "C", "D"];
+const DEFAULT_TREE_A: TreeSpec = {
+    parentMap: { x: null, y: "x", z: "x", A: "y", B: "y", C: "z", D: "z" },
+    ids: ["x", "y", "z", "A", "B", "C", "D"],
+};
+const DEFAULT_TREE_B: TreeSpec = {
+    parentMap: { r: null, x: "r", y: "r", A: "x", C: "x", B: "y", D: "y" },
+    ids: ["r", "x", "y", "A", "C", "B", "D"],
+};
+
 interface Prepared {
     parentMap: Map<string, string | null>;
     ids: string[];
@@ -73,9 +83,14 @@ function prepare(spec: TreeSpec, leafIndex: Map<string, number>): Prepared {
         }
     }
     const order: string[] = [];
+    const seen = new Set<string>();
     const stack = [root];
     while (stack.length > 0) {
         const current = stack.pop() as string;
+        if (seen.has(current)) {
+            continue;
+        }
+        seen.add(current);
         order.push(current);
         for (const child of children.get(current) ?? []) {
             stack.push(child);
@@ -95,15 +110,9 @@ function prepare(spec: TreeSpec, leafIndex: Map<string, number>): Prepared {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RfInput | null) ?? {};
-    const leafIds = task.leafIds ?? ["A", "B", "C", "D"];
-    const treeA: TreeSpec = task.treeA ?? {
-        parentMap: { x: null, y: "x", z: "x", A: "y", B: "y", C: "z", D: "z" },
-        ids: ["x", "y", "z", "A", "B", "C", "D"],
-    };
-    const treeB: TreeSpec = task.treeB ?? {
-        parentMap: { p: null, q: "p", A: "p", C: "p", B: "q", D: "q" },
-        ids: ["p", "q", "A", "C", "B", "D"],
-    };
+    const leafIds = task.leafIds ?? DEFAULT_LEAF_IDS;
+    const treeA: TreeSpec = task.treeA ?? DEFAULT_TREE_A;
+    const treeB: TreeSpec = task.treeB ?? DEFAULT_TREE_B;
 
     const leafIndex = new Map(leafIds.map((id, index) => [id, index]));
     const full = (1 << leafIds.length) - 1;
@@ -163,11 +172,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 edge.state = "active";
             }
             const side = leafIds.filter((_, index) => ((mask >> index) & 1) === 1);
-            yield snap(nodes, edges, `${label}: the edge below ${vertex} carries leaves ${side.join(", ")}.`, 1, {
-                tree: label,
-                child: vertex,
-                leaves: side,
-            });
+            yield snap(
+                nodes,
+                edges,
+                `${label}: the edge below ${vertex} carries leaves ${side.join(", ")}.`,
+                1,
+                {
+                    tree: label,
+                    child: vertex,
+                    leaves: side,
+                },
+            );
 
             const canonical = Math.min(mask, full ^ mask);
             splits.add(String(canonical));
@@ -244,22 +259,16 @@ const module: AlgorithmModule = {
             "C. Semple and M. Steel, Phylogenetics, 2003",
         ],
         workedExample:
-            "On four leaves, tree A resolves AB and CD while tree B resolves AB and ABC. The split AB is shared, so the symmetric difference is CD from A and ABC from B, giving distance 2.",
+            "On four leaves, tree A resolves AB and CD while tree B resolves AC and BD. The trivial single-leaf splits are common and cancel, leaving AB and CD from A versus AC and BD from B, so the symmetric difference is four splits and the distance is 2.",
     },
     id: "robinson-foulds-distance",
     name: "Robinson-Foulds Distance",
     category: "tree",
     complexity: { time: "O(n)", space: "O(n)" },
     defaultInput: {
-        leafIds: ["A", "B", "C", "D"],
-        treeA: {
-            parentMap: { x: null, y: "x", z: "x", A: "y", B: "y", C: "z", D: "z" },
-            ids: ["x", "y", "z", "A", "B", "C", "D"],
-        },
-        treeB: {
-            parentMap: { s: null, q: "s", p: "q", D: "s", C: "q", A: "p", B: "p" },
-            ids: ["s", "q", "p", "A", "B", "C", "D"],
-        },
+        leafIds: DEFAULT_LEAF_IDS,
+        treeA: DEFAULT_TREE_A,
+        treeB: DEFAULT_TREE_B,
     },
     visualType: "tree",
     run,

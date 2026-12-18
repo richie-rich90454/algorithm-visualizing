@@ -16,4 +16,11 @@ describe("VirtualTree", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+    it("builds the hand-computed virtual tree", () => {
+        // Important D, E, F: LCAs are B (for D,E) and A (for E,F).
+        const frames = [...mod.run(mod.defaultInput)];
+        const last = frames[frames.length - 1]!;
+        expect(last.meta.virtual).toEqual(["A", "B", "D", "E", "F"]);
+        expect(last.meta.edges).toBe(4);
+    });
 });
