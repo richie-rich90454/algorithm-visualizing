@@ -164,6 +164,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }, 0);
     // The offset math assumes counter-clockwise edges, so flip clockwise input.
     const polygon = signedArea < 0 ? [...raw].reverse() : raw;
+    if (polygon.length < 3) {
+        yield {
+            stepNumber: 0,
+            entities: [],
+            edges: [],
+            description: "Need at least three vertices – no polygon to inscribe a circle in.",
+            codeLineNumber: 0,
+            layout: "point",
+            meta: { vertices: polygon.length },
+        };
+        return;
+    }
     let lo = 0;
     let hi = 0;
     for (const point of polygon) {

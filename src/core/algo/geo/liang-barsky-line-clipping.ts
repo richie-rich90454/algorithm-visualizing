@@ -74,8 +74,8 @@ function rectCorners(rect: Rect): Pt[] {
 /** The Liang-Barsky generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { p0?: Pt; p1?: Pt; rect?: Partial<Rect> } | null) ?? {};
-    const p0: Pt = task.p0 ?? [-2, -1];
-    const p1: Pt = task.p1 ?? [3, 2];
+    const p0: Pt = [task.p0?.[0] ?? -2, task.p0?.[1] ?? -1];
+    const p1: Pt = [task.p1?.[0] ?? 3, task.p1?.[1] ?? 2];
     const r = task.rect ?? {};
     const rect: Rect = {
         xmin: r.xmin ?? 0,

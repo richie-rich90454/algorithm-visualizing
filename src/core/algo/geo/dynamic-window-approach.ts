@@ -43,10 +43,7 @@ function node(id: string, p: Pt, state: EntityState, label: string): VisualEntit
 
 function windowRange(v: number, max: number, accel: number, dt: number, signed: boolean) {
     const low = signed ? -max : 0;
-    return [
-        Math.max(low, v - accel * dt),
-        Math.min(max, v + accel * dt),
-    ] as [number, number];
+    return [Math.max(low, v - accel * dt), Math.min(max, v + accel * dt)] as [number, number];
 }
 
 function simulate(
@@ -71,7 +68,8 @@ function simulate(
         y += v * dt * Math.sin(theta);
         points.push([x, y]);
         for (const disk of disks) {
-            const clear = Math.hypot(x - disk.center[0], y - disk.center[1]) - disk.radius - robotRadius;
+            const clear =
+                Math.hypot(x - disk.center[0], y - disk.center[1]) - disk.radius - robotRadius;
             if (clear < minClearance) minClearance = clear;
             if (clear < 0) collision = true;
         }
@@ -85,25 +83,26 @@ function simulate(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        start?: Pt;
-        goal?: Pt;
-        heading?: number;
-        obstacles?: Disk[];
-        robotRadius?: number;
-        maxSpeed?: number;
-        maxOmega?: number;
-        accel?: number;
-        angularAccel?: number;
-        dt?: number;
-        horizon?: number;
-        samplesV?: number;
-        samplesOmega?: number;
-        weights?: [number, number, number];
-        maxSteps?: number;
-    } | null) ?? {};
-    const start: Pt = task.start ?? [0, 0];
-    const goal: Pt = task.goal ?? [10, 0];
+    const task =
+        (input as {
+            start?: Pt;
+            goal?: Pt;
+            heading?: number;
+            obstacles?: Disk[];
+            robotRadius?: number;
+            maxSpeed?: number;
+            maxOmega?: number;
+            accel?: number;
+            angularAccel?: number;
+            dt?: number;
+            horizon?: number;
+            samplesV?: number;
+            samplesOmega?: number;
+            weights?: [number, number, number];
+            maxSteps?: number;
+        } | null) ?? {};
+    const start: Pt = [task.start?.[0] ?? 0, task.start?.[1] ?? 0];
+    const goal: Pt = [task.goal?.[0] ?? 10, task.goal?.[1] ?? 0];
     const disks: Disk[] = task.obstacles ?? [{ center: [5, 1.6], radius: 1 }];
     const robotRadius = typeof task.robotRadius === "number" ? task.robotRadius : 0.2;
     const maxSpeed = typeof task.maxSpeed === "number" ? task.maxSpeed : 1;
@@ -113,24 +112,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const dt = typeof task.dt === "number" && task.dt > 0 ? task.dt : 0.5;
     const horizon = typeof task.horizon === "number" ? Math.max(1, Math.floor(task.horizon)) : 6;
     const samplesV = typeof task.samplesV === "number" ? Math.max(2, Math.floor(task.samplesV)) : 4;
-    const samplesOmega = typeof task.samplesOmega === "number" ? Math.max(2, Math.floor(task.samplesOmega)) : 7;
+    const samplesOmega =
+        typeof task.samplesOmega === "number" ? Math.max(2, Math.floor(task.samplesOmega)) : 7;
     const wProgress = (task.weights?.[0] ?? 2) as number;
     const wClearance = (task.weights?.[1] ?? 0.5) as number;
     const wSpeed = (task.weights?.[2] ?? 0.2) as number;
-    const maxSteps = typeof task.maxSteps === "number" ? Math.max(1, Math.floor(task.maxSteps)) : 40;
+    const maxSteps =
+        typeof task.maxSteps === "number" ? Math.max(1, Math.floor(task.maxSteps)) : 40;
 
     const pose: Pose = { x: start[0], y: start[1], theta: task.heading ?? 0, v: 0, omega: 0 };
     const startGoalDistance = Math.hypot(start[0] - goal[0], start[1] - goal[1]);
     const positions: Pt[] = [[pose.x, pose.y]];
     const chosenV: number[] = [];
     const chosenOmega: number[] = [];
-    const records: Array<{ pose: Pose; trajectories: Array<{ points: Pt[]; chosen: boolean }> }> = [];
+    const records: Array<{ pose: Pose; trajectories: Array<{ points: Pt[]; chosen: boolean }> }> =
+        [];
 
     let step = 0;
-    while (step < maxSteps && startGoalDistance > 0 && Math.hypot(pose.x - goal[0], pose.y - goal[1]) > 0.5) {
+    while (
+        step < maxSteps &&
+        startGoalDistance > 0 &&
+        Math.hypot(pose.x - goal[0], pose.y - goal[1]) > 0.5
+    ) {
         const [vLow, vHigh] = windowRange(pose.v, maxSpeed, accel, dt, false);
         const [wLow, wHigh] = windowRange(pose.omega, maxOmega, angularAccel, dt, true);
-        const trajectories: Array<{ points: Pt[]; chosen: boolean; v: number; omega: number; score: number }> = [];
+        const trajectories: Array<{
+            points: Pt[];
+            chosen: boolean;
+            v: number;
+            omega: number;
+            score: number;
+        }> = [];
         let bestScore = -Infinity;
         let bestV = 0;
         let bestOmega = 0;
@@ -138,7 +150,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < samplesV; i += 1) {
             const v = samplesV === 1 ? vLow : vLow + ((vHigh - vLow) * i) / (samplesV - 1);
             for (let j = 0; j < samplesOmega; j += 1) {
-                const omega = samplesOmega === 1 ? wLow : wLow + ((wHigh - wLow) * j) / (samplesOmega - 1);
+                const omega =
+                    samplesOmega === 1 ? wLow : wLow + ((wHigh - wLow) * j) / (samplesOmega - 1);
                 const sim = simulate(pose, v, omega, goal, disks, robotRadius, dt, horizon);
                 const score = sim.collision
                     ? -Infinity
@@ -168,7 +181,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         positions.push([pose.x, pose.y]);
         chosenV.push(bestV);
         chosenOmega.push(bestOmega);
-        records.push({ pose: { ...pose }, trajectories: trajectories.map((t) => ({ points: t.points, chosen: t.chosen })) });
+        records.push({
+            pose: { ...pose },
+            trajectories: trajectories.map((t) => ({ points: t.points, chosen: t.chosen })),
+        });
         step += 1;
     }
 
@@ -183,7 +199,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let j = 0; j < samples; j += 1) {
                 const angle = (2 * Math.PI * j) / samples;
                 entities.push(
-                    node(`o-${k}-${j}`, [disk.center[0] + disk.radius * Math.cos(angle), disk.center[1] + disk.radius * Math.sin(angle)], "error", ""),
+                    node(
+                        `o-${k}-${j}`,
+                        [
+                            disk.center[0] + disk.radius * Math.cos(angle),
+                            disk.center[1] + disk.radius * Math.sin(angle),
+                        ],
+                        "error",
+                        "",
+                    ),
                 );
                 edges.push({
                     id: `oe-${k}-${j}`,
@@ -222,13 +246,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rings = ringEntities();
     let frameStep = 0;
 
-    const frameFor = (record: { pose: Pose; trajectories: Array<{ points: Pt[]; chosen: boolean }> } | null, done: boolean, line?: number, note?: string): VisualFrame => {
-        const entities: VisualEntity[] = [...rings.entities, node("start", start, "pivot", "S"), node("goal", goal, "sorted", "G")];
+    const frameFor = (
+        record: { pose: Pose; trajectories: Array<{ points: Pt[]; chosen: boolean }> } | null,
+        done: boolean,
+        line?: number,
+        note?: string,
+    ): VisualFrame => {
+        const entities: VisualEntity[] = [
+            ...rings.entities,
+            node("start", start, "pivot", "S"),
+            node("goal", goal, "sorted", "G"),
+        ];
         const edges: VisualEdge[] = [...rings.edges];
-        positions.slice(0, done ? positions.length : (record ? -1 : 1)).forEach((p, i) => {
+        positions.slice(0, done ? positions.length : record ? -1 : 1).forEach((p, i) => {
             entities.push(node(`path-${i}`, p, "visited", ""));
             if (i > 0) {
-                edges.push({ id: `path-e-${i}`, sourceId: `path-${i - 1}`, targetId: `path-${i}`, label: "", state: "path" as EntityState, directed: false });
+                edges.push({
+                    id: `path-e-${i}`,
+                    sourceId: `path-${i - 1}`,
+                    targetId: `path-${i}`,
+                    label: "",
+                    state: "path" as EntityState,
+                    directed: false,
+                });
             }
         });
         if (record) {
@@ -241,7 +281,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                             sourceId: `t-${t}-${k - 1}`,
                             targetId: `t-${t}-${k}`,
                             label: "",
-                            state: traj.chosen ? "active" as EntityState : "unvisited" as EntityState,
+                            state: traj.chosen
+                                ? ("active" as EntityState)
+                                : ("unvisited" as EntityState),
                             directed: false,
                         });
                     }
@@ -253,9 +295,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: frameStep,
             entities,
             edges,
-            description: note ?? (done
-                ? `Done: ${step} step(s), goal ${reached ? "reached" : "not reached"}, final distance ${finalGoalDistance.toFixed(2)}.`
-                : `DWA step: sampled ${samplesV * samplesOmega} velocities, executed the best collision-free one.`),
+            description:
+                note ??
+                (done
+                    ? `Done: ${step} step(s), goal ${reached ? "reached" : "not reached"}, final distance ${finalGoalDistance.toFixed(2)}.`
+                    : `DWA step: sampled ${samplesV * samplesOmega} velocities, executed the best collision-free one.`),
             codeLineNumber: line ?? (done ? 4 : 2),
             layout: "point",
             meta: baseMeta(records.length),
@@ -266,14 +310,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     frameStep += 1;
     const samples = Math.min(14, Math.max(1, records.length));
     for (let k = 0; k < samples; k += 1) {
-        const index = Math.min(records.length - 1, Math.floor(((k + 1) * records.length) / samples));
+        const index = Math.min(
+            records.length - 1,
+            Math.floor(((k + 1) * records.length) / samples),
+        );
         const record = records[index];
         if (record) {
-            yield frameFor(record, false, 1, `Sampled ${record.trajectories.length} trajectory(ies) in the dynamic window.`);
+            yield frameFor(
+                record,
+                false,
+                1,
+                `Sampled ${record.trajectories.length} trajectory(ies) in the dynamic window.`,
+            );
             frameStep += 1;
             yield frameFor(record, false);
             frameStep += 1;
-            yield frameFor(record, false, 3, `Executed the best velocity; pose now (${record.pose.x.toFixed(2)}, ${record.pose.y.toFixed(2)}).`);
+            yield frameFor(
+                record,
+                false,
+                3,
+                `Executed the best velocity; pose now (${record.pose.x.toFixed(2)}, ${record.pose.y.toFixed(2)}).`,
+            );
             frameStep += 1;
         }
     }

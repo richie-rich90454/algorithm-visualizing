@@ -89,8 +89,8 @@ function node(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { from?: Pt; to?: Pt; radius?: number } | null) ?? {};
-    const from: Pt = task.from ?? [40.7128, -74.006];
-    const to: Pt = task.to ?? [51.5074, -0.1278];
+    const from: Pt = [task.from?.[0] ?? 40.7128, task.from?.[1] ?? -74.006];
+    const to: Pt = [task.to?.[0] ?? 51.5074, task.to?.[1] ?? -0.1278];
     const radius = typeof task.radius === "number" ? task.radius : 6371;
     const toRad = (degrees: number): number => (degrees * Math.PI) / 180;
     let step = 0;

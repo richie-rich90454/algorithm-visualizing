@@ -76,7 +76,9 @@ function makeEdges(points: Point[], visible: boolean[][], path: number[] = []): 
     const edges: VisualEdge[] = [];
     const pathPairs = new Set<string>();
     for (let i = 0; i < path.length - 1; i += 1) {
-        pathPairs.add(`${Math.min(path[i] as number, path[i + 1] as number)}-${Math.max(path[i] as number, path[i + 1] as number)}`);
+        pathPairs.add(
+            `${Math.min(path[i] as number, path[i + 1] as number)}-${Math.max(path[i] as number, path[i + 1] as number)}`,
+        );
     }
     for (let i = 0; i < points.length; i += 1) {
         for (let j = i + 1; j < points.length; j += 1) {
@@ -100,8 +102,8 @@ function makeEdges(points: Point[], visible: boolean[][], path: number[] = []): 
 /** The euclidean shortest path generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { start?: Point; goal?: Point; obstacles?: Point[] } | null) ?? {};
-    const start: Point = task.start ?? [0, 0];
-    const goal: Point = task.goal ?? [6, 0];
+    const start: Point = [task.start?.[0] ?? 0, task.start?.[1] ?? 0];
+    const goal: Point = [task.goal?.[0] ?? 6, task.goal?.[1] ?? 0];
     const obstacles: Point[] = task.obstacles ?? [
         [2, 1],
         [3, -1],
@@ -194,7 +196,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!visible[u]?.[v] || visited[v]) {
                 continue;
             }
-            const candidate = (dist[u] as number) + distance(points[u] as Point, points[v] as Point);
+            const candidate =
+                (dist[u] as number) + distance(points[u] as Point, points[v] as Point);
             if (candidate < (dist[v] as number)) {
                 dist[v] = candidate;
                 prev[v] = u;

@@ -152,6 +152,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    if (new Set(controls.map((p) => `${p[0]},${p[1]}`)).size < n) {
+        yield {
+            stepNumber: step,
+            ...snapshot(),
+            description: "Control points must be distinct – duplicates make the system singular.",
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { controls: n },
+        };
+        return;
+    }
+
     const K: number[][] = Array.from({ length: n }, (_, i) =>
         Array.from({ length: n }, (_, j) => {
             const dx = controls[i]![0] - controls[j]![0];

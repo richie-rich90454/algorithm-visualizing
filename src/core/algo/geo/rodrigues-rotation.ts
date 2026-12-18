@@ -40,11 +40,7 @@ function dot(u: Vec3, v: Vec3): number {
 }
 
 function cross(u: Vec3, v: Vec3): Vec3 {
-    return [
-        u[1] * v[2] - u[2] * v[1],
-        u[2] * v[0] - u[0] * v[2],
-        u[0] * v[1] - u[1] * v[0],
-    ];
+    return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
 }
 
 function normalize(u: Vec3): Vec3 {
@@ -52,7 +48,13 @@ function normalize(u: Vec3): Vec3 {
     return [u[0] / len, u[1] / len, u[2] / len];
 }
 
-function node(id: string, label: string, x: number, y: number, state: VisualEntity["state"]): VisualEntity {
+function node(
+    id: string,
+    label: string,
+    x: number,
+    y: number,
+    state: VisualEntity["state"],
+): VisualEntity {
     return {
         id,
         type: "node",
@@ -68,10 +70,9 @@ function node(id: string, label: string, x: number, y: number, state: VisualEnti
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { vector?: Vec3; axis?: Vec3; angleDeg?: number } | null) ?? {};
-    const v: Vec3 = task.vector ?? [1, 0, 0];
-    const rawAxis: Vec3 = task.axis ?? [0, 0, 1];
+    const task = (input as { vector?: Vec3; axis?: Vec3; angleDeg?: number } | null) ?? {};
+    const v: Vec3 = [task.vector?.[0] ?? 1, task.vector?.[1] ?? 0, task.vector?.[2] ?? 0];
+    const rawAxis: Vec3 = [task.axis?.[0] ?? 0, task.axis?.[1] ?? 0, task.axis?.[2] ?? 1];
     const angleDeg = typeof task.angleDeg === "number" ? task.angleDeg : 90;
     const k = normalize(rawAxis);
     const theta = (angleDeg * Math.PI) / 180;

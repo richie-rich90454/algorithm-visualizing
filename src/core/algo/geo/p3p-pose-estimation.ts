@@ -192,7 +192,11 @@ function project(p: Vec3): [number, number] {
     return [(p[0] + 0.45 * p[2]) * 18, (p[1] + 0.35 * p[2]) * 18];
 }
 
-function solveDepths(bearings: Vec3[], world: Vec3[], recordPath: Array<{ depths: Vec3; residual: number }>): DepthSolution[] {
+function solveDepths(
+    bearings: Vec3[],
+    world: Vec3[],
+    recordPath: Array<{ depths: Vec3; residual: number }>,
+): DepthSolution[] {
     const a = norm(sub(world[1] as Vec3, world[2] as Vec3));
     const b = norm(sub(world[0] as Vec3, world[2] as Vec3));
     const c = norm(sub(world[0] as Vec3, world[1] as Vec3));
@@ -217,7 +221,11 @@ function solveDepths(bearings: Vec3[], world: Vec3[], recordPath: Array<{ depths
                     if (residual < 1e-14) break;
                     const delta = solve3(jacobian(s, cosA, cosB, cosC), [-f[0], -f[1], -f[2]]);
                     if (delta === null) break;
-                    s = [s[0] + (delta[0] as number), s[1] + (delta[1] as number), s[2] + (delta[2] as number)];
+                    s = [
+                        s[0] + (delta[0] as number),
+                        s[1] + (delta[1] as number),
+                        s[2] + (delta[2] as number),
+                    ];
                 }
                 const finalResidual = norm(equations(s, cosA, cosB, cosC, a2, b2, c2));
                 if (finalResidual < 1e-10 && s.every((v) => v > 1e-9)) {
@@ -238,7 +246,21 @@ function solveDepths(bearings: Vec3[], world: Vec3[], recordPath: Array<{ depths
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { world?: Vec3[]; bearings?: Vec3[] } | null) ?? {};
     const world: Vec3[] = (task.world ?? WORLD).map((p) => [p[0], p[1], p[2]] as Vec3);
-    const bearings: Vec3[] = (task.bearings ?? DEFAULT_BEARINGS).map((p) => normalize([p[0], p[1], p[2]] as Vec3));
+    const bearings: Vec3[] = (task.bearings ?? DEFAULT_BEARINGS).map((p) =>
+        normalize([p[0], p[1], p[2]] as Vec3),
+    );
+    if (world.length < 3 || bearings.length < 3) {
+        yield {
+            stepNumber: 0,
+            entities: [],
+            edges: [],
+            description: "Need three world points and three bearings – not enough data.",
+            codeLineNumber: 0,
+            layout: "point",
+            meta: { world: world.length, bearings: bearings.length },
+        };
+        return;
+    }
     const path: Array<{ depths: Vec3; residual: number }> = [];
     const depthSolutions = solveDepths(bearings, world, path);
     const accepted: PoseSolution[] = [];
@@ -260,7 +282,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const frame = (
         description: string,
         line: number,
-        options: { pose?: PoseSolution; depths?: Vec3; pair?: [number, number]; pathIndex?: number } = {},
+        options: {
+            pose?: PoseSolution;
+            depths?: Vec3;
+            pair?: [number, number];
+            pathIndex?: number;
+        } = {},
     ): VisualFrame => {
         const entities: VisualEntity[] = [];
         const edges: VisualEdge[] = [];
@@ -371,22 +398,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 solutions: depthSolutions.length,
                 accepted: accepted.length,
                 bestReprojection: best ? best.reprojection : -1,
-                bestRotation: rotation ? [rotation[0][0], rotation[0][1], rotation[0][2], rotation[1][0], rotation[1][1], rotation[1][2], rotation[2][0], rotation[2][1], rotation[2][2]] : [],
-                bestTranslation: translation ? [translation[0], translation[1], translation[2]] : [],
+                bestRotation: rotation
+                    ? [
+                          rotation[0][0],
+                          rotation[0][1],
+                          rotation[0][2],
+                          rotation[1][0],
+                          rotation[1][1],
+                          rotation[1][2],
+                          rotation[2][0],
+                          rotation[2][1],
+                          rotation[2][2],
+                      ]
+                    : [],
+                bestTranslation: translation
+                    ? [translation[0], translation[1], translation[2]]
+                    : [],
                 bestDepths: best ? [best.depths[0], best.depths[1], best.depths[2]] : [],
             },
         };
     };
 
     yield frame("Start with three 3D points and three camera rays.", 0);
-    for (const pair of [[0, 1], [1, 2], [0, 2]] as Array<[number, number]>) {
+    for (const pair of [
+        [0, 1],
+        [1, 2],
+        [0, 2],
+    ] as Array<[number, number]>) {
         const d = norm(sub(world[pair[0]] as Vec3, world[pair[1]] as Vec3));
-        yield frame(`Squared distance |P${pair[0]}P${pair[1]}|² = ${(d * d).toFixed(3)} becomes one equation.`, 1, { pair });
+        yield frame(
+            `Squared distance |P${pair[0]}P${pair[1]}|² = ${(d * d).toFixed(3)} becomes one equation.`,
+            1,
+            { pair },
+        );
     }
     const stride = Math.max(1, Math.ceil(path.length / 5));
     for (let k = 0; k < path.length; k += stride) {
         const entry = path[k] as { depths: Vec3; residual: number };
-        yield frame(`Newton step ${k}: residual ${entry.residual.toExponential(2)}.`, 2, { pathIndex: k });
+        yield frame(`Newton step ${k}: residual ${entry.residual.toExponential(2)}.`, 2, {
+            pathIndex: k,
+        });
     }
     if (path.length === 0) yield frame("Newton did not converge from any seed.", 2);
     for (let i = 0; i < depthSolutions.length; i += 1) {
@@ -406,11 +457,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
     if (best) {
-        yield frame(`Reprojection error ${best.reprojection.toExponential(2)}: every world point lands on its ray.`, 5, { pose: best });
+        yield frame(
+            `Reprojection error ${best.reprojection.toExponential(2)}: every world point lands on its ray.`,
+            5,
+            { pose: best },
+        );
     } else {
         yield frame("No candidate pose reproduces the three rays.", 5);
     }
-    yield frame("Done: the pose reprojects the points onto their bearings.", 6, best ? { pose: best } : {});
+    yield frame(
+        "Done: the pose reprojects the points onto their bearings.",
+        6,
+        best ? { pose: best } : {},
+    );
 }
 
 const module: AlgorithmModule = {

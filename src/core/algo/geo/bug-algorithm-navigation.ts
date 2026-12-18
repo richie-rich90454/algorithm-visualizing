@@ -103,18 +103,20 @@ function buildPath(start: Pt, goal: Pt, disks: Disk[], delta: number, maxSteps: 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        start?: Pt;
-        goal?: Pt;
-        obstacles?: Disk[];
-        step?: number;
-        maxSteps?: number;
-    } | null) ?? {};
-    const start: Pt = task.start ?? [0, 0];
-    const goal: Pt = task.goal ?? [10, 0];
+    const task =
+        (input as {
+            start?: Pt;
+            goal?: Pt;
+            obstacles?: Disk[];
+            step?: number;
+            maxSteps?: number;
+        } | null) ?? {};
+    const start: Pt = [task.start?.[0] ?? 0, task.start?.[1] ?? 0];
+    const goal: Pt = [task.goal?.[0] ?? 10, task.goal?.[1] ?? 0];
     const disks: Disk[] = task.obstacles ?? [{ center: [5, 0.6], radius: 1.2 }];
     const delta = typeof task.step === "number" && task.step > 0 ? task.step : 0.35;
-    const maxSteps = typeof task.maxSteps === "number" ? Math.max(1, Math.floor(task.maxSteps)) : 200;
+    const maxSteps =
+        typeof task.maxSteps === "number" ? Math.max(1, Math.floor(task.maxSteps)) : 200;
 
     const ringEntities = (): { entities: VisualEntity[]; edges: VisualEdge[] } => {
         const entities: VisualEntity[] = [];
@@ -126,7 +128,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities.push(
                     node(
                         `o-${k}-${j}`,
-                        [disk.center[0] + disk.radius * Math.cos(angle), disk.center[1] + disk.radius * Math.sin(angle)],
+                        [
+                            disk.center[0] + disk.radius * Math.cos(angle),
+                            disk.center[1] + disk.radius * Math.sin(angle),
+                        ],
                         "error",
                         "",
                     ),
@@ -154,7 +159,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ...rings.entities,
             node("start", start, "pivot", "S"),
             node("goal", goal, "sorted", "G"),
-            ...visible.map((p, i) => node(`p-${i}`, p, i === visible.length - 1 && !done ? "active" : "visited", "")),
+            ...visible.map((p, i) =>
+                node(`p-${i}`, p, i === visible.length - 1 && !done ? "active" : "visited", ""),
+            ),
         ];
         const edges: VisualEdge[] = [
             ...rings.edges,

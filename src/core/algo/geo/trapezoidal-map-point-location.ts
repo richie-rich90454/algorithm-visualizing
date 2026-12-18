@@ -30,13 +30,15 @@ function yAt(s: Seg, x: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { segments?: Seg[]; query?: Pt } | null) ?? {};
-    const allSegs: Seg[] = (t.segments as Seg[] | undefined) ?? [
-        [
-            [0, 2],
-            [4, 2],
-        ],
-    ];
-    const query: Pt = t.query ?? [3, 3];
+    const allSegs: Seg[] = (
+        (t.segments as Seg[] | undefined) ?? [
+            [
+                [0, 2],
+                [4, 2],
+            ],
+        ]
+    ).map((s) => [s?.[0] ?? [0, 0], s?.[1] ?? [0, 0]]);
+    const query: Pt = [t.query?.[0] ?? 3, t.query?.[1] ?? 3];
     let step = 0;
     const ents: VisualEntity[] = [];
     const edges = allSegs.map((s, i) => {

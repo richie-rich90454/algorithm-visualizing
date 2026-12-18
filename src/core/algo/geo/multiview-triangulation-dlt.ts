@@ -36,13 +36,7 @@
  *   - Exact image points reproduce the original 3D point.
  */
 
-import type {
-    AlgorithmModule,
-    EntityState,
-    MetaValue,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 interface TriangulationInput {
     P1?: number[][];
@@ -144,8 +138,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TriangulationInput | null) ?? {};
     const P1 = task.P1 ?? DEFAULT_P1;
     const P2 = task.P2 ?? DEFAULT_P2;
-    const point1: [number, number] = task.point1 ?? [0.15, -0.1];
-    const point2: [number, number] = task.point2 ?? [1.0305, 0];
+    const point1: [number, number] = [task.point1?.[0] ?? 0.15, task.point1?.[1] ?? -0.1];
+    const point2: [number, number] = [task.point2?.[0] ?? 1.0305, task.point2?.[1] ?? 0];
     const cameras = [P1, P2];
     const points = [point1, point2];
 
@@ -208,7 +202,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         "Stack the four equations into the homogeneous system A·X = 0.",
         A,
         new Map<string, EntityState>(
-            A.flatMap((row, r) => row.map((_, c) => [`${r},${c}`, "visited"] as [string, EntityState])),
+            A.flatMap((row, r) =>
+                row.map((_, c) => [`${r},${c}`, "visited"] as [string, EntityState]),
+            ),
         ),
     );
 
@@ -227,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield emit(
             4,
-            `Cofactor ${col} = ${(col % 2 === 0 ? "" : "-")}det(minor dropping column ${col}) = ${vector[col]?.toFixed(4)}.`,
+            `Cofactor ${col} = ${col % 2 === 0 ? "" : "-"}det(minor dropping column ${col}) = ${vector[col]?.toFixed(4)}.`,
             A,
             states,
         );
@@ -237,7 +233,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         5,
         `Null vector X = [${vector.map((entry) => entry.toFixed(4)).join(", ")}] before normalization.`,
         [vector],
-        new Map<string, EntityState>(vector.map((_, col) => [`0,${col}`, "highlight"] as [string, EntityState])),
+        new Map<string, EntityState>(
+            vector.map((_, col) => [`0,${col}`, "highlight"] as [string, EntityState]),
+        ),
     );
 
     const w = vector[3] ?? 0;
@@ -247,12 +245,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
 
     const reproject = (P: number[][], X: [number, number, number]): [number, number] => {
+        if (!X.every(Number.isFinite)) return [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
         const h = [
-            (P[0]?.[0] ?? 0) * X[0] + (P[0]?.[1] ?? 0) * X[1] + (P[0]?.[2] ?? 0) * X[2] + (P[0]?.[3] ?? 0),
-            (P[1]?.[0] ?? 0) * X[0] + (P[1]?.[1] ?? 0) * X[1] + (P[1]?.[2] ?? 0) * X[2] + (P[1]?.[3] ?? 0),
-            (P[2]?.[0] ?? 0) * X[0] + (P[2]?.[1] ?? 0) * X[1] + (P[2]?.[2] ?? 0) * X[2] + (P[2]?.[3] ?? 0),
+            (P[0]?.[0] ?? 0) * X[0] +
+                (P[0]?.[1] ?? 0) * X[1] +
+                (P[0]?.[2] ?? 0) * X[2] +
+                (P[0]?.[3] ?? 0),
+            (P[1]?.[0] ?? 0) * X[0] +
+                (P[1]?.[1] ?? 0) * X[1] +
+                (P[1]?.[2] ?? 0) * X[2] +
+                (P[1]?.[3] ?? 0),
+            (P[2]?.[0] ?? 0) * X[0] +
+                (P[2]?.[1] ?? 0) * X[1] +
+                (P[2]?.[2] ?? 0) * X[2] +
+                (P[2]?.[3] ?? 0),
         ];
-        return h[2] === 0 ? [Number.NaN, Number.NaN] : [(h[0] ?? 0) / h[2], (h[1] ?? 0) / h[2]];
+        return h[2] === 0 ? [h[0] ?? 0, h[1] ?? 0] : [(h[0] ?? 0) / h[2], (h[1] ?? 0) / h[2]];
     };
     const r1 = reproject(P1, point);
     const r2 = reproject(P2, point);
@@ -263,7 +271,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         6,
         `Triangulated point (${point.map((entry) => entry.toFixed(4)).join(", ")}); reprojection errors ${error1.toExponential(2)} and ${error2.toExponential(2)}.`,
         [point],
-        new Map<string, EntityState>([[`0,0`, "sorted"], [`0,1`, "sorted"], [`0,2`, "sorted"]]),
+        new Map<string, EntityState>([
+            [`0,0`, "sorted"],
+            [`0,1`, "sorted"],
+            [`0,2`, "sorted"],
+        ]),
         { point, error1, error2 },
     );
 }
@@ -305,11 +317,11 @@ const module: AlgorithmModule = {
         uses: [
             "3D reconstruction from calibrated camera views",
             "Initializing bundle adjustment",
-            "Stereo and multi-camera depth estimation"
+            "Stereo and multi-camera depth estimation",
         ],
         references: [
             "Hartley and Zisserman, Multiple View Geometry in Computer Vision, Cambridge University Press, 2004",
-            "Sutherland, A three-dimensional data structure for computer graphics, 1974"
+            "Sutherland, A three-dimensional data structure for computer graphics, 1974",
         ],
         workedExample:
             "With P1 = [I | 0] and a second camera rotated about the y axis, the point (0.3, -0.2, 2) projects to (0.15, -0.1) in the first view and about (1.0305, 0) in the second. Stacking the four equations and taking the cofactor null vector returns a multiple of (0.3, -0.2, 2, 1), and dividing by the last coordinate recovers the original point.",

@@ -298,7 +298,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         placedArea,
         freeArea: bin.w * bin.h - placedArea,
         freeRectsArea,
-        utilization: Number((placedArea / (bin.w * bin.h)).toFixed(4)),
+        utilization: Number((placedArea / (bin.w * bin.h || 1)).toFixed(4)),
     });
 }
 

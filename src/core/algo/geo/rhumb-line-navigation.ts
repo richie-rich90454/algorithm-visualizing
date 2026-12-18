@@ -63,7 +63,13 @@ function wrap(angle: number): number {
     return value;
 }
 
-function pointNode(id: string, lat: number, lon: number, label: string, state: VisualEntity["state"]): VisualEntity {
+function pointNode(
+    id: string,
+    lat: number,
+    lon: number,
+    label: string,
+    state: VisualEntity["state"],
+): VisualEntity {
     return {
         id,
         type: "node",
@@ -80,8 +86,8 @@ function pointNode(id: string, lat: number, lon: number, label: string, state: V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { start?: LatLon; end?: LatLon; radiusKm?: number } | null) ?? {};
-    const start: LatLon = task.start ?? [40.71, -74.0];
-    const end: LatLon = task.end ?? [51.51, -0.13];
+    const start: LatLon = [task.start?.[0] ?? 40.71, task.start?.[1] ?? -74.0];
+    const end: LatLon = [task.end?.[0] ?? 51.51, task.end?.[1] ?? -0.13];
     const radius =
         typeof task.radiusKm === "number" && task.radiusKm > 0 ? task.radiusKm : EARTH_RADIUS_KM;
 

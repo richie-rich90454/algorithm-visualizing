@@ -55,8 +55,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             goalRadius?: number;
             seed?: number;
         } | null) ?? {};
-    const start: Pt = task.start ?? [0, 0];
-    const goal: Pt = task.goal ?? [10, 10];
+    const start: Pt = [task.start?.[0] ?? 0, task.start?.[1] ?? 0];
+    const goal: Pt = [task.goal?.[0] ?? 10, task.goal?.[1] ?? 10];
     const bounds: [number, number, number, number] = task.bounds ?? [0, 0, 12, 12];
     const obstacles: Circle[] = task.obstacles ?? [
         [5, 4, 1.7],

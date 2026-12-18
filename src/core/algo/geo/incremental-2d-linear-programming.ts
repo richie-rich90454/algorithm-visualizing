@@ -22,7 +22,7 @@ function node(id: string, x: number, y: number, label: string, state: EntityStat
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { objective?: [number, number]; bounds?: { x: number; y: number } } | null) ?? {};
-    const c: [number, number] = task.objective ?? [1, 1];
+    const c: [number, number] = [task.objective?.[0] ?? 1, task.objective?.[1] ?? 1];
     const B = task.bounds ?? { x: 6, y: 3 };
     // Constraints a·p ≤ b: −x≤0, −y≤0, x+2y≤6. Feasible vertices: (0,0),(6,0),(0,3).
     const cons = [

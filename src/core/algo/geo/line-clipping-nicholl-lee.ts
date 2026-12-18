@@ -136,9 +136,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             p1?: Pt;
             window?: Window;
         } | null) ?? {};
-    const p0: Pt = task.p0 ?? [-2, 5];
-    const p1: Pt = task.p1 ?? [12, 3];
-    const w: Window = task.window ?? { xmin: 0, ymin: 0, xmax: 10, ymax: 8 };
+    const p0: Pt = [task.p0?.[0] ?? -2, task.p0?.[1] ?? 5];
+    const p1: Pt = [task.p1?.[0] ?? 12, task.p1?.[1] ?? 3];
+    const w: Window = {
+        xmin: task.window?.xmin ?? 0,
+        ymin: task.window?.ymin ?? 0,
+        xmax: task.window?.xmax ?? 10,
+        ymax: task.window?.ymax ?? 8,
+    };
 
     const corners: Pt[] = [
         [w.xmin, w.ymax],

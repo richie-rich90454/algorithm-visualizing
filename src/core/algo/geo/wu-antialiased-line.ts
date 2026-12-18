@@ -15,7 +15,13 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 type Pt = [number, number];
 type Pixel = [number, number, number];
 
-function pixelNode(id: string, x: number, y: number, intensity: number, state: EntityState): VisualEntity {
+function pixelNode(
+    id: string,
+    x: number,
+    y: number,
+    intensity: number,
+    state: EntityState,
+): VisualEntity {
     return {
         id,
         type: "node" as const,
@@ -50,8 +56,8 @@ function wuLine(a: Pt, b: Pt): Pixel[] {
     for (let x = x0; x <= x1; x += 1) {
         const y = Math.floor(interY);
         const fraction = interY - y;
-        const lower = steep ? [y, x] as Pt : [x, y] as Pt;
-        const upper = steep ? [y + 1, x] as Pt : [x, y + 1] as Pt;
+        const lower = steep ? ([y, x] as Pt) : ([x, y] as Pt);
+        const upper = steep ? ([y + 1, x] as Pt) : ([x, y + 1] as Pt);
         pixels.push([lower[0], lower[1], 1 - fraction]);
         pixels.push([upper[0], upper[1], fraction]);
         interY += slope;
@@ -69,8 +75,8 @@ function wuLine(a: Pt, b: Pt): Pixel[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { from?: Pt; to?: Pt } | null) ?? {};
-    const from: Pt = task.from ?? [0, 0];
-    const to: Pt = task.to ?? [8, 4];
+    const from: Pt = [task.from?.[0] ?? 0, task.from?.[1] ?? 0];
+    const to: Pt = [task.to?.[0] ?? 8, task.to?.[1] ?? 4];
     let step = 0;
     const frame = (
         pixels: Pixel[],
@@ -92,16 +98,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pixels = wuLine(from, to);
     yield frame([], `Drawing an antialiased line from (${from}) to (${to}).`, 0, { pixels: 0 });
     step += 1;
-    yield frame([], `Slope = ${(Math.abs(to[1] - from[1]) / Math.max(1, Math.abs(to[0] - from[0]))).toFixed(3)} on the stepping axis.`, 1, { pixels: 0 });
+    yield frame(
+        [],
+        `Slope = ${(Math.abs(to[1] - from[1]) / Math.max(1, Math.abs(to[0] - from[0]))).toFixed(3)} on the stepping axis.`,
+        1,
+        { pixels: 0 },
+    );
     step += 1;
     const chunk = Math.max(2, Math.ceil(pixels.length / 4));
     for (let i = 0; i < pixels.length; i += chunk) {
         const part = pixels.slice(0, Math.min(i + chunk, pixels.length));
-        yield frame(part, `Light the lower pixel of each column with weight one minus the fraction.`, 3, { plotted: part.length });
+        yield frame(
+            part,
+            `Light the lower pixel of each column with weight one minus the fraction.`,
+            3,
+            { plotted: part.length },
+        );
         step += 1;
-        yield frame(part, `Light the upper pixel with weight equal to the fraction.`, 4, { plotted: part.length });
+        yield frame(part, `Light the upper pixel with weight equal to the fraction.`, 4, {
+            plotted: part.length,
+        });
         step += 1;
-        yield frame(part, `Advance the ideal coordinate by the slope.`, 5, { plotted: part.length });
+        yield frame(part, `Advance the ideal coordinate by the slope.`, 5, {
+            plotted: part.length,
+        });
         step += 1;
         yield frame(part, `Plotted ${part.length} of ${pixels.length} weighted pixel samples.`, 2, {
             plotted: part.length,
@@ -143,7 +163,7 @@ const module: AlgorithmModule = {
             "Foley et al., Computer Graphics: Principles and Practice, Chapter 3",
         ],
         workedExample:
-            'From (0,0) to (8,4) the slope is 0.5. Columns land at y values 0, 0.5, 1, 1.5, and so on, so column 1 lights (1,0) with intensity 0.5 and (1,1) with intensity 0.5, while column 2 lights (2,1) fully.',
+            "From (0,0) to (8,4) the slope is 0.5. Columns land at y values 0, 0.5, 1, 1.5, and so on, so column 1 lights (1,0) with intensity 0.5 and (1,1) with intensity 0.5, while column 2 lights (2,1) fully.",
     },
     id: "wu-antialiased-line",
     name: "Wu Antialiased Line",

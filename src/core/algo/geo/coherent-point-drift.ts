@@ -68,7 +68,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 sum += (y[0] - x[0]) ** 2 + (y[1] - x[1]) ** 2;
             }
         }
-        sigma2 = Math.max(1e-3, sum / (2 * m * n));
+        sigma2 = Math.max(1e-3, sum / Math.max(1, 2 * m * n));
     }
 
     let step = 0;

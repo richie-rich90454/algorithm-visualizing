@@ -62,7 +62,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [6, 0],
         [2, 4],
     ];
-    const [A, B, C] = triangle;
+    const A: Pt = [triangle[0]?.[0] ?? 0, triangle[0]?.[1] ?? 0];
+    const B: Pt = [triangle[1]?.[0] ?? 0, triangle[1]?.[1] ?? 0];
+    const C: Pt = [triangle[2]?.[0] ?? 0, triangle[2]?.[1] ?? 0];
     const a = dist(B, C);
     const b = dist(C, A);
     const c = dist(A, B);
@@ -142,9 +144,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: [...baseNodes(), node("I", "I", I, "sorted")],
         edges: [
             ...baseEdges(),
-            { id: "e-IA", sourceId: "I", targetId: "A", label: "", state: "sorted", directed: false },
-            { id: "e-IB", sourceId: "I", targetId: "B", label: "", state: "sorted", directed: false },
-            { id: "e-IC", sourceId: "I", targetId: "C", label: "", state: "sorted", directed: false },
+            {
+                id: "e-IA",
+                sourceId: "I",
+                targetId: "A",
+                label: "",
+                state: "sorted",
+                directed: false,
+            },
+            {
+                id: "e-IB",
+                sourceId: "I",
+                targetId: "B",
+                label: "",
+                state: "sorted",
+                directed: false,
+            },
+            {
+                id: "e-IC",
+                sourceId: "I",
+                targetId: "C",
+                label: "",
+                state: "sorted",
+                directed: false,
+            },
         ],
         description: `Done: incenter (${I[0].toFixed(4)}, ${I[1].toFixed(4)}) with inradius ${inradius.toFixed(4)}.`,
         codeLineNumber: 5,
@@ -192,10 +215,7 @@ const module: AlgorithmModule = {
             "Mesh generation and triangulation quality checks",
             "Robot path planning around triangular obstacles",
         ],
-        references: [
-            "Coxeter and Greitzer, Geometry Revisited",
-            "Weisstein, Incenter, MathWorld",
-        ],
+        references: ["Coxeter and Greitzer, Geometry Revisited", "Weisstein, Incenter, MathWorld"],
         workedExample:
             "For A=(0,0), B=(6,0), C=(2,4) the sides are about 5.657, 4.472, and 6. The weighted average is (2.4078, 1.4884), and area 12 divided by semiperimeter 8.0645 gives inradius about 1.4884, matching the distance to the base.",
     },

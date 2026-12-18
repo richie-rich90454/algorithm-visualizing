@@ -82,6 +82,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? Math.min(20, Math.max(1, Math.floor(task.iterations)))
             : ITERATIONS;
     const m = typeof task.m === "number" && task.m > 0 ? task.m : M;
+    if (rows === 0 || cols === 0) {
+        yield {
+            stepNumber: 0,
+            entities: [],
+            edges: [],
+            description: "Empty image – no pixels to cluster.",
+            codeLineNumber: 0,
+            layout: "grid",
+            meta: { rows, cols },
+        };
+        return;
+    }
     const s = Math.sqrt((rows * cols) / clusters);
 
     const gridRows = Math.max(1, Math.round(Math.sqrt(clusters)));

@@ -97,8 +97,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = 0; k < 3; k += 1) {
             const i = tri[k]!;
             const j = tri[(k + 1) % 3]!;
-            incident[i]!.push([j, t, 1]);
-            incident[j]!.push([i, t, 1]);
+            if (!incident[i] || !incident[j]) continue;
+            incident[i].push([j, t, 1]);
+            incident[j].push([i, t, 1]);
             const key = i < j ? `${i}-${j}` : `${j}-${i}`;
             if (!edgeKeys.has(key)) {
                 edgeKeys.add(key);
