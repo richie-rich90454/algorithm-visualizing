@@ -54,7 +54,7 @@ function makeText(text: string, states: Map<number, EntityState> = new Map()): V
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text = task.text ?? "babadcdabab";
+    const text = (typeof task.text === "string" ? task.text : "babadcdabab").slice(0, 400);
 
     let step = 0;
     let comparisons = 0;

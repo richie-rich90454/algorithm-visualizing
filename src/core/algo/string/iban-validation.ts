@@ -57,7 +57,12 @@ export function isValidIban(raw: string): boolean {
     return ibanMod97(iban) === 1;
 }
 
-function textEntities(rearranged: string, cursor: number, remainder: number, done: boolean): VisualEntity[] {
+function textEntities(
+    rearranged: string,
+    cursor: number,
+    remainder: number,
+    done: boolean,
+): VisualEntity[] {
     const display = `${rearranged}  rem ${remainder}`;
     return [...display].map((ch, index) => {
         let state: EntityState = "idle";
@@ -85,7 +90,10 @@ function textEntities(rearranged: string, cursor: number, remainder: number, don
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { iban?: string } | null) ?? {};
-    const raw = typeof task.iban === "string" ? task.iban : "GB82 WEST 1234 5698 7654 32";
+    const raw = (typeof task.iban === "string" ? task.iban : "GB82 WEST 1234 5698 7654 32").slice(
+        0,
+        64,
+    );
     const iban = normalizeIban(raw);
     const rearranged = iban.length >= 4 ? iban.slice(4) + iban.slice(0, 4) : iban;
     const country = iban.slice(0, 2);
@@ -94,7 +102,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let remainder = 0;
     let step = 0;
 
-    const frame = (description: string, line: number, cursor: number, done = false): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        cursor: number,
+        done = false,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: textEntities(rearranged, cursor, remainder, done),
         edges: [],
@@ -112,9 +125,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const value = ch.charCodeAt(0) - 55;
             yield frame(`Letter ${ch} becomes ${value}; append both digits.`, 2, i);
             remainder = (remainder * 100 + value) % 97;
-        } else {
+        } else if (ch >= "0" && ch <= "9") {
             yield frame(`Digit ${ch} is read as itself.`, 2, i);
             remainder = (remainder * 10 + (ch.charCodeAt(0) - 48)) % 97;
+        } else {
+            yield frame(
+                `"${ch}" is neither a digit nor a letter, so the IBAN cannot be valid.`,
+                2,
+                i,
+            );
+            break;
         }
         yield frame(`Remainder modulo 97 after ${i + 1} character(s): ${remainder}.`, 3, i);
     }

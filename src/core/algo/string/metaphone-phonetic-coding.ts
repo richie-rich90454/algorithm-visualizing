@@ -67,7 +67,7 @@ function metaphone(w: string): string {
 }
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { word?: string } | null) ?? {};
-    const word = t.word ?? "Thompson";
+    const word = (typeof t.word === "string" ? t.word : "Thompson").slice(0, 200);
     let step = 0;
     const F = (
         entities: VisualEntity[],

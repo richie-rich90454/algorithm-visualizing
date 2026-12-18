@@ -13,6 +13,11 @@ describe("LF-Mapping Inversion", () => {
         expect(Array.isArray((f.value as unknown as { entities: unknown }).entities)).toBe(true);
     });
 
+    it("inverts the default BWT back to banana$", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]!.meta["orig"]).toBe("banana$");
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const g = mod.run(mod.defaultInput);
         let n = 0;

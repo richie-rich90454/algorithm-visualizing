@@ -76,25 +76,50 @@ function splitPair(line: string): { keyRaw: string; valueRaw: string } {
 
 function entitiesFor(text: string, state: EntityState): VisualEntity[] {
     if (text.length === 0) {
-        return [{
-            id: "char-empty", type: "character" as const, label: "(empty)", value: "empty",
-            state: "idle" as EntityState, x: 0, y: 0, width: 0, height: 0, metadata: { index: 0 },
-        }];
+        return [
+            {
+                id: "char-empty",
+                type: "character" as const,
+                label: "(empty)",
+                value: "empty",
+                state: "idle" as EntityState,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: { index: 0 },
+            },
+        ];
     }
     return makeCharacters(text).map((entity) => ({ ...entity, state }));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { properties?: string } | null) ?? {};
-    const text = typeof task.properties === "string" && task.properties.length > 0
-        ? task.properties
-        : ["# demo", "greeting = hello", "long = one,\\", "       two", "unicode = \\u00e9", "! bang comment", "path: C:\\\\temp"].join("\n");
+    const text = (
+        typeof task.properties === "string" && task.properties.length > 0
+            ? task.properties
+            : [
+                  "# demo",
+                  "greeting = hello",
+                  "long = one,\\",
+                  "       two",
+                  "unicode = \\u00e9",
+                  "! bang comment",
+                  "path: C:\\\\temp",
+              ].join("\n")
+    ).slice(0, 400);
 
     const pairs: Pair[] = [];
     let logical = "";
     let step = 0;
 
-    const frame = (entities: VisualEntity[], description: string, line: number, meta: Record<string, number | string | boolean>): VisualFrame => ({
+    const frame = (
+        entities: VisualEntity[],
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities,
         edges: [],
@@ -105,34 +130,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     const handle = function* (logicalLine: string): Generator<VisualFrame, void, unknown> {
-        yield frame(entitiesFor(logicalLine, "active"), `Complete logical line: ${logicalLine}.`, 3, {});
+        yield frame(
+            entitiesFor(logicalLine, "active"),
+            `Complete logical line: ${logicalLine}.`,
+            3,
+            {},
+        );
         step += 1;
 
         const { keyRaw, valueRaw } = splitPair(logicalLine);
-        yield frame(entitiesFor(keyRaw, "comparing"), `The key ends at the first unescaped separator: ${keyRaw}.`, 4, { keyRaw });
+        yield frame(
+            entitiesFor(keyRaw, "comparing"),
+            `The key ends at the first unescaped separator: ${keyRaw}.`,
+            4,
+            { keyRaw },
+        );
         step += 1;
 
-        yield frame(entitiesFor(valueRaw, "highlight"), `Skip separators and whitespace; the value is ${valueRaw}.`, 5, { valueRaw });
+        yield frame(
+            entitiesFor(valueRaw, "highlight"),
+            `Skip separators and whitespace; the value is ${valueRaw}.`,
+            5,
+            { valueRaw },
+        );
         step += 1;
 
         const key = unescape(keyRaw);
         const value = unescape(valueRaw);
         if (key.escapes + value.escapes > 0) {
-            yield frame(entitiesFor(`${key.value}=${value.value}`, "sorted"), `Decoded ${key.escapes + value.escapes} escape sequences, including \\uXXXX when present.`, 6, { escapes: key.escapes + value.escapes });
+            yield frame(
+                entitiesFor(`${key.value}=${value.value}`, "sorted"),
+                `Decoded ${key.escapes + value.escapes} escape sequences, including \\uXXXX when present.`,
+                6,
+                { escapes: key.escapes + value.escapes },
+            );
             step += 1;
         }
 
         pairs.push({ key: key.value, value: value.value });
     };
 
-    yield frame(entitiesFor("properties", "idle"), "Start with an empty entry list and an empty logical line.", 0, {});
+    yield frame(
+        entitiesFor("properties", "idle"),
+        "Start with an empty entry list and an empty logical line.",
+        0,
+        {},
+    );
     step += 1;
 
     for (const physical of text.split(/\r?\n/)) {
         const trimmed = physical.replace(/^\s+/, "");
         if (logical === "") {
             if (trimmed.length === 0 || trimmed.startsWith("#") || trimmed.startsWith("!")) {
-                yield frame(entitiesFor(trimmed, "idle"), `Skip comment or blank line: ${trimmed || "(blank)"}.`, 1, { comment: trimmed });
+                yield frame(
+                    entitiesFor(trimmed, "idle"),
+                    `Skip comment or blank line: ${trimmed || "(blank)"}.`,
+                    1,
+                    { comment: trimmed },
+                );
                 step += 1;
                 continue;
             }
@@ -143,7 +198,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (trailingBackslashes(logical) % 2 === 1) {
             logical = logical.slice(0, -1);
-            yield frame(entitiesFor(logical, "highlight"), "The logical line ends with an odd backslash, so continue on the next physical line.", 2, { continued: true });
+            yield frame(
+                entitiesFor(logical, "highlight"),
+                "The logical line ends with an odd backslash, so continue on the next physical line.",
+                2,
+                { continued: true },
+            );
             step += 1;
             continue;
         }
@@ -168,7 +228,17 @@ const module: AlgorithmModule = {
     name: "Java Properties Parsing",
     category: "string",
     complexity: { time: "O(total characters)", space: "O(entries)" },
-    defaultInput: { properties: ["# demo", "greeting = hello", "long = one,\\", "       two", "unicode = \\u00e9", "! bang comment", "path: C:\\\\temp"].join("\n") },
+    defaultInput: {
+        properties: [
+            "# demo",
+            "greeting = hello",
+            "long = one,\\",
+            "       two",
+            "unicode = \\u00e9",
+            "! bang comment",
+            "path: C:\\\\temp",
+        ].join("\n"),
+    },
     visualType: "text",
     run,
     pseudocode: [

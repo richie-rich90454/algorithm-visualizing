@@ -66,7 +66,7 @@ function view(bits: string, halves: number[], active = -1): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { bits?: string } | null) ?? {};
-    const raw = typeof task.bits === "string" ? task.bits : "10110010";
+    const raw = (typeof task.bits === "string" ? task.bits : "10110010").slice(0, 400);
     const bits = raw.replace(/[^01]/g, "") || "10110010";
 
     const halves: number[] = [];

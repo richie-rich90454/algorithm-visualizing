@@ -120,7 +120,7 @@ function range(start: number, end: number): number[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { bytes?: number[] } | null) ?? {};
     const bytes = Array.isArray(task.bytes)
-        ? task.bytes.map(Number)
+        ? task.bytes.map(Number).slice(0, 256)
         : [
               0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 0x60, 0x4d, 0x54, 0x72, 0x6b, 0, 0,
               0, 12, 0, 0x90, 0x3c, 0x64, 0x60, 0x80, 0x3c, 0x40, 0, 0xff, 0x2f, 0,

@@ -49,7 +49,8 @@ function isObject(value: Json): value is { [key: string]: Json } {
 /** Decode a JSON Pointer into its reference tokens. */
 function pointerTokens(pointer: string): string[] {
     if (pointer === "") return [];
-    if (!pointer.startsWith("/")) throw new PatchError(`pointer "${pointer}" must start with a slash`, 2);
+    if (!pointer.startsWith("/"))
+        throw new PatchError(`pointer "${pointer}" must start with a slash`, 2);
     return pointer
         .slice(1)
         .split("/")
@@ -62,7 +63,8 @@ function getAt(document: Json, tokens: string[]): Json {
         if (Array.isArray(current)) {
             if (!/^\d+$/.test(token)) throw new PatchError(`"${token}" is not an array index`, 3);
             const index = Number(token);
-            if (index >= current.length) throw new PatchError(`array index ${index} is out of range`, 3);
+            if (index >= current.length)
+                throw new PatchError(`array index ${index} is out of range`, 3);
             current = current[index] as Json;
         } else if (isObject(current)) {
             if (!Object.prototype.hasOwnProperty.call(current, token)) {
@@ -92,7 +94,8 @@ function addAt(document: Json, tokens: string[], value: Json): Json {
         } else {
             if (!/^\d+$/.test(key)) throw new PatchError(`"${key}" is not an array index`, 4);
             const index = Number(key);
-            if (index > parent.length) throw new PatchError(`array index ${index} is out of range`, 4);
+            if (index > parent.length)
+                throw new PatchError(`array index ${index} is out of range`, 4);
             parent.splice(index, 0, clone(value));
         }
     } else if (isObject(parent)) {
@@ -150,7 +153,11 @@ function deepEqual(a: Json, b: Json): boolean {
         const keysB = Object.keys(b);
         return (
             keysA.length === keysB.length &&
-            keysA.every((key) => Object.prototype.hasOwnProperty.call(b, key) && deepEqual(a[key] as Json, b[key] as Json))
+            keysA.every(
+                (key) =>
+                    Object.prototype.hasOwnProperty.call(b, key) &&
+                    deepEqual(a[key] as Json, b[key] as Json),
+            )
         );
     }
     return false;
@@ -178,10 +185,13 @@ function flatten(value: Json, path: string, out: Array<{ path: string; value: Js
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { document?: Json; patch?: PatchOperation[] } | null) ?? {};
-    const original: Json = task.document ?? {
-        user: { name: "Ada", roles: ["admin", "editor"], active: true },
-        version: 1,
-    };
+    const original: Json =
+        task.document === undefined
+            ? {
+                  user: { name: "Ada", roles: ["admin", "editor"], active: true },
+                  version: 1,
+              }
+            : task.document;
     const patch: PatchOperation[] = Array.isArray(task.patch)
         ? task.patch
         : [
@@ -235,22 +245,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Start from a copy of the document; ${patch.length} operation(s) to apply.`, 0, new Set());
+    yield frame(
+        `Start from a copy of the document; ${patch.length} operation(s) to apply.`,
+        0,
+        new Set(),
+    );
 
     try {
         for (let operationIndex = 0; operationIndex < patch.length; operationIndex += 1) {
             const operation = patch[operationIndex] as PatchOperation;
             const op = operation.op;
             const path = operation.path ?? "";
-            yield frame(`Operation ${operationIndex + 1}: ${op} at "${path}".`, 1, new Set(), new Set(), false, {
-                operation: op,
-                operationIndex,
-            });
+            yield frame(
+                `Operation ${operationIndex + 1}: ${op} at "${path}".`,
+                1,
+                new Set(),
+                new Set(),
+                false,
+                {
+                    operation: op,
+                    operationIndex,
+                },
+            );
 
             const tokens = pointerTokens(path);
-            yield frame(`Path "${path}" decodes to [${tokens.map((token) => `"${token}"`).join(", ")}].`, 2, new Set([path]), new Set(), false, {
-                tokens: tokens.join(","),
-            });
+            yield frame(
+                `Path "${path}" decodes to [${tokens.map((token) => `"${token}"`).join(", ")}].`,
+                2,
+                new Set([path]),
+                new Set(),
+                false,
+                {
+                    tokens: tokens.join(","),
+                },
+            );
 
             let prefix = "";
             for (const token of tokens) {
@@ -269,7 +297,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(`Removed the value at "${path}".`, 4, new Set([path]), new Set([path]));
             } else if (op === "replace") {
                 document = replaceAt(document, tokens, operation.value ?? null);
-                yield frame(`Replaced the value at "${path}".`, 5, new Set([path]), new Set([path]));
+                yield frame(
+                    `Replaced the value at "${path}".`,
+                    5,
+                    new Set([path]),
+                    new Set([path]),
+                );
             } else if (op === "move") {
                 const fromTokens = pointerTokens(operation.from ?? "");
                 if (prefixOf(fromTokens, tokens)) {
@@ -278,20 +311,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const moved = clone(getAt(document, fromTokens));
                 document = removeAt(document, fromTokens);
                 document = addAt(document, tokens, moved);
-                yield frame(`Moved "${operation.from}" to "${path}".`, 5, new Set([path]), new Set([path]));
+                yield frame(
+                    `Moved "${operation.from}" to "${path}".`,
+                    5,
+                    new Set([path]),
+                    new Set([path]),
+                );
             } else if (op === "copy") {
                 const fromTokens = pointerTokens(operation.from ?? "");
                 const copied = clone(getAt(document, fromTokens));
                 document = addAt(document, tokens, copied);
-                yield frame(`Copied "${operation.from}" to "${path}".`, 6, new Set([path]), new Set([path]));
+                yield frame(
+                    `Copied "${operation.from}" to "${path}".`,
+                    6,
+                    new Set([path]),
+                    new Set([path]),
+                );
             } else if (op === "test") {
                 const actual = getAt(document, tokens);
                 if (!deepEqual(actual, operation.value ?? null)) {
                     const message = `Test failed at "${path}": expected ${JSON.stringify(operation.value ?? null)}, found ${JSON.stringify(actual)}.`;
-                    yield frame(message, 6, new Set([path]), new Set(), true, { ok: false, failedOperation: operationIndex });
+                    yield frame(message, 6, new Set([path]), new Set(), true, {
+                        ok: false,
+                        failedOperation: operationIndex,
+                    });
                     return;
                 }
-                yield frame(`Test passed at "${path}".`, 6, new Set([path]), new Set(), false, { ok: true });
+                yield frame(`Test passed at "${path}".`, 6, new Set([path]), new Set(), false, {
+                    ok: true,
+                });
             } else {
                 throw new PatchError(`unknown operation "${op}"`, 1);
             }
@@ -299,12 +347,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(`The document is unchanged by this operation.`, 3, new Set([path]));
             }
         }
-        yield frame(`Done: the patch applied cleanly.`, 7, new Set(), new Set(), false, { ok: true });
+        yield frame(`Done: the patch applied cleanly.`, 7, new Set(), new Set(), false, {
+            ok: true,
+        });
     } catch (error) {
         const patchError = error instanceof PatchError ? error : new PatchError(String(error), 7);
-        yield frame(`Stopped: ${patchError.message}.`, patchError.line, new Set(), new Set(), true, {
-            ok: false,
-        });
+        yield frame(
+            `Stopped: ${patchError.message}.`,
+            patchError.line,
+            new Set(),
+            new Set(),
+            true,
+            {
+                ok: false,
+            },
+        );
     }
 }
 

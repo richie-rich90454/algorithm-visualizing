@@ -94,7 +94,10 @@ function isArrayIndex(token: string): boolean {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { document?: Json; pointer?: string } | null) ?? {};
     const document = task.document === undefined ? DEFAULT_DOCUMENT : task.document;
-    const pointer = typeof task.pointer === "string" ? task.pointer : "/user/tags/1";
+    const pointer = (typeof task.pointer === "string" ? task.pointer : "/user/tags/1").slice(
+        0,
+        400,
+    );
 
     let step = 0;
     const path: string[] = [];
@@ -129,20 +132,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Line 1: the empty-pointer case is checked first.
     if (pointer === "") {
-        yield frame(pointer, -1, -1, false, "The pointer is empty, so it names the whole document.", 1, document);
-        yield frame(pointer, -1, -1, false, "Done: the resolved value is the document itself.", 8, document);
+        yield frame(
+            pointer,
+            -1,
+            -1,
+            false,
+            "The pointer is empty, so it names the whole document.",
+            1,
+            document,
+        );
+        yield frame(
+            pointer,
+            -1,
+            -1,
+            false,
+            "Done: the resolved value is the document itself.",
+            8,
+            document,
+        );
         return;
     }
     yield frame(pointer, -1, -1, false, "The pointer is not empty, so split it into tokens.", 1);
 
     if (!pointer.startsWith("/")) {
-        yield frame(pointer, 0, pointer.length, true, "A nonempty pointer must start with \"/\".", 7);
+        yield frame(pointer, 0, pointer.length, true, 'A nonempty pointer must start with "/".', 7);
         yield frame(pointer, -1, -1, true, "Done: the pointer is malformed.", 8);
         return;
     }
 
     const rawTokens = pointer.split("/").slice(1);
-    yield frame(pointer, -1, -1, false, `Split into ${rawTokens.length} token(s): ${rawTokens.join(", ")}.`, 2, document);
+    yield frame(
+        pointer,
+        -1,
+        -1,
+        false,
+        `Split into ${rawTokens.length} token(s): ${rawTokens.join(", ")}.`,
+        2,
+        document,
+    );
 
     let current: Json = document;
     let searchFrom = 1;
@@ -167,36 +194,100 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     6,
                     current,
                 );
-                yield frame(pointer, start, end, true, "Stop: the token does not resolve.", 7, current);
+                yield frame(
+                    pointer,
+                    start,
+                    end,
+                    true,
+                    "Stop: the token does not resolve.",
+                    7,
+                    current,
+                );
                 yield frame(pointer, -1, -1, true, "Done: resolution failed.", 8, current);
                 return;
             }
             const index = Number(token);
             current = current[index];
             path.push(String(index));
-            yield frame(pointer, start, end, false, `Array index ${index} selects ${JSON.stringify(current)}.`, 6, current);
+            yield frame(
+                pointer,
+                start,
+                end,
+                false,
+                `Array index ${index} selects ${JSON.stringify(current)}.`,
+                6,
+                current,
+            );
         } else if (current !== null && typeof current === "object") {
             const record = current as Record<string, Json>;
             if (!Object.prototype.hasOwnProperty.call(record, token)) {
-                yield frame(pointer, start, end, true, `The object has no member "${token}".`, 5, current);
-                yield frame(pointer, start, end, true, "Stop: the token does not resolve.", 7, current);
+                yield frame(
+                    pointer,
+                    start,
+                    end,
+                    true,
+                    `The object has no member "${token}".`,
+                    5,
+                    current,
+                );
+                yield frame(
+                    pointer,
+                    start,
+                    end,
+                    true,
+                    "Stop: the token does not resolve.",
+                    7,
+                    current,
+                );
                 yield frame(pointer, -1, -1, true, "Done: resolution failed.", 8, current);
                 return;
             }
             current = record[token];
             path.push(token);
-            yield frame(pointer, start, end, false, `Member "${token}" selects ${JSON.stringify(current)}.`, 5, current);
+            yield frame(
+                pointer,
+                start,
+                end,
+                false,
+                `Member "${token}" selects ${JSON.stringify(current)}.`,
+                5,
+                current,
+            );
         } else {
-            yield frame(pointer, start, end, true, `Cannot index ${JSON.stringify(current)} with "${token}".`, 7, current);
+            yield frame(
+                pointer,
+                start,
+                end,
+                true,
+                `Cannot index ${JSON.stringify(current)} with "${token}".`,
+                7,
+                current,
+            );
             yield frame(pointer, -1, -1, true, "Done: resolution failed.", 8, current);
             return;
         }
 
-        yield frame(pointer, start, end, false, `Token "${token}" resolved; continue from the new value.`, 7, current);
+        yield frame(
+            pointer,
+            start,
+            end,
+            false,
+            `Token "${token}" resolved; continue from the new value.`,
+            7,
+            current,
+        );
         searchFrom = end + 1;
     }
 
-    yield frame(pointer, -1, -1, false, `Done: the pointer names ${JSON.stringify(current)}.`, 8, current);
+    yield frame(
+        pointer,
+        -1,
+        -1,
+        false,
+        `Done: the pointer names ${JSON.stringify(current)}.`,
+        8,
+        current,
+    );
 }
 
 /** The JSON Pointer module, registered with the engine. */
@@ -211,9 +302,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "begin at the whole document and read the pointer text",
         "an empty pointer names the document itself",
-        "split the pointer into tokens at each \"/\"",
+        'split the pointer into tokens at each "/"',
         "for each token",
-        "unescape \"~1\" as \"/\" and \"~0\" as \"~\"",
+        'unescape "~1" as "/" and "~0" as "~"',
         "if the current value is an object, look up the member with that key",
         "if it is an array, parse the index (no leading zeros) and select that element",
         "stop with an error when the token does not resolve",
@@ -241,7 +332,7 @@ const module: AlgorithmModule = {
             "RFC 6902, JavaScript Object Notation (JSON) Patch",
         ],
         workedExample:
-            "On { user: { name: \"Ada\", tags: [\"math\", \"code\"] } }, the pointer \"/user/tags/1\" splits into user, tags, 1. The first two tokens are object members, the last is array index 1, so the result is \"code\".",
+            'On { user: { name: "Ada", tags: ["math", "code"] } }, the pointer "/user/tags/1" splits into user, tags, 1. The first two tokens are object members, the last is array index 1, so the result is "code".',
     },
 };
 

@@ -64,14 +64,16 @@ function makeEntities(
 /** The Longest Common Extension generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; queries?: Query[] } | null) ?? {};
-    const text = task.text ?? "abababacabab";
-    const queries: Query[] = task.queries ?? [
-        [0, 2],
-        [1, 3],
-        [2, 6],
-        [4, 7],
-        [0, 8],
-    ];
+    const text = (typeof task.text === "string" ? task.text : "abababacabab").slice(0, 400);
+    const queries: Query[] = Array.isArray(task.queries)
+        ? task.queries.filter((pair): pair is Query => Array.isArray(pair)).slice(0, 32)
+        : [
+              [0, 2],
+              [1, 3],
+              [2, 6],
+              [4, 7],
+              [0, 8],
+          ];
     const n = text.length;
 
     // Double prefix hashes, built with BigInt to avoid 64-bit overflow.
@@ -115,8 +117,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!pair) {
             continue;
         }
-        const i = Math.max(0, Math.min(n, Math.floor(pair[0])));
-        const j = Math.max(0, Math.min(n, Math.floor(pair[1])));
+        const i = Math.max(0, Math.min(n, Math.floor(Number(pair[0]) || 0)));
+        const j = Math.max(0, Math.min(n, Math.floor(Number(pair[1]) || 0)));
         const high = Math.min(n - i, n - j);
         let low = 0;
         let top = high;

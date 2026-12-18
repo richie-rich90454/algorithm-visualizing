@@ -61,7 +61,13 @@ function itemText(item: Item, productions: Production[]): string {
     return `${prod.lhs} -> ${before}·${after}, ${item.look}`;
 }
 
-function cell(row: number, col: number, label: string, state: EntityState = "idle", value: string = label): VisualEntity {
+function cell(
+    row: number,
+    col: number,
+    label: string,
+    state: EntityState = "idle",
+    value: string = label,
+): VisualEntity {
     return {
         id: `cell-${row}-${col}`,
         type: "cell",
@@ -78,45 +84,67 @@ function cell(row: number, col: number, label: string, state: EntityState = "idl
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { grammar?: string[] } | null) ?? {};
-    const grammarLines = Array.isArray(task.grammar) && task.grammar.length > 0
-        ? task.grammar.map((line) => String(line))
-        : DEFAULT_GRAMMAR;
+    const grammarLines = (
+        Array.isArray(task.grammar) && task.grammar.length > 0
+            ? task.grammar.map((line) => String(line))
+            : DEFAULT_GRAMMAR
+    )
+        .slice(0, 20)
+        .map((line) => line.slice(0, 200));
 
     const userProductions = parseGrammar(grammarLines);
-    const productions: Production[] = [{ lhs: ACCEPT, rhs: [userProductions[0]?.lhs ?? "S"] }, ...userProductions];
+    const productions: Production[] = [
+        { lhs: ACCEPT, rhs: [userProductions[0]?.lhs ?? "S"] },
+        ...userProductions,
+    ];
     const nonterminals = new Set(productions.map((prod) => prod.lhs));
     const terminals = new Set<string>();
-    for (const prod of productions) for (const sym of prod.rhs) if (!nonterminals.has(sym)) terminals.add(sym);
+    for (const prod of productions)
+        for (const sym of prod.rhs) if (!nonterminals.has(sym)) terminals.add(sym);
 
     let step = 0;
     let states: Item[][] = [];
     let mergedStates: Item[][] = [];
     let conflicts: string[] = [];
 
-    const frame = (description: string, codeLineNumber: number, entities: VisualEntity[], meta: VisualFrame["meta"] = {}): VisualFrame => ({
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        entities: VisualEntity[],
+        meta: VisualFrame["meta"] = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities,
         edges: [],
         description,
         codeLineNumber,
         layout: "grid",
-        meta: { stateCount: states.length, mergedCount: mergedStates.length, conflicts: conflicts.length, ...meta },
+        meta: {
+            stateCount: states.length,
+            mergedCount: mergedStates.length,
+            conflicts: conflicts.length,
+            ...meta,
+        },
     });
 
     const stateCells = (list: Item[][], highlight: number): VisualEntity[] => {
         const out: VisualEntity[] = [];
         list.forEach((items, s) => {
             items.forEach((item, k) => {
-                const state: EntityState = s === highlight ? "comparing" : s < highlight ? "sorted" : "idle";
+                const state: EntityState =
+                    s === highlight ? "comparing" : s < highlight ? "sorted" : "idle";
                 out.push(cell(s, k, itemText(item, productions), state));
             });
         });
         return out;
     };
 
-    yield frame("Augment the grammar with a new start production.", 0, [
-        cell(0, 0, `${ACCEPT} -> ${productions[0]?.rhs[0] ?? "S"}`, "active"),
-    ], { productions: productions.map((prod) => `${prod.lhs} -> ${prod.rhs.join(" ")}`) });
+    yield frame(
+        "Augment the grammar with a new start production.",
+        0,
+        [cell(0, 0, `${ACCEPT} -> ${productions[0]?.rhs[0] ?? "S"}`, "active")],
+        { productions: productions.map((prod) => `${prod.lhs} -> ${prod.rhs.join(" ")}`) },
+    );
     step += 1;
 
     // FIRST sets and nullability.
@@ -173,7 +201,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         `FIRST sets computed: ${firstSummary.map(([sym, set]) => `${sym}={${set.join(",")}}`).join(" ")}`,
         1,
-        firstSummary.flatMap(([sym, set], row) => set.map((t, col) => cell(row, col, `${sym}:${t}`, "sorted"))),
+        firstSummary.flatMap(([sym, set], row) =>
+            set.map((t, col) => cell(row, col, `${sym}:${t}`, "sorted")),
+        ),
         { first: Object.fromEntries(firstSummary) },
     );
     step += 1;
@@ -205,14 +235,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             });
         }
-        return [...result.values()].sort((a, b) => a.prod - b.prod || a.dot - b.dot || a.look.localeCompare(b.look));
+        return [...result.values()].sort(
+            (a, b) => a.prod - b.prod || a.dot - b.dot || a.look.localeCompare(b.look),
+        );
     };
 
     const goto = (items: Item[], sym: string): Item[] => {
         const seed: Item[] = [];
         for (const item of items) {
             const prod = productions[item.prod];
-            if (prod && prod.rhs[item.dot] === sym) seed.push({ prod: item.prod, dot: item.dot + 1, look: item.look });
+            if (prod && prod.rhs[item.dot] === sym)
+                seed.push({ prod: item.prod, dot: item.dot + 1, look: item.look });
         }
         return seed.length === 0 ? [] : closure(seed);
     };
@@ -229,24 +262,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (queue.length > 0) {
         const s = queue.shift() as number;
         const current = states[s] ?? [];
-        const symbols = [...new Set(current.map((item) => productions[item.prod]?.rhs[item.dot]).filter((sym): sym is string => sym !== undefined))].sort();
+        const symbols = [
+            ...new Set(
+                current
+                    .map((item) => productions[item.prod]?.rhs[item.dot])
+                    .filter((sym): sym is string => sym !== undefined),
+            ),
+        ].sort();
         for (const sym of symbols) {
             const target = goto(current, sym);
             if (target.length === 0) continue;
             const key = stateKey(target);
             let targetIndex = stateIndex.get(key);
-            yield frame(`Goto from I${s} on "${sym}" gives ${target.length} item(s).`, 3, stateCells(states, s), {
-                from: s, symbol: sym, target: targetIndex ?? -1,
-            });
+            yield frame(
+                `Goto from I${s} on "${sym}" gives ${target.length} item(s).`,
+                3,
+                stateCells(states, s),
+                {
+                    from: s,
+                    symbol: sym,
+                    target: targetIndex ?? -1,
+                },
+            );
             step += 1;
             if (targetIndex === undefined) {
                 targetIndex = states.length;
                 states.push(target);
                 stateIndex.set(key, targetIndex);
                 queue.push(targetIndex);
-                yield frame(`Discover I${targetIndex} as a new item set.`, 4, stateCells(states, targetIndex), {
-                    discovered: targetIndex,
-                });
+                yield frame(
+                    `Discover I${targetIndex} as a new item set.`,
+                    4,
+                    stateCells(states, targetIndex),
+                    {
+                        discovered: targetIndex,
+                    },
+                );
                 step += 1;
             }
             const row = transitions.get(s) ?? new Map<string, number>();
@@ -281,7 +332,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const merged: Item[] = [];
         for (const [key, set] of looks) {
             const [prod, dot] = key.split(":").map(Number);
-            for (const look of [...set].sort()) merged.push({ prod: prod ?? 0, dot: dot ?? 0, look });
+            for (const look of [...set].sort())
+                merged.push({ prod: prod ?? 0, dot: dot ?? 0, look });
         }
         merged.sort((a, b) => a.prod - b.prod || a.dot - b.dot || a.look.localeCompare(b.look));
         mergedStates.push(merged);
@@ -293,9 +345,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stateCells(mergedStates, newIndex),
         );
         step += 1;
-        yield frame(`Union the lookaheads of the merged items in J${newIndex}.`, 6, stateCells(mergedStates, newIndex), {
-            lookaheads: merged.map((item) => item.look),
-        });
+        yield frame(
+            `Union the lookaheads of the merged items in J${newIndex}.`,
+            6,
+            stateCells(mergedStates, newIndex),
+            {
+                lookaheads: merged.map((item) => item.look),
+            },
+        );
         step += 1;
     }
 
@@ -354,14 +411,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     mergedStates.forEach((_, row) => {
         columns.forEach((sym, col) => {
             const action = table.get(row)?.get(sym) ?? "·";
-            const visual: EntityState = action.includes("/") ? "error" : action === "·" ? "idle" : "sorted";
+            const visual: EntityState = action.includes("/")
+                ? "error"
+                : action === "·"
+                  ? "idle"
+                  : "sorted";
             tableCells.push(cell(row, col, `${sym}: ${action}`, visual, action));
         });
     });
 
-    yield frame("Fill shift, reduce, goto, and accept actions from the merged items.", 7, tableCells, {
-        columns,
-    });
+    yield frame(
+        "Fill shift, reduce, goto, and accept actions from the merged items.",
+        7,
+        tableCells,
+        {
+            columns,
+        },
+    );
     step += 1;
 
     const tableObject: Record<string, Record<string, string>> = {};
@@ -423,7 +489,7 @@ const module: AlgorithmModule = {
             "DeRemer and Pennello, 'Efficient Computation of LALR(1) Look-Ahead Sets', 1982",
         ],
         workedExample:
-            'For S -> C C, C -> c C | d and input c d d, the parser shifts c, d, reduces C -> d, shifts d, reduces C -> d, then reduces C -> c C and finally S -> C C. The LALR table accepts because each reduce is paired with a lookahead that is valid in the merged state.',
+            "For S -> C C, C -> c C | d and input c d d, the parser shifts c, d, reduces C -> d, shifts d, reduces C -> d, then reduces C -> c C and finally S -> C C. The LALR table accepts because each reduce is paired with a lookahead that is valid in the merged state.",
     },
 };
 

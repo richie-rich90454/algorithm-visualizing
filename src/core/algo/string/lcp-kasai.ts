@@ -55,7 +55,7 @@ function makeText(text: string, states: Map<number, EntityState> = new Map()): V
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; suffixArray?: number[] } | null) ?? {};
-    const text = task.text ?? "banana";
+    const text = (typeof task.text === "string" ? task.text : "banana").slice(0, 400);
     const n = text.length;
 
     // A default suffix array for "banana": [5, 3, 1, 0, 4, 2].

@@ -40,7 +40,13 @@ function tokensOf(text: string): string[] {
     return trimmed.length === 0 ? [] : trimmed.split(/\s+/);
 }
 
-function tokenEntity(id: string, label: string, row: number, col: number, state: EntityState): VisualEntity {
+function tokenEntity(
+    id: string,
+    label: string,
+    row: number,
+    col: number,
+    state: EntityState,
+): VisualEntity {
     return {
         id,
         type: "character" as const,
@@ -57,8 +63,12 @@ function tokenEntity(id: string, label: string, row: number, col: number, state:
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { candidate?: string; reference?: string } | null) ?? {};
-    const candidateText = typeof task.candidate === "string" ? task.candidate : "the cat sat on the mat";
-    const referenceText = typeof task.reference === "string" ? task.reference : "the cat is on the mat";
+    const candidateText = (
+        typeof task.candidate === "string" ? task.candidate : "the cat sat on the mat"
+    ).slice(0, 400);
+    const referenceText = (
+        typeof task.reference === "string" ? task.reference : "the cat is on the mat"
+    ).slice(0, 400);
     const candidate = tokensOf(candidateText);
     const reference = tokensOf(referenceText);
 
@@ -83,7 +93,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = 0; k < matches.length; k += 1) {
             const current = matches[k] as [number, number];
             const previous = matches[k - 1];
-            if (!previous || current[0] !== previous[0] + 1 || current[1] !== previous[1] + 1) count += 1;
+            if (!previous || current[0] !== previous[0] + 1 || current[1] !== previous[1] + 1)
+                count += 1;
         }
         return count;
     };
@@ -94,18 +105,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const state: EntityState = matchedCandidate(index)
                 ? "sorted"
                 : index === active
-                    ? "comparing"
-                    : index < active
-                        ? "error"
-                        : "idle";
+                  ? "comparing"
+                  : index < active
+                    ? "error"
+                    : "idle";
             entities.push(tokenEntity(`cand-${index}`, word, 0, index, state));
         });
         reference.forEach((word, index) => {
             const state: EntityState = matchedReference(index)
                 ? "active"
                 : index === searchIndex
-                    ? "comparing"
-                    : "idle";
+                  ? "comparing"
+                  : "idle";
             entities.push(tokenEntity(`ref-${index}`, word, 1, index, state));
         });
         const result: VisualFrame = {
@@ -134,7 +145,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return result;
     };
 
-    yield frame(0, `Split the candidate (${candidate.length} words) and the reference (${reference.length} words).`);
+    yield frame(
+        0,
+        `Split the candidate (${candidate.length} words) and the reference (${reference.length} words).`,
+    );
     yield frame(1, "Mark every reference word as unused before aligning.");
 
     for (let index = 0; index < candidate.length; index += 1) {
@@ -169,14 +183,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const matched = matches.length;
     precision = candidate.length === 0 ? 0 : matched / candidate.length;
     recall = reference.length === 0 ? 0 : matched / reference.length;
-    yield frame(6, `Matched ${matched}: precision = ${precision.toFixed(3)}, recall = ${recall.toFixed(3)}.`);
+    yield frame(
+        6,
+        `Matched ${matched}: precision = ${precision.toFixed(3)}, recall = ${recall.toFixed(3)}.`,
+    );
 
     fmean = matched === 0 ? 0 : (precision * recall) / (0.9 * precision + 0.1 * recall);
     yield frame(7, `Weighted harmonic mean F = ${fmean.toFixed(3)}.`);
 
     chunks = recomputeChunks();
     penalty = matched === 0 ? 0 : 0.5 * Math.pow(chunks / matched, 3);
-    yield frame(8, `${chunks} chunk(s) over ${matched} match(es): penalty = ${penalty.toFixed(4)}.`);
+    yield frame(
+        8,
+        `${chunks} chunk(s) over ${matched} match(es): penalty = ${penalty.toFixed(4)}.`,
+    );
 
     score = fmean * (1 - penalty);
     yield frame(9, `Done: METEOR = ${score.toFixed(4)}.`);

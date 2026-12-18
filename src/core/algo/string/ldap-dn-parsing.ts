@@ -23,10 +23,11 @@ const HEX = /^[0-9a-fA-F]$/;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text =
+    const text = (
         typeof task.text === "string"
             ? task.text
-            : "CN=John Doe+UID=123, OU=People, DC=example, DC=com";
+            : "CN=John Doe+UID=123, OU=People, DC=example, DC=com"
+    ).slice(0, 400);
 
     const rdns: Pair[][] = [];
     let pairs: Pair[] = [];

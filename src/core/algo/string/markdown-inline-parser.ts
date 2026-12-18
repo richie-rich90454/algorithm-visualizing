@@ -135,7 +135,7 @@ function asMeta(tokens: InlineToken[]): MetaValue[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text = typeof task.text === "string" ? task.text : DEFAULT_TEXT;
+    const text = (typeof task.text === "string" ? task.text : DEFAULT_TEXT).slice(0, 400);
     const outcome = parseInline(text);
 
     let step = 0;

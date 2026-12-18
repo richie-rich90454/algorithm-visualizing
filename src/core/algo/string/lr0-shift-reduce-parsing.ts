@@ -38,7 +38,7 @@ function grid(dp: number[][], done: number, hi: Array<[number, number]> = []): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { input?: string } | null) ?? {};
-    const s = t.input ?? "aaa";
+    const s = (typeof t.input === "string" ? t.input : "aaa").slice(0, 400);
     let step = 0;
     const F = (
         entities: VisualEntity[],

@@ -82,10 +82,26 @@ interface Comparison {
 function compare(codesA: string, codesB: string): Comparison {
     const min = minimumRating(codesA.length + codesB.length);
     if (codesA === codesB && codesA.length > 0) {
-        return { rating: 6, min, afterLeftA: "", afterLeftB: "", afterRightA: "", afterRightB: "", matched: true };
+        return {
+            rating: 6,
+            min,
+            afterLeftA: "",
+            afterLeftB: "",
+            afterRightA: "",
+            afterRightB: "",
+            matched: true,
+        };
     }
     if (codesA === "" || codesB === "" || Math.abs(codesA.length - codesB.length) >= 3) {
-        return { rating: 0, min, afterLeftA: codesA, afterLeftB: codesB, afterRightA: codesA, afterRightB: codesB, matched: false };
+        return {
+            rating: 0,
+            min,
+            afterLeftA: codesA,
+            afterLeftB: codesB,
+            afterRightA: codesA,
+            afterRightB: codesB,
+            matched: false,
+        };
     }
     let a = codesA.split("");
     let b = codesB.split("");
@@ -98,7 +114,15 @@ function compare(codesA: string, codesB: string): Comparison {
     const afterRightA = a.reverse().join("");
     const afterRightB = b.reverse().join("");
     const rating = 6 - Math.max(afterRightA.length, afterRightB.length);
-    return { rating, min, afterLeftA, afterLeftB, afterRightA, afterRightB, matched: rating >= min };
+    return {
+        rating,
+        min,
+        afterLeftA,
+        afterLeftB,
+        afterRightA,
+        afterRightB,
+        matched: rating >= min,
+    };
 }
 
 function cell(row: number, col: number, label: string, state: EntityState): VisualEntity {
@@ -128,8 +152,8 @@ function rowOf(entities: VisualEntity[], row: number, text: string, state: Entit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: string; b?: string } | null) ?? {};
-    const rawA = typeof task.a === "string" ? task.a : "Catherine";
-    const rawB = typeof task.b === "string" ? task.b : "Kathryn";
+    const rawA = (typeof task.a === "string" ? task.a : "Catherine").slice(0, 200);
+    const rawB = (typeof task.b === "string" ? task.b : "Kathryn").slice(0, 200);
     const stepsA = encodeSteps(rawA);
     const stepsB = encodeSteps(rawB);
     const codeA = stepsA[stepsA.length - 1]?.text ?? "";
@@ -137,7 +161,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const result = compare(codeA, codeB);
     let step = 0;
 
-    const frame = (description: string, line: number, extra: VisualFrame["meta"] = {}, rows?: Array<[string, EntityState]>): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: VisualFrame["meta"] = {},
+        rows?: Array<[string, EntityState]>,
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         const shown = rows ?? [
             [rawA, "idle"],
@@ -153,38 +182,81 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber: line,
             layout: "grid",
-            meta: { codeA, codeB, minRating: result.min, rating: result.rating, matched: result.matched, ...extra },
+            meta: {
+                codeA,
+                codeB,
+                minRating: result.min,
+                rating: result.rating,
+                matched: result.matched,
+                ...extra,
+            },
         };
     };
 
-    yield frame(`Encode ${rawA} and ${rawB}.`, 0, {}, [[rawA, "active"], [rawB, "active"]]);
+    yield frame(`Encode ${rawA} and ${rawB}.`, 0, {}, [
+        [rawA, "active"],
+        [rawB, "active"],
+    ]);
     step += 1;
 
-    for (const [raw, steps] of [[rawA, stepsA], [rawB, stepsB]] as Array<[string, EncodeStep[]]>) {
+    for (const [raw, steps] of [
+        [rawA, stepsA],
+        [rawB, stepsB],
+    ] as Array<[string, EncodeStep[]]>) {
         for (const stage of steps) {
-            yield frame(`${raw}: ${stage.note} gives ${stage.text || "empty"}.`, stage.line, { stage: stage.note }, [[raw, "active"], [stage.text, "sorted"]]);
+            yield frame(
+                `${raw}: ${stage.note} gives ${stage.text || "empty"}.`,
+                stage.line,
+                { stage: stage.note },
+                [
+                    [raw, "active"],
+                    [stage.text, "sorted"],
+                ],
+            );
             step += 1;
         }
     }
 
-    yield frame(`Codes ${codeA || "empty"} and ${codeB || "empty"} have length difference ${Math.abs(codeA.length - codeB.length)}.`, 4);
+    yield frame(
+        `Codes ${codeA || "empty"} and ${codeB || "empty"} have length difference ${Math.abs(codeA.length - codeB.length)}.`,
+        4,
+    );
     step += 1;
-    yield frame(`The length sum ${codeA.length + codeB.length} gives a minimum rating of ${result.min}.`, 5);
+    yield frame(
+        `The length sum ${codeA.length + codeB.length} gives a minimum rating of ${result.min}.`,
+        5,
+    );
     step += 1;
 
-    yield frame(`Left to right leaves "${result.afterLeftA || "empty"}" and "${result.afterLeftB || "empty"}".`, 6, { afterLeftA: result.afterLeftA, afterLeftB: result.afterLeftB }, [
-        [result.afterLeftA, "comparing"],
-        [result.afterLeftB, "comparing"],
-    ]);
+    yield frame(
+        `Left to right leaves "${result.afterLeftA || "empty"}" and "${result.afterLeftB || "empty"}".`,
+        6,
+        { afterLeftA: result.afterLeftA, afterLeftB: result.afterLeftB },
+        [
+            [result.afterLeftA, "comparing"],
+            [result.afterLeftB, "comparing"],
+        ],
+    );
     step += 1;
-    yield frame(`Right to left leaves "${result.afterRightA || "empty"}" and "${result.afterRightB || "empty"}".`, 7, { afterRightA: result.afterRightA, afterRightB: result.afterRightB }, [
-        [result.afterRightA, "comparing"],
-        [result.afterRightB, "comparing"],
-    ]);
+    yield frame(
+        `Right to left leaves "${result.afterRightA || "empty"}" and "${result.afterRightB || "empty"}".`,
+        7,
+        { afterRightA: result.afterRightA, afterRightB: result.afterRightB },
+        [
+            [result.afterRightA, "comparing"],
+            [result.afterRightB, "comparing"],
+        ],
+    );
     step += 1;
-    yield frame(`Rating 6 minus ${Math.max(result.afterRightA.length, result.afterRightB.length)} is ${result.rating}.`, 8);
+    yield frame(
+        `Rating 6 minus ${Math.max(result.afterRightA.length, result.afterRightB.length)} is ${result.rating}.`,
+        8,
+    );
     step += 1;
-    yield frame(`Rating ${result.rating} against minimum ${result.min}: ${result.matched ? "the names match" : "the names do not match"}.`, 9);
+    yield frame(
+        `Rating ${result.rating} against minimum ${result.min}: ${result.matched ? "the names match" : "the names do not match"}.`,
+        9,
+    );
 }
 
 const module: AlgorithmModule = {

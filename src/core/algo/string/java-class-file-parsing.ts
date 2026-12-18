@@ -64,7 +64,7 @@ const TAG_NAMES: Record<number, string> = {
 /** Decode a byte array as UTF-8, replacing malformed sequences. */
 function decodeUtf8(bytes: number[]): string {
     let out = "";
-    for (let i = 0; i < bytes.length; ) {
+    for (let i = 0; i < bytes.length;) {
         const b = bytes[i] ?? 0;
         if (b < 0x80) {
             out += String.fromCharCode(b);
@@ -74,7 +74,9 @@ function decodeUtf8(bytes: number[]): string {
             i += 2;
         } else if ((b & 0xf0) === 0xe0 && i + 2 < bytes.length) {
             out += String.fromCharCode(
-                ((b & 0x0f) << 12) | (((bytes[i + 1] ?? 0) & 0x3f) << 6) | ((bytes[i + 2] ?? 0) & 0x3f),
+                ((b & 0x0f) << 12) |
+                    (((bytes[i + 1] ?? 0) & 0x3f) << 6) |
+                    ((bytes[i + 2] ?? 0) & 0x3f),
             );
             i += 3;
         } else {
@@ -100,7 +102,12 @@ function parseClass(bytes: number[]): Outcome {
     let magicOk = false;
     let errorAt = -1;
 
-    const record = (offset: number, length: number, codeLine: number, description: string): void => {
+    const record = (
+        offset: number,
+        length: number,
+        codeLine: number,
+        description: string,
+    ): void => {
         if (events.length < 240) {
             events.push({ offset, length, codeLine, description });
         }
@@ -131,10 +138,26 @@ function parseClass(bytes: number[]): Outcome {
     const start = pos;
     const magic = u4();
     magicOk = magic === 0xcafebabe;
-    record(start, 4, 0, magicOk ? "Magic number CAFEBABE is valid." : "Magic number is not CAFEBABE.");
+    record(
+        start,
+        4,
+        0,
+        magicOk ? "Magic number CAFEBABE is valid." : "Magic number is not CAFEBABE.",
+    );
     if (!magicOk) {
         errorAt = 0;
-        return { events, cpCount, className, superName, access, fields, methods, attributes, magicOk, errorAt };
+        return {
+            events,
+            cpCount,
+            className,
+            superName,
+            access,
+            fields,
+            methods,
+            attributes,
+            magicOk,
+            errorAt,
+        };
     }
 
     const versionStart = pos;
@@ -142,7 +165,18 @@ function parseClass(bytes: number[]): Outcome {
     const major = u2();
     if (minor === undefined || major === undefined) {
         fail("The version fields are truncated.", 1);
-        return { events, cpCount, className, superName, access, fields, methods, attributes, magicOk, errorAt };
+        return {
+            events,
+            cpCount,
+            className,
+            superName,
+            access,
+            fields,
+            methods,
+            attributes,
+            magicOk,
+            errorAt,
+        };
     }
     record(versionStart, 4, 1, `Class file version ${major}.${minor}.`);
 
@@ -224,7 +258,18 @@ function parseClass(bytes: number[]): Outcome {
         );
     }
     if (errorAt >= 0) {
-        return { events, cpCount, className, superName, access, fields, methods, attributes, magicOk, errorAt };
+        return {
+            events,
+            cpCount,
+            className,
+            superName,
+            access,
+            fields,
+            methods,
+            attributes,
+            magicOk,
+            errorAt,
+        };
     }
 
     const utf8 = (index: number): string => pool[index]?.text ?? "";
@@ -238,7 +283,18 @@ function parseClass(bytes: number[]): Outcome {
     const superClass = u2();
     if (thisClass === undefined || superClass === undefined) {
         fail("The class references are truncated.", 4);
-        return { events, cpCount, className, superName, access, fields, methods, attributes, magicOk, errorAt };
+        return {
+            events,
+            cpCount,
+            className,
+            superName,
+            access,
+            fields,
+            methods,
+            attributes,
+            magicOk,
+            errorAt,
+        };
     }
     className = classAt(thisClass);
     superName = superClass === 0 ? "" : classAt(superClass);
@@ -252,7 +308,18 @@ function parseClass(bytes: number[]): Outcome {
     const interfaceCount = u2();
     if (interfaceCount === undefined) {
         fail("The interface count is truncated.", 6);
-        return { events, cpCount, className, superName, access, fields, methods, attributes, magicOk, errorAt };
+        return {
+            events,
+            cpCount,
+            className,
+            superName,
+            access,
+            fields,
+            methods,
+            attributes,
+            magicOk,
+            errorAt,
+        };
     }
     pos += interfaceCount * 2;
 
@@ -304,7 +371,18 @@ function parseClass(bytes: number[]): Outcome {
         );
     }
 
-    return { events, cpCount, className, superName, access, fields, methods, attributes, magicOk, errorAt };
+    return {
+        events,
+        cpCount,
+        className,
+        superName,
+        access,
+        fields,
+        methods,
+        attributes,
+        magicOk,
+        errorAt,
+    };
 }
 
 /** Render the hex text, coloring the byte span of the active event. */
@@ -335,7 +413,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         typeof task.hex === "string"
             ? task.hex
             : "cafebabe000000340005010004546573740700010100106a6176612f6c616e672f4f626a6563740700030021000200040000000000000000";
-    const cleaned = raw.replace(/[^0-9a-fA-F]/g, "");
+    const cleaned = raw.replace(/[^0-9a-fA-F]/g, "").slice(0, 4096);
     const hex = cleaned.slice(0, 0 === cleaned.length % 2 ? cleaned.length : cleaned.length - 1);
     const bytes: number[] = [];
     for (let i = 0; i + 1 < hex.length; i += 2) {
@@ -431,7 +509,7 @@ const module: AlgorithmModule = {
             "Gosling et al., Java language and virtual machine specifications, Oracle",
         ],
         workedExample:
-            "The default hex encodes a class whose pool has four entries: #1 Utf8 \"Test\", #2 Class pointing at #1, #3 Utf8 \"java/lang/Object\", and #4 Class pointing at #3. The this_class is #2 and the super_class is #4, so the parser reports Test extending java/lang/Object with zero fields, methods, and attributes.",
+            'The default hex encodes a class whose pool has four entries: #1 Utf8 "Test", #2 Class pointing at #1, #3 Utf8 "java/lang/Object", and #4 Class pointing at #3. The this_class is #2 and the super_class is #4, so the parser reports Test extending java/lang/Object with zero fields, methods, and attributes.',
     },
 };
 

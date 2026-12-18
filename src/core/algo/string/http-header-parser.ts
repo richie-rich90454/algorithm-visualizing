@@ -105,7 +105,7 @@ function parseHttp(text: string): HttpOutcome {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text = typeof task.text === "string" ? task.text : DEFAULT_TEXT;
+    const text = (typeof task.text === "string" ? task.text : DEFAULT_TEXT).slice(0, 400);
     const outcome = parseHttp(text);
 
     let step = 0;
@@ -136,7 +136,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const event of outcome.events) {
         const states = new Map<number, EntityState>();
         for (let i = 0; i < event.pos; i += 1) states.set(i, "sorted");
-        if (event.pos < text.length) states.set(event.pos, event.codeLine === 8 ? "sorted" : "comparing");
+        if (event.pos < text.length)
+            states.set(event.pos, event.codeLine === 8 ? "sorted" : "comparing");
         yield frame(states, event.description, event.codeLine, { pos: event.pos });
         step += 1;
     }

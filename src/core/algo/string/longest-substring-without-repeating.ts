@@ -55,7 +55,9 @@ function makeText(text: string, states: Map<number, EntityState> = new Map()): V
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text = typeof task.text === "string" && task.text.length > 0 ? task.text : "abcabcbb";
+    const text = (
+        typeof task.text === "string" && task.text.length > 0 ? task.text : "abcabcbb"
+    ).slice(0, 400);
     const n = text.length;
 
     let step = 0;
@@ -79,7 +81,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { start, best, bestStart, ...extra },
     });
 
-    yield frame(new Map(), `Find the longest substring of "${text}" with no repeated character.`, 0);
+    yield frame(
+        new Map(),
+        `Find the longest substring of "${text}" with no repeated character.`,
+        0,
+    );
     step += 1;
 
     for (let right = 0; right < n; right += 1) {

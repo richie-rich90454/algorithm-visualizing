@@ -74,7 +74,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { word?: string } | null) ?? {};
     const word = (typeof task.word === "string" ? task.word : "hyphenation")
         .toLowerCase()
-        .replace(/[^a-z]/g, "");
+        .replace(/[^a-z]/g, "")
+        .slice(0, 64);
     const padded = `.${word}.`;
 
     let step = 0;

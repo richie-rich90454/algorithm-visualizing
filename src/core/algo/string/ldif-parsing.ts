@@ -76,7 +76,7 @@ function decodeBase64(value: string): string {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const raw = typeof task.text === "string" ? task.text : DEFAULT_TEXT;
+    const raw = (typeof task.text === "string" ? task.text : DEFAULT_TEXT).slice(0, 400);
 
     const normalized = raw.replace(/\r\n?/g, "\n");
     const unfoldedLines: string[] = [];

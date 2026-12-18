@@ -34,7 +34,10 @@ describe("MessagePack Decoding", () => {
             [[0x2a], 42],
             [[0xfe], -2],
             [[0xa2, 0x68, 0x69], "hi"],
-            [[0x93, 0x01, 0x02, 0x03], [1, 2, 3]],
+            [
+                [0x93, 0x01, 0x02, 0x03],
+                [1, 2, 3],
+            ],
             [[0x82, 0xa1, 0x61, 0x01, 0xa1, 0x62, 0x92, 0xc3, 0xfe], { a: 1, b: [true, -2] }],
             [[0xcc, 0x01], 1],
             [[0xcd, 0x01, 0x00], 256],
@@ -50,7 +53,10 @@ describe("MessagePack Decoding", () => {
             [[0xc3], true],
             [[0xca, 0x3f, 0x80, 0x00, 0x00], 1],
             [[0xcb, 0x3f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], 1],
-            [[0xdc, 0x00, 0x02, 0xc3, 0xc2], [true, false]],
+            [
+                [0xdc, 0x00, 0x02, 0xc3, 0xc2],
+                [true, false],
+            ],
             [[0xde, 0x00, 0x01, 0xa1, 0x6b, 0x2a], { k: 42 }],
         ];
         for (const [bytes, expected] of cases) {
@@ -63,12 +69,27 @@ describe("MessagePack Decoding", () => {
         expect(decode([0xc4, 0x03, 0x01, 0x02, 0x03])).toEqual([1, 2, 3]);
     });
 
+    it("survives truncated floats and oversized container headers", () => {
+        const inputs = [
+            [0xca, 0x3f],
+            [0xcb, 0x3f, 0xf0],
+            [0xdd, 0xff, 0xff, 0xff, 0xff],
+            [0xdb, 0xff, 0xff, 0xff, 0xff],
+            Array(300).fill(0x91),
+        ];
+        for (const bytes of inputs) {
+            expect(() => frames({ bytes }), JSON.stringify(bytes.slice(0, 8))).not.toThrow();
+        }
+    });
+
     it("terminates and is deterministic", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
         expect(count).toBeGreaterThan(1);
         expect(generator.next().done).toBe(true);
-        expect(JSON.stringify(frames(mod.defaultInput))).toBe(JSON.stringify(frames(mod.defaultInput)));
+        expect(JSON.stringify(frames(mod.defaultInput))).toBe(
+            JSON.stringify(frames(mod.defaultInput)),
+        );
     });
 });

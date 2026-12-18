@@ -20,6 +20,14 @@ describe("Jaro-Winkler", () => {
         expect(final["winkler"]).toBeCloseTo(173 / 180, 10);
     });
 
+    it("matches the standard DWAYNE/DUANE example and tolerates non-string input", () => {
+        const frames = [...mod.run({ a: "DWAYNE", b: "DUANE" })];
+        const final = frames[frames.length - 1]!.meta;
+        expect(final["jaro"]).toBeCloseTo(0.8222222222, 6);
+        expect(final["winkler"]).toBeCloseTo(0.84, 6);
+        expect(() => [...mod.run({ a: 42, b: null })]).not.toThrow();
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const g = mod.run(mod.defaultInput);
         let n = 0;

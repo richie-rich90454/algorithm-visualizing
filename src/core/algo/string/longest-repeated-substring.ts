@@ -36,7 +36,11 @@ function makeText(text: string, states: Map<number, EntityState> = new Map()): V
 
 function lcpLength(text: string, a: number, b: number): number {
     let length = 0;
-    while (a + length < text.length && b + length < text.length && text[a + length] === text[b + length]) {
+    while (
+        a + length < text.length &&
+        b + length < text.length &&
+        text[a + length] === text[b + length]
+    ) {
         length += 1;
     }
     return length;
@@ -44,7 +48,7 @@ function lcpLength(text: string, a: number, b: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text = task.text ?? "banana";
+    const text = (typeof task.text === "string" ? task.text : "banana").slice(0, 200);
     const n = text.length;
     let step = 0;
 
@@ -156,7 +160,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 : "Done: no character repeats in this string.",
         codeLineNumber: 4,
         layout: "text",
-        meta: { longestRepeated: longest, bestLength: longest.length, occurrences: [...occurrences] },
+        meta: {
+            longestRepeated: longest,
+            bestLength: longest.length,
+            occurrences: [...occurrences],
+        },
     };
 }
 
@@ -199,7 +207,7 @@ const module: AlgorithmModule = {
         "compute the length of their longest common prefix",
         "remember the pair with the largest common prefix",
         "collect all occurrences of that longest substring; done: report the substring and its positions",
-        ],
+    ],
 };
 
 export default module;

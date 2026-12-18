@@ -93,7 +93,9 @@ function view(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text = typeof task.text === "string" ? task.text : "{a: 1, b: [2, 3,], c: 'x',} // note";
+    const text = (
+        typeof task.text === "string" ? task.text : "{a: 1, b: [2, 3,], c: 'x',} // note"
+    ).slice(0, 400);
 
     const frames: VisualFrame[] = [];
     let step = 0;

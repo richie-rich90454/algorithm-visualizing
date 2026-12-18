@@ -179,11 +179,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { weights?: number[]; maxLength?: number; symbols?: string[] } | null) ?? {};
     const rawWeights = Array.isArray(task.weights)
-        ? (task.weights as number[]).slice()
+        ? (task.weights as number[]).slice(0, 32)
         : [270, 20, 10, 1, 6, 1];
+    const providedSymbols = Array.isArray(task.symbols)
+        ? (task.symbols as string[]).slice(0, rawWeights.length)
+        : null;
     const symbols =
-        Array.isArray(task.symbols) && task.symbols.length === rawWeights.length
-            ? (task.symbols as string[]).slice()
+        providedSymbols && providedSymbols.length === rawWeights.length
+            ? providedSymbols
             : rawWeights.map((_weight, index) => String.fromCharCode(65 + index));
 
     let limit = Math.floor(Number(task.maxLength));

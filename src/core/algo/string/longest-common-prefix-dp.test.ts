@@ -13,6 +13,20 @@ describe("LongestCommonPrefixDp", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("finds the longest common prefix across all suffix pairs", () => {
+        const cases: Array<[string, string, number]> = [
+            ["ababca", "abacab", 3],
+            ["abcdef", "cdef", 4],
+            ["xy", "xy", 2],
+            ["abc", "xyz", 0],
+            ["aaaa", "aa", 2],
+        ];
+        for (const [a, b, expected] of cases) {
+            const frames = [...longestCommonPrefixDp.run({ a, b })];
+            expect(frames[frames.length - 1]!.meta["bestLen"]).toBe(expected);
+        }
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = longestCommonPrefixDp.run(longestCommonPrefixDp.defaultInput);
         let frames = 0;

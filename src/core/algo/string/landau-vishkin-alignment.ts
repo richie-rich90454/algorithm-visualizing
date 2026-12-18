@@ -80,8 +80,8 @@ function landauVishkin(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: string; b?: string } | null) ?? {};
-    const a = task.a ?? "GATTACA";
-    const b = task.b ?? "GATTCGA";
+    const a = (typeof task.a === "string" ? task.a : "GATTACA").slice(0, 64);
+    const b = (typeof task.b === "string" ? task.b : "GATTCGA").slice(0, 64);
     let step = 0;
     const frame = (
         entities: VisualEntity[],
