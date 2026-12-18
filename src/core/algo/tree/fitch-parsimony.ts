@@ -33,7 +33,7 @@
  */
 
 import type { AlgorithmModule, EntityState, MetaValue, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 type Task = {
     parentMap?: Record<string, string | null>;
@@ -63,6 +63,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const parentMap = new Map<string, string | null>(
         Object.entries(task.parentMap ?? DEFAULT_PARENTS),
     );
+    breakParentCycles(parentMap);
     const ids = task.ids ?? [
         ...new Set([
             ...parentMap.keys(),

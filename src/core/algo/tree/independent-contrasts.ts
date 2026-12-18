@@ -33,7 +33,7 @@
  */
 
 import type { AlgorithmModule, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface Task {
     parentMap?: Record<string, string | null>;
@@ -58,6 +58,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const parentMap = new Map<string, string | null>(
         Object.entries(task.parentMap ?? DEFAULT_PARENT),
     );
+    breakParentCycles(parentMap);
     const ids = task.ids ?? DEFAULT_IDS;
     const traits = task.traits ?? DEFAULT_TRAITS;
     const lengths = task.lengths ?? DEFAULT_LENGTHS;
@@ -94,11 +95,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const round = (value: number): number => Math.round(value * 1000) / 1000;
 
-    yield frame(
-        `Attach tip values and branch lengths to ${ids.length} nodes.`,
-        0,
-        { tips: Object.keys(traits).length },
-    );
+    yield frame(`Attach tip values and branch lengths to ${ids.length} nodes.`, 0, {
+        tips: Object.keys(traits).length,
+    });
 
     function* process(node: string): Generator<VisualFrame, { x: number; v: number }, unknown> {
         const kids = children.get(node) ?? [];
@@ -127,7 +126,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const weights = combined.map((entry) => 1 / entry.v);
         const denominator = weights.reduce((sum, weight) => sum + weight, 0);
-        const estimate = combined.reduce((sum, entry, index) => sum + entry.x * (weights[index] as number), 0) / denominator;
+        const estimate =
+            combined.reduce((sum, entry, index) => sum + entry.x * (weights[index] as number), 0) /
+            denominator;
 
         if (entity) {
             entity.state = "comparing";
@@ -137,7 +138,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 .map((entry) => `${entry.child}=${round(entry.v)}`)
                 .join(", ")}.`,
             2,
-            { node, variances: Object.fromEntries(combined.map((entry) => [entry.child, round(entry.v)])) },
+            {
+                node,
+                variances: Object.fromEntries(
+                    combined.map((entry) => [entry.child, round(entry.v)]),
+                ),
+            },
         );
         yield frame(
             `Weighted mean at ${node} is ${round(estimate)} (variance ${round(1 / denominator)}).`,

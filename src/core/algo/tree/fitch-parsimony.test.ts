@@ -167,6 +167,17 @@ describe("Fitch Parsimony", () => {
         expect(list[list.length - 1]?.meta["score"]).toBe(2);
     });
 
+    it("terminates on a cyclic parent map instead of looping forever", () => {
+        const task: Task = {
+            parentMap: { A: "B", B: "A" },
+            ids: ["A", "B"],
+            leafStates: { A: "0", B: "1" },
+        };
+        const list = frames(task);
+        expect(list.length).toBeGreaterThan(0);
+        expect(list[list.length - 1]?.meta["score"]).toBeGreaterThanOrEqual(0);
+    });
+
     it("is deterministic and terminates", () => {
         const first = frames(mod.defaultInput);
         const second = frames(mod.defaultInput);

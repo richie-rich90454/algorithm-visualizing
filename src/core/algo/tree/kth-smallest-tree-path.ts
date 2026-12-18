@@ -26,7 +26,7 @@
  */
 
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface PathQuery {
     u: string;
@@ -56,6 +56,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         ),
     );
+    breakParentCycles(parentMap);
     const ids = task.ids ?? ["A", "B", "C", "D", "E", "F", "G"];
     const values = task.values ?? { A: 7, B: 3, C: 9, D: 1, E: 5, F: 2, G: 8 };
     const queries: PathQuery[] = Array.isArray(task.queries)
@@ -213,9 +214,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const countV = paths.get(query.v) ?? zero();
         const countL = paths.get(ancestor) ?? zero();
         const parentOfL = parentMap.get(ancestor);
-        const countAbove = parentOfL ? paths.get(parentOfL) ?? zero() : zero();
-        const combined = countU.map((value, index) =>
-            value + (countV[index] as number) - (countL[index] as number) - (countAbove[index] as number),
+        const countAbove = parentOfL ? (paths.get(parentOfL) ?? zero()) : zero();
+        const combined = countU.map(
+            (value, index) =>
+                value +
+                (countV[index] as number) -
+                (countL[index] as number) -
+                (countAbove[index] as number),
         );
 
         let answer = -1;

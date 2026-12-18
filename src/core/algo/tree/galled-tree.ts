@@ -35,7 +35,7 @@
  */
 
 import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface NetworkNode {
     id: string;
@@ -97,6 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             parentMap.set(id, null);
         }
     }
+    breakParentCycles(parentMap);
 
     const children = new Map<string, string[]>();
     for (const id of ids) {

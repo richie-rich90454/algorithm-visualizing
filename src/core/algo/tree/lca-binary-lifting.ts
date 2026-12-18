@@ -35,7 +35,7 @@
  */
 
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 /**
  * The LCA (Binary Lifting) generator.
@@ -62,6 +62,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         ),
     );
+    breakParentCycles(parentMap);
     const ids = task.ids ?? ["A", "B", "C", "D", "E", "F", "G", "H"];
     const query = task.query ?? ["D", "H"];
 

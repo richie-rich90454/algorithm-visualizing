@@ -23,6 +23,16 @@ describe("DsuOnTree", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+    it("terminates on a cyclic parent map", () => {
+        const frames = [
+            ...mod.run({
+                parentMap: { A: "B", B: "A" },
+                ids: ["A", "B"],
+                colors: { A: 1, B: 2 },
+            }),
+        ];
+        expect(frames.length).toBeGreaterThan(0);
+    });
     it("matches an independent per-subtree distinct-color oracle", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];

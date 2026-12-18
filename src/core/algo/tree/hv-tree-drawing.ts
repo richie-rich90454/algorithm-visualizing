@@ -30,7 +30,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface Task {
     parentMap?: unknown;
@@ -58,6 +58,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 typeof child === "string" && (parent === null || typeof parent === "string"),
         ),
     );
+    breakParentCycles(parentMap);
     const rawIds = Array.isArray(task.ids)
         ? task.ids.filter((id): id is string => typeof id === "string")
         : ["A", "B", "C", "D", "E", "F"];
