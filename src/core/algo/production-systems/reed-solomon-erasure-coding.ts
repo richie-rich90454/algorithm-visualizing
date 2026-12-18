@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let erased = Array.isArray(task.erased)
         ? task.erased.map((e) => Math.floor(Number(e))).filter((e) => e >= 0 && e < n)
         : [1];
-    erased = [...new Set(erased)].slice(0, m);
+    erased = [...new Set(erased)];
 
     yield {
         stepNumber: 0,

@@ -93,6 +93,30 @@ describe("Zone Maps", () => {
         expect(zoneCanMatch(5, 5, "!=", 6)).toBe(true);
     });
 
+    it("agrees with direct enumeration of every value in the zone range", () => {
+        const holds = (value: number, op: Op, target: number): boolean => {
+            if (op === ">=") return value >= target;
+            if (op === ">") return value > target;
+            if (op === "<=") return value <= target;
+            if (op === "<") return value < target;
+            if (op === "=") return value === target;
+            return value !== target;
+        };
+        for (const op of [">=", ">", "<=", "<", "=", "!="] as Op[]) {
+            for (let min = -3; min <= 3; min += 1) {
+                for (let max = min; max <= 3; max += 1) {
+                    for (let target = -3; target <= 3; target += 1) {
+                        let exists = false;
+                        for (let value = min; value <= max; value += 1) {
+                            if (holds(value, op, target)) exists = true;
+                        }
+                        expect(zoneCanMatch(min, max, op, target)).toBe(exists);
+                    }
+                }
+            }
+        }
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;

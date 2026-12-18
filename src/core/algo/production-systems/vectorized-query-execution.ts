@@ -161,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             matches[row] = pass;
             if (pass) {
                 selected += 1;
-                if (aggregate === "sum") partial += Number(columns[measure]?.[row] ?? 0);
+                partial += aggregate === "sum" ? Number(columns[measure]?.[row] ?? 0) : 1;
             }
         }
         if (firstBatch) {

@@ -103,6 +103,14 @@ describe("Reed-Solomon Erasure Coding", () => {
         }
     });
 
+    it("reports failure when more shards are lost than parity can cover", () => {
+        const data = [1, 2, 3, 4];
+        const frames = [...mod.run({ data, parityShards: 2, erased: [0, 1, 5] })];
+        const meta = frames[frames.length - 1]?.meta;
+        expect(meta?.["recovered"]).toBe(false);
+        expect(meta?.["erased"]).toEqual([0, 1, 5]);
+    });
+
     it("detects field arithmetic closure on large bytes", () => {
         const data = [255, 0, 128, 1, 64];
         const frames = [...mod.run({ data, parityShards: 3, erased: [0, 2, 4] })];

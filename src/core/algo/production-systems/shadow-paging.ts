@@ -102,6 +102,10 @@ export function simulateShadowPaging(ops: ShadowOp[], config: ShadowConfig = {})
                 const used = referenced();
                 const free = pages.find((candidate) => !used.has(candidate.id));
                 if (!free) {
+                    shadow.forEach((physicalId) => {
+                        const page = pages[physicalId];
+                        if (page) page.kind = "free";
+                    });
                     currentRoot = null;
                     shadow.clear();
                     record(opIndex, "abort");
