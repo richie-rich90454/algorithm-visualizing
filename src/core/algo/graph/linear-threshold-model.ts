@@ -88,10 +88,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         for (const node of nodes) {
             const label = String(node.metadata.label);
-            node.state = activeNow.has(label)
-                ? "sorted"
-                : newlyActive.has(label)
-                  ? "comparing"
+            node.state = newlyActive.has(label)
+                ? "comparing"
+                : activeNow.has(label)
+                  ? "sorted"
                   : "unvisited";
         }
         for (const edge of edges) edge.state = usedEdges.has(edge.id) ? "path" : "idle";

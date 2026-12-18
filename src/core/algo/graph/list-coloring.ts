@@ -38,7 +38,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         C: ["A", "B", "D"],
         D: ["C"],
     };
-    const vertices = Object.keys(adjacencyInput).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacencyInput), ...Object.values(adjacencyInput).flat()]),
+    ].sort();
     const lists: Map<string, number[]> = new Map(
         vertices.map((v) => {
             const raw = task.lists?.[v];
@@ -46,12 +48,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return [v, [...new Set(values)].sort((a, b) => a - b)];
         }),
     );
-    const neighbor = new Map<string, Set<string>>(
-        vertices.map((v) => [
-            v,
-            new Set((adjacencyInput[v] ?? []).map(String).filter((u) => vertices.includes(u))),
-        ]),
-    );
+    const neighbor = new Map<string, Set<string>>(vertices.map((v) => [v, new Set<string>()]));
+    for (const [u, targets] of Object.entries(adjacencyInput)) {
+        for (const rawTarget of targets) {
+            const v = String(rawTarget);
+            if (u === v || !neighbor.has(u) || !neighbor.has(v)) continue;
+            neighbor.get(u)?.add(v);
+            neighbor.get(v)?.add(u);
+        }
+    }
     const edges: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const a of vertices) {
@@ -66,6 +71,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const order = [...vertices].sort(
         (a, b) => (lists.get(a)?.length ?? 0) - (lists.get(b)?.length ?? 0) || a.localeCompare(b),
     );
+    const MAX_ATTEMPTS = 200_000;
+    let exhausted = false;
     let attempts = 0;
     let forbiddenHits = 0;
     let backtracks = 0;
@@ -144,6 +151,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 continue;
             }
             attempts += 1;
+            if (attempts > MAX_ATTEMPTS) {
+                exhausted = true;
+                return false;
+            }
             assignment.set(v, color);
             if (shots.length < 80) {
                 shots.push({ vertex: v, color, assignment: new Map(assignment) });
@@ -151,6 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (search(index + 1, assignment)) {
                 return true;
             }
+            if (exhausted) return false;
             assignment.delete(v);
             backtracks += 1;
         }
@@ -220,9 +232,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const final = result ?? new Map<string, number>();
     yield {
         ...snap(
-            feasible
-                ? `A proper list coloring exists using ${new Set(final.values()).size} distinct color(s).`
-                : "No proper list coloring exists for these palettes.",
+            exhausted
+                ? `Search hit the ${MAX_ATTEMPTS}-attempt cap; feasibility is undecided.`
+                : feasible
+                  ? `A proper list coloring exists using ${new Set(final.values()).size} distinct color(s).`
+                  : "No proper list coloring exists for these palettes.",
             6,
             "",
             final,

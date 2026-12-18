@@ -55,6 +55,8 @@ const DEFAULT_GRAPH: Record<string, string[]> = {
 
 const PALETTE: EntityState[] = ["visited", "highlight", "active", "pivot", "sorted", "comparing"];
 
+const MAX_VERTICES = 12;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ColoringInput | null) ?? {};
     const adjacency = task.graph ?? DEFAULT_GRAPH;
@@ -163,6 +165,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
     );
     yield snap("The constraint graph is the square G^2; a proper coloring of it is injective.", 1);
+
+    if (labels.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${labels.length} vertices; the exact search is capped at ${MAX_VERTICES}, so the injective chromatic number is undecided.`,
+            6,
+            { chromaticNumber: "undecided", capped: true },
+        );
+        return;
+    }
 
     const compatible = (vertex: string, color: number): boolean => {
         for (const nb of constraintNeighbors.get(vertex) ?? []) {

@@ -31,6 +31,8 @@ interface Input {
     edges?: Array<[string, string]>;
 }
 
+const MAX_VERTICES = 18;
+
 const FALLBACK: Array<[string, string]> = [
     ["A", "B"],
     ["B", "C"],
@@ -228,7 +230,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { vertices: n, edges: pairs.length },
     );
     if (setup) yield setup;
-    const total = yield* count(fullMask);
+    if (n > MAX_VERTICES) {
+        yield {
+            stepNumber: step,
+            entities: nodes.map((node) => ({ ...node })),
+            edges: edges.map((edge) => ({ ...edge })),
+            description: `Input has ${n} vertices; the exact count is capped at ${MAX_VERTICES}, so the total is undecided.`,
+            codeLineNumber: 6,
+            layout: "graph",
+            meta: { count: "undecided", capped: true, vertices: n, edges: pairs.length },
+        };
+        return;
+    }
+    const total = pairs.length === 0 ? 1 : yield* count(fullMask);
 
     yield {
         stepNumber: step,

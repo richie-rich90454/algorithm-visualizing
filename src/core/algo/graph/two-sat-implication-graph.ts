@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         nc += 1;
     }
     for (const [l, c] of comp) setN(l, c % 2 === 0 ? "sorted" : "visited");
-    yield snap(`Kosaraju: ${nc} SCCs – no variable shares one with its negation.`, 2, { sccs: nc });
+    yield snap(`Kosaraju: ${nc} SCC(s) found in topological order.`, 2, { sccs: nc });
     step += 1;
     let sat = true;
     const assign = new Map<string, boolean>();

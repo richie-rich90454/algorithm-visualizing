@@ -38,6 +38,8 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Map<string, Set<string>>;
 
+const MAX_INCIDENCES = 24;
+
 function buildGraph(raw: Record<string, string[]>): { labels: string[]; adjacency: Adjacency } {
     const labels = [
         ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)]),
@@ -164,6 +166,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         {},
     );
     step += 1;
+
+    if (incidences.length > MAX_INCIDENCES) {
+        yield snapshot(
+            `The graph has ${incidences.length} incidences; the exact search is capped at ${MAX_INCIDENCES}, so the incidence chromatic number is undecided.`,
+            9,
+            { incidenceChromatic: "undecided", capped: true },
+        );
+        return;
+    }
 
     function* search(
         index: number,

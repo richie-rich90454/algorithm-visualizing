@@ -76,7 +76,7 @@ const edgeCountOf = (adj: number[]): number => {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LcInput | null) ?? {};
     const source = task.graph ?? DEFAULT_GRAPH;
-    const labels = Object.keys(source);
+    const labels = [...new Set([...Object.keys(source), ...Object.values(source).flat()])];
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i]));
 

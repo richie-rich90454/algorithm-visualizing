@@ -41,7 +41,15 @@ interface Attempt {
     planar: boolean;
 }
 
+const MAX_ROTATIONS = 200_000;
+
 const edgeKey = (a: number, b: number): string => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+function factorial(value: number): number {
+    let result = 1;
+    for (let i = 2; i <= value; i += 1) result *= i;
+    return result;
+}
 
 function normalize(adjacency: Record<string, string[]>): {
     labels: string[];
@@ -320,6 +328,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             new Map(labels.map((label) => [label, "error" as EntityState])),
             new Map(),
             { planar: false },
+        );
+        return;
+    }
+
+    const degree = new Map<string, number>(labels.map((label) => [label, 0]));
+    for (const [a, b] of edges) {
+        degree.set(labels[a] as string, (degree.get(labels[a] as string) ?? 0) + 1);
+        degree.set(labels[b] as string, (degree.get(labels[b] as string) ?? 0) + 1);
+    }
+    let rotationEstimate = 1;
+    for (const label of labels) {
+        const d = degree.get(label) ?? 0;
+        rotationEstimate *= d <= 1 ? 1 : factorial(d - 1);
+        if (rotationEstimate > MAX_ROTATIONS) break;
+    }
+    if (rotationEstimate > MAX_ROTATIONS) {
+        yield emit(
+            `Rotation enumeration needs more than ${MAX_ROTATIONS} systems; planarity is undecided.`,
+            2,
+            new Map(),
+            new Map(),
+            { planar: "undecided", capped: true },
         );
         return;
     }

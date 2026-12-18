@@ -118,6 +118,8 @@ describe("GYO Algorithm", () => {
         expect(frames[frames.length - 1]?.meta.fillEdges).toBe(0);
         const cliques = maximalCliques(undirected(chordal), Object.keys(chordal));
         expect(cliques.length).toBeGreaterThan(0);
+        const distinct = new Set(cliques.map((clique) => clique.join(",")));
+        expect(frames[frames.length - 1]?.meta.cliques).toBe(distinct.size);
     });
 
     it("terminates with sequential step numbers", () => {

@@ -65,9 +65,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         1,
         Math.min(3, typeof task.dimensions === "number" ? task.dimensions : 2),
     );
-    const walkLength = Math.max(1, typeof task.walkLength === "number" ? task.walkLength : 8);
-    const walksPerNode = Math.max(1, typeof task.walksPerNode === "number" ? task.walksPerNode : 2);
-    const window = Math.max(1, typeof task.window === "number" ? task.window : 2);
+    const walkLength = Math.max(
+        1,
+        Math.min(100, typeof task.walkLength === "number" ? Math.floor(task.walkLength) : 8),
+    );
+    const walksPerNode = Math.max(
+        1,
+        Math.min(20, typeof task.walksPerNode === "number" ? Math.floor(task.walksPerNode) : 2),
+    );
+    const window = Math.max(
+        1,
+        Math.min(10, typeof task.window === "number" ? Math.floor(task.window) : 2),
+    );
     const p = typeof task.p === "number" && task.p > 0 ? task.p : 1;
     const q = typeof task.q === "number" && task.q > 0 ? task.q : 1;
     const seed = typeof task.seed === "number" ? task.seed >>> 0 : 2026;

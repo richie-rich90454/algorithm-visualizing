@@ -37,20 +37,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         C: ["A", "B"],
         D: ["A", "B"],
     };
-    const vertices = Object.keys(adjacencyInput).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacencyInput), ...Object.values(adjacencyInput).flat()]),
+    ].sort();
     const n = vertices.length;
     const target = new Set<string>();
-    for (let i = 0; i < n; i += 1) {
-        const a = vertices[i];
-        if (a === undefined) {
-            continue;
-        }
-        for (const raw of adjacencyInput[a] ?? []) {
-            const b = String(raw);
-            const j = vertices.indexOf(b);
-            if (j >= 0 && i < j) {
-                target.add(`${i},${j}`);
-            }
+    for (const [a, raw] of Object.entries(adjacencyInput)) {
+        const i = vertices.indexOf(a);
+        if (i < 0) continue;
+        for (const b of raw) {
+            const j = vertices.indexOf(String(b));
+            if (j < 0 || i === j) continue;
+            target.add(i < j ? `${i},${j}` : `${j},${i}`);
         }
     }
     const nodes: VisualEntity[] = makeGraphNodes(vertices);

@@ -67,6 +67,8 @@ const DEFAULT_GRAPH: Record<string, string[]> = {
 
 const DEFAULT_ORDERING = ["A", "B", "C", "D", "E", "F"];
 
+const MAX_VERTICES = 16;
+
 /**
  * Exact maximum induced matching of the bipartite graph between L and R.
  * A matched pair removes both endpoints and every neighbor of either endpoint,
@@ -236,6 +238,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     best = 0;
     yield snap("The running maximum starts at zero.", 1, new Set(), [], { best });
+
+    if (labels.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${labels.length} vertices; the exact induced-matching search is capped at ${MAX_VERTICES}, so the mim-width is undecided.`,
+            6,
+            new Set(),
+            [],
+            { mimWidth: "undecided", capped: true },
+        );
+        return;
+    }
 
     for (let cut = 1; cut < ordering.length; cut += 1) {
         const left = new Set(ordering.slice(0, cut));

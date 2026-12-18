@@ -114,6 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
 
     let step = 0;
+    let singular = false;
     const snap = (
         description: string,
         line: number,
@@ -193,6 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 matrix[pivot] = swap;
             }
             const pivotValue = matrix[col]?.[col] ?? 0;
+            if (Math.abs(pivotValue) < 1e-12) singular = true;
             for (let row = col + 1; row < m; row += 1) {
                 const factor =
                     (matrix[row]?.[col] ?? 0) / (Math.abs(pivotValue) < 1e-12 ? 1 : pivotValue);
@@ -245,7 +247,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             `${state}: ${absorbList.map((t, j) => `${t}=${(probabilities[i]?.[j] ?? 0).toFixed(3)}`).join(", ")}`,
     );
     for (const node of nodes) node.state = "sorted";
-    yield snap(`Done: ${distribution.join("; ")}.`, 5, null, { probabilities, distribution });
+    yield snap(
+        singular
+            ? `I - Q is singular: some transient state cannot reach an absorbing state, so these values are not absorption probabilities (${distribution.join("; ")}).`
+            : `Done: ${distribution.join("; ")}.`,
+        5,
+        null,
+        { probabilities, distribution, singular },
+    );
 }
 
 const module: AlgorithmModule = {

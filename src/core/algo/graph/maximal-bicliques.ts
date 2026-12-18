@@ -38,6 +38,8 @@ type BipartiteInput = {
     edges?: Array<[string, string]>;
 };
 
+const MAX_LEFT_VERTICES = 12;
+
 function normalizeBipartite(input: BipartiteInput): {
     left: string[];
     right: string[];
@@ -49,7 +51,7 @@ function normalizeBipartite(input: BipartiteInput): {
         leftSet.add(l);
         rightSet.add(r);
     }
-    const left = [...leftSet].sort().slice(0, 12);
+    const left = [...leftSet].sort();
     const right = [...rightSet].sort();
     const adjacency = new Map<string, Set<string>>(left.map((l) => [l, new Set<string>()]));
     for (const [l, r] of input.edges ?? []) {
@@ -148,6 +150,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             count: 0,
             bicliques: [],
         });
+        return;
+    }
+    if (left.length > MAX_LEFT_VERTICES) {
+        yield snap(
+            `Input has ${left.length} left vertices; the exact enumeration is capped at ${MAX_LEFT_VERTICES}, so the maximal bicliques are undecided.`,
+            6,
+            { count: "undecided", capped: true },
+        );
         return;
     }
 

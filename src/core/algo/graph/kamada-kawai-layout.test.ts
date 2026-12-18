@@ -71,6 +71,54 @@ describe("KamadaKawaiLayout", () => {
         }
     });
 
+    it("recomputes the reported stress from the final coordinates", () => {
+        const frames = collect(mod.defaultInput);
+        const last = frames.at(-1)!;
+        const adjacency = (mod.defaultInput as { graph: Record<string, string[]> }).graph;
+        const labels = last.entities.map((entity) => String(entity.metadata.label)).sort();
+        const distance = new Map<string, Map<string, number>>();
+        for (const source of labels) {
+            const dist = new Map<string, number>([[source, 0]]);
+            const queue = [source];
+            for (let head = 0; head < queue.length; head += 1) {
+                const u = queue[head] as string;
+                for (const v of adjacency[u] ?? []) {
+                    if (!dist.has(v)) {
+                        dist.set(v, (dist.get(u) as number) + 1);
+                        queue.push(v);
+                    }
+                }
+            }
+            distance.set(source, dist);
+        }
+        let maxFinite = 1;
+        for (const source of labels) {
+            for (const value of distance.get(source)?.values() ?? []) {
+                maxFinite = Math.max(maxFinite, value);
+            }
+        }
+        const positions = new Map(
+            last.entities.map((entity) => [
+                String(entity.metadata.label),
+                entity.value as number[],
+            ]),
+        );
+        let stress = 0;
+        for (let i = 0; i < labels.length; i += 1) {
+            for (let j = i + 1; j < labels.length; j += 1) {
+                const a = labels[i] as string;
+                const b = labels[j] as string;
+                const hop = distance.get(a)?.get(b);
+                const ideal = 60 * (hop === undefined ? maxFinite + 2 : hop);
+                const [ax, ay] = positions.get(a) as number[];
+                const [bx, by] = positions.get(b) as number[];
+                const diff = Math.max(1e-6, Math.hypot(ax! - bx!, ay! - by!)) - ideal;
+                stress += 0.5 * diff * diff;
+            }
+        }
+        expect(last.meta.energy as number).toBeCloseTo(stress, 6);
+    });
+
     it("handles an empty graph", () => {
         const frames = collect({ graph: {} });
         expect(frames).toHaveLength(1);

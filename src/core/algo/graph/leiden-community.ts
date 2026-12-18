@@ -40,6 +40,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges?: Array<[string | number, string | number]>;
         } | null) ?? {};
     const vertices = (task.vertices ?? [0, 1, 2, 3, 4, 5]).map((v) => Number(v));
+    const declared = new Set(vertices);
     const incoming = (
         task.edges ?? [
             [0, 1],
@@ -50,7 +51,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             [4, 5],
             [5, 3],
         ]
-    ).map(([a, b]) => [Number(a), Number(b)] as [number, number]);
+    )
+        .map(([a, b]) => [Number(a), Number(b)] as [number, number])
+        .filter(([a, b]) => declared.has(a) && declared.has(b));
 
     const indexOf = new Map<number, number>();
     vertices.forEach((v, i) => indexOf.set(v, i));
@@ -122,17 +125,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             height: 0,
             metadata: { vertex: v, community: part[i] as number },
         }));
-        const visualEdges: VisualEdge[] = incoming.map(([a, b]) => ({
-            id: `edge-${a}-${b}`,
-            sourceId: `node-${a}`,
-            targetId: `node-${b}`,
-            label: "",
-            state:
-                part[indexOf.get(a) as number] === part[indexOf.get(b) as number]
-                    ? ("path" as const)
-                    : ("idle" as const),
-            directed: false,
-        }));
+        const visualEdges: VisualEdge[] = [];
+        const shownEdges = new Set<string>();
+        for (const [a, b] of incoming) {
+            const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+            if (shownEdges.has(key)) continue;
+            shownEdges.add(key);
+            visualEdges.push({
+                id: `edge-${key}`,
+                sourceId: `node-${a}`,
+                targetId: `node-${b}`,
+                label: "",
+                state:
+                    part[indexOf.get(a) as number] === part[indexOf.get(b) as number]
+                        ? ("path" as const)
+                        : ("idle" as const),
+                directed: false,
+            });
+        }
         return {
             stepNumber: step++,
             entities,

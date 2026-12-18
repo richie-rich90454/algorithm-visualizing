@@ -49,7 +49,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             colorA?: number;
             colorB?: number;
         } | null) ?? {};
-    const raw: Record<string, string[]> = task.graph ?? {
+    const rawInput: Record<string, string[]> = task.graph ?? {
         A: ["B", "E"],
         B: ["A", "C"],
         C: ["B", "D"],
@@ -58,12 +58,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const labels = [
         ...new Set([
-            ...Object.keys(raw),
-            ...Object.values(raw)
+            ...Object.keys(rawInput),
+            ...Object.values(rawInput)
                 .flat()
                 .map((v) => String(v)),
         ]),
     ].sort();
+    const raw: Record<string, string[]> = {};
+    for (const label of labels) raw[label] = [];
+    for (const [u, targets] of Object.entries(rawInput)) {
+        for (const rawTarget of targets) {
+            const v = String(rawTarget);
+            if (u === v || !raw[u] || !raw[v]) continue;
+            if (!raw[u].includes(v)) raw[u].push(v);
+            if (!raw[v].includes(u)) raw[v].push(u);
+        }
+    }
     const index = new Map(labels.map((v, i) => [v, i] as const));
     const defaults: Record<string, number> = { A: 0, B: 1, C: 0, D: 1, E: 2 };
     const colors = new Map<string, number>();

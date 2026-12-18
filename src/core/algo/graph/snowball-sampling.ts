@@ -63,12 +63,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels = [
         ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
     ].sort();
+    const neighborSets = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
+    for (const [u, targets] of Object.entries(adjacency)) {
+        for (const v of targets) {
+            if (u === v || !neighborSets.has(u) || !neighborSets.has(v)) continue;
+            neighborSets.get(u)?.add(v);
+            neighborSets.get(v)?.add(u);
+        }
+    }
     const neighbors = new Map<string, string[]>();
     for (const label of labels) {
-        neighbors.set(
-            label,
-            [...new Set(adjacency[label] ?? [])].filter((n) => labels.includes(n)).sort(),
-        );
+        neighbors.set(label, [...(neighborSets.get(label) ?? [])].sort());
     }
     const edgeAdjacency: Record<string, string[]> = {};
     for (const label of labels) {

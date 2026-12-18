@@ -278,6 +278,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             `Input has ${vertices.length} vertices; the incremental demo is capped at ${MAX_VERTICES}.`,
             8,
+            { status: "undecided", meta: { capped: true } },
         );
         return;
     }
@@ -357,6 +358,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         8,
         {
             status: "done",
+            meta: { capped: insertions.length > MAX_INSERTIONS },
         },
     );
 }

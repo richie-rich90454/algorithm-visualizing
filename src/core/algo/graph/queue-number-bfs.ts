@@ -61,16 +61,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ].sort();
     const known = new Set(vertices);
     const nodes = makeGraphNodes(vertices);
+    const neighborSets = new Map<string, Set<string>>(
+        vertices.map((vertex) => [vertex, new Set<string>()]),
+    );
+    for (const [u, targets] of Object.entries(adjacency)) {
+        for (const rawTarget of targets) {
+            const v = String(rawTarget);
+            if (u === v || !known.has(u) || !known.has(v)) continue;
+            neighborSets.get(u)?.add(v);
+            neighborSets.get(v)?.add(u);
+        }
+    }
     const neighbors = new Map<string, string[]>();
     for (const vertex of vertices) {
-        neighbors.set(
-            vertex,
-            [
-                ...new Set(
-                    (adjacency[vertex] ?? []).map(String).filter((other) => known.has(other)),
-                ),
-            ].sort(),
-        );
+        neighbors.set(vertex, [...(neighborSets.get(vertex) ?? [])].sort());
     }
 
     const start = task.start && known.has(task.start) ? task.start : (vertices[0] ?? "");

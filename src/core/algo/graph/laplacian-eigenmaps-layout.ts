@@ -120,14 +120,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const index = new Map(labels.map((label, i) => [label, i]));
     const n = labels.length;
 
-    const degree = labels.map((label) => new Set(adjacency[label] ?? []).size);
+    const neighborSets = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
+    for (const [u, neighbors] of Object.entries(adjacency)) {
+        for (const v of neighbors) {
+            if (u === v || !neighborSets.has(u) || !neighborSets.has(v)) continue;
+            neighborSets.get(u)?.add(v);
+            neighborSets.get(v)?.add(u);
+        }
+    }
+    const degree = labels.map((label) => (neighborSets.get(label) ?? new Set()).size);
     const matrix: number[][] = Array.from({ length: n }, (_, i) =>
         Array.from({ length: n }, (_, j) => {
             if (i !== j) return 0;
             return degree[i] === 0 ? 0 : 1;
         }),
     );
-    for (const [u, neighbors] of Object.entries(adjacency)) {
+    for (const [u, neighbors] of neighborSets) {
         const i = index.get(u);
         if (i === undefined) continue;
         for (const v of neighbors) {
@@ -145,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const edges: VisualEdge[] = [];
     const seen = new Set<string>();
-    for (const [u, neighbors] of Object.entries(adjacency)) {
+    for (const [u, neighbors] of neighborSets) {
         for (const v of neighbors) {
             const key = [u, v].sort().join("|");
             if (seen.has(key) || u === v) continue;
@@ -243,8 +253,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sortedVectors = Array.from({ length: n }, (_, i) =>
         order.map((entry) => vectors[i]?.[entry.i] ?? 0),
     );
-    const first = Math.min(1, n - 1);
-    const second = Math.min(2, n - 1);
+    const nonzero = sortedValues
+        .map((value, i) => ({ value, i }))
+        .filter((entry) => entry.value > 1e-9);
+    const first = nonzero[0]?.i ?? Math.min(1, n - 1);
+    const second = nonzero[1]?.i ?? Math.min(2, n - 1);
 
     const coordinates = labels.map((_, i) => ({
         x: sortedVectors[i]?.[first] ?? 0,

@@ -27,6 +27,7 @@ import type { AlgorithmModule, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 const INF = 1e9;
+const MAX_ODD = 20;
 
 function undirectedKey(a: string, b: string): string {
     return a < b ? `${a}-${b}` : `${b}-${a}`;
@@ -109,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         id: `edge-${undirectedKey(a, b)}`,
         sourceId: `node-${a}`,
         targetId: `node-${b}`,
-        label: String(w),
+        label: String(weight.get(undirectedKey(a, b)) ?? w),
         state: requiredKeys.has(undirectedKey(a, b)) ? ("highlight" as const) : ("idle" as const),
         directed: false,
     }));
@@ -216,6 +217,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const m = odd.length;
     let matchingCost = 0;
+    if (m > MAX_ODD) {
+        yield snap(
+            `There are ${m} odd vertices; the matching DP is capped at ${MAX_ODD}, so the postman tour cost is undecided.`,
+            6,
+            {
+                requiredSum,
+                matchingCost: "undecided",
+                answer: "undecided",
+                odd: odd.join("|"),
+                capped: true,
+            },
+        );
+        return;
+    }
     yield snap(`Compute a minimum-weight perfect matching on the ${m} odd vertex(es).`, 4, {
         requiredSum,
         matchingCost,

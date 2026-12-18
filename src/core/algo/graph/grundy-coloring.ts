@@ -34,6 +34,8 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Record<string, string[]>;
 
+const MAX_VERTICES = 7;
+
 const COLOR_STATES: EntityState[] = [
     "visited",
     "active",
@@ -203,6 +205,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (vertices.length === 0) {
         yield snap("Empty graph: the Grundy number is 0.", 5, { bestGrundy: 0, bestOrder: [] });
+        return;
+    }
+
+    if (vertices.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${vertices.length} vertices; the exact search over orderings is capped at ${MAX_VERTICES}.`,
+            0,
+            { bestGrundy: "undecided", capped: true },
+        );
         return;
     }
 

@@ -107,10 +107,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   : 1,
         );
     });
-    // Keep the partition balanced for an odd vertex count.
-    const zeros = vertices.filter((v) => side.get(v) === 0);
-    if (zeros.length > Math.ceil(vertices.length / 2))
-        side.set(zeros[zeros.length - 1] as string, 1);
+    // Rebalance so the two sides differ by at most one.
+    const targetZeros = Math.ceil(vertices.length / 2);
+    let zeros = vertices.filter((v) => side.get(v) === 0);
+    for (let i = targetZeros; i < zeros.length; i += 1) side.set(zeros[i] as string, 1);
+    zeros = vertices.filter((v) => side.get(v) === 0);
+    if (zeros.length < targetZeros) {
+        const ones = vertices.filter((v) => side.get(v) === 1);
+        for (let i = 0; i < targetZeros - zeros.length; i += 1) side.set(ones[i] as string, 0);
+    }
 
     const cutSize = (): number => edges.filter((e) => side.get(e.a) !== side.get(e.b)).length;
     const external = (v: string): number =>

@@ -74,6 +74,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestAssignment: Record<string, number> = {};
     let step = 0;
     let emitted = 0;
+    let work = 0;
+    let exhausted = false;
+    const MAX_WORK = 200000;
 
     const snap = (
         description: string,
@@ -139,6 +142,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap("Start with no colors; the best sum is still unknown.", 0, null, 0);
 
     function* search(index: number, partial: number): Generator<VisualFrame, void, unknown> {
+        work += 1;
+        if (work > MAX_WORK) {
+            exhausted = true;
+            return;
+        }
         if (partial + (order.length - index) >= bestSum) {
             yield* emit(
                 `Prune: the partial sum ${partial} plus at least ${order.length - index} cannot beat ${bestSum}.`,
@@ -229,10 +237,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     directed: false,
                 })),
         ),
-        description: `Done: the chromatic sum is ${bestSum}.`,
+        description: exhausted
+            ? `Done: search capped; the best chromatic sum found is ${bestSum}.`
+            : `Done: the chromatic sum is ${bestSum}.`,
         codeLineNumber: 6,
         layout: "graph",
-        meta: { bestSum, bestAssignment: { ...bestAssignment } },
+        meta: { bestSum, bestAssignment: { ...bestAssignment }, exhausted },
     };
 }
 

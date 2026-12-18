@@ -32,6 +32,8 @@ interface CliqueInput {
     graph?: Record<string, string[]>;
 }
 
+const MAX_VERTICES = 24;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CliqueInput | null) ?? {};
     const raw: Record<string, string[]> = task.graph ?? {
@@ -236,6 +238,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             Q.pop();
         }
+    }
+
+    if (labels.length > MAX_VERTICES) {
+        yield frame(
+            `Input has ${labels.length} vertices; the exact clique search is capped at ${MAX_VERTICES}, so the maximum clique is undecided.`,
+            6,
+            [],
+            labels,
+            false,
+            { bestSize: "undecided", capped: true },
+        );
+        return;
     }
 
     yield* expand(labels, initialColors, []);

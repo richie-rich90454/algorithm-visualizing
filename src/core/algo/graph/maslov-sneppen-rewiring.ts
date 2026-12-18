@@ -87,7 +87,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges.push([a, b]);
     }
     if (edges.length < 2) {
-        edges.push(["A", "B"], ["C", "D"]);
+        for (const candidate of [
+            ["A", "B"],
+            ["C", "D"],
+            ["A", "C"],
+            ["B", "D"],
+        ] as Edge[]) {
+            if (edges.length >= 2) break;
+            const kk = key(candidate[0], candidate[1]);
+            if (seen.has(kk)) continue;
+            seen.add(kk);
+            edges.push(candidate);
+        }
     }
     const swaps = Math.max(1, Math.min(60, Math.floor(Number(task.swaps ?? 18)) || 18));
     const seed = Math.floor(Number(task.seed ?? 3)) || 3;

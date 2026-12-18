@@ -39,6 +39,8 @@ interface PairInput {
     graph2?: Record<string, string[]>;
 }
 
+const MAX_VERTICES = 10;
+
 const DEFAULT_INPUT: PairInput = {
     graph1: { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C"] },
     graph2: {
@@ -118,6 +120,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         right: labels2.length,
     });
     step += 1;
+
+    if (labels1.length > MAX_VERTICES || labels2.length > MAX_VERTICES) {
+        yield snap(
+            `Inputs have ${labels1.length} and ${labels2.length} vertices; the exact search is capped at ${MAX_VERTICES} per graph, so the common subgraph is undecided.`,
+            4,
+            { size: "undecided", capped: true },
+        );
+        return;
+    }
 
     let best: Array<[number, number]> = [];
     let frames = 0;

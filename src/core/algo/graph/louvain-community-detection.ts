@@ -35,7 +35,7 @@ import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]> } | null) ?? {};
-    const adjacency: Record<string, string[]> = task.graph ?? {
+    const raw: Record<string, string[]> = task.graph ?? {
         A: ["B", "C"],
         B: ["A", "C"],
         C: ["A", "B", "D"],
@@ -44,7 +44,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         F: ["D", "E"],
     };
 
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
+    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])];
+    const adjacency: Record<string, string[]> = {};
+    for (const label of labels) adjacency[label] = [];
+    for (const [u, targets] of Object.entries(raw)) {
+        for (const v of targets) {
+            if (u === v || !adjacency[u] || !adjacency[v]) continue;
+            if (!adjacency[u].includes(v)) adjacency[u].push(v);
+            if (!adjacency[v].includes(u)) adjacency[v].push(u);
+        }
+    }
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));

@@ -279,7 +279,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             deletions: [...best],
             bestSize: size,
             proven: !exhausted,
-            bipartite: Number.isFinite(bestSize),
+            bipartite: size === 0,
         },
     };
 }

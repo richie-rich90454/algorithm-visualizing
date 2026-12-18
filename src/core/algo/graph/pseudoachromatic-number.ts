@@ -40,6 +40,8 @@ interface GraphTask {
     edges?: Array<[string | number, string | number]>;
 }
 
+const MAX_VERTICES = 8;
+
 const DEFAULT_VERTICES = ["A", "B", "C", "D", "E"];
 const DEFAULT_EDGES: Array<[string, string]> = [
     ["A", "B"],
@@ -204,6 +206,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         vertices: n,
         edges: edges.length,
     });
+
+    if (n > MAX_VERTICES) {
+        yield snapshot(
+            `Input has ${n} vertices; the exhaustive partition search is capped at ${MAX_VERTICES}, so the pseudoachromatic number is undecided.`,
+            5,
+            { best: "undecided", capped: true },
+        );
+        return;
+    }
 
     yield* assign(0);
 

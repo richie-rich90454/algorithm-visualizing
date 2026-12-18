@@ -31,6 +31,8 @@ interface Task {
     start?: string;
 }
 
+const MAX_EDGES = 7;
+
 interface Item {
     cost: number;
     node: number;
@@ -150,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   ["B", "C", 2, 2],
                   ["C", "D", 5, 1],
               ] as Array<[string, string, number, number]>);
-    const clean = rawEdges
+    const validated = rawEdges
         .filter((e) => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string")
         .map(
             ([a, b, f, g]) =>
@@ -160,8 +162,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     typeof f === "number" && f > 0 ? f : 1,
                     typeof g === "number" && g > 0 ? g : 1,
                 ] as [string, string, number, number],
-        )
-        .slice(0, 7);
+        );
+    const capped = validated.length > MAX_EDGES;
+    const clean = validated.slice(0, MAX_EDGES);
     const vertices = [...new Set(clean.flatMap(([a, b]) => [a, b]))].sort();
     const n = vertices.length;
     const index = new Map(vertices.map((v, i) => [v, i]));
@@ -311,6 +314,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     final.stepNumber = 7;
     final.meta["optimalCost"] = result.cost;
+    final.meta["capped"] = capped;
     yield final;
 }
 

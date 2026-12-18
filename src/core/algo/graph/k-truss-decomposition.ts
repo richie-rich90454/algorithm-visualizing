@@ -51,16 +51,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const vertices = [
         ...new Set([...Object.keys(adjacencyInput), ...Object.values(adjacencyInput).flat()]),
     ].sort();
-    const neighbors = new Map<string, Set<string>>(
-        vertices.map((v) => [
-            v,
-            new Set(
-                (adjacencyInput[v] ?? [])
-                    .map(String)
-                    .filter((u) => vertices.includes(u) && u !== v),
-            ),
-        ]),
-    );
+    const neighbors = new Map<string, Set<string>>(vertices.map((v) => [v, new Set<string>()]));
+    for (const [u, list] of Object.entries(adjacencyInput)) {
+        for (const raw of list) {
+            const v = String(raw);
+            if (u === v || !neighbors.has(u) || !neighbors.has(v)) continue;
+            neighbors.get(u)?.add(v);
+            neighbors.get(v)?.add(u);
+        }
+    }
     const edges: Edge[] = [];
     const seen = new Set<string>();
     for (const a of vertices) {

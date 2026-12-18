@@ -192,6 +192,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return sum;
     };
 
+    if (labels.length === 0) {
+        yield snapshot("Empty graph - there is nothing to pack.", 0, new Map(), { circles: 0 });
+        return;
+    }
+
     yield snapshot("Fix the outer face as a triangle and start with unit circles.", 0, new Map(), {
         outer: outer.join(","),
         interior: interior.length,

@@ -45,6 +45,8 @@ interface InterlaceInput {
     graph?: Record<string, string[]>;
 }
 
+const MAX_VERTICES = 14;
+
 const DEFAULT_GRAPH: Record<string, string[]> = {
     A: ["B", "E"],
     B: ["A", "C"],
@@ -184,6 +186,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield snap("Start the nullity histogram at zero for every value.", 0, 0);
+
+    if (labels.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${labels.length} vertices; the exact enumeration is capped at ${MAX_VERTICES}, so the polynomial is undecided.`,
+            6,
+            0,
+            { polynomial: "undecided", capped: true },
+        );
+        return;
+    }
 
     for (let subset = 0; subset < 1 << n; subset += 1) {
         const members = labels.filter((_, i) => ((subset >> i) & 1) === 1);

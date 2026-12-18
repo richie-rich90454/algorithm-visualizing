@@ -226,6 +226,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             `Input has ${n} vertices; the incremental demo is capped at ${MAX_VERTICES}.`,
             8,
+            { status: "undecided", meta: { capped: true } },
         );
         return;
     }
@@ -355,7 +356,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     yield snap(`Done: the order is [${finalOrder.join(", ")}], valid for every accepted edge.`, 8, {
         status: "done",
-        meta: { order: finalOrder },
+        meta: { order: finalOrder, capped: insertions.length > MAX_INSERTIONS },
     });
 }
 

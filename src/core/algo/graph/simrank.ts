@@ -53,8 +53,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         C: ["B", "D"],
         D: ["C", "A"],
     };
-    const damping = task.damping ?? 0.8;
-    const maxIterations = task.iterations ?? 40;
+    const damping = Math.max(0, Math.min(0.99, Number(task.damping ?? 0.8)));
+    const maxIterations = Math.min(
+        100,
+        Math.max(1, Math.floor(Number(task.iterations ?? 40)) || 40),
+    );
     const epsilon = 1e-9;
 
     const labels = [

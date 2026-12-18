@@ -37,7 +37,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["C", "F"],
         F: ["D", "E"],
     };
-    const vertices = Object.keys(adjacencyInput).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacencyInput), ...Object.values(adjacencyInput).flat()]),
+    ].sort();
     const edges: Array<{ a: string; b: string; id: string }> = [];
     const seen = new Set<string>();
     for (const a of vertices) {

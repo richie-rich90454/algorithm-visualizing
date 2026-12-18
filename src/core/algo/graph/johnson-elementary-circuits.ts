@@ -36,10 +36,13 @@ function enumerate(labels: string[], adjacency: Record<string, string[]>): Circu
     const n = labels.length;
     const index = new Map<string, number>(labels.map((label, i) => [label, i]));
     const adj: number[][] = labels.map((label) =>
-        (adjacency[label] ?? [])
-            .filter((v) => index.has(v))
-            .map((v) => index.get(v) as number)
-            .sort((a, b) => a - b),
+        [
+            ...new Set(
+                (adjacency[label] ?? [])
+                    .filter((v) => index.has(v))
+                    .map((v) => index.get(v) as number),
+            ),
+        ].sort((a, b) => a - b),
     );
     const circuits: number[][] = [];
     const frames: CircuitResult["frames"] = [];

@@ -178,7 +178,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snapshot(
             `Match search skipped: ${left.vertices.length} left vertices over ${host.vertices.length} host vertices exceeds the cap.`,
             0,
-            { hostVertices: host.vertices.length, leftVertices: left.vertices.length },
+            {
+                hostVertices: host.vertices.length,
+                leftVertices: left.vertices.length,
+                rewritten: "undecided",
+                capped: true,
+            },
         );
         return;
     }

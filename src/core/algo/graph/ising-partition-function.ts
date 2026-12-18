@@ -37,6 +37,8 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adj = Record<string, string[]>;
 
+const MAX_ASSIGNMENT_FRAMES = 2000;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { adjacency?: Adj; beta?: number } | null) ?? {};
     const adjacency: Adj = task.adjacency ?? {
@@ -129,6 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     let first = true;
+    let shown = 0;
     for (let mask = 0; mask < total; mask += 1) {
         const spins = vertices.map((_v, i) => (((mask >> i) & 1) === 1 ? 1 : -1));
         let product = 0;
@@ -155,13 +158,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         partition += weight;
-        yield snap(
-            `Add weight ${weight.toFixed(4)} (energy ${energy}); running Z = ${partition.toFixed(4)}.`,
-            3,
-            spins,
-            { product, energy, weight, magnetization, assignment: spins.join(",") },
-        );
-        step += 1;
+        if (shown < MAX_ASSIGNMENT_FRAMES) {
+            shown += 1;
+            yield snap(
+                `Add weight ${weight.toFixed(4)} (energy ${energy}); running Z = ${partition.toFixed(4)}.`,
+                3,
+                spins,
+                { product, energy, weight, magnetization, assignment: spins.join(",") },
+            );
+            step += 1;
+        }
 
         if (energy < groundEnergy) {
             groundEnergy = energy;

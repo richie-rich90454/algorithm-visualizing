@@ -189,7 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             `This graph has more than ${MAX_ROTATIONS} rotation systems; the exhaustive embedding search is skipped.`,
             0,
-            { rotations, lowerBound },
+            { rotations, lowerBound, genus: "undecided", capped: true },
         );
         return;
     }

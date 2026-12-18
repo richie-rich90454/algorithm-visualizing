@@ -254,7 +254,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const { labels, adj } = buildUndirected(graph);
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
-    const edges = makeGraphEdges(graph);
+    const edges = makeGraphEdges(
+        Object.fromEntries([...adj].map(([label, set]) => [label, [...set].sort()])),
+    );
+    for (const edge of edges) edge.directed = false;
     const byId = new Map(nodes.map((n) => [n.id, n]));
     let step = 0;
 

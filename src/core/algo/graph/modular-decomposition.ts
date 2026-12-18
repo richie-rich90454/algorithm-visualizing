@@ -190,6 +190,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield emit("Modular decomposition: group vertices that look the same to the outside.", 0);
+    if (Object.keys(adj).length > labels.length) {
+        yield emit(
+            `Input has ${Object.keys(adj).length} vertices; the exact decomposition is capped at ${labels.length}, so the tree is undecided.`,
+            7,
+            { capped: true, tree: "undecided" },
+        );
+        return;
+    }
     yield emit(`Tested every vertex subset for uniform adjacency to the outside.`, 1);
     yield emit(`Collected ${all.length} nontrivial module(s).`, 2);
     yield emit("Took the root's maximal strong submodules as its children.", 4);

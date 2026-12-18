@@ -52,6 +52,8 @@ interface RankWidthInput {
 /** Extra metadata entries used by the frames of this module. */
 type RankExtra = Record<string, number | string | boolean | number[] | string[]>;
 
+const MAX_VERTICES = 12;
+
 /**
  * The rank-width generator.
  *
@@ -196,6 +198,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snapGraph(`Rank-width of a ${n}-vertex graph – cut-rank is GF(2) matrix rank.`, 0, 0, 0);
     if (n === 0) {
         yield snapGraph("Empty graph – rank-width is 0.", 8, 0, 0, { rankWidth: 0 });
+        return;
+    }
+    if (n > MAX_VERTICES) {
+        yield snapGraph(
+            `Input has ${n} vertices; the exact subset DP is capped at ${MAX_VERTICES}, so the rank-width is undecided.`,
+            8,
+            0,
+            0,
+            { rankWidth: "undecided", capped: true },
+        );
         return;
     }
 

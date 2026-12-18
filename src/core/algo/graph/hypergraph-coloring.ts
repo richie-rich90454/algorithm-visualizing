@@ -172,6 +172,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 0,
     };
     let step = 1;
+    if (hyperedges.some((edge) => edge.length === 0)) {
+        yield {
+            ...snap(
+                "An empty hyperedge is always monochromatic, so no proper coloring exists.",
+                6,
+                "",
+                new Map(),
+            ),
+            stepNumber: step,
+        };
+        return;
+    }
     if (allVertices.length > MAX_VERTICES) {
         const capped = snap(
             `Input has ${allVertices.length} vertices; the exact search is capped at ${MAX_VERTICES}, so the chromatic number is undecided.`,

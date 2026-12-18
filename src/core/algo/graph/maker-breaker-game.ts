@@ -32,6 +32,8 @@ import { makeGraphNodes } from "./graph-util";
 
 type Edge = { a: string; b: string; key: string };
 
+const MAX_EDGES = 12;
+
 function normalizeEdges(raw: Array<[string, string]>): Edge[] {
     const seen = new Set<string>();
     const out: Edge[] = [];
@@ -92,6 +94,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         triangleMasks.some((triangle) => (mask & triangle) === triangle);
     const full = (1 << edges.length) - 1;
     const memo = new Map<string, "maker" | "breaker">();
+
+    if (edges.length > MAX_EDGES) {
+        yield {
+            stepNumber: 0,
+            entities: nodes.map((node) => ({ ...node })),
+            edges: visualEdges.map((edge) => ({ ...edge })),
+            description: `Board has ${edges.length} edges; the exact minimax is capped at ${MAX_EDGES}, so the winner is undecided.`,
+            codeLineNumber: 0,
+            layout: "graph",
+            meta: { winner: "undecided", capped: true, triangles: triangles.length },
+        };
+        return;
+    }
 
     const solve = (maker: number, breaker: number): "maker" | "breaker" => {
         if (hasTriangle(maker)) return "maker";

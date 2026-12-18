@@ -37,6 +37,8 @@ import { makeGraphNodes } from "./graph-util";
 type Adj = Record<string, string[]>;
 type Pair = [string, string];
 
+const MAX_EDGES = 20;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { adjacency?: Adj; terminals?: Pair[] } | null) ?? {};
     const adjacency: Adj = task.adjacency ?? {
@@ -150,6 +152,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const initial = new Set<string>();
     yield snap("Start with an empty cut; the best cut is still unknown.", 0, initial);
     step += 1;
+
+    if (edges.length > MAX_EDGES) {
+        yield snap(
+            `Input has ${edges.length} edge(s); the exact branching is capped at ${MAX_EDGES}, so the minimum multicut is undecided.`,
+            5,
+            initial,
+            { minCut: "undecided", capped: true },
+        );
+        return;
+    }
 
     function* search(cut: Set<string>): Generator<VisualFrame, void, unknown> {
         let open: { s: string; t: string; path: string[] } | null = null;

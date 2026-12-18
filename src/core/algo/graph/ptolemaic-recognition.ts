@@ -39,6 +39,8 @@
 import type { AlgorithmModule, MetaValue, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
+const MAX_VERTICES = 20;
+
 /** Breadth-first distances from one source, restricted to known vertices. */
 function bfsDistances(
     adjacency: Record<string, string[]>,
@@ -66,7 +68,7 @@ function bfsDistances(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { adjacency?: Record<string, string[]> } | null) ?? {};
-    const adjacency: Record<string, string[]> = task.adjacency ?? {
+    const raw: Record<string, string[]> = task.adjacency ?? {
         A: ["B", "C"],
         B: ["A", "C"],
         C: ["A", "B", "D"],
@@ -74,9 +76,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["D"],
     };
 
-    const vertices = [
-        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
-    ].sort();
+    const vertices = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])].sort();
+    const adjacency: Record<string, string[]> = {};
+    for (const vertex of vertices) adjacency[vertex] = [];
+    for (const [u, targets] of Object.entries(raw)) {
+        for (const v of targets) {
+            if (u === v || !adjacency[u] || !adjacency[v]) continue;
+            if (!adjacency[u].includes(v)) adjacency[u].push(v);
+            if (!adjacency[v].includes(u)) adjacency[v].push(u);
+        }
+    }
     const known = new Set(vertices);
     const nodes = makeGraphNodes(vertices);
 
@@ -114,6 +123,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield snapshot(0, `Recognizing a Ptolemaic graph on ${vertices.length} vertices.`);
+
+    if (vertices.length > MAX_VERTICES) {
+        yield snapshot(
+            7,
+            `Input has ${vertices.length} vertices; the exact quadruple scan is capped at ${MAX_VERTICES}, so the verdict is undecided.`,
+            new Set(),
+            new Set(),
+            { ptolemaic: "undecided", capped: true },
+        );
+        return;
+    }
 
     const distance = new Map<string, Map<string, number>>();
     for (const vertex of vertices) {

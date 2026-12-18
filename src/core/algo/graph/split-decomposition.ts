@@ -37,6 +37,8 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Map<string, Set<string>>;
 
+const MAX_VERTICES = 12;
+
 function buildGraph(raw: Record<string, string[]>): { labels: string[]; adjacency: Adjacency } {
     const labels = [
         ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)]),
@@ -122,6 +124,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { anchor },
     );
     step += 1;
+
+    if (labels.length > MAX_VERTICES) {
+        yield snapshot(
+            `Input has ${labels.length} vertices; the exact partition enumeration is capped at ${MAX_VERTICES}, so the splits are undecided.`,
+            6,
+            { splitCount: "undecided", prime: "undecided", capped: true },
+        );
+        return;
+    }
 
     for (let mask = 0; mask < 1 << rest.length; mask += 1) {
         const sideA = [anchor, ...rest.filter((_, i) => (mask & (1 << i)) !== 0)].sort();

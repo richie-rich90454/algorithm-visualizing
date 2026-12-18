@@ -46,7 +46,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
-    const edges = makeGraphEdges(adjacency);
+    const symmetric: Record<string, string[]> = {};
+    for (const label of labels) symmetric[label] = [];
+    for (const [u, targets] of Object.entries(adjacency)) {
+        for (const v of targets) {
+            if (u === v || !symmetric[u] || !symmetric[v]) continue;
+            if (!symmetric[u].includes(v)) symmetric[u].push(v);
+            if (!symmetric[v].includes(u)) symmetric[v].push(u);
+        }
+    }
+    const edges = makeGraphEdges(symmetric);
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const setN = (v: string, s: EntityState): void => {
         const n = byId.get(`node-${v}`);
@@ -88,7 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         round += 1;
         for (const v of labels) {
             const freq = new Map<number, number>();
-            for (const nb of adjacency[v] ?? [])
+            for (const nb of symmetric[v] ?? [])
                 freq.set(label.get(nb) as number, (freq.get(label.get(nb) as number) ?? 0) + 1);
             if (freq.size === 0) continue;
             const top = Math.max(...freq.values());
@@ -99,7 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 changed = true;
                 clr();
                 setN(v, "comparing");
-                for (const nb of adjacency[v] ?? [])
+                for (const nb of symmetric[v] ?? [])
                     if (label.get(nb) === pick) {
                         setN(nb, "sorted");
                         setE(v, nb, "active");

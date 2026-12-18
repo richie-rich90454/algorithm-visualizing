@@ -100,15 +100,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let exhausted = false;
 
     const paint = (): void => {
-        for (const node of nodes) {
-            const index = position.get(String(node.value));
-            const token = index === undefined ? 0 : (current[index] ?? 0);
+        vertices.forEach((vertex, index) => {
+            const node = nodes[index];
+            if (!node) return;
+            const token = current[index] ?? 0;
             node.label = token === 0 ? "·" : String(token);
-            node.value = token;
             node.state = token === 0 ? "comparing" : "visited";
             if (focus && index === focus.from) node.state = "active";
             if (focus && index === focus.to) node.state = "comparing";
-        }
+            void vertex;
+        });
         for (const edge of visualEdges) {
             const a = edge.sourceId.slice("node-".length);
             const b = edge.targetId.slice("node-".length);

@@ -54,15 +54,22 @@ function undirectedEdges(adjacency: Adj): Array<[string, string]> {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Adj } | null) ?? {};
-    const adjacency: Adj = task.graph ?? {
+    const raw: Adj = task.graph ?? {
         A: ["B"],
         B: ["A", "C"],
         C: ["B", "D"],
         D: ["C"],
     };
-    const vertices = [
-        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
-    ].sort();
+    const vertices = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])].sort();
+    const adjacency: Adj = {};
+    for (const vertex of vertices) adjacency[vertex] = [];
+    for (const [u, list] of Object.entries(raw)) {
+        for (const v of list) {
+            if (u === v || !adjacency[u] || !adjacency[v]) continue;
+            if (!adjacency[u].includes(v)) adjacency[u].push(v);
+            if (!adjacency[v].includes(u)) adjacency[v].push(u);
+        }
+    }
     const position = new Map(vertices.map((v, i) => [v, i]));
     const n = vertices.length;
     const nodes = makeGraphNodes(vertices);

@@ -59,11 +59,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edges = makeGraphEdges(adjacency);
 
     const neighbors = new Map<string, Set<string>>(
-        vertices.map((vertex) => [
-            vertex,
-            new Set((adjacency[vertex] ?? []).filter((other) => other !== vertex)),
-        ]),
+        vertices.map((vertex) => [vertex, new Set<string>()]),
     );
+    for (const [u, targets] of Object.entries(adjacency)) {
+        for (const v of targets) {
+            if (u === v || !neighbors.has(u) || !neighbors.has(v)) continue;
+            neighbors.get(u)?.add(v);
+            neighbors.get(v)?.add(u);
+        }
+    }
 
     const removed = new Set<string>();
     const failed = new Set<string>();

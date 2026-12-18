@@ -28,6 +28,8 @@ import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
 type Adjacency = Map<string, Set<string>>;
 
+const MAX_VERTICES = 14;
+
 function buildAdjacency(graph: Record<string, string[]>): { labels: string[]; adj: Adjacency } {
     const seen = new Set<string>(Object.keys(graph));
     for (const neighbors of Object.values(graph)) {
@@ -138,6 +140,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (labels.length === 0) {
         yield snap("Empty graph – there is no nucleus to decompose.", 0);
+        return;
+    }
+    if (labels.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${labels.length} vertices; the exact clique peeling is capped at ${MAX_VERTICES}, so the nucleus is undecided.`,
+            7,
+            { nucleus: "undecided", capped: true },
+        );
         return;
     }
 

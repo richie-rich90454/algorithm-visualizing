@@ -38,6 +38,7 @@ function undirected(adjacency: Record<string, string[]>): Map<string, Set<string
     for (const vertex of vertices) graph.set(vertex, new Set());
     for (const [source, targets] of Object.entries(adjacency)) {
         for (const target of targets) {
+            if (source === target) continue;
             graph.get(source)?.add(target);
             graph.get(target)?.add(source);
         }
@@ -76,7 +77,7 @@ function maximalCliques(graph: Map<string, Set<string>>, vertices: string[]): st
         const pivot = [...candidates, ...excluded][0];
         const pivotNeighbors =
             pivot === undefined ? new Set<string>() : (graph.get(pivot) ?? new Set());
-        for (const vertex of [...candidates].filter((v) => v !== pivot && !pivotNeighbors.has(v))) {
+        for (const vertex of [...candidates].filter((v) => !pivotNeighbors.has(v))) {
             const neighbors = graph.get(vertex) ?? new Set<string>();
             expand(
                 [...current, vertex],
@@ -161,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     if (vertices.length > MAX_VERTICES) {
-        yield emit(
+        const capped = emit(
             new Map(),
             "",
             `Input has ${vertices.length} vertices; the exact triangulation is capped at ${MAX_VERTICES}.`,
@@ -170,6 +171,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             0,
             0,
         );
+        capped.meta = { ...capped.meta, capped: true, cliques: "undecided" };
+        yield capped;
         return;
     }
 

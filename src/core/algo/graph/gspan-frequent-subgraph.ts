@@ -29,6 +29,8 @@ import type { AlgorithmModule, MetaValue, VisualEdge, VisualEntity, VisualFrame 
 
 type Edge = [string, string];
 
+const MAX_EXPANSIONS = 50_000;
+
 interface In {
     graphs?: Edge[][];
     minSupport?: number;
@@ -83,14 +85,20 @@ function canonical(vertices: string[], edges: Edge[]): { key: string; labels: st
 function patternsOfGraph(
     edges: Edge[],
     maxNodes: number,
-): { keys: Map<string, string>; expanded: number; canonicalized: number } {
+    budget: number,
+): { keys: Map<string, string>; expanded: number; canonicalized: number; capped: boolean } {
     const found = new Map<string, string>();
     const visited = new Set<string>();
     let expanded = 0;
     let canonicalized = 0;
-    for (let seed = 0; seed < edges.length; seed += 1) {
+    let capped = false;
+    seeds: for (let seed = 0; seed < edges.length; seed += 1) {
         const stack: number[][] = [[seed]];
         while (stack.length > 0) {
+            if (expanded >= budget) {
+                capped = true;
+                break seeds;
+            }
             const ids = stack.pop() as number[];
             const marker = ids.join(",");
             if (visited.has(marker)) continue;
@@ -114,7 +122,7 @@ function patternsOfGraph(
             }
         }
     }
-    return { keys: found, expanded, canonicalized };
+    return { keys: found, expanded, canonicalized, capped };
 }
 
 function makePatternEntities(key: string): { nodes: VisualEntity[]; edges: VisualEdge[] } {
@@ -151,7 +159,20 @@ function makePatternEntities(key: string): { nodes: VisualEntity[]; edges: Visua
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as In | null) ?? {};
-    const graphs = (task.graphs ?? []).map((g) => g.map((e): Edge => [String(e[0]), String(e[1])]));
+    const graphs = (task.graphs ?? []).map((g) => {
+        const seen = new Set<string>();
+        const edges: Edge[] = [];
+        for (const raw of g) {
+            const a = String(raw[0]);
+            const b = String(raw[1]);
+            if (a === b) continue;
+            const key = a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            edges.push([a, b]);
+        }
+        return edges;
+    });
     const minSupport = typeof task.minSupport === "number" ? Math.max(1, task.minSupport) : 2;
     const maxNodes =
         typeof task.maxNodes === "number" ? Math.max(1, Math.min(5, task.maxNodes)) : 4;
@@ -194,11 +215,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const support = new Map<string, number>();
     let expanded = 0;
     let canonicalized = 0;
+    let capped = false;
     for (const graph of graphs) {
-        const perGraph = patternsOfGraph(graph, maxNodes);
+        const perGraph = patternsOfGraph(graph, maxNodes, MAX_EXPANSIONS - expanded);
         expanded += perGraph.expanded;
         canonicalized += perGraph.canonicalized;
         for (const key of perGraph.keys.keys()) support.set(key, (support.get(key) ?? 0) + 1);
+        if (perGraph.capped) {
+            capped = true;
+            break;
+        }
     }
     const distinctKeys = support.size;
     const frequent = [...support.entries()]
@@ -216,6 +242,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { expanded },
     );
     step += 1;
+    if (capped) {
+        yield frame(
+            step,
+            [],
+            [],
+            `Search hit the ${MAX_EXPANSIONS}-expansion cap; frequent patterns are undecided.`,
+            1,
+            { patterns: "undecided", capped: true },
+        );
+        return;
+    }
     yield frame(
         step,
         [],

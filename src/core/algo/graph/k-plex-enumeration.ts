@@ -157,6 +157,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(`Read ${n} vertices and k = ${k}; enumerate every nonempty subset.`, 0, meta());
 
+    if (Object.keys(adjacency).length > MAX_VERTICES) {
+        yield emit(
+            `Input has ${Object.keys(adjacency).length} vertices; the exact enumeration is capped at ${MAX_VERTICES}, so the maximal k-plexes are undecided.`,
+            0,
+            { maximal: "undecided", capped: true },
+        );
+        return;
+    }
+
     for (let mask = 1; mask < 1 << n; mask += 1) {
         currentMask = mask;
         const set = members(mask);

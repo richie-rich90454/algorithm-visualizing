@@ -308,11 +308,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const matching = matchedPairs();
-    yield frame(`No active vertex remains after ${pushes} push(es) and ${relabels} relabel(s).`, 5);
+    const capped = activeNodes.size > 0;
     yield frame(
+        capped
+            ? `Stopped at the ${guard}-step guard with ${activeNodes.size} active vertex/vertices; the flow may not be maximum.`
+            : `No active vertex remains after ${pushes} push(es) and ${relabels} relabel(s).`,
+        5,
+    );
+    const last = frame(
         `Maximum flow ${excess[sink] ?? 0}; ${matching.length} matched pair(s): ${matching.join(", ") || "none"}. Saturated left-to-right arcs form the matching.`,
         6,
     );
+    last.meta = { ...last.meta, capped };
+    yield last;
 }
 
 const module: AlgorithmModule = {

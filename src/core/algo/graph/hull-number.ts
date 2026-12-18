@@ -42,6 +42,8 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Record<string, string[]>;
 
+const MAX_VERTICES = 16;
+
 const DEFAULT_GRAPH: Adjacency = {
     A: ["B"],
     B: ["A", "C"],
@@ -122,6 +124,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "graph",
         meta: { vertices: n, hullNumber, ...meta },
     });
+
+    if (vertices.length === 0) {
+        yield snap("Empty graph: the hull number is 0.", 4, { hullNumber: 0, done: true });
+        return;
+    }
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exhaustive seed search is capped at ${MAX_VERTICES}.`,
+            0,
+            { hullNumber: "undecided", capped: true },
+        );
+        return;
+    }
 
     for (let size = 1; size <= n && hullNumber === 0; size += 1) {
         for (let mask = 0; mask < 1 << n; mask += 1) {

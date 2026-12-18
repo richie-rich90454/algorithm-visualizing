@@ -93,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         setE(u, v, "active");
         setN(u, "comparing");
         setN(v, "comparing");
-        yield snap(`Edge ${u}–${v} becomes line-graph vertex e${u}${v}.`, 1, {});
+        yield snap(`Edge ${u}–${v} becomes line-graph vertex e(${u},${v}).`, 1, {});
         step += 1;
     }
     yield snap(
@@ -103,16 +103,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
     // Final frames render the line graph itself: vertices eAB, eAC, eAD.
-    const lgNodes = makeGraphNodes(origEdges.map(([u, v]) => `e${u}${v}`));
+    const lgNodes = makeGraphNodes(origEdges.map(([u, v]) => `e(${u},${v})`));
     const lgAdj: Record<string, string[]> = {};
-    for (const [u, v] of origEdges) lgAdj[`e${u}${v}`] = [];
+    for (const [u, v] of origEdges) lgAdj[`e(${u},${v})`] = [];
     for (let i = 0; i < origEdges.length; i += 1) {
         for (let j = i + 1; j < origEdges.length; j += 1) {
             const [a, b] = origEdges[i] as [string, string];
             const [c, d] = origEdges[j] as [string, string];
             if (a === c || a === d || b === c || b === d) {
-                (lgAdj[`e${a}${b}`] as string[]).push(`e${c}${d}`);
-                (lgAdj[`e${c}${d}`] as string[]).push(`e${a}${b}`);
+                (lgAdj[`e(${a},${b})`] as string[]).push(`e(${c},${d})`);
+                (lgAdj[`e(${c},${d})`] as string[]).push(`e(${a},${b})`);
             }
         }
     }

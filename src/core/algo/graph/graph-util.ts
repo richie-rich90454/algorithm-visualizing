@@ -46,8 +46,12 @@ export function makeGraphNodes(vertices: string[]): VisualEntity[] {
  */
 export function makeGraphEdges(adjacency: Record<string, string[]>): VisualEdge[] {
     const edges: VisualEdge[] = [];
+    const seen = new Set<string>();
     for (const [source, neighbors] of Object.entries(adjacency)) {
         for (const target of neighbors) {
+            const key = `${source}\u0000${target}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
             edges.push({
                 id: `edge-${source}-${target}`,
                 sourceId: `node-${source}`,
@@ -72,8 +76,12 @@ export function makeWeightedEdges(
     adjacency: Record<string, Array<[string, number]>>,
 ): VisualEdge[] {
     const edges: VisualEdge[] = [];
+    const seen = new Set<string>();
     for (const [source, neighbors] of Object.entries(adjacency)) {
         for (const [target, weight] of neighbors) {
+            const key = `${source}\u0000${target}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
             edges.push({
                 id: `edge-${source}-${target}`,
                 sourceId: `node-${source}`,

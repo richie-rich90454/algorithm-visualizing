@@ -233,7 +233,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             `Inputs have ${Object.keys(graphA).length} and ${Object.keys(graphB).length} vertices; the exact chromatic certificate is capped at ${MAX_INPUT_VERTICES} per input.`,
             0,
-            {},
+            { chromaticResult: "undecided", capped: true },
         );
         return;
     }

@@ -40,7 +40,13 @@ const DEFAULT_ADJACENCY: Record<string, string[]> = {
 };
 
 /** Read an undirected simple graph. */
-function normalize(raw: unknown): { vertices: string[]; adjacency: Record<string, string[]> } {
+const MAX_VERTICES = 14;
+
+function normalize(raw: unknown): {
+    all: number;
+    vertices: string[];
+    adjacency: Record<string, string[]>;
+} {
     const source =
         raw && typeof raw === "object" ? (raw as Record<string, string[]>) : DEFAULT_ADJACENCY;
     const neighbors = new Map<string, Set<string>>();
@@ -55,20 +61,18 @@ function normalize(raw: unknown): { vertices: string[]; adjacency: Record<string
         }
     }
     const vertices = [...neighbors.keys()].sort();
-    // shortcut: the branch and bound is exponential, so only the first 14 vertices are
-    // searched; lift this when the engine can stream unbounded frames.
-    const capped = vertices.slice(0, 14);
+    const capped = vertices.slice(0, MAX_VERTICES);
     const allowed = new Set(capped);
     const adjacency: Record<string, string[]> = {};
     for (const vertex of capped) {
         adjacency[vertex] = [...(neighbors.get(vertex) ?? [])].filter((v) => allowed.has(v)).sort();
     }
-    return { vertices: capped, adjacency };
+    return { all: vertices.length, vertices: capped, adjacency };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const { vertices, adjacency } = normalize(task.adjacency);
+    const { all, vertices, adjacency } = normalize(task.adjacency);
     const nodes = makeGraphNodes(vertices);
 
     const displayAdjacency: Record<string, string[]> = {};
@@ -138,6 +142,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snapshot(vertices, null, new Set(), "Maximum induced matching by branch and bound.", 0);
     step += 1;
+
+    if (all > vertices.length) {
+        yield snapshot(
+            vertices,
+            null,
+            new Set(),
+            `Input has ${all} vertices; the exact search is capped at ${MAX_VERTICES}, so the maximum induced matching is undecided.`,
+            7,
+            { size: "undecided", capped: true },
+        );
+        return;
+    }
 
     yield snapshot(vertices, null, new Set(), "Best matching starts empty.", 1, {
         best: [],

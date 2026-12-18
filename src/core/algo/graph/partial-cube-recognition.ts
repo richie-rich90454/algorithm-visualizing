@@ -75,16 +75,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const provided = task.graph;
     const raw = provided && Object.keys(provided).length > 0 ? provided : DEFAULT_ADJACENCY;
 
+    const labels = [
+        ...new Set([
+            ...Object.keys(raw),
+            ...Object.values(raw)
+                .flat()
+                .filter((neighbor): neighbor is string => typeof neighbor === "string"),
+        ]),
+    ];
     const adjacency: Record<string, string[]> = {};
+    for (const label of labels) adjacency[label] = [];
     for (const [vertex, neighbors] of Object.entries(raw)) {
-        adjacency[vertex] = Array.isArray(neighbors)
-            ? neighbors.filter((neighbor): neighbor is string => typeof neighbor === "string")
-            : [];
-    }
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
-    for (const label of labels) {
-        if (!(label in adjacency)) {
-            adjacency[label] = [];
+        if (!Array.isArray(neighbors)) continue;
+        for (const neighbor of neighbors) {
+            if (typeof neighbor !== "string" || neighbor === vertex) continue;
+            if (!adjacency[vertex] || !adjacency[neighbor]) continue;
+            if (!adjacency[vertex].includes(neighbor)) adjacency[vertex].push(neighbor);
+            if (!adjacency[neighbor].includes(vertex)) adjacency[neighbor].push(vertex);
         }
     }
     if (labels.length === 0) {
@@ -301,11 +308,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const classes = [...classMembers.values()].sort((a, b) => (a[0] as number) - (b[0] as number));
 
+    let transitiveFailure = false;
     for (const members of classes) {
         reset();
         const transitive = members.every((i) =>
             members.every((j) => i === j || related(edges[i] as UEdge, edges[j] as UEdge)),
         );
+        if (!transitive) transitiveFailure = true;
         for (const index of members) {
             const edge = edges[index] as UEdge;
             edgeState.set(edge.key, "active");
@@ -430,7 +439,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const cutFailure = classInfos.some((info) => !info.validCut);
-    const valid = mismatches === 0 && !cutFailure;
+    const valid = mismatches === 0 && !cutFailure && !transitiveFailure;
     reset();
     for (const label of labels) {
         nodeState.set(label, valid ? "sorted" : "error");
@@ -438,7 +447,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         valid
             ? `Embedding verified: ${labels.length} vertices in dimension ${classInfos.length}, and Hamming distance equals graph distance everywhere.`
-            : `No isometric embedding: ${cutFailure ? "a Theta class is not a two-sided cut" : `${mismatches} vertex pair(s) change distance`}.`,
+            : `No isometric embedding: ${cutFailure ? "a Theta class is not a two-sided cut" : transitiveFailure ? "the Djokovic relation is not transitive" : `${mismatches} vertex pair(s) change distance`}.`,
         7,
         {
             valid,

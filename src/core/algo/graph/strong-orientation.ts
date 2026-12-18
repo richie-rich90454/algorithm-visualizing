@@ -118,6 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     state: "path",
                     directed: true,
                 });
+                const treeIndex = directed.length;
                 directed.push({ from: u, to: v, bridge: false });
                 const un = byId.get(`node-${u}`);
                 if (un) un.state = "comparing";
@@ -132,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if ((low.get(v) as number) > (tin.get(u) as number)) {
                     const key = undirectedKey(u, v);
                     bridges.push(key);
-                    directed[directed.length - 1] = { from: u, to: v, bridge: true };
+                    directed[treeIndex] = { from: u, to: v, bridge: true };
                     const edge = edges.find((e) => e.id === `dir-${u}-${v}`);
                     if (edge) edge.state = "error";
                     yield snap(

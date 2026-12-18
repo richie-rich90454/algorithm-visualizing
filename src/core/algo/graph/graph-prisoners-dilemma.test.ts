@@ -39,7 +39,9 @@ function replay(input: PdInput): {
     strategies: Record<string, Strategy>;
     scores: Record<string, number>;
 } {
-    const ids = Object.keys(input.graph).sort();
+    const ids = [
+        ...new Set([...Object.keys(input.graph), ...Object.values(input.graph).flat()]),
+    ].sort();
     const strategy: Record<string, Strategy> = {};
     for (const id of ids) strategy[id] = input.strategies[id] === "D" ? "D" : "C";
     const neighbors = new Map<string, Set<string>>();
@@ -115,6 +117,22 @@ describe("Spatial Prisoner's Dilemma", () => {
         const last = frames[frames.length - 1]?.meta;
         expect(last?.["strategies"]).toEqual({ A: "D", B: "D" });
         expect(last?.["cooperation"]).toBe(0);
+    });
+
+    it("keeps vertices that only appear as neighbors", () => {
+        const input: PdInput = {
+            graph: { A: ["B"], B: ["A", "C"] },
+            strategies: { A: "C", B: "C", C: "D" },
+            rounds: 2,
+            temptation: 5,
+            reward: 3,
+            punishment: 1,
+            sucker: 0,
+        };
+        const frames = [...mod.run(input)];
+        const strategies = frames[frames.length - 1]?.meta["strategies"] as Record<string, string>;
+        expect(Object.keys(strategies).sort()).toEqual(["A", "B", "C"]);
+        expect(strategies).toEqual(replay(input).strategies);
     });
 
     it("references every pseudocode line on the default input", () => {

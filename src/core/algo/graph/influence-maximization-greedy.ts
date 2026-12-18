@@ -97,15 +97,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         F: [],
         G: [],
     };
-    const labels = Object.keys(graph);
+    const labels = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph)
+                .flat()
+                .map((entry) => entry[0]),
+        ]),
+    ].sort();
     const k = Math.max(0, Math.min(labels.length, typeof task.k === "number" ? task.k : 2));
-    const samples = Math.max(1, typeof task.samples === "number" ? task.samples : 200);
+    const samples = Math.max(
+        1,
+        Math.min(2000, Math.floor(typeof task.samples === "number" ? task.samples : 200)),
+    );
     const seed = typeof task.seed === "number" ? task.seed : 42;
 
     const nodes = makeGraphNodes(labels);
     const edges: VisualEdge[] = [];
+    const seenEdges = new Set<string>();
     for (const [source, neighbors] of Object.entries(graph)) {
         for (const [target, probability] of neighbors) {
+            if (seenEdges.has(`${source}-${target}`)) continue;
+            seenEdges.add(`${source}-${target}`);
             edges.push({
                 id: `edge-${source}-${target}`,
                 sourceId: `node-${source}`,

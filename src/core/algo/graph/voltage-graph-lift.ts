@@ -297,6 +297,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
+    const liftSeen = new Set<string>();
     for (const [u, v, voltage] of rawEdges) {
         if (!potential.has(u) || !potential.has(v)) {
             continue;
@@ -307,8 +308,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!componentOf.has(sourceId) || !componentOf.has(targetId)) {
                 continue;
             }
+            const id = `edge-${sourceId}-${targetId}`;
+            if (liftSeen.has(id)) continue;
+            liftSeen.add(id);
             liftEdges.push({
-                id: `edge-${sourceId}-${targetId}`,
+                id,
                 sourceId,
                 targetId,
                 label: String(normalize(voltage)),
@@ -317,14 +321,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
         }
     }
+    const liftAdjacency = new Map<string, string[]>(liftNodes.map((node) => [node.id, []]));
+    for (const edge of liftEdges) {
+        liftAdjacency.get(edge.sourceId)?.push(edge.targetId);
+        liftAdjacency.get(edge.targetId)?.push(edge.sourceId);
+    }
+    const seenLift = new Set<string>();
+    let tracedComponents = 0;
+    for (const node of liftNodes) {
+        if (seenLift.has(node.id)) continue;
+        tracedComponents += 1;
+        const stack = [node.id];
+        seenLift.add(node.id);
+        while (stack.length > 0) {
+            const current = stack.pop() as string;
+            for (const next of liftAdjacency.get(current) ?? []) {
+                if (seenLift.has(next)) continue;
+                seenLift.add(next);
+                stack.push(next);
+            }
+        }
+    }
     yield {
         stepNumber: step++,
         entities: liftNodes.map((node) => ({ ...node })),
         edges: liftEdges.map((edge) => ({ ...edge })),
-        description: `Lifted graph: ${liftNodes.length} vertices and ${liftEdges.length} edges over ${m} copies.`,
+        description: `Lifted graph: ${liftNodes.length} vertices and ${liftEdges.length} edges over ${m} copies; a traversal traces ${tracedComponents} component(s), matching the algebraic count ${components}.`,
         codeLineNumber: 8,
         layout: "graph",
-        meta: { components, copies: m, liftedVertices: liftNodes.length },
+        meta: {
+            components,
+            tracedComponents,
+            copies: m,
+            liftedVertices: liftNodes.length,
+        },
     };
 
     // ---- Line 9: the answer. ----

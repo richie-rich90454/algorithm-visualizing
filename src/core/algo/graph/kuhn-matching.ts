@@ -108,18 +108,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.isArray(task.left) && task.left.length > 0 ? task.left : ["A", "B", "C", "D"];
     const right =
         Array.isArray(task.right) && task.right.length > 0 ? task.right : ["1", "2", "3", "4"];
-    const edgeList: Array<[string, string]> = Array.isArray(task.edges)
-        ? task.edges
-        : [
-              ["A", "1"],
-              ["A", "2"],
-              ["B", "1"],
-              ["B", "3"],
-              ["C", "2"],
-              ["C", "4"],
-              ["D", "3"],
-              ["D", "4"],
-          ];
+    const edgeList: Array<[string, string]> = (
+        Array.isArray(task.edges)
+            ? task.edges
+            : [
+                  ["A", "1"],
+                  ["A", "2"],
+                  ["B", "1"],
+                  ["B", "3"],
+                  ["C", "2"],
+                  ["C", "4"],
+                  ["D", "3"],
+                  ["D", "4"],
+              ]
+    ).filter(([l, r]) => left.includes(l) && right.includes(r));
 
     const entities: VisualEntity[] = [
         ...left.map((label) => ({

@@ -52,6 +52,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         k += 1;
     }
     k = Math.min(k, n - 1);
+    if (k % 2 !== 0) {
+        k -= 1;
+    }
     const p = Math.max(0, Math.min(1, typeof task.p === "number" ? task.p : 0.3));
     const seed = Math.floor(Number(task.seed ?? 1)) || 1;
     const rng = makeRng(seed);

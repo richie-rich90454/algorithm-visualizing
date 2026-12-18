@@ -51,7 +51,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             seed?: number;
             maxSteps?: number;
         } | null) ?? {};
-    const adjacency: Adj = task.adjacency ?? {
+    const raw: Adj = task.adjacency ?? {
         A: ["B", "C"],
         B: ["A", "C", "D"],
         C: ["A", "B", "D", "E"],
@@ -61,10 +61,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const labels = [
         ...new Set([
-            ...Object.keys(adjacency),
-            ...Object.values(adjacency).flatMap((ns) => ns.map((n) => String(n))),
+            ...Object.keys(raw),
+            ...Object.values(raw).flatMap((ns) => ns.map((n) => String(n))),
         ]),
     ].sort();
+    const adjacency: Adj = {};
+    for (const label of labels) adjacency[label] = [];
+    for (const [u, targets] of Object.entries(raw)) {
+        for (const rawTarget of targets) {
+            const v = String(rawTarget);
+            if (u === v || !adjacency[u] || !adjacency[v]) continue;
+            if (!adjacency[u].includes(v)) adjacency[u].push(v);
+            if (!adjacency[v].includes(u)) adjacency[v].push(u);
+        }
+    }
     if (labels.length === 0) {
         yield {
             stepNumber: 0,
@@ -84,16 +94,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : (labels[labels.length - 1] as string);
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
     const maxSteps =
-        typeof task.maxSteps === "number" ? Math.max(1, Math.floor(task.maxSteps)) : 120;
+        typeof task.maxSteps === "number"
+            ? Math.max(1, Math.min(1000, Math.floor(task.maxSteps)))
+            : 120;
     const next = rng(seed);
     const allEdges: Array<{ a: string; b: string; id: string }> = [];
-    const seen = new Set<string>();
     for (const a of labels) {
         for (const b of adjacency[a] ?? []) {
-            if (!labels.includes(b) || a === b) continue;
-            const key = `${a}|${b}`;
-            if (seen.has(key)) continue;
-            seen.add(key);
+            if (a >= b) continue;
             allEdges.push({ a, b, id: `edge-${a}-${b}` });
         }
     }
@@ -121,8 +129,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const edges = allEdges.map((e) => {
             const idxA = trace.indexOf(e.a);
             const idxB = trace.indexOf(e.b);
-            const onTrace = idxA >= 0 && idxB === idxA + 1;
-            const erasedEdge = erased.includes(`${e.a}|${e.b}`);
+            const onTrace = idxA >= 0 && idxB >= 0 && Math.abs(idxA - idxB) === 1;
+            const key = `${e.a}|${e.b}`;
+            const erasedEdge = erased.includes(key) || erased.includes(`${e.b}|${e.a}`);
             return {
                 id: e.id,
                 sourceId: `node-${e.a}`,
@@ -133,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     : onTrace
                       ? ("path" as const)
                       : ("idle" as const),
-                directed: true,
+                directed: false,
             };
         });
         return {

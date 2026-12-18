@@ -28,6 +28,8 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Record<string, string[]>;
 
+const MAX_VERTICES = 16;
+
 const DEFAULT_ADJACENCY: Adjacency = {
     A: ["B", "E"],
     B: ["A", "C"],
@@ -137,6 +139,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield snap(`Start from a greedy maximal independent set of size ${best.length}.`, 0, null);
+
+    if (labels.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${labels.length} vertices; the exact branch-and-bound is capped at ${MAX_VERTICES}, so the independent domination number is undecided.`,
+            7,
+            null,
+            { bestSize: "undecided", greedySize: best.length, capped: true },
+        );
+        return;
+    }
 
     function* search(index: number): Generator<VisualFrame, void, unknown> {
         if (dominated.size === labels.length) {

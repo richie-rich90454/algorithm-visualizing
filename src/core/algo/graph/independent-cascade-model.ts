@@ -127,8 +127,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: Record<string, number | string | boolean | Array<number | string>> = {},
     ): VisualFrame => {
         const edges: VisualEdge[] = [];
+        const seen = new Set<string>();
         for (const [u, pairs] of Object.entries(graph)) {
             for (const [v, p] of pairs) {
+                if (seen.has(`${u}-${v}`)) continue;
+                seen.add(`${u}-${v}`);
                 edges.push({
                     id: `edge-${u}-${v}`,
                     sourceId: `node-${u}`,

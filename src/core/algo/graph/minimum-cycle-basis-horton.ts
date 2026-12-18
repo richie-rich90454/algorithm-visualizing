@@ -46,19 +46,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             vertices?: Array<string | number>;
             edges?: Array<[string | number, string | number]>;
         } | null) ?? {};
-    const vertices = (task.vertices ?? [0, 1, 2, 3, 4, 5]).map((v) => Number(v));
-    const incoming = (
-        task.edges ?? [
-            [0, 1],
-            [1, 2],
-            [2, 0],
-            [2, 3],
-            [3, 4],
-            [4, 5],
-            [5, 3],
-            [0, 3],
-        ]
-    ).map(([a, b]) => [Number(a), Number(b)] as [number, number]);
+    const vertices = [...new Set((task.vertices ?? [0, 1, 2, 3, 4, 5]).map((v) => Number(v)))];
+    const vertexSet = new Set(vertices);
+    const seenEdges = new Set<string>();
+    const incoming: Array<[number, number]> = [];
+    for (const raw of task.edges ?? [
+        [0, 1],
+        [1, 2],
+        [2, 0],
+        [2, 3],
+        [3, 4],
+        [4, 5],
+        [5, 3],
+        [0, 3],
+    ]) {
+        const a = Number(raw[0]);
+        const b = Number(raw[1]);
+        if (a === b || !vertexSet.has(a) || !vertexSet.has(b)) continue;
+        const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+        if (seenEdges.has(key)) continue;
+        seenEdges.add(key);
+        incoming.push([a, b]);
+    }
 
     const indexOf = new Map<number, number>();
     vertices.forEach((v, i) => indexOf.set(v, i));

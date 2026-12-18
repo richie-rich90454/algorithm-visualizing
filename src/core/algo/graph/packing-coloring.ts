@@ -54,8 +54,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["D", "F"],
         F: ["E", "A"],
     };
-    const ids = Object.keys(graph).sort();
-    const maxColor = task.maxColor ?? Math.max(1, ids.length);
+    const ids = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])].sort();
+    const maxColor = Math.min(
+        20,
+        Math.max(1, Math.floor(typeof task.maxColor === "number" ? task.maxColor : ids.length)),
+    );
 
     const neighbors = new Map<string, string[]>();
     for (const id of ids) neighbors.set(id, []);

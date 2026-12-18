@@ -32,6 +32,8 @@ import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
 type Neighbors = Map<string, Set<string>>;
 
+const MAX_VERTICES = 24;
+
 function buildUndirected(graph: Record<string, string[]>): { labels: string[]; adj: Neighbors } {
     const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])];
     const adj: Neighbors = new Map(labels.map((v) => [v, new Set<string>()]));
@@ -75,7 +77,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const { labels, adj } = buildUndirected(graph);
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
-    const edges = makeGraphEdges(graph);
+    const edges = makeGraphEdges(
+        Object.fromEntries([...adj].map(([label, set]) => [label, [...set].sort()])),
+    );
+    for (const edge of edges) edge.directed = false;
     let step = 0;
     let branches = 0;
     let prunes = 0;
@@ -122,6 +127,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         vertices: labels.length,
     });
     step += 1;
+
+    if (labels.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${labels.length} vertices; the exact clique search is capped at ${MAX_VERTICES}, so the maximum clique is undecided.`,
+            5,
+            new Map(),
+            { bestSize: "undecided", capped: true },
+        );
+        return;
+    }
 
     function* expand(
         clique: string[],

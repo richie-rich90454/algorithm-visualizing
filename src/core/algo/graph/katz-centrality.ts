@@ -47,12 +47,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   ["C", "D"],
                   ["D", "E"],
               ];
-    const pairs = raw
-        .filter(
-            (pair) =>
-                Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string",
-        )
-        .map(([a, b]) => [a, b] as [string, string]);
+    const pairs: Array<[string, string]> = [];
+    const seenPairs = new Set<string>();
+    for (const pair of raw) {
+        if (!Array.isArray(pair) || typeof pair[0] !== "string" || typeof pair[1] !== "string")
+            continue;
+        const [a, b] = pair;
+        if (a === b) continue;
+        const key = a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`;
+        if (seenPairs.has(key)) continue;
+        seenPairs.add(key);
+        pairs.push([a, b]);
+    }
     const labels = [...new Set(pairs.flatMap(([a, b]) => [a, b]))].sort();
     const alpha =
         typeof task.alpha === "number" && task.alpha > 0 ? Math.min(task.alpha, 0.9) : 0.4;

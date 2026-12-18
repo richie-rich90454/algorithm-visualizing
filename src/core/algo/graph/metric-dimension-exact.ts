@@ -34,6 +34,8 @@
 import type { AlgorithmModule, VisualFrame } from "@/types";
 import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
+const MAX_VERTICES = 16;
+
 const DEFAULT_GRAPH: Record<string, string[]> = {
     A: ["B", "E"],
     B: ["A", "C"],
@@ -127,6 +129,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
 
+    if (labels.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${labels.length} vertices; the exact subset search is capped at ${MAX_VERTICES}, so the metric dimension is undecided.`,
+            5,
+            { dimension: "undecided", capped: true },
+        );
+        return;
+    }
+
     const resolves = (set: string[]): boolean => {
         for (let i = 0; i < labels.length; i++) {
             for (let j = i + 1; j < labels.length; j++) {
@@ -146,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let best: string[] | null = null;
     let checked = 0;
-    search: for (let k = 1; k <= labels.length; k++) {
+    search: for (let k = 0; k <= labels.length; k++) {
         const candidates = [...choose(labels, k)];
         yield snap(`Trying resolving sets of size ${k}.`, 1, { size: k, checked });
         step += 1;

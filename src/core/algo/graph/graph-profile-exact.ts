@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snapshot(
             `Input has ${vertices.length} vertices; the exact profile search is capped at ${MAX_VERTICES}.`,
             0,
-            { vertices: vertices.length, capped: true },
+            { vertices: vertices.length, bestProfile: "undecided", capped: true },
         );
         return;
     }

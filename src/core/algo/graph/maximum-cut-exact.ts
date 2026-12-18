@@ -47,6 +47,8 @@ interface MaxCutInput {
 
 type CutExtra = Record<string, number | string | boolean | number[] | string[]>;
 
+const MAX_VERTICES = 20;
+
 /**
  * The maximum cut generator.
  *
@@ -142,6 +144,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(`Exact maximum cut on ${n} vertices and ${pairs.length} edges.`, 0);
     if (n === 0) {
         yield snap("Empty graph – the maximum cut is 0.", 6, { maxCut: 0 });
+        return;
+    }
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exact search is capped at ${MAX_VERTICES}, so the maximum cut is undecided.`,
+            6,
+            { maxCut: "undecided", capped: true },
+        );
         return;
     }
 
