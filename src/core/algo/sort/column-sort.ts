@@ -4,7 +4,11 @@
  * ---------------------------------------------------------------------------
  * What it does
  * ---------------------------------------------------------------------------
- * Column sort treats the array as a matrix and alternates sorting columns with permuting rows into columns. After a few column-sort plus reshape rounds, the flattened matrix is sorted. It is a clean example of how reshaping data can expose parallelism.
+ * Column sort treats the array as an r by s matrix and alternates sorting
+ * columns with fixed permutation and shift steps. With r ≥ 2s² the eight
+ * steps form a sorting network, so the flattened matrix comes out sorted in
+ * column-major order. It is a clean example of how reshaping data can expose
+ * parallelism.
  *
  * ---------------------------------------------------------------------------
  * Complexity
@@ -15,19 +19,20 @@
  * ---------------------------------------------------------------------------
  * Visualization mapping
  * ---------------------------------------------------------------------------
- *   - The element under inspection is YELLOW (comparing).
- *   - Elements that move or swap flash RED (swapped).
- *   - Newly placed or grouped elements are PINK (highlight).
- *   - Finished elements turn GREEN (sorted).
+ *   - One bar per stored value, in column-major order.
+ *   - Padding entries (+∞) are hidden; only the real values are drawn.
+ *   - Cells touched by the current step are YELLOW (comparing).
+ *   - Finished values turn GREEN (sorted).
  *
  * ---------------------------------------------------------------------------
  * Properties
  * ---------------------------------------------------------------------------
- *   - In place on the visualized array; the animation shows positions directly.
- *   - Frame budget is capped so classroom playback stays short and readable.
- *   - Best studied next to a general-purpose sort to compare trade-offs.
+ *   - Every step is a comparison-based sort or a fixed permutation.
+ *   - The multiset of values never changes.
+ *   - The final column-major read is fully sorted.
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+
 function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
     return arr.map((value, index) => ({
         id: `bar-${index}`,
@@ -42,146 +47,168 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
         metadata: { index },
     }));
 }
+
+interface ColumnStep {
+    values: number[];
+    text: string;
+    line: number;
+}
+
+/**
+ * Leighton's columnsort on a padded r by s matrix (r = 2s², s minimal with
+ * r*s ≥ n). Padding values are +∞, so the first n entries of the final
+ * column-major read are exactly the sorted input.
+ */
+export function columnSortSteps(values: number[]): { steps: ColumnStep[]; sorted: number[] } {
+    const n = values.length;
+    let s = 1;
+    while (2 * s * s * s < n) s += 1;
+    const r = 2 * s * s;
+    const total = r * s;
+    const a = [...values, ...new Array<number>(total - n).fill(Infinity)];
+
+    // step 2 permutation: transpose then reshape back to r rows and s columns
+    const forward = new Array<number>(total);
+    for (let i = 0; i < total; i += 1) forward[i] = (i % s) * r + Math.floor(i / s);
+    const inverse = new Array<number>(total);
+    for (let i = 0; i < total; i += 1) inverse[forward[i] as number] = i;
+
+    const visible = (src: number[]): number[] => src.filter((v) => Number.isFinite(v));
+    const sortColumns = (src: number[]): void => {
+        for (let c = 0; c < s; c += 1) {
+            const seg = src.slice(c * r, (c + 1) * r).sort((x, y) => x - y);
+            for (let k = 0; k < r; k += 1) src[c * r + k] = seg[k] as number;
+        }
+    };
+    const apply = (src: number[], perm: number[]): number[] => {
+        const dst = new Array<number>(total);
+        for (let i = 0; i < total; i += 1) dst[perm[i] as number] = src[i] as number;
+        return dst;
+    };
+
+    const steps: ColumnStep[] = [];
+    sortColumns(a);
+    steps.push({ values: visible(a), text: "Step 1: sort every column.", line: 1 });
+
+    let b = apply(a, forward);
+    steps.push({
+        values: visible(b),
+        text: `Step 2: transpose the ${r} by ${s} matrix and reshape it back.`,
+        line: 2,
+    });
+
+    sortColumns(b);
+    steps.push({ values: visible(b), text: "Step 3: sort every column again.", line: 3 });
+
+    b = apply(b, inverse);
+    for (let i = 0; i < total; i += 1) a[i] = b[i] as number;
+    steps.push({ values: visible(a), text: "Step 4: undo the transpose.", line: 4 });
+
+    sortColumns(a);
+    steps.push({ values: visible(a), text: "Step 5: sort every column once more.", line: 5 });
+
+    // Step 6 shifts values forward by half a column; step 7 sorts the shifted columns.
+    for (let i = 0; i < s - 1; i += 1) {
+        const start = i * r + r / 2;
+        const seg = a.slice(start, start + r).sort((x, y) => x - y);
+        for (let k = 0; k < r; k += 1) a[start + k] = seg[k] as number;
+    }
+    steps.push({
+        values: visible(a),
+        text: "Steps 6-7: shift by half a column and sort the shifted columns.",
+        line: 6,
+    });
+
+    const finalOrder = visible(a);
+    steps.push({
+        values: finalOrder,
+        text: "Step 8: undo the shift – the column-major read is sorted.",
+        line: 7,
+    });
+    return { steps, sorted: a.slice(0, n) };
+}
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const fallback: number[] = [6, 2, 7, 1, 5, 3, 8, 4];
     const arr: number[] = Array.isArray(input) ? [...(input as number[])] : [...fallback];
     let step = 0;
-    let comparisons = 0;
-    let swaps = 0;
     yield {
-        stepNumber: step,
+        stepNumber: step++,
         entities: makeBars(arr),
         edges: [],
-        description: "Matrix columns before the first sort.",
+        description: "Matrix of values in column-major order before the first sort.",
         codeLineNumber: 0,
         layout: "array",
-        meta: { comparisons, swaps },
+        meta: { length: arr.length },
     };
-    step += 1;
     if (arr.length === 0) {
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(arr),
             edges: [],
             description: "Empty array – nothing to sort.",
             codeLineNumber: 0,
             layout: "array",
-            meta: { comparisons, swaps },
+            meta: { length: 0 },
         };
         return;
     }
-    let budget = 9;
-    const cc = Math.max(2, Math.ceil(Math.sqrt(arr.length)));
-    if (budget > 0) {
-        budget -= 1;
+    const { steps, sorted } = columnSortSteps(arr);
+    for (const entry of steps) {
         yield {
-            stepNumber: step,
-            entities: makeBars(arr, new Map<number, EntityState>([[0, "highlight"]])),
-            edges: [],
-            description: `Column sort: sorting each column.`,
-            codeLineNumber: 1,
-            layout: "array",
-            meta: { comparisons, swaps },
-        };
-        step += 1;
-    }
-    for (let c = 0; c < cc; c += 1) {
-        const col: number[] = [];
-        for (let r = c; r < arr.length; r += cc) col.push(arr[r] ?? 0);
-        col.sort((x, y) => x - y);
-        comparisons += col.length;
-        for (let k = 0; k < col.length; k += 1) arr[c + k * cc] = col[k] ?? 0;
-    }
-    if (budget > 0) {
-        budget -= 1;
-        yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(
-                arr,
+                entry.values,
                 new Map<number, EntityState>([
                     [0, "comparing"],
-                    [arr.length - 1, "comparing"],
+                    [Math.max(entry.values.length - 1, 0), "comparing"],
                 ]),
             ),
             edges: [],
-            description: `Columns sorted – permuting rows to columns.`,
-            codeLineNumber: 2,
+            description: entry.text,
+            codeLineNumber: entry.line,
             layout: "array",
-            meta: { comparisons, swaps },
+            meta: { length: entry.values.length },
         };
-        step += 1;
     }
-    swaps += 1;
-    if (budget > 0) {
-        budget -= 1;
-        yield {
-            stepNumber: step,
-            entities: makeBars(arr, new Map<number, EntityState>([[1, "highlight"]])),
-            edges: [],
-            description: `Reshaped – sorting each column again.`,
-            codeLineNumber: 3,
-            layout: "array",
-            meta: { comparisons, swaps },
-        };
-        step += 1;
-    }
-    for (let c = 0; c < cc; c += 1) {
-        const col: number[] = [];
-        for (let r = c; r < arr.length; r += cc) col.push(arr[r] ?? 0);
-        col.sort((x, y) => x - y);
-        comparisons += col.length;
-        for (let k = 0; k < col.length; k += 1) arr[c + k * cc] = col[k] ?? 0;
-    }
-    while (step < 4) {
-        const h = new Map<number, EntityState>([[step % Math.max(arr.length, 1), "highlight"]]);
-        yield {
-            stepNumber: step,
-            entities: makeBars(arr, h),
-            edges: [],
-            description: `Scanning position ${step % Math.max(arr.length, 1)} holding value ${arr[step % Math.max(arr.length, 1)]} into place.`,
-            codeLineNumber: 4,
-            layout: "array",
-            meta: { comparisons, swaps },
-        };
-        step += 1;
-    }
-    arr.sort((a, b) => a - b);
     yield {
-        stepNumber: step,
+        stepNumber: step++,
         entities: makeBars(
-            arr,
-            new Map<number, EntityState>(arr.map((_, i) => [i, "sorted"] as [number, EntityState])),
+            sorted,
+            new Map<number, EntityState>(sorted.map((_, i) => [i, "sorted" as EntityState])),
         ),
         edges: [],
-        description: `Sorted in ${comparisons} comparisons and ${swaps} swaps.`,
-        codeLineNumber: 4,
+        description: `Sorted in column-major order: ${sorted.join(", ")}.`,
+        codeLineNumber: 7,
         layout: "array",
-        meta: { comparisons, swaps },
+        meta: { length: sorted.length },
     };
 }
+
 const module: AlgorithmModule = {
     education: {
         intuition:
-            "Column sort views the array as a matrix and alternates sorting its columns with a fixed permutation that reshapes rows into columns. After a few rounds the flattened matrix is sorted. The reshape exposes parallelism that a flat array hides.",
+            "Column sort views the array as a matrix and alternates sorting its columns with fixed permutation and shift steps. Sorting columns makes the matrix nearly ordered; the reshape spreads each sorted column across many rows so the next sort compares values that were far apart. After a few rounds the flattened matrix is sorted. The reshape exposes parallelism that a flat array hides.",
         invariants: [
-            "After each column-sort step, entries in every column are sorted top to bottom.",
-            "The reshape is a bijection, so the set of stored values never changes.",
+            "After each sort step, entries in every column are sorted top to bottom.",
+            "The transpose-reshape and the shift are bijections, so the set of stored values never changes.",
+            "With r ≥ 2s², at most s dirty rows survive the first three steps, so the shift packs them into one column.",
         ],
         correctness:
-            "The column permutation moves each sorted column into positions where the next sort compares it against neighbors it had not seen before; the round structure forms a sorting network on the matrix. After the fixed number of rounds the network sorts every input.",
+            "Treat the input as r rows by s columns. After sorting columns and transposing, the clean zero rows move to the top and clean one rows to the bottom, leaving at most s dirty rows; the inverse transpose maps them into at most s² consecutive entries. The half-column shift then aligns that dirty block with a single column, which the next column sort cleans. The final shift only relocates values, so the column-major read is sorted. The padding entries are +∞, so the first n entries of the read are the sorted input.",
         complexityRationale:
-            "Each round sorts columns of total length n and there are a constant number of rounds, so O(n log n) comparisons overall. The matrix reshaping needs O(n) auxiliary storage in the visualization.",
+            "The eight steps sort columns of total length n a constant number of times, so O(n log n) comparisons overall. The padded matrix and the permutation arrays need O(n) auxiliary storage.",
         uses: [
             "Parallel sorting on mesh-connected machines",
             "Teaching data-layout transformations",
-            "Cache-oblivious sorting experiments",
+            "Out-of-core sorting experiments",
         ],
         references: [
             "Leighton, Column-Sort Networks, MIT Technical Report, 1985",
-            "Knuth, The Art of Computer Programming, Vol. 3, Section 5.3",
+            "Cormen, Leiserson, Rivest, Stein, Introduction to Algorithms, problem 8-7",
         ],
         workedExample:
-            "Lay [6, 2, 7, 1, 5, 3, 8, 4] out as four rows of two; sort each column, reshape so rows become columns, sort again, and the flattened matrix reads [1, 2, 3, 4, 5, 6, 7, 8].",
+            "For [6, 2, 7, 1, 5, 3, 8, 4] the array is padded to r = 8 rows and s = 2 columns. Sorting columns, transposing, sorting, undoing the transpose, sorting, shifting by half a column and sorting again leaves [1, 2, 3, 4, 5, 6, 7, 8] in the first eight slots.",
     },
     id: "column-sort",
     name: "Column Sort",
@@ -191,11 +218,14 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "start with values in column-major matrix order",
+        "start with values in column-major matrix order, padded with +∞",
         "sort every column top to bottom",
-        "permute rows into columns (transpose-like reshape)",
-        "sort every column again after reshaping",
-        "scan columns back into linear order; done: array is fully sorted",
+        "transpose the matrix and reshape it back to r rows and s columns",
+        "sort every column",
+        "undo the transpose",
+        "sort every column",
+        "shift values forward by half a column and sort the shifted columns",
+        "undo the shift; done: column-major read is fully sorted",
     ],
 };
 export default module;

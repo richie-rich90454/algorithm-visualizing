@@ -64,13 +64,16 @@ export function transition(
         next[cache] = "M";
         return { states: next, bus: "none (local hit)" };
     }
+    let wroteBack = false;
     for (let i = 0; i < next.length; i += 1) {
         if (i !== cache) {
+            if (next[i] === "M") wroteBack = true;
             next[i] = "I";
         }
     }
     next[cache] = "M";
-    return { states: next, bus: mine === "S" ? "BusUpgr" : "BusRdX" };
+    const bus = mine === "S" ? "BusUpgr" : wroteBack ? "BusRdX + writeback" : "BusRdX";
+    return { states: next, bus: bus };
 }
 
 /** Build one cell per cache showing its MESI letter. */
