@@ -108,11 +108,15 @@ function makeEdges(parent: number[], signalFrom: number): VisualEdge[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { parent?: number[]; busy?: number[]; workTicks?: number } | null) ?? {};
-    const rawParent = Array.isArray(task.parent) ? task.parent.map((v) => Math.floor(Number(v))) : [];
+    const rawParent = Array.isArray(task.parent)
+        ? task.parent.map((v) => Math.floor(Number(v)))
+        : [];
     const parent: number[] = rawParent.length > 0 ? rawParent : [-1, 0, 0, 1, 1];
     const n = parent.length;
     const workTicks = Math.max(1, Math.min(8, Math.floor(Number(task.workTicks ?? 2)) || 2));
-    const initiallyBusy = Array.isArray(task.busy) ? task.busy.map((v) => Math.floor(Number(v))) : [2, 3, 4];
+    const initiallyBusy = Array.isArray(task.busy)
+        ? task.busy.map((v) => Math.floor(Number(v)))
+        : [2, 3, 4];
 
     const workLeft = Array.from({ length: n }, () => 0);
     const busy = Array.from({ length: n }, () => false);
@@ -184,6 +188,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!kids.every((child) => reported[child])) continue;
             const p = parent[i] ?? -1;
             if (p < 0) {
+                // With a forest input, every root must be satisfied before
+                // declaring termination, not just the first ready one.
+                const quiescent =
+                    busy.every((value) => !value) &&
+                    parent.every((par, index) => par < 0 || reported[index]);
+                if (!quiescent) continue;
                 terminated = true;
                 yield {
                     stepNumber: step,

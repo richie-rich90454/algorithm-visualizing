@@ -89,7 +89,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const states: Array<{ votes: Map<number, number>; decision: number | null }> = [];
     for (let i = 0; i < honestAcceptors; i += 1) {
         const votes = new Map<number, number>();
-        votes.set(leaderValue, honestAcceptors);
+        votes.set(leaderValue, (votes.get(leaderValue) ?? 0) + honestAcceptors);
         votes.set(byzantineValue, (votes.get(byzantineValue) ?? 0) + f);
         let decision: number | null = null;
         let bestCount = 0;

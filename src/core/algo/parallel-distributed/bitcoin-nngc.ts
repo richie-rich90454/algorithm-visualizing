@@ -82,10 +82,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             microblocks?: number;
             forkRound?: number;
         } | null) ?? {};
-    const miners = typeof task.miners === "number" ? Math.max(2, Math.floor(task.miners)) : 4;
-    const rounds = typeof task.rounds === "number" ? Math.max(2, Math.floor(task.rounds)) : 4;
+    // Caps keep the rendered grid bounded for arbitrary caller input.
+    const miners =
+        typeof task.miners === "number" ? Math.max(2, Math.min(64, Math.floor(task.miners))) : 4;
+    const rounds =
+        typeof task.rounds === "number" ? Math.max(2, Math.min(32, Math.floor(task.rounds))) : 4;
     const microblocks =
-        typeof task.microblocks === "number" ? Math.max(1, Math.floor(task.microblocks)) : 3;
+        typeof task.microblocks === "number"
+            ? Math.max(1, Math.min(32, Math.floor(task.microblocks)))
+            : 3;
     const forkRound =
         typeof task.forkRound === "number"
             ? Math.max(1, Math.min(rounds - 1, Math.floor(task.forkRound)))

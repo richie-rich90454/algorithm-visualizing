@@ -44,6 +44,8 @@ function makeFrame(
     upto: number,
     capacity: number,
 ): VisualFrame {
+    const ordered = [...keys].sort((a, b) => a.hash - b.hash);
+    const rankOf = new Map(ordered.map((key, rank) => [key.id, rank]));
     const entities: VisualEntity[] = [];
     for (const node of nodes) {
         const load = [...assignment.values()].filter((id) => id === node.id).length;
@@ -62,13 +64,14 @@ function makeFrame(
     }
     for (let i = 0; i < keys.length; i += 1) {
         const key = keys[i] as KeySpec;
-        const placed = i <= upto;
+        const rank = rankOf.get(key.id) ?? i;
+        const placed = rank <= upto;
         entities.push({
             id: `key-${key.id}`,
             type: "node",
             label: key.id,
             value: key.hash,
-            state: i === upto ? "comparing" : placed ? "visited" : "idle",
+            state: rank === upto ? "comparing" : placed ? "visited" : "idle",
             x: 0.78 * Math.cos(2 * Math.PI * key.hash),
             y: 0.78 * Math.sin(2 * Math.PI * key.hash),
             width: 0,
@@ -77,7 +80,6 @@ function makeFrame(
         });
     }
     const edges: VisualEdge[] = [];
-    const ordered = [...keys].sort((a, b) => a.hash - b.hash);
     for (let i = 0; i < ordered.length && i <= upto; i += 1) {
         const key = ordered[i] as KeySpec;
         const node = assignment.get(key.id);

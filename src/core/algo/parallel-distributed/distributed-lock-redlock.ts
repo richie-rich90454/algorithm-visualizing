@@ -184,8 +184,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             valid,
         },
     };
+    step += 1;
     yield {
-        stepNumber: step + 1,
+        stepNumber: step,
         entities: makeBars(grants, n, valid ? 1 : 0, valid ? "sorted" : "error"),
         edges: [],
         description: `Done: the distributed lock is ${valid ? "held" : "not held"} (majority ${majority}, timing ${timeOk}).`,

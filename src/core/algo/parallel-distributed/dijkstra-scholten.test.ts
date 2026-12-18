@@ -14,7 +14,11 @@ function checkFrames(frames: VisualFrame[], n: number, expectedEdges: number): v
         expect(frame.entities.length).toBe(n);
         expect(frame.entities.every((e) => e.type === "node")).toBe(true);
         expect(frame.edges.length).toBe(expectedEdges);
-        expect(frame.edges.every((e) => e.sourceId.startsWith("node-") && e.targetId.startsWith("node-"))).toBe(true);
+        expect(
+            frame.edges.every(
+                (e) => e.sourceId.startsWith("node-") && e.targetId.startsWith("node-"),
+            ),
+        ).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
@@ -43,7 +47,8 @@ describe("Dijkstra-Scholten termination detection", () => {
     });
 
     it("never declares termination while work is pending", () => {
-        for (const { parent, busy } of cases) {
+        const safetyCases = [...cases, { parent: [-1, 0, -1, 2], busy: [3] }];
+        for (const { parent, busy } of safetyCases) {
             const frames = [...mod.run({ parent, busy, workTicks: 3 })];
             for (const frame of frames) {
                 if (frame.meta["terminated"]) {

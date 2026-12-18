@@ -121,6 +121,26 @@ describe("Consistent hashing with bounded loads", () => {
         expect(assignment["late"]).toBe("A");
     });
 
+    it("highlights the key actually being placed when input keys are unsorted", () => {
+        const frames = [
+            ...mod.run({
+                nodes: [
+                    { id: "A", position: 0.1 },
+                    { id: "B", position: 0.6 },
+                ],
+                keys: [
+                    { id: "late", hash: 0.9 },
+                    { id: "early", hash: 0.05 },
+                ],
+                capacity: 2,
+            }),
+        ];
+        const firstAssignment = frames.find((f) => f.description.startsWith("Assign key"));
+        expect(firstAssignment?.entities.find((e) => e.id === "key-early")?.state).toBe(
+            "comparing",
+        );
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
