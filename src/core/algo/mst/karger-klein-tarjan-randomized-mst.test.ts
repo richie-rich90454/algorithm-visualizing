@@ -16,4 +16,28 @@ describe("Karger-Klein-Tarjan Randomized MST", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("matches an independent Kruskal oracle", () => {
+        const input = mod.defaultInput as {
+            vertices: string[];
+            edges: Array<[string, string, number]>;
+        };
+        const parent = new Map(input.vertices.map((v) => [v, v]));
+        const find = (x: string): string => {
+            let r = x;
+            while ((parent.get(r) ?? r) !== r) r = parent.get(r) as string;
+            return r;
+        };
+        let expected = 0;
+        for (const [a, b, w] of [...input.edges].sort((x, y) => x[2] - y[2])) {
+            const ra = find(a);
+            const rb = find(b);
+            if (ra !== rb) {
+                parent.set(ra, rb);
+                expected += w;
+            }
+        }
+        const frames = [...mod.run(input)];
+        const last = frames[frames.length - 1] as { meta: Record<string, unknown> };
+        expect(Number(last.meta.weight)).toBe(expected);
+    });
 });

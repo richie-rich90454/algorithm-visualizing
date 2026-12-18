@@ -174,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const banE = new Set<string>();
             const banN = new Set<string>(root.slice(0, -1));
             for (const p of A) {
-                if (p.length > i && root.join(",") === p.slice(0, i + 1).join(","))
+                if (p.length > i + 1 && root.join(",") === p.slice(0, i + 1).join(","))
                     banE.add(`${p[i]}|${p[i + 1]}`);
             }
             const spur = dijkstra(banN, banE, root[root.length - 1] as string);

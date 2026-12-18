@@ -166,15 +166,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { accepted: trees.length, totalWeight: w, count: trees.length },
         };
     }
-    const lightest =
-        trees.length > 0
-            ? Math.min(...trees.map((t) => t.reduce((s, i) => s + (list[i] as E3).w, 0)))
-            : 0;
+    const weights = trees.map((t) => t.reduce((s, i) => s + (list[i] as E3).w, 0));
+    const lightest = weights.length > 0 ? Math.min(...weights) : 0;
+    const lightestTree = trees[weights.indexOf(lightest)] ?? [];
     yield {
         ...FR(
             step++,
             N(verts),
-            ME(list, new Map((trees[0] ?? []).map((i) => [i, "sorted"] as [number, EntityState]))),
+            ME(list, new Map(lightestTree.map((i) => [i, "sorted"] as [number, EntityState]))),
             `Track the lightest tree: minimum total weight ${lightest}.`,
             4,
         ),
@@ -184,17 +183,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ...FR(
             step++,
             N(verts),
-            ME(list, new Map((trees[0] ?? []).map((i) => [i, "sorted"] as [number, EntityState]))),
-            `Exactly ${trees.length} spanning trees (weights ${trees.map((t) => t.reduce((s, i) => s + (list[i] as E3).w, 0)).join(", ")}); lightest total weight ${Math.min(...trees.map((t) => t.reduce((s, i) => s + (list[i] as E3).w, 0)))}.`,
+            ME(list, new Map(lightestTree.map((i) => [i, "sorted"] as [number, EntityState]))),
+            `Exactly ${trees.length} spanning trees (weights ${weights.join(", ")}); lightest total weight ${lightest}.`,
             5,
         ),
         meta: {
             count: trees.length,
-            accepted: (trees[0] ?? []).length,
-            totalWeight:
-                trees.length > 0
-                    ? Math.min(...trees.map((t) => t.reduce((s, i) => s + (list[i] as E3).w, 0)))
-                    : 0,
+            accepted: lightestTree.length,
+            totalWeight: lightest,
         },
     };
 }

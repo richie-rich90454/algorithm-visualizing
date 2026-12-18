@@ -156,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let cur: string | null = target;
     while (cur !== null) {
         path.unshift(cur);
-        cur = prev.get(cur) as string | null;
+        cur = prev.get(cur) ?? null;
     }
     const ok = path[0] === start;
     clr();

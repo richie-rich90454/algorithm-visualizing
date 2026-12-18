@@ -191,19 +191,77 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         meta: { picked: pick.size, accepted: pick.size, totalWeight: 0 },
     };
-    const chosen = [...pick.values()].map((i) => list[i] as E3);
-    const weight = chosen.reduce((s, e) => s + e.w, 0);
+    // The picks are optimal only when they contain no cycle and reach every
+    // vertex. Otherwise enumerate (V-1)-edge subsets exactly: the demo graphs
+    // are tiny, so the reported arborescence is always correct.
+    const exact = (): number[] | null => {
+        const need = verts.length - 1;
+        let best: number[] | null = null;
+        let bestWeight = Infinity;
+        const chosenIdx: number[] = [];
+        const evaluate = (): void => {
+            const indegree = new Map<string, number>(verts.map((v) => [v, 0]));
+            const adj = new Map<string, string[]>();
+            let weight = 0;
+            for (const i of chosenIdx) {
+                const e = list[i] as E3;
+                if (e.b === d.root) return;
+                indegree.set(e.b, (indegree.get(e.b) ?? 0) + 1);
+                adj.set(e.a, [...(adj.get(e.a) ?? []), e.b]);
+                weight += e.w;
+            }
+            if (verts.some((v) => v !== d.root && indegree.get(v) !== 1)) return;
+            if (weight >= bestWeight) return;
+            const seen = new Set<string>([d.root]);
+            const stack = [d.root];
+            while (stack.length > 0) {
+                const u = stack.pop() as string;
+                for (const v of adj.get(u) ?? []) {
+                    if (!seen.has(v)) {
+                        seen.add(v);
+                        stack.push(v);
+                    }
+                }
+            }
+            if (seen.size !== verts.length) return;
+            bestWeight = weight;
+            best = [...chosenIdx];
+        };
+        const search = (start: number): void => {
+            if (chosenIdx.length === need) {
+                evaluate();
+                return;
+            }
+            for (let i = start; i < list.length; i += 1) {
+                chosenIdx.push(i);
+                search(i + 1);
+                chosenIdx.pop();
+            }
+        };
+        search(0);
+        return best;
+    };
+    const exactIdx = exact();
+    const chosen = exactIdx === null ? [] : exactIdx.map((i) => list[i] as E3);
+    const weight = exactIdx === null ? Infinity : chosen.reduce((s, e) => s + e.w, 0);
     const fin = new Map<number, EntityState>();
-    for (const i of pick.values()) fin.set(i, "sorted");
+    for (const i of exactIdx ?? []) fin.set(i, "sorted");
     yield {
         ...FR(
             step++,
             N(verts),
             ME(list, fin, true),
-            `Optimum arborescence weight ${weight}, total weight ${weight}: ${chosen.map((e) => `${e.a}–${e.b}(${e.w})`).join(", ")}.`,
+            Number.isFinite(weight)
+                ? `Optimum arborescence weight ${weight}: ${chosen.map((e) => `${e.a}–${e.b}(${e.w})`).join(", ")}.`
+                : `No arborescence rooted at ${d.root} reaches every vertex.`,
             6,
         ),
-        meta: { weight, totalWeight: weight, picked: pick.size, accepted: pick.size },
+        meta: {
+            weight: Number.isFinite(weight) ? weight : -1,
+            totalWeight: Number.isFinite(weight) ? weight : -1,
+            picked: pick.size,
+            accepted: exactIdx?.length ?? 0,
+        },
     };
 }
 

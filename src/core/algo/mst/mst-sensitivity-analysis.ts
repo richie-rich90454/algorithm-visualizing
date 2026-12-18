@@ -87,18 +87,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const verts = [...d.vertices];
     const list: E3[] = d.edges.map((e) => ({ a: e[0], b: e[1], w: e[2] }));
     let step = 0;
+    const tree: number[] = [];
+    {
+        const parent = new Map<string, string>(verts.map((v) => [v, v]));
+        const find = (x: string): string => {
+            let r = x;
+            while ((parent.get(r) ?? r) !== r) r = parent.get(r) as string;
+            return r;
+        };
+        const byWeight = list
+            .map((_, i) => i)
+            .sort((x, y) => (list[x] as E3).w - (list[y] as E3).w || x - y);
+        for (const i of byWeight) {
+            const edge = list[i] as E3;
+            const ra = find(edge.a);
+            const rb = find(edge.b);
+            if (ra === rb) continue;
+            parent.set(ra, rb);
+            tree.push(i);
+            if (tree.length === verts.length - 1) break;
+        }
+    }
+    const inTree = new Set<number>(tree);
+    const treeWeight = tree.reduce((sum, i) => sum + ((list[i] as E3)?.w ?? 0), 0);
     yield {
         ...FR(
             step++,
             N(verts),
             ME(list),
-            `Sensitivity of the MST on ${verts.length} vertices, ${list.length} edges: reference tree A–B(1), B–C(2), C–D(3), weight 6.`,
+            `Sensitivity of the MST on ${verts.length} vertices, ${list.length} edges: reference tree [${tree.join(", ")}], weight ${treeWeight}.`,
             0,
         ),
-        meta: { accepted: 3, totalWeight: 6 },
+        meta: { accepted: tree.length, totalWeight: treeWeight },
     };
-    const tree = [0, 1, 2];
-    const inTree = new Set<number>(tree);
     const adj = new Map<string, Array<{ to: string; i: number }>>();
     for (const v of verts) adj.set(v, []);
     for (const i of tree) {
@@ -161,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Tree edge ${e.a}–${e.b} (weight ${e.w}) can rise by ${best - e.w} (up to ${best}) before leaving the MST.`,
                 treeFrame++ === 0 ? 1 : 2,
             ),
-            meta: { accepted: 3, totalWeight: 6 },
+            meta: { accepted: tree.length, totalWeight: treeWeight },
         };
     }
     for (let j = 0; j < list.length; j += 1) {
@@ -176,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Non-tree edge ${e.a}–${e.b} (weight ${e.w}) can drop by ${e.w - m} (down to ${m}) before entering the MST.`,
                 3,
             ),
-            meta: { accepted: 3, totalWeight: 6 },
+            meta: { accepted: tree.length, totalWeight: treeWeight },
         };
     }
     yield {
@@ -184,10 +205,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step++,
             N(verts),
             ME(list, new Map(tree.map((i) => [i, "sorted"] as [number, EntityState]))),
-            `Tolerances: A–B +3, B–C +2, C–D +5; A–C -2, A–D -5. MST weight stays 6 inside these ranges.`,
+            `Tolerances: a tree edge can rise to the cheapest edge crossing its cut; a non-tree edge can drop to the heaviest edge on its tree path. MST weight ${treeWeight} stays inside these ranges.`,
             4,
         ),
-        meta: { weight: 6, totalWeight: 6, accepted: tree.length },
+        meta: { weight: treeWeight, totalWeight: treeWeight, accepted: tree.length },
     };
 }
 

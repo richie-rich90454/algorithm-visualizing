@@ -139,9 +139,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         meta: { count: 0, accepted: 0, totalWeight: 0 },
     };
-    const det =
-        ((M[0] as number[])?.[0] ?? 0) * ((M[1] as number[])?.[1] ?? 0) -
-        ((M[0] as number[])?.[1] ?? 0) * ((M[1] as number[])?.[0] ?? 0);
+    // Fraction-free Bareiss determinant of the (n-1) by (n-1) minor.
+    const det = (() => {
+        const a = M.map((row) => row.slice());
+        const size = a.length;
+        let sign = 1;
+        let previous = 1;
+        for (let k = 0; k < size - 1; k += 1) {
+            if ((a[k]?.[k] ?? 0) === 0) {
+                let swap = -1;
+                for (let i = k + 1; i < size; i += 1) {
+                    if ((a[i]?.[k] ?? 0) !== 0) {
+                        swap = i;
+                        break;
+                    }
+                }
+                if (swap === -1) return 0;
+                const tmp = a[k] as number[];
+                a[k] = a[swap] as number[];
+                a[swap] = tmp;
+                sign = -sign;
+            }
+            const pivot = a[k]?.[k] ?? 0;
+            for (let i = k + 1; i < size; i += 1) {
+                for (let j = k + 1; j < size; j += 1) {
+                    a[i]![j] =
+                        ((a[i]?.[j] ?? 0) * pivot - (a[i]?.[k] ?? 0) * (a[k]?.[j] ?? 0)) /
+                            previous || 0;
+                }
+            }
+            previous = pivot;
+        }
+        return sign * (a[size - 1]?.[size - 1] ?? 0);
+    })();
     yield {
         ...FR(
             step++,
@@ -157,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step++,
             N(verts),
             ME(list, new Map(list.map((_, i) => [i, "sorted"] as [number, EntityState]))),
-            `Triangle graph has exactly ${det} spanning trees, total weight ${det} (Cayley: 3^(3-2) = 3).`,
+            `The graph has exactly ${det} spanning trees, total weight ${det}.`,
             4,
         ),
         meta: { count: det, totalWeight: det, accepted: list.length },
