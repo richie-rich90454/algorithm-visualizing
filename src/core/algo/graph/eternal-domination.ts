@@ -53,12 +53,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const vertices = labels.length > 0 ? labels : ["A"];
     const n = vertices.length;
     const nodes = makeGraphNodes(vertices);
-    const edges = makeGraphEdges(adjacency);
+    const undirected: Record<string, string[]> = {};
+    for (const [u, neighborsOfU] of Object.entries(adjacency)) {
+        for (const w of neighborsOfU) {
+            (undirected[u] ??= []).push(w);
+            (undirected[w] ??= []).push(u);
+        }
+    }
+    const edges = makeGraphEdges(undirected);
     const byId = new Map(nodes.map((v) => [v.id, v]));
 
     const indexOf = new Map<string, number>(vertices.map((v, i) => [v, i]));
     const neighbors: number[][] = vertices.map((v) =>
-        [...new Set(adjacency[v] ?? [])]
+        [...new Set(undirected[v] ?? [])]
             .map((w) => indexOf.get(w))
             .filter((x): x is number => x !== undefined)
             .sort((a, b) => a - b),

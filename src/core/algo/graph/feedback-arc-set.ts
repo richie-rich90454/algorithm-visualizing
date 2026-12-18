@@ -75,9 +75,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const allArcs: Array<[string, string]> = [];
+    const seenArcs = new Set<string>();
     for (const from of labels) {
-        for (const to of adjacency[from] ?? []) {
-            if (labels.includes(to) && from !== to) allArcs.push([from, to]);
+        for (const rawTo of adjacency[from] ?? []) {
+            const to = String(rawTo);
+            if (!labels.includes(to) || seenArcs.has(`${from}|${to}`)) continue;
+            seenArcs.add(`${from}|${to}`);
+            allArcs.push([from, to]);
         }
     }
     const removed = new Set<string>();

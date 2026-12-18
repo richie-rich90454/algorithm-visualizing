@@ -94,12 +94,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               ["B", "C"],
               ["C", "D"],
           ];
-    const edges: UndirectedEdge[] = raw
-        .filter(
-            (pair) =>
-                Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string",
-        )
-        .map(([a, b]) => ({ id: `edge-${a}-${b}`, a, b }));
+    const edges: UndirectedEdge[] = [];
+    const idCounts = new Map<string, number>();
+    for (const pair of raw) {
+        if (!Array.isArray(pair) || typeof pair[0] !== "string" || typeof pair[1] !== "string") {
+            continue;
+        }
+        const [a, b] = pair;
+        const base = `edge-${a}-${b}`;
+        const count = idCounts.get(base) ?? 0;
+        idCounts.set(base, count + 1);
+        edges.push({ id: count === 0 ? base : `${base}#${count}`, a, b });
+    }
     const vertices = [...new Set(edges.flatMap((edge) => [edge.a, edge.b]))].sort();
     const degree = new Map<string, number>();
     for (const edge of edges) {

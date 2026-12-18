@@ -114,12 +114,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const objectHasAttribute = attributes.map(() => 0);
     const relationPairs: Array<[number, number]> = [];
+    const seenPairs = new Set<string>();
     for (const [object, attribute] of relation) {
         const i = objectIndex.get(object);
         const j = attributeIndex.get(attribute);
         if (i === undefined || j === undefined) {
             continue;
         }
+        const pairKey = `${i}|${j}`;
+        if (seenPairs.has(pairKey)) {
+            continue;
+        }
+        seenPairs.add(pairKey);
         objectHasAttribute[j] |= 1 << i;
         relationPairs.push([i, j]);
     }

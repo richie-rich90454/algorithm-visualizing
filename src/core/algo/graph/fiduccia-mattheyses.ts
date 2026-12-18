@@ -60,7 +60,6 @@ type FmExtra = Record<string, number | string | boolean | number[] | string[]>;
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FmInput | null) ?? {};
-    const vertices = task.vertices ?? ["A", "B", "C", "D", "E", "F"];
     const nets = (
         task.nets ?? [
             ["A", "B", "C"],
@@ -70,6 +69,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ["A", "F"],
         ]
     ).map((net) => [...net]);
+    const vertices = [
+        ...new Set([...(task.vertices ?? ["A", "B", "C", "D", "E", "F"]), ...nets.flat()]),
+    ];
     const n = vertices.length;
     const index = new Map(vertices.map((label, i) => [label, i]));
     const side: number[] = vertices.map((label, i) =>

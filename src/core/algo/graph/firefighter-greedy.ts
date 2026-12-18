@@ -75,7 +75,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const start = task.start && neighbors.has(task.start) ? task.start : (labels[0] ?? "A");
 
-    const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
+    const nodes = makeGraphNodes(labels);
     const edges = makeGraphEdges(undirected);
     const byId = new Map(nodes.map((node) => [node.id, node]));
 

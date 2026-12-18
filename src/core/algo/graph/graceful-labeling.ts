@@ -47,7 +47,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels = [
         ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
     ].sort();
-    const vertices = labels.length > 0 ? labels : ["A"];
+    const vertices = labels;
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -123,8 +123,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     let solution: Record<string, number> | null = null;
+    const MAX_STEPS = 20000;
+    let capped = false;
 
     function* search(index: number): Generator<VisualFrame, boolean, unknown> {
+        if (step > MAX_STEPS) {
+            capped = true;
+            return false;
+        }
         if (index === vertices.length) {
             solution = Object.fromEntries(value);
             return true;
@@ -201,6 +207,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 graceful: true,
                 labeling: vertices.map((v) => (solution as Record<string, number>)[v]).join(","),
             },
+        );
+    } else if (capped) {
+        yield snap(
+            `Search budget of ${MAX_STEPS} steps exhausted; whether a graceful labeling exists is undecided.`,
+            5,
+            { graceful: "undecided", capped: true },
         );
     } else {
         yield snap("No graceful labeling exists for this graph.", 5, { graceful: false });

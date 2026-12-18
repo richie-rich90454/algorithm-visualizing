@@ -96,4 +96,10 @@ describe("Exponential Random Graph Model", () => {
             seen.add(key);
         }
     });
+
+    it("handles an empty vertex set without proposing a self-loop", () => {
+        const all = frames({ graph: {}, proposals: 5, seed: 1 } as Record<string, unknown>);
+        expect(all.at(-1)?.description).toContain("Done");
+        expect(all.at(-1)?.meta.accepted).toBe(0);
+    });
 });

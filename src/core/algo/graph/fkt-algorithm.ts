@@ -207,6 +207,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const limit = typeof task.k === "number" ? Math.max(0, Math.floor(task.k)) : vertices.length;
+    const MAX_VERTICES = 12;
+    if (vertices.length > MAX_VERTICES) {
+        yield snapshot(
+            `Input has ${vertices.length} vertices; the exact bounded search is capped at ${MAX_VERTICES}, so the minimum set is undecided.`,
+            0,
+            { graph, cycle: [], chosen: [], remaining: 0 },
+            { vertices: vertices.length, undecided: true, capped: true },
+        );
+        return;
+    }
     let answer: string[] | null = null;
     for (let budget = 0; budget <= limit; budget += 1) {
         const iterator = search(copyGraph(graph), budget, []);

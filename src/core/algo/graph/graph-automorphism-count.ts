@@ -66,7 +66,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const adjacent = (u: string, v: string): boolean => adj.get(u)?.has(v) === true;
 
-    const nodes = makeGraphNodes(n > 0 ? labels : ["A"]);
+    const nodes = makeGraphNodes(labels);
     const mapping = new Map<string, string>();
     const used = new Set<string>();
     let step = 0;
@@ -143,6 +143,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (n > 8) {
         yield snap("More than eight vertices: this exhaustive symmetry search is skipped.", 0, {
             vertices: n,
+            automorphisms: "undecided",
+            capped: true,
         });
         return;
     }

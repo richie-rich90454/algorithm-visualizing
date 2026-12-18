@@ -103,7 +103,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["E"],
         E: ["C"],
     };
-    const vertices = Object.keys(adjacencyInput).sort();
+    const vertices = [
+        ...new Set([
+            ...Object.keys(adjacencyInput),
+            ...Object.values(adjacencyInput)
+                .flat()
+                .map((v) => String(v)),
+        ]),
+    ].sort();
     const adjacency = new Map<string, string[]>(
         vertices.map((v) => [
             v,

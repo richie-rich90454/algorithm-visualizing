@@ -257,6 +257,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             mapping.set(label, target ?? label);
         }
         const coarseLabels = [...new Set(mapping.values())].sort();
+        if (coarseLabels.length >= fine.labels.length) break;
         const coarseEdges = new Map<string, [string, string, number]>();
         for (const [u, v, weight] of fine.edges) {
             const cu = mapping.get(u) as string;

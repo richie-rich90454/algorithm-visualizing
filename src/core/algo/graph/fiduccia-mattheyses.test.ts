@@ -124,6 +124,16 @@ describe("Fiduccia-Mattheyses Bisection", () => {
         expect(lines.size).toBe(fiducciaMattheyses.pseudocode!.length);
     });
 
+    it("keeps net pins that are not listed in vertices", () => {
+        const frames = collect({
+            vertices: ["A", "B"],
+            nets: [["A", "B", "C"]],
+            partition: { A: 0, B: 1, C: 0 },
+        });
+        const partition = frames[frames.length - 1]?.meta.partition as string[];
+        expect(partition.some((entry) => entry.startsWith("C:"))).toBe(true);
+    });
+
     it("terminates and is deterministic", () => {
         const count = collect(fiducciaMattheyses.defaultInput).length;
         expect(count).toBeLessThan(20000);

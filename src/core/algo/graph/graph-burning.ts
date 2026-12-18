@@ -68,7 +68,7 @@ function normalize(input: unknown): Record<string, string[]> {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const adjacency = normalize(input);
     const labels = Object.keys(adjacency);
-    const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
+    const nodes = makeGraphNodes(labels);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));
     let step = 0;
@@ -165,6 +165,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         vertices: n,
     });
     step += 1;
+
+    const MAX_VERTICES = 14;
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exact burning search is capped at ${MAX_VERTICES}, so the burning number is undecided.`,
+            0,
+            { burningNumber: "undecided", capped: true },
+        );
+        return;
+    }
 
     const { k, sources } = findBurning();
 

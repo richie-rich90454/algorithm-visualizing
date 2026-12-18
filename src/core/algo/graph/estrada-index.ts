@@ -53,7 +53,10 @@ const MAX_ROTATIONS = 120;
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const vertices = [
-        ...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value))),
+        ...new Set([
+            ...(task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)),
+            ...(task.edges ?? DEFAULT_EDGES).flat().map((value) => String(value)),
+        ]),
     ];
     const index = new Map<string, number>(vertices.map((vertex, i) => [vertex, i]));
     const n = vertices.length;

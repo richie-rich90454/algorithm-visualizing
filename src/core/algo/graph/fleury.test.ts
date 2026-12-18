@@ -69,6 +69,19 @@ describe("Fleury Eulerian Trail", () => {
         expect(path[0]).toBe(path[path.length - 1]);
     });
 
+    it("walks parallel edges without collapsing them", () => {
+        const edges: Array<[string, string]> = [
+            ["A", "B"],
+            ["A", "B"],
+            ["B", "C"],
+        ];
+        const frames = [...mod.run({ edges })];
+        const meta = frames[frames.length - 1]?.meta;
+        expect(meta?.["usedEdges"]).toHaveLength(3);
+        expect(meta?.["remaining"]).toBe(0);
+        expect((meta?.["path"] as string[]).length).toBe(4);
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;

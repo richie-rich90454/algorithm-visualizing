@@ -80,6 +80,7 @@ describe("Feedback Arc Set", () => {
             { A: ["B"], B: ["C"], C: ["A"] },
             { A: ["B", "C"], B: ["C"], C: ["A"] },
             { A: ["B"], B: ["C", "D"], C: ["A"], D: [] },
+            { A: ["B", "A", "B"], B: ["C"], C: [] },
         ];
         for (const adjacency of graphs) {
             const frames = [...mod.run({ adjacency })];

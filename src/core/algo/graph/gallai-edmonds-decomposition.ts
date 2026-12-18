@@ -34,8 +34,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ["D", "E"],
         ] as Array<[string, string]>,
     };
-    const nodes = [...graph.nodes];
     const edges = graph.edges.map((edge) => [...edge] as [string, string]);
+    const nodes = [...new Set([...graph.nodes, ...edges.flat()])];
     const indexOf = new Map(nodes.map((node, index) => [node, index]));
 
     const maximum: Matching[] = [];

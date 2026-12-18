@@ -91,15 +91,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels = [
         ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
     ].sort();
-    const safeLabels = labels.length > 0 ? labels : ["A"];
-    const neighbors = new Map<string, string[]>(safeLabels.map((label) => [label, []]));
+    const safeLabels = labels;
+    const neighborSets = new Map<string, Set<string>>(
+        safeLabels.map((label) => [label, new Set()]),
+    );
     const pairKeys = new Set<string>();
     const edgePairs: Array<[string, string]> = [];
     for (const [u, raw] of Object.entries(adjacency)) {
-        if (!neighbors.has(u)) continue;
+        if (!neighborSets.has(u)) continue;
         for (const v of raw) {
-            if (!neighbors.has(v) || u === v) continue;
-            neighbors.get(u)?.push(v);
+            if (!neighborSets.has(v) || u === v) continue;
+            neighborSets.get(u)?.add(v);
+            neighborSets.get(v)?.add(u);
             const key = u < v ? `${u}|${v}` : `${v}|${u}`;
             if (!pairKeys.has(key)) {
                 pairKeys.add(key);
@@ -107,7 +110,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
-    for (const list of neighbors.values()) list.sort();
+    const neighbors = new Map<string, string[]>(
+        [...neighborSets].map(([label, set]) => [label, [...set].sort()]),
+    );
     edgePairs.sort((a, b) => `${a[0]}${a[1]}`.localeCompare(`${b[0]}${b[1]}`));
 
     const spins = new Map<string, number>();

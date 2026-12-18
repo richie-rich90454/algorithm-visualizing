@@ -46,7 +46,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const n = labels.length;
-    const nodes = makeGraphNodes(n > 0 ? labels : ["A"]);
+    const nodes = makeGraphNodes(labels);
     const edges = makeGraphEdges(Object.fromEntries([...sets].map(([v, s]) => [v, [...s]])));
     const byId = new Map(nodes.map((node) => [node.id, node]));
     const reset = (): void => {
@@ -68,14 +68,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    if (n === 0 || n > 8) {
-        yield snap(
-            n === 0
-                ? "Empty graph - the canonical form is the empty string."
-                : "More than eight vertices: exhaustive canonization is skipped here.",
-            0,
-            { canonical: "undecided", capped: true, permutations: 0, vertices: n },
-        );
+    if (n === 0) {
+        yield snap("Empty graph - the canonical form is the empty string.", 0, {
+            canonical: "",
+            permutations: 0,
+            vertices: 0,
+        });
+        return;
+    }
+    if (n > 8) {
+        yield snap("More than eight vertices: exhaustive canonization is skipped here.", 0, {
+            canonical: "undecided",
+            capped: true,
+            permutations: 0,
+            vertices: n,
+        });
         return;
     }
 

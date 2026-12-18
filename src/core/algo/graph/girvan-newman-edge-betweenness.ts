@@ -44,7 +44,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
-    const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
+    const nodes = makeGraphNodes(labels);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const setN = (v: string, s: EntityState): void => {
@@ -79,6 +79,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const cuts = task.cuts ?? 1;
     const edgeKey = (a: string, b: string): string => [a, b].sort().join("|");
+    const symmetric = new Map<string, Set<string>>(labels.map((label) => [label, new Set()]));
+    for (const [u, vs] of Object.entries(adjacency)) {
+        for (const v of vs) {
+            if (u === v) continue;
+            symmetric.get(u)?.add(v);
+            symmetric.get(v)?.add(u);
+        }
+    }
     const live = new Set<string>();
     for (const [u, vs] of Object.entries(adjacency)) for (const v of vs) live.add(edgeKey(u, v));
     yield snap(`Girvan–Newman: score every edge by betweenness, cut the top one.`, 0, {
@@ -86,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
     const nbr = (v: string): string[] =>
-        (adjacency[v] ?? []).filter((w) => live.has(edgeKey(v, w)));
+        [...(symmetric.get(v) ?? [])].filter((w) => live.has(edgeKey(v, w)));
     let performed = 0;
     for (let c = 0; c < cuts; c += 1) {
         const eb = new Map<string, number>();

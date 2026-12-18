@@ -43,8 +43,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
-    const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
-    const edges = makeGraphEdges(adjacency);
+    const nodes = makeGraphNodes(labels);
+    const neighborSets = new Map<string, Set<string>>(labels.map((l) => [l, new Set<string>()]));
+    for (const [u, vs] of Object.entries(adjacency)) {
+        for (const v of vs) {
+            if (u === v) continue;
+            neighborSets.get(u)?.add(v);
+            neighborSets.get(v)?.add(u);
+        }
+    }
+    const edges = makeGraphEdges(
+        Object.fromEntries([...neighborSets].map(([l, s]) => [l, [...s]])),
+    );
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const setN = (v: string, s: EntityState): void => {
         const n = byId.get(`node-${v}`);
@@ -85,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const q = [s];
         while (q.length > 0) {
             const u = q.shift() as string;
-            for (const v of adjacency[u] ?? []) {
+            for (const v of neighborSets.get(u) ?? []) {
                 if ((dist.get(v) as number) === Infinity) {
                     dist.set(v, (dist.get(u) as number) + 1);
                     q.push(v);

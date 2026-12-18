@@ -100,7 +100,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const p = Math.max(0, Math.min(1, Number(task.forward ?? 0.4)));
     const q = Math.max(0, Math.min(1, Number(task.backward ?? 0.25)));
     const rand = mulberry32(Math.floor(task.randomSeed ?? 5));
-    const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
+    const nodes = makeGraphNodes(labels);
     const burned = new Set<string>([start]);
     const queue: string[] = [start];
     const edgeMap = new Map<string, VisualEdge>();
