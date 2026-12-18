@@ -193,6 +193,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Write to shared page ${index}: copy it, drop one reference from page ${canonical}, and keep the new copy private.`,
                 6,
             );
+        } else if (page.refCount > 1) {
+            // The canonical copy is shared, so the writer gets a private copy and
+            // one of the remaining sharers becomes the canonical copy for the rest.
+            const heir = pages.find((other) => other.id !== index && other.canonical === index);
+            if (heir) {
+                const remaining = page.refCount - 1;
+                for (const other of pages) {
+                    if (other.id !== index && other.canonical === index) {
+                        other.canonical = heir.id;
+                    }
+                }
+                heir.refCount = remaining;
+                page.refCount = 1;
+                page.content = `${page.content}!`;
+                page.written = true;
+                broken += 1;
+                yield emit(
+                    `Write to shared canonical page ${index}: copy it privately and leave ${remaining} reference(s) on page ${heir.id}.`,
+                    6,
+                );
+            } else {
+                yield emit(
+                    `Write to page ${index}: it is not shared, so the write happens in place.`,
+                    6,
+                );
+            }
         } else {
             yield emit(
                 `Write to page ${index}: it is not shared, so the write happens in place.`,
