@@ -65,21 +65,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edges = makeTreeEdges(parentMap, ids);
 
     const children = new Map<string, string[]>(ids.map((id) => [id, []]));
-    const root = ids.find((id) => {
-        const parent = parentMap.get(id) ?? null;
-        return parent === null || !idSet.has(parent);
-    }) ?? ids[0] ?? "";
+    const root =
+        ids.find((id) => {
+            const parent = parentMap.get(id) ?? null;
+            return parent === null || !idSet.has(parent);
+        }) ??
+        ids[0] ??
+        "";
     for (const id of ids) {
         const parent = parentMap.get(id) ?? null;
         if (parent && idSet.has(parent)) children.get(parent)?.push(id);
     }
 
     const descendants = new Map<string, string[]>();
+    const collecting = new Set<string>();
     const collect = (vertex: string): string[] => {
+        if (collecting.has(vertex)) return [];
+        collecting.add(vertex);
         const result: string[] = [];
         for (const child of children.get(vertex) ?? []) {
             result.push(child, ...collect(child));
         }
+        collecting.delete(vertex);
         descendants.set(vertex, result);
         return result;
     };
@@ -112,7 +119,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const parent = edge.sourceId.replace(/^node-/, "");
             const inState = currentState.has(child) && currentState.has(parent);
             const cut = active === child;
-            return { ...edge, state: cut ? ("comparing" as const) : inState ? ("path" as const) : ("idle" as const) };
+            return {
+                ...edge,
+                state: cut
+                    ? ("comparing" as const)
+                    : inState
+                      ? ("path" as const)
+                      : ("idle" as const),
+            };
         }),
         description,
         codeLineNumber: line,
@@ -170,7 +184,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             active = vertex;
             removed = ids.filter((id) => !state.has(id));
             lastValue = value;
-            yield snap(`That cut leaves a position of value ${value}.`, 3, { option: vertex, optionValue: value });
+            yield snap(`That cut leaves a position of value ${value}.`, 3, {
+                option: vertex,
+                optionValue: value,
+            });
         }
 
         const seen = new Set(optionValues);

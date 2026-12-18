@@ -16,4 +16,16 @@ describe("TreePatternMatching", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("requires the labels to agree at the matched root", () => {
+        const last = [...mod.run(mod.defaultInput)].at(-1)!;
+        expect(last.meta["match"]).toBe("B");
+        const absent = [
+            ...mod.run({
+                text: { parentMap: { B: "A" }, ids: ["A", "B"] },
+                pattern: { parentMap: {}, ids: ["Z"] },
+            }),
+        ].at(-1)!;
+        expect(absent.meta["match"]).toBe("none");
+    });
 });

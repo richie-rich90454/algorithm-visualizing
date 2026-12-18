@@ -39,7 +39,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 type Parents = Record<string, string | null>;
 
@@ -82,9 +82,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const id of ids) {
             registry.set(`${prefix}${id}`, { label: data.labels?.[id] ?? "?", children: [] });
         }
+        const parents = new Map<string, string | null>(
+            ids.map((id) => [id, data.parentMap?.[id] ?? null]),
+        );
+        breakParentCycles(parents);
         for (const id of ids) {
-            const parent = data.parentMap?.[id] ?? null;
-            if (parent !== null) registry.get(`${prefix}${parent}`)?.children.push(`${prefix}${id}`);
+            const parent = parents.get(id) ?? null;
+            if (parent !== null)
+                registry.get(`${prefix}${parent}`)?.children.push(`${prefix}${id}`);
         }
     }
 
@@ -185,7 +190,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    function* lgg(u: string, v: string, parentG: string | null): Generator<VisualFrame, string, unknown> {
+    function* lgg(
+        u: string,
+        v: string,
+        parentG: string | null,
+    ): Generator<VisualFrame, string, unknown> {
         const labelU = registry.get(u)?.label ?? "?";
         const labelV = registry.get(v)?.label ?? "?";
         const kidsU = registry.get(u)?.children ?? [];

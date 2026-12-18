@@ -64,7 +64,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const [c, p] of pm) if (p && kids.has(p)) kids.get(p)?.push(c);
     const root = ids.find((id) => !pm.get(id)) ?? ids[0]!;
     const post: string[] = [];
+    const visited = new Set<string>();
     const dfs = (u: string): void => {
+        if (visited.has(u)) return;
+        visited.add(u);
         for (const v of kids.get(u) ?? []) dfs(v);
         post.push(u);
     };
@@ -89,14 +92,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         dp0.set(u, free);
         dp1.set(u, take);
         st.set(u, "comparing");
-        yield frame(
-            `Node ${u}: free=${free}, matched-up=${take}. Best=${Math.max(free, take)}.`,
-            1 + (post.indexOf(u) % 3),
-            { node: u, free, take },
-        );
+        if (step <= 12) {
+            yield frame(
+                `Node ${u}: free=${free}, matched-up=${take}. Best=${Math.max(free, take)}.`,
+                1 + (post.indexOf(u) % 3),
+                { node: u, free, take },
+            );
+        }
         step += 1;
         st.set(u, "sorted");
-        if (step > 12) break;
     }
     const ans = Math.max(dp0.get(root)!, dp1.get(root)!);
     for (const id of ids) st.set(id, "sorted");
@@ -104,24 +108,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 const module: AlgorithmModule = {
     education: {
-        "intuition": "A matching is a set of edges with no shared endpoints. On a tree, a two-state DP decides for each node whether it is matched to one of its children or left free, combining the best choices from its children accordingly.",
-        "invariants": [
+        intuition:
+            "A matching is a set of edges with no shared endpoints. On a tree, a two-state DP decides for each node whether it is matched to one of its children or left free, combining the best choices from its children accordingly.",
+        invariants: [
             "dp0[u] is the best matching size in u's subtree when u is not matched to a child.",
             "dp1[u] is the best size when u is matched to exactly one child.",
-            "Each edge is used at most once and no vertex has two matched edges."
+            "Each edge is used at most once and no vertex has two matched edges.",
         ],
-        "correctness": "If u is free, every child may independently choose its best state, giving dp0 as the sum of max(dp0, dp1) over children. If u is matched to a child k, that child must be free at its own level, so the value is dp0[k] plus the best free-or-matched choices of all other children. Trying every k and taking the maximum gives dp1, and postorder induction yields the maximum matching at the root.",
-        "complexityRationale": "Each edge contributes constant work in the postorder recurrence, so time is O(n). Two values per node use O(n) space.",
-        "uses": [
+        correctness:
+            "If u is free, every child may independently choose its best state, giving dp0 as the sum of max(dp0, dp1) over children. If u is matched to a child k, that child must be free at its own level, so the value is dp0[k] plus the best free-or-matched choices of all other children. Trying every k and taking the maximum gives dp1, and postorder induction yields the maximum matching at the root.",
+        complexityRationale:
+            "Each edge contributes constant work in the postorder recurrence, so time is O(n). Two values per node use O(n) space.",
+        uses: [
             "Pairing tasks or partners with conflict constraints",
             "Finding maximum links in a tree network",
-            "Network flow and matching teaching examples"
+            "Network flow and matching teaching examples",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 22 (matching on trees)",
-            "Bondy and Murty, Graph Theory, Chapter 5"
+            "Bondy and Murty, Graph Theory, Chapter 5",
         ],
-        "workedExample": "For the path A-B-C, either edge AB or BC can be chosen but not both, so the maximum matching size is 1. The DP reaches this by setting dp1 at the root from the best single child choice."
+        workedExample:
+            "For the path A-B-C, either edge AB or BC can be chosen but not both, so the maximum matching size is 1. The DP reaches this by setting dp1 at the root from the best single child choice.",
     },
 
     id: "tree-maximum-matching-dp",

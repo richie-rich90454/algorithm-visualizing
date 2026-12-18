@@ -31,6 +31,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import { breakParentCycles } from "./tree-util";
 
 interface TreeShape {
     parentMap: Record<string, string | null>;
@@ -63,11 +64,14 @@ function ordered(shape: TreeShape): OrderedTree {
     const ids = (shape.ids ?? []).map(String);
     const present = new Set(ids);
     const parent = new Map<string, string | null>();
-    const children = new Map<string, string[]>(ids.map((id) => [id, []]));
     for (const id of ids) {
         const raw = shape.parentMap?.[id] ?? null;
-        const p = raw !== null && present.has(raw) ? raw : null;
-        parent.set(id, p);
+        parent.set(id, raw !== null && present.has(raw) ? raw : null);
+    }
+    breakParentCycles(parent);
+    const children = new Map<string, string[]>(ids.map((id) => [id, []]));
+    for (const id of ids) {
+        const p = parent.get(id) ?? null;
         if (p !== null) children.get(p)?.push(id);
     }
     return { ids, parent, children, roots: ids.filter((id) => (parent.get(id) ?? null) === null) };
@@ -90,7 +94,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pattern = ordered(task.pattern ?? DEFAULT_PATTERN);
 
     const state = new Map<string, EntityState>(text.ids.map((id) => [id, "idle"]));
-    const parent = new Map<string, string | null>(text.ids.map((id) => [id, text.parent.get(id) ?? null]));
+    const parent = new Map<string, string | null>(
+        text.ids.map((id) => [id, text.parent.get(id) ?? null]),
+    );
     let step = 0;
 
     const nodes = (): VisualEntity[] =>
@@ -135,11 +141,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield emit(
-        `Pattern has ${pattern.ids.length} nodes; text has ${text.ids.length} nodes.`,
-        0,
-        { pattern: pattern.ids, text: text.ids },
-    );
+    yield emit(`Pattern has ${pattern.ids.length} nodes; text has ${text.ids.length} nodes.`, 0, {
+        pattern: pattern.ids,
+        text: text.ids,
+    });
     step += 1;
 
     yield emit(
@@ -188,7 +193,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         const row = dp[i];
                         const nextRow = dp[i + 1];
                         if (!row || !nextRow) continue;
-                        row[j] = row[j + 1] === true || (included(pk[i] ?? "", tk[j] ?? "") && nextRow[j + 1] === true);
+                        row[j] =
+                            row[j + 1] === true ||
+                            (included(pk[i] ?? "", tk[j] ?? "") && nextRow[j + 1] === true);
                     }
                 }
                 const matched = dp[0]?.[0] === true;
@@ -232,7 +239,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const patternRoot = pattern.roots[0] ?? pattern.ids[0] ?? "";
     const textRoot = text.roots[0] ?? text.ids[0] ?? "";
-    const accepted = pattern.ids.length === 0 || (text.ids.length > 0 && included(patternRoot, textRoot));
+    const accepted =
+        pattern.ids.length === 0 || (text.ids.length > 0 && included(patternRoot, textRoot));
     yield emit(
         accepted
             ? `The pattern root ${patternRoot} is included in the text, starting at ${textRoot}.`

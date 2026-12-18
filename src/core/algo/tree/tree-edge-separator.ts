@@ -86,17 +86,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield snap(
-        `Root the tree at ${roots.join(", ")} and prepare a postorder pass.`,
-        0,
-        { nodes: ids.length, roots: roots.length },
-    );
+    yield snap(`Root the tree at ${roots.join(", ")} and prepare a postorder pass.`, 0, {
+        nodes: ids.length,
+        roots: roots.length,
+    });
     step += 1;
 
     const post: string[] = [];
     const stack: Array<{ id: string; done: boolean }> = [...roots]
         .reverse()
         .map((id) => ({ id, done: false }));
+    const scheduled = new Set<string>(stack.map((entry) => entry.id));
     while (stack.length > 0) {
         const top = stack.pop() as { id: string; done: boolean };
         if (top.done) {
@@ -106,7 +106,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stack.push({ id: top.id, done: true });
         const kids = children.get(top.id) ?? [];
         for (let i = kids.length - 1; i >= 0; i -= 1) {
-            stack.push({ id: kids[i], done: false });
+            const kid = kids[i] as string;
+            if (scheduled.has(kid)) continue;
+            scheduled.add(kid);
+            stack.push({ id: kid, done: false });
         }
     }
 
@@ -186,11 +189,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const node: VisualEntity | undefined = byId.get(`node-${part}`);
         if (node) node.state = "sorted";
     }
-    yield snap(
-        `Most balanced edge is ${bestEdge}: sides of ${bestA} and ${bestB}.`,
-        6,
-        { bestEdge, partA: bestA, partB: bestB, imbalance: bestImbalance },
-    );
+    yield snap(`Most balanced edge is ${bestEdge}: sides of ${bestA} and ${bestB}.`, 6, {
+        bestEdge,
+        partA: bestA,
+        partB: bestB,
+        imbalance: bestImbalance,
+    });
 }
 
 const module: AlgorithmModule = {

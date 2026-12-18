@@ -18,4 +18,33 @@ describe("TreePerfectMatchingGreedy", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("the greedy matching is maximum", () => {
+        const input = treePerfectMatchingGreedy.defaultInput as {
+            parentMap: Record<string, string | null>;
+            ids: string[];
+        };
+        const edges = input.ids
+            .filter((id) => input.parentMap[id])
+            .map((id) => [input.parentMap[id] as string, id] as [string, string]);
+        let best = 0;
+        for (let mask = 0; mask < 1 << edges.length; mask += 1) {
+            const used = new Set<string>();
+            let size = 0;
+            let valid = true;
+            for (let bit = 0; bit < edges.length && valid; bit += 1) {
+                if (((mask >> bit) & 1) === 0) continue;
+                const [u, v] = edges[bit] as [string, string];
+                if (used.has(u) || used.has(v)) valid = false;
+                else {
+                    used.add(u);
+                    used.add(v);
+                    size += 1;
+                }
+            }
+            if (valid) best = Math.max(best, size);
+        }
+        const last = [...treePerfectMatchingGreedy.run(input)].at(-1)!;
+        expect(last.meta["matchingSize"]).toBe(best);
+    });
 });

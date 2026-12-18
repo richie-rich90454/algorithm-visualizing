@@ -36,7 +36,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const root = ids.find((id) => !parentMap.get(id)) ?? ids[0] ?? "";
 
     const order: string[] = [];
+    const visited = new Set<string>();
     const visit = (id: string): void => {
+        if (visited.has(id)) return;
+        visited.add(id);
         order.push(id);
         for (const child of children.get(id) ?? []) {
             visit(child);
@@ -100,10 +103,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    yield emit({}, `Root at ${root}; maximum degree ${delta}, so labels 0..${bound} suffice.`, 0, undefined, {
-        delta,
-        bound,
-    });
+    yield emit(
+        {},
+        `Root at ${root}; maximum degree ${delta}, so labels 0..${bound} suffice.`,
+        0,
+        undefined,
+        {
+            delta,
+            bound,
+        },
+    );
 
     for (const id of postorder) {
         const kids = children.get(id) ?? [];
@@ -111,7 +120,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const nodeId of ids) {
             startStates[nodeId] = nodeId === id ? "active" : dp.has(nodeId) ? "visited" : "idle";
         }
-        yield emit(startStates, `Process ${id} from the leaves upward.`, 1, undefined, { node: id });
+        yield emit(startStates, `Process ${id} from the leaves upward.`, 1, undefined, {
+            node: id,
+        });
 
         const table = new Map<string, number>();
         const picks = new Map<string, string[]>();
@@ -196,7 +207,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const [bestLabel, bestParent] = bestState.split("|").map(Number) as [number, number];
         const childStates: Record<string, EntityState> = {};
         for (const nodeId of ids) {
-            childStates[nodeId] = nodeId === id ? "active" : kids.includes(nodeId) ? "comparing" : "visited";
+            childStates[nodeId] =
+                nodeId === id ? "active" : kids.includes(nodeId) ? "comparing" : "visited";
         }
         const stateLabels = new Map<string, string>();
         stateLabels.set(id, `${id}:${bestLabel}/${bestParent}`);
@@ -240,10 +252,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rootLabel = label;
         }
     }
-    yield emit({}, `At the root, the smallest span is ${span}, achieved with root label ${rootLabel}.`, 6, undefined, {
-        span,
-        rootLabel,
-    });
+    yield emit(
+        {},
+        `At the root, the smallest span is ${span}, achieved with root label ${rootLabel}.`,
+        6,
+        undefined,
+        {
+            span,
+            rootLabel,
+        },
+    );
 
     const labels = new Map<string, number>();
     const assign = (id: string, label: number, parentLabel: number): void => {
@@ -264,10 +282,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const id of ids) {
         finalStates[id] = "sorted";
     }
-    yield emit(finalStates, `Minimum span ${span}: ${ids.map((id) => `${id}=${labels.get(id)}`).join(", ")}.`, 7, finalLabelMap, {
-        span,
-        labels: Object.fromEntries([...labels.entries()].map(([id, label]) => [id, label])),
-    });
+    yield emit(
+        finalStates,
+        `Minimum span ${span}: ${ids.map((id) => `${id}=${labels.get(id)}`).join(", ")}.`,
+        7,
+        finalLabelMap,
+        {
+            span,
+            labels: Object.fromEntries([...labels.entries()].map(([id, label]) => [id, label])),
+        },
+    );
 }
 
 const module: AlgorithmModule = {

@@ -16,4 +16,16 @@ describe("TreePartitionDp", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("splits a unit chain into two pieces under limit 2", () => {
+        const last = [
+            ...mod.run({
+                parentMap: { B: "A", C: "B", D: "C" },
+                ids: ["A", "B", "C", "D"],
+                weight: { A: 1, B: 1, C: 1, D: 1 },
+                limit: 2,
+            }),
+        ].at(-1)!;
+        expect(last.meta["components"]).toBe(2);
+    });
 });

@@ -75,8 +75,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const order: string[] = [];
     const stack: string[] = [root];
+    const seen = new Set<string>();
     while (stack.length > 0) {
         const current = stack.pop() as string;
+        if (seen.has(current)) continue;
+        seen.add(current);
         order.push(current);
         for (const child of children.get(current) ?? []) {
             stack.push(child);
@@ -166,16 +169,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             span += childSize;
             dp0.set(vertex, cur0);
             dp1.set(vertex, cur1);
-            yield snap(`v on side 0: dp0[${vertex}] = ${cur0.map((x) => (x < INF ? x : "INF")).join(", ")}.`, 3, {
-                vertex,
-                child,
-                dp0: cur0.filter((x) => x < INF),
-            });
-            yield snap(`v on side 1: dp1[${vertex}] = ${cur1.map((x) => (x < INF ? x : "INF")).join(", ")}.`, 4, {
-                vertex,
-                child,
-                dp1: cur1.filter((x) => x < INF),
-            });
+            yield snap(
+                `v on side 0: dp0[${vertex}] = ${cur0.map((x) => (x < INF ? x : "INF")).join(", ")}.`,
+                3,
+                {
+                    vertex,
+                    child,
+                    dp0: cur0.filter((x) => x < INF),
+                },
+            );
+            yield snap(
+                `v on side 1: dp1[${vertex}] = ${cur1.map((x) => (x < INF ? x : "INF")).join(", ")}.`,
+                4,
+                {
+                    vertex,
+                    child,
+                    dp1: cur1.filter((x) => x < INF),
+                },
+            );
         }
 
         size.set(vertex, span);

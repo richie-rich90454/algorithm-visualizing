@@ -22,4 +22,21 @@ describe("TreeIsomorphism", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("agrees on an isomorphic pair and a pair that differs in size", () => {
+        const input = treeIsomorphism.defaultInput as {
+            treeA: { parentMap: Record<string, string | null>; ids: string[] };
+            treeB: { parentMap: Record<string, string | null>; ids: string[] };
+        };
+        expect([...treeIsomorphism.run(input)].at(-1)?.meta["isomorphic"]).toBe(1);
+        const bigger = {
+            parentMap: { ...input.treeB.parentMap, Q: "R" },
+            ids: [...input.treeB.ids, "Q"],
+        };
+        expect(
+            [...treeIsomorphism.run({ treeA: input.treeA, treeB: bigger })].at(-1)?.meta[
+                "isomorphic"
+            ],
+        ).toBe(0);
+    });
 });

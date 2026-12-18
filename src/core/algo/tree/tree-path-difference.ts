@@ -97,6 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < bfs.length; i += 1) {
         const u = bfs[i] as string;
         for (const v of children.get(u) ?? []) {
+            if (depth.has(v)) continue;
             depth.set(v, (depth.get(u) ?? 0) + 1);
             bfs.push(v);
         }

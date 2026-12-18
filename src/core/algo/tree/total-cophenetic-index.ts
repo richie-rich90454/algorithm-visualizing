@@ -36,7 +36,7 @@
  */
 
 import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface TreeTask {
     parentMap?: Record<string, string | null>;
@@ -69,6 +69,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const parent = rawParent[id] ?? null;
         parentMap.set(id, parent !== null && idSet.has(parent) ? parent : null);
     }
+    breakParentCycles(parentMap);
 
     const nodes = makeTreeNodes(parentMap, ids);
     const edges = makeTreeEdges(parentMap, ids);
@@ -153,7 +154,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             leaves: count,
         });
 
-        const pairs = choose2(count) - kids.reduce((sum, child) => sum + choose2(leafCount.get(child) ?? 0), 0);
+        const pairs =
+            choose2(count) -
+            kids.reduce((sum, child) => sum + choose2(leafCount.get(child) ?? 0), 0);
         yield emit(
             pairs === 0
                 ? `${id} is the lowest common ancestor of no new pair.`
@@ -164,11 +167,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const contribution = pairs * (depth.get(id) ?? 0);
         total += contribution;
-        yield emit(`${id} adds ${depth.get(id) ?? 0} x ${pairs} = ${contribution}; total ${total}.`, 4, {
-            node: id,
-            contribution,
-            total,
-        });
+        yield emit(
+            `${id} adds ${depth.get(id) ?? 0} x ${pairs} = ${contribution}; total ${total}.`,
+            4,
+            {
+                node: id,
+                contribution,
+                total,
+            },
+        );
         stateOf.set(id, "sorted");
     }
 

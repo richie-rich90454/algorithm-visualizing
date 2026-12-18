@@ -27,7 +27,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 type Task = { parentMap?: Record<string, string | null>; ids?: string[]; k?: number };
 
@@ -59,6 +59,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const parent = rawParentMap[id] ?? null;
         parentMap.set(id, parent !== null && known.has(parent) ? parent : null);
     }
+    breakParentCycles(parentMap);
     const requestedK = typeof task.k === "number" ? Math.floor(task.k) : 2;
     const k = Math.max(0, requestedK);
     const n = ids.length;
@@ -72,7 +73,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ids.find((id) => {
             const parent = parentMap.get(id);
             return parent === null || parent === undefined;
-        }) ?? ids[0] ?? "";
+        }) ??
+        ids[0] ??
+        "";
 
     const postorder: string[] = [];
     const visit = (vertex: string): void => {
@@ -179,17 +182,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestCenters: string[] = [];
     while (low <= high) {
         const mid = Math.floor((low + high) / 2);
-        yield snapshot(
-            new Map(),
-            `Binary search: test radius ${mid}.`,
-            2,
-            { radius: mid, low, high },
-        );
+        yield snapshot(new Map(), `Binary search: test radius ${mid}.`, 2, {
+            radius: mid,
+            low,
+            high,
+        });
         step += 1;
 
         const result = check(mid);
         yield snapshot(
-            new Map(result.covered.map((vertex): [string, EntityState] => [`node-${vertex}`, "visited"])),
+            new Map(
+                result.covered.map((vertex): [string, EntityState] => [
+                    `node-${vertex}`,
+                    "visited",
+                ]),
+            ),
             `Bottom-up check at radius ${mid}: ${result.covered.length} vertex(es) covered by a center.`,
             3,
             { radius: mid, covered: result.covered.length },
@@ -279,7 +286,11 @@ const module: AlgorithmModule = {
     name: "Tree k-Center",
     category: "tree",
     complexity: { time: "O(n log n)", space: "O(n)" },
-    defaultInput: { parentMap: DEFAULT_PARENTS, ids: ["A", "B", "C", "D", "E", "F", "G", "H"], k: 2 },
+    defaultInput: {
+        parentMap: DEFAULT_PARENTS,
+        ids: ["A", "B", "C", "D", "E", "F", "G", "H"],
+        k: 2,
+    },
     visualType: "tree",
     run,
     pseudocode: [

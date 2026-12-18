@@ -37,7 +37,7 @@
  */
 
 import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface TreeNodeSpec {
     id?: string;
@@ -62,7 +62,8 @@ const DEFAULT_ROOT = "A";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MaxCutInput | null) ?? {};
-    const rawNodes = Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
+    const rawNodes =
+        Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
     const nodes: Array<{ id: string; left: string | null; right: string | null }> = [];
     const seen = new Set<string>();
     for (const raw of rawNodes) {
@@ -87,9 +88,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const child of [node.left, node.right]) {
             if (child !== null && idSet.has(child) && parentMap.get(child) === null) {
                 parentMap.set(child, node.id);
-                children.get(node.id)?.push(child);
             }
         }
+    }
+    breakParentCycles(parentMap);
+    for (const [child, parent] of parentMap) {
+        if (parent !== null) children.get(parent)?.push(child);
     }
     const requestedRoot = typeof task.root === "string" ? task.root : DEFAULT_ROOT;
     const root = idSet.has(requestedRoot)
@@ -207,10 +211,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             trace.push(child);
         }
     }
-    yield emit(`Optimal cut edges: ${baseEdges.filter((edge) => edgeState.get(edge.id) === "path").map((edge) => edge.id).join(", ") || "none"}.`, 6, {
-        maximumCut: Math.max(dp0.get(root) ?? 0, dp1.get(root) ?? 0),
-        sides: ids.map((id) => `${id}:${side.get(id) ?? 0}`).join(","),
-    });
+    yield emit(
+        `Optimal cut edges: ${
+            baseEdges
+                .filter((edge) => edgeState.get(edge.id) === "path")
+                .map((edge) => edge.id)
+                .join(", ") || "none"
+        }.`,
+        6,
+        {
+            maximumCut: Math.max(dp0.get(root) ?? 0, dp1.get(root) ?? 0),
+            sides: ids.map((id) => `${id}:${side.get(id) ?? 0}`).join(","),
+        },
+    );
 }
 
 const module: AlgorithmModule = {

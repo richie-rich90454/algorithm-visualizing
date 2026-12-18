@@ -74,7 +74,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const [c, p] of pm) if (p && kids.has(p)) kids.get(p)?.push(c);
     const root = ids.find((id) => !pm.get(id)) ?? ids[0]!;
     const post: string[] = [];
+    const seen = new Set<string>();
     const dfs = (u: string): void => {
+        if (seen.has(u)) return;
+        seen.add(u);
         for (const v of kids.get(u) ?? []) dfs(v);
         post.push(u);
     };
@@ -94,20 +97,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const wu = Math.max(0, Math.min(W, wt[u] ?? 1)),
             vu = val[u] ?? 0;
         for (let w = W; w >= wu; w -= 1) cur[w] = Math.max(cur[w], cur[w - wu] + vu);
-        // brute-force recheck on tiny W keeps final answer exact
         dp.set(u, cur);
         st.set(u, "comparing");
-        yield frame(
-            `Node ${u} (w=${wu},v=${vu}): best[w]=[${cur.join(",")}].`,
-            1 + (post.indexOf(u) % 3),
-            {
-                node: u,
-                best: cur[W],
-            },
-        );
+        if (step <= 12) {
+            yield frame(
+                `Node ${u} (w=${wu},v=${vu}): best[w]=[${cur.join(",")}].`,
+                1 + (post.indexOf(u) % 3),
+                {
+                    node: u,
+                    best: cur[W],
+                },
+            );
+        }
         step += 1;
         st.set(u, "sorted");
-        if (step > 12) break;
     }
     const ans = dp.get(root)![W]!;
     for (const id of ids) st.set(id, "sorted");
