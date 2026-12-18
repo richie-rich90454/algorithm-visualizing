@@ -105,4 +105,13 @@ describe("InvertedFileIndexSearch", () => {
         expect(frames[frames.length - 1]!.meta.found).toBe(-1);
         expect(frames[frames.length - 1]!.entities).toHaveLength(0);
     });
+
+    it("marks exactly the points whose assignment changed in each Lloyd iteration", () => {
+        const frames = collect(mod.defaultInput);
+        for (const frame of frames) {
+            if (typeof frame.meta.changed !== "number") continue;
+            const swapped = frame.entities.filter((entity) => entity.state === "swapped").length;
+            expect(swapped).toBe(frame.meta.changed);
+        }
+    });
 });

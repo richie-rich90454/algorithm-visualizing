@@ -80,8 +80,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let candidate: number | null = null;
     let count = 0;
-    const limit = Math.min(arr.length, 6);
-    for (let i = 0; i < limit; i += 1) {
+    const frameBudget = 10;
+    for (let i = 0; i < arr.length; i += 1) {
         const v = arr[i] as number;
         comparisons += 1;
         if (count === 0) {
@@ -92,6 +92,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             count -= 1;
         }
+        if (step >= frameBudget) continue;
         yield {
             stepNumber: step,
             entities: makeBars(arr, new Map([[i, "comparing"]])),
@@ -102,7 +103,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { comparisons, candidate: candidate ?? "none", tally: count },
         };
         step += 1;
-        if (step >= 10) break;
     }
     if (candidate === null) {
         yield {

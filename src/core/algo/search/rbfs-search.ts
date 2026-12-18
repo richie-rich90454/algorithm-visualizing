@@ -170,6 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         path.push(nb);
     }
+    const capped = stack.length > 0;
     yield {
         stepNumber: step,
         entities: makeNodes(),
@@ -177,10 +178,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description:
             solutionCost >= 0
                 ? `Done: optimal cost ${solutionCost} for ${goal}.`
-                : `Done: goal ${goal} is unreachable after ${calls} recursive call(s).`,
+                : capped
+                  ? `Search budget exhausted after ${calls} recursive call(s) – the result is undecided.`
+                  : `Done: goal ${goal} is unreachable after ${calls} recursive call(s).`,
         codeLineNumber: 4,
         layout: "graph",
-        meta: { calls, start, goal },
+        meta: { calls, start, goal, undecided: capped && solutionCost < 0 },
     };
 }
 

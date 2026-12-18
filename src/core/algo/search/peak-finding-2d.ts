@@ -98,7 +98,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let r = 0;
     let c = 0;
-    while (step < 12) {
+    for (;;) {
         const cur = matrix[r]?.[c] as number;
         let best = cur;
         let br = r;
@@ -119,22 +119,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bc = nc;
             }
         }
-        yield {
-            stepNumber: step,
-            entities: makeCells(
-                matrix,
-                new Map<string, EntityState>([
-                    [`${r},${c}`, "comparing"],
-                    [`${br},${bc}`, "highlight"],
-                ]),
-            ),
-            edges: [],
-            description: `Examined the neighbors of (${r},${c}); the largest is ${best} at (${br},${bc}).`,
-            codeLineNumber: 1,
-            layout: "grid",
-            meta: { comparisons, row: r, col: c },
-        };
-        step += 1;
+        if (step < 12) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(
+                    matrix,
+                    new Map<string, EntityState>([
+                        [`${r},${c}`, "comparing"],
+                        [`${br},${bc}`, "highlight"],
+                    ]),
+                ),
+                edges: [],
+                description: `Examined the neighbors of (${r},${c}); the largest is ${best} at (${br},${bc}).`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { comparisons, row: r, col: c },
+            };
+            step += 1;
+        }
         if (br === r && bc === c) {
             yield {
                 stepNumber: step,
@@ -159,16 +161,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         r = br;
         c = bc;
-        yield {
-            stepNumber: step,
-            entities: makeCells(matrix, new Map([[`${r},${c}`, "comparing"]])),
-            edges: [],
-            description: `Climbing uphill to ${best} at row ${r} column ${c} for the next round.`,
-            codeLineNumber: 2,
-            layout: "grid",
-            meta: { comparisons, row: r, col: c },
-        };
-        step += 1;
+        if (step < 12) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(matrix, new Map([[`${r},${c}`, "comparing"]])),
+                edges: [],
+                description: `Climbing uphill to ${best} at row ${r} column ${c} for the next round.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { comparisons, row: r, col: c },
+            };
+            step += 1;
+        }
     }
 }
 

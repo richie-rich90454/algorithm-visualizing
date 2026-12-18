@@ -95,7 +95,7 @@ type PopEvent =
           plan: PartialPlan;
       }
     | { kind: "complete"; plan: PartialPlan; totalOrder: string[] }
-    | { kind: "fail" };
+    | { kind: "fail"; capped: boolean };
 
 export interface PopSolution {
     plan: string[] | null;
@@ -368,7 +368,7 @@ export function solvePartialOrder(problem: PopProblem): PopSolution {
         events.push({ kind: "complete", plan: clonePlan(solution), totalOrder: order });
         return { plan: order, events };
     }
-    events.push({ kind: "fail" });
+    events.push({ kind: "fail", capped: expanded > maxExpanded });
     return { plan: null, events };
 }
 
@@ -538,9 +538,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     },
                 ],
                 [],
-                "Search exhausted: no complete partial order exists.",
+                event.capped
+                    ? "Search budget exhausted before a plan was found – the result is undecided."
+                    : "Search exhausted: no complete partial order exists.",
                 6,
-                { found: false },
+                { found: false, undecided: event.capped },
             );
         }
     }

@@ -22,4 +22,19 @@ describe("Quickselect", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches a full sort for every rank and clamps out-of-range k", () => {
+        const arrays = [[7, 2, 9, 1, 5, 6], [5, 5, 5], [-3, 0, -3, 7], [42], [5, 2]];
+        for (const array of arrays) {
+            const sorted = [...array].sort((a, b) => a - b);
+            for (let k = 1; k <= array.length; k += 1) {
+                const frames = [...quickselect.run({ array, k })];
+                expect(frames.at(-1)?.meta.answer).toBe(sorted[k - 1]);
+            }
+            const clamped = [...quickselect.run({ array, k: array.length + 5 })];
+            expect(clamped.at(-1)?.meta.answer).toBe(sorted[array.length - 1]);
+        }
+        const fallback = [...quickselect.run({ array: [5, 2] })];
+        expect(fallback.at(-1)?.meta.answer).toBe(5);
+    });
 });

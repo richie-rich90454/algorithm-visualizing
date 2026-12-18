@@ -109,10 +109,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         : [170, 45, 75, 90, 802, 24, 2, 66];
     const work = [...original];
     const n = work.length;
-    const k =
-        typeof task.k === "number" && task.k >= 1
-            ? Math.min(Math.floor(task.k), Math.max(n, 1))
-            : 3;
+    const k = Math.min(
+        typeof task.k === "number" && task.k >= 1 ? Math.floor(task.k) : 3,
+        Math.max(n, 1),
+    );
 
     let step = 0;
     let passes = 0;

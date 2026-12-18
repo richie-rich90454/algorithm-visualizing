@@ -66,6 +66,7 @@ function compose(rik: Relation, rkj: Relation, domain: number[]): Relation {
 interface PC2Result {
     relations: Map<PairKey, Relation>;
     revisions: number;
+    complete: boolean;
     events: Array<{ focus: string; snapshot: string[]; pairs: string }>;
 }
 
@@ -107,7 +108,7 @@ function runPC2(
             return `${a}-${b}:{${[...(relations.get(pk) ?? [])].sort().join(" ")}}`;
         });
 
-    const result: PC2Result = { relations, revisions: 0, events: [] };
+    const result: PC2Result = { relations, revisions: 0, complete: false, events: [] };
     let guard = 0;
     while (queue.length > 0 && guard < 100000) {
         guard += 1;
@@ -132,6 +133,7 @@ function runPC2(
             }
         }
     }
+    result.complete = queue.length === 0;
     return result;
 }
 
@@ -245,7 +247,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(initial),
         edges: [],
-        description: "The queue is empty with no further change.",
+        description: result.complete
+            ? "The queue is empty with no further change."
+            : "The display budget ended before the queue drained – later revisions are not shown.",
         codeLineNumber: 5,
         layout: "grid",
         meta: { revisions: result.revisions },
@@ -263,7 +267,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(finalLabels, finalStates),
         edges: [],
-        description: `Done: path consistent after ${result.revisions} revision(s); every allowed pair has a middle supporter.`,
+        description: result.complete
+            ? `Done: path consistent after ${result.revisions} revision(s); every allowed pair has a middle supporter.`
+            : `Stopped at the revision guard after ${result.revisions} revision(s) – path consistency is undecided.`,
         codeLineNumber: 6,
         layout: "grid",
         meta: { revisions: result.revisions, relations: finalLabels },

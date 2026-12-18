@@ -59,10 +59,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const arr = Array.isArray(task.array)
         ? [...(task.array as number[])]
         : [9, 3, 7, 1, 5, 8, 2, 6, 4];
-    const k =
-        typeof task.k === "number" && task.k >= 1
-            ? Math.min(Math.floor(task.k), Math.max(arr.length, 1))
-            : 5;
+    const k = Math.min(
+        typeof task.k === "number" && task.k >= 1 ? Math.floor(task.k) : 5,
+        Math.max(arr.length, 1),
+    );
     let step = 0;
     let comparisons = 0;
 

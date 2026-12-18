@@ -26,10 +26,10 @@ function swap(puzzle: number[], a: number, b: number): number[] {
     return next;
 }
 
-function trueDistances(): Map<string, number> {
-    const goalKey = GOAL.join(",");
+function trueDistances(goal: number[] = GOAL): Map<string, number> {
+    const goalKey = goal.join(",");
     const distances = new Map<string, number>([[goalKey, 0]]);
-    const queue: number[][] = [[...GOAL]];
+    const queue: number[][] = [[...goal]];
     for (let head = 0; head < queue.length; head += 1) {
         const current = queue[head];
         if (!current) continue;
@@ -99,6 +99,14 @@ describe("Pattern Database Search", () => {
             expect(expected).toBeDefined();
             expect(final?.meta.solutionLength).toBe(expected);
         }
+    });
+
+    it("finds an optimal-length solution for a custom goal", () => {
+        const goal = [4, 5, 0, 1, 2, 3];
+        const customDistances = trueDistances(goal);
+        const start = [4, 5, 3, 1, 2, 0];
+        const final = [...module.run({ start, goal })].at(-1)!;
+        expect(final.meta.solutionLength).toBe(customDistances.get(start.join(",")));
     });
 
     it("terminates with sequential step numbers", () => {

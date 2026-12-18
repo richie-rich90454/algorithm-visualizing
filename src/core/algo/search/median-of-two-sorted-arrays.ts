@@ -84,6 +84,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let lo = 0;
     let hi = m;
     let cut = 0;
+    let locked = false;
     while (lo <= hi && step < 10) {
         const i = Math.floor((lo + hi) / 2);
         const j = Math.floor((m + n + 1) / 2) - i;
@@ -104,6 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         if (l1 <= r2 && l2 <= r1) {
             cut = i;
+            locked = true;
             yield {
                 stepNumber: step,
                 entities: makeBars(merged),
@@ -149,10 +151,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(merged, states),
         edges: [],
-        description: `Partition locked (cut ${cut}) – median is ${median}.`,
+        description: locked
+            ? `Partition locked (cut ${cut}) – median is ${median}.`
+            : `Partition search did not settle within the step budget – the merged-view median is ${median}.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { comparisons, median, cut },
+        meta: { comparisons, median, cut, locked },
     };
 }
 

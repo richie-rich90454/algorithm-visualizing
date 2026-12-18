@@ -111,6 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let iteration = 1; iteration <= 4; iteration += 1) {
         const sums = new Array<number>(listCount).fill(0);
         const sizes = new Array<number>(listCount).fill(0);
+        const previous = [...assignments];
         let changed = 0;
         for (let index = 0; index < n; index += 1) {
             let best = 0;
@@ -136,7 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const states = new Map<number, EntityState>();
         for (let index = 0; index < n; index += 1) {
-            if (assignments[index] !== 0 && changed > 0) {
+            if (assignments[index] !== previous[index]) {
                 states.set(index, "swapped");
             }
         }

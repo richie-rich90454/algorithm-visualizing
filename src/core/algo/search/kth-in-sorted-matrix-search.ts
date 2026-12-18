@@ -80,10 +80,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               [12, 13, 15],
           ];
     const flat = matrix.flat();
-    const k =
-        typeof task.k === "number" && task.k >= 1
-            ? Math.min(Math.floor(task.k), Math.max(flat.length, 1))
-            : 5;
+    const k = Math.min(
+        typeof task.k === "number" && task.k >= 1 ? Math.floor(task.k) : 5,
+        Math.max(flat.length, 1),
+    );
     let step = 0;
     let comparisons = 0;
 
@@ -138,14 +138,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+    const settled = lo === hi;
     yield {
         stepNumber: step,
         entities: makeCells(matrix),
         edges: [],
-        description: `Value range collapsed to lo = hi = ${lo}.`,
+        description: settled
+            ? `Value range collapsed to lo = hi = ${lo}.`
+            : `Step budget exhausted with value range [${lo}..${hi}] – the value search is undecided.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { comparisons, k, lo, hi },
+        meta: { comparisons, k, lo, hi, settled },
     };
     step += 1;
     const verified = [...flat].sort((x, y) => x - y)[k - 1] as number;
@@ -163,7 +166,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(matrix, states),
         edges: [],
-        description: `${k}-th smallest is ${verified} (range narrowed to ${lo}).`,
+        description: settled
+            ? `${k}-th smallest is ${verified} (range narrowed to ${lo}).`
+            : `${k}-th smallest is ${verified} by direct verification; the value search did not settle.`,
         codeLineNumber: 4,
         layout: "grid",
         meta: { comparisons, k, answer: verified },

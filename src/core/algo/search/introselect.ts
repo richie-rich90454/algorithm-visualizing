@@ -116,10 +116,10 @@ type Extra = Record<string, number | string | boolean | number[] | string[] | nu
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { array?: number[]; k?: number; depthLimit?: number } | null) ?? {};
     const arr = Array.isArray(task.array) ? [...(task.array as number[])] : [7, 2, 9, 1, 5, 6];
-    const k =
-        typeof task.k === "number" && task.k >= 1
-            ? Math.min(Math.floor(task.k), Math.max(arr.length, 1))
-            : 3;
+    const k = Math.min(
+        typeof task.k === "number" && task.k >= 1 ? Math.floor(task.k) : 3,
+        Math.max(arr.length, 1),
+    );
     const n = arr.length;
     const limit =
         typeof task.depthLimit === "number" && task.depthLimit >= 0

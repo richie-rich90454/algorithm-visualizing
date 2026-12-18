@@ -80,26 +80,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
-    for (let i = 0; i < arr.length && step < 11; i += 2) {
-        const window = [i - 1, i, i + 1].filter((idx) => idx >= 0 && idx < arr.length);
+    const stride = Math.max(1, 2 * k);
+    let foundIndex = -1;
+    for (let i = 0; i < arr.length; i += stride) {
+        const window: number[] = [];
+        for (let idx = Math.max(0, i - k); idx <= Math.min(arr.length - 1, i + k); idx += 1) {
+            window.push(idx);
+        }
         comparisons += window.length;
         const states = new Map<number, EntityState>(
             window.map((idx) => [idx, "comparing"] as [number, EntityState]),
         );
         const values = window.map((idx) => `${arr[idx]}@${idx}`).join(", ");
-        if (window.some((idx) => arr[idx] === target)) {
-            yield {
-                stepNumber: step,
-                entities: makeBars(arr, states),
-                edges: [],
-                description: `Window centered at ${i} holds ${values}: it contains ${target}, stopping the scan.`,
-                codeLineNumber: 2,
-                layout: "array",
-                meta: { comparisons, target, k, center: i },
-            };
-            step += 1;
+        const hit = window.find((idx) => arr[idx] === target);
+        if (hit !== undefined) {
+            foundIndex = hit;
+            if (step < 11) {
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(arr, states),
+                    edges: [],
+                    description: `Window centered at ${i} holds ${values}: it contains ${target} at index ${hit}, stopping the scan.`,
+                    codeLineNumber: 2,
+                    layout: "array",
+                    meta: { comparisons, target, k, center: i, foundIndex: hit },
+                };
+                step += 1;
+            }
             break;
         }
+        if (step >= 11) continue;
         yield {
             stepNumber: step,
             entities: makeBars(arr, states),
@@ -114,23 +124,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(arr, states),
             edges: [],
-            description: `Advancing the scan by two to center ${i + 2}.`,
+            description: `Advancing the scan by ${stride} to center ${i + stride}.`,
             codeLineNumber: 3,
             layout: "array",
             meta: { comparisons, target, k, center: i },
         };
         step += 1;
     }
-    const verified = arr.indexOf(target);
-    if (verified >= 0) {
+    if (foundIndex >= 0) {
         yield {
             stepNumber: step,
-            entities: makeBars(arr, new Map([[verified, "sorted"]])),
+            entities: makeBars(arr, new Map([[foundIndex, "sorted"]])),
             edges: [],
-            description: `Found target ${target} at index ${verified} after ${comparisons} comparisons.`,
+            description: `Found target ${target} at index ${foundIndex} after ${comparisons} comparisons.`,
             codeLineNumber: 4,
             layout: "array",
-            meta: { comparisons, target, k, foundIndex: verified },
+            meta: { comparisons, target, k, foundIndex },
         };
     } else {
         yield {

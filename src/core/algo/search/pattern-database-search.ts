@@ -56,8 +56,8 @@ function abstraction(puzzle: Puzzle): string {
     return puzzle.map((tile) => (TRACKED.includes(tile) ? tile : -1)).join(",");
 }
 
-function buildDatabase(): Map<string, number> {
-    const start = GOAL.map((tile) => (TRACKED.includes(tile) ? tile : -1)).join(",");
+function buildDatabase(goal: Puzzle): Map<string, number> {
+    const start = abstraction(goal);
     const distance = new Map<string, number>([[start, 0]]);
     const queue: Array<{ key: string; d: number }> = [{ key: start, d: 0 }];
     for (let head = 0; head < queue.length; head += 1) {
@@ -112,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const database = buildDatabase();
+    const database = buildDatabase(goal);
     yield {
         stepNumber: step,
         entities: makeCells(start),

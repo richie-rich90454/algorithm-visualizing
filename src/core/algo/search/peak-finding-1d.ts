@@ -79,56 +79,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let lo = 0;
     let hi = arr.length - 1;
-    while (lo < hi && step < 11) {
+    while (lo < hi) {
         const mid = Math.floor((lo + hi) / 2);
         const a = arr[mid];
         const b = arr[mid + 1];
         if (a === undefined || b === undefined) break;
         comparisons += 1;
-        yield {
-            stepNumber: step,
-            entities: makeBars(
-                arr,
-                new Map<number, EntityState>([
-                    [mid, "comparing"],
-                    [mid + 1, "highlight"],
-                ]),
-            ),
-            edges: [],
-            description: `Compare A[${mid}]=${a} with A[${mid + 1}]=${b}; climb toward the larger neighbor.`,
-            codeLineNumber: 1,
-            layout: "array",
-            meta: { comparisons, lo, hi, mid },
-        };
-        step += 1;
+        if (step < 11) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(
+                    arr,
+                    new Map<number, EntityState>([
+                        [mid, "comparing"],
+                        [mid + 1, "highlight"],
+                    ]),
+                ),
+                edges: [],
+                description: `Compare A[${mid}]=${a} with A[${mid + 1}]=${b}; climb toward the larger neighbor.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { comparisons, lo, hi, mid },
+            };
+            step += 1;
+        }
         if (a < b) lo = mid + 1;
         else hi = mid;
-        yield {
-            stepNumber: step,
-            entities: makeBars(
-                arr,
-                new Map<number, EntityState>([
-                    [lo, "highlight"],
-                    [hi, "highlight"],
-                ]),
-            ),
-            edges: [],
-            description: `Climbed toward the larger side – the peak must lie in [${lo}..${hi}].`,
-            codeLineNumber: 2,
-            layout: "array",
-            meta: { comparisons, lo, hi },
-        };
-        step += 1;
-    }
-    let verified = 0;
-    for (let i = 0; i < arr.length; i += 1) {
-        const left = i === 0 ? Number.NEGATIVE_INFINITY : (arr[i - 1] as number);
-        const right = i === arr.length - 1 ? Number.NEGATIVE_INFINITY : (arr[i + 1] as number);
-        if ((arr[i] as number) >= left && (arr[i] as number) >= right) {
-            verified = i;
-            break;
+        if (step < 11) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(
+                    arr,
+                    new Map<number, EntityState>([
+                        [lo, "highlight"],
+                        [hi, "highlight"],
+                    ]),
+                ),
+                edges: [],
+                description: `Climbed toward the larger side – the peak must lie in [${lo}..${hi}].`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { comparisons, lo, hi },
+            };
+            step += 1;
         }
     }
+    const verified = lo;
     yield {
         stepNumber: step,
         entities: makeBars(arr, new Map([[verified, "sorted"]])),

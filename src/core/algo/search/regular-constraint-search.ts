@@ -108,7 +108,8 @@ export function propagateRegular(problem: RegularProblem): RegularSolution {
     };
 
     let pass = 0;
-    const maxPasses = 20;
+    // Each continuing pass removes at least one value, so this bound reaches a fixpoint.
+    const maxPasses = domains.reduce((sum, domain) => sum + domain.length, 0) + 1;
     while (pass < maxPasses) {
         pass += 1;
 
