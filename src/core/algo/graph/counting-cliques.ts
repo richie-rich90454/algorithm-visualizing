@@ -45,7 +45,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ].sort();
     const neighbor = new Map<string, Set<string>>();
     for (const v of vertices) {
-        neighbor.set(v, new Set((adjacency[v] ?? []).map(String)));
+        neighbor.set(v, new Set());
+    }
+    for (const v of vertices) {
+        for (const raw of adjacency[v] ?? []) {
+            const w = String(raw);
+            neighbor.get(v)?.add(w);
+            neighbor.get(w)?.add(v);
+        }
     }
     const edges: UndirectedEdge[] = [];
     const seen = new Set<string>();

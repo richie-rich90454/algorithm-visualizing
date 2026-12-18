@@ -78,6 +78,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const parent = new Map(labels.map((v) => [v, v]));
+    const rank = new Map(labels.map((v) => [v, 0]));
     const find = (x: string): string => {
         let r = x;
         while (parent.get(r) !== r) r = parent.get(r) as string;
@@ -102,11 +103,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const ru = find(u);
             const rv = find(v);
             if (ru !== rv) {
-                parent.set(rv, ru);
+                const rankU = rank.get(ru) ?? 0;
+                const rankV = rank.get(rv) ?? 0;
+                const big = rankU >= rankV ? ru : rv;
+                const small = big === ru ? rv : ru;
+                parent.set(small, big);
+                if (rankU === rankV) rank.set(big, rankU + 1);
                 merges += 1;
                 setE(u, v, "active");
                 setN(v, "visited");
-                yield snap(`Union(${u}, ${v}): merged set ${rv} into ${ru}.`, 1, { merges });
+                yield snap(`Union(${u}, ${v}): merged set ${small} into ${big}.`, 1, { merges });
                 step += 1;
             }
         }

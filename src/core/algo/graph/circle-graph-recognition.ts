@@ -269,6 +269,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finalWord =
         found === null ? "" : (found as number[]).map((value) => ids[value] as string).join(" ");
+    const capped = found === null && attempts >= budget;
     frames.push({
         stepNumber: step++,
         entities: nodes.map((node) => ({
@@ -280,16 +281,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state: (found === null ? "idle" : "path") as EntityState,
         })),
         description:
-            found === null
-                ? `Done: no chord diagram realizes this graph, so it is not a circle graph.`
-                : `Done: the word ${finalWord} realizes the graph as a chord diagram.`,
+            found !== null
+                ? `Done: the word ${finalWord} realizes the graph as a chord diagram.`
+                : capped
+                  ? `Search budget of ${budget} attempts exhausted: no chord diagram was found, so circle-graph membership is undecided.`
+                  : `Done: no chord diagram realizes this graph, so it is not a circle graph.`,
         codeLineNumber: 5,
         layout: "graph",
         meta: {
             found: found !== null,
             word: finalWord,
             attempts,
-            complete: attempts <= budget,
+            complete: !capped,
         },
     });
 

@@ -45,6 +45,8 @@ interface LogEntry {
     kind: "delete" | "contract" | "base";
 }
 
+const MAX_EDGES = 20;
+
 const DEFAULT_GRAPH: Record<string, string[]> = {
     A: ["B", "E"],
     B: ["A", "C"],
@@ -183,6 +185,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (iv === undefined || iu === iv) continue;
             raw.push([iu, iv]);
         }
+    }
+
+    const distinctEdges = new Set(raw.map(([a, b]) => (a < b ? `${a}-${b}` : `${b}-${a}`)));
+    if (distinctEdges.size > MAX_EDGES) {
+        yield snap(
+            `Input has ${distinctEdges.size} edges; the exact deletion–contraction expansion is capped at ${MAX_EDGES}, so the chromatic polynomial is undecided.`,
+            0,
+            { capped: true, coefficients: "", chromaticNumber: "undecided" },
+        );
+        return;
     }
 
     yield snap("Expand P(G) = P(G − e) − P(G / e) on the first edge.", 0, {

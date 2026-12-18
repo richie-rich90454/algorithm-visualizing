@@ -49,6 +49,8 @@ const DEFAULT_GRAPH: Record<string, string[]> = {
 
 const COLOR_STATES: EntityState[] = ["visited", "comparing", "highlight", "pivot", "path"];
 
+const MAX_VERTICES = 12;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const raw = task.graph ?? DEFAULT_GRAPH;
@@ -186,6 +188,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(`Read ${vertices.length} vertices and their closed neighborhoods.`, 0, {
         vertices: vertices.length,
     });
+
+    if (vertices.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${vertices.length} vertices; the exact conflict-free search is capped at ${MAX_VERTICES}, so the chromatic number is undecided.`,
+            1,
+            { conflictFree: "undecided", capped: true },
+        );
+        return;
+    }
 
     for (let k = 1; k <= vertices.length; k += 1) {
         coloring.clear();

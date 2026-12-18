@@ -45,6 +45,8 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Map<string, Set<string>>;
 
+const MAX_VERTICES = 16;
+
 function buildGraph(raw: Record<string, string[]>): { labels: string[]; adjacency: Adjacency } {
     const labels = [
         ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)]),
@@ -132,6 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const orbitSizes: number[] = [];
     let fixedPoint = false;
     let period = 0;
+    let capped = false;
 
     let currentLabels = start.labels;
     let currentAdjacency = start.adjacency;
@@ -205,6 +208,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let iteration = 0; iteration < 8; iteration += 1) {
+        if (currentLabels.length > MAX_VERTICES) {
+            yield plainFrame(
+                currentLabels,
+                currentAdjacency,
+                `Input has ${currentLabels.length} vertices; the exhaustive clique search is capped at ${MAX_VERTICES}, so the orbit is undecided.`,
+                6,
+                { capped: true, repeatedAt: -1, period: 0 },
+            );
+            step += 1;
+            capped = true;
+            break;
+        }
         const cliques = maximalCliques(currentLabels, currentAdjacency);
         const signature = canonical(cliques);
         const previous = orbit.indexOf(signature);
@@ -288,7 +303,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         currentAdjacency = nextAdjacency;
     }
 
-    if (period === 0) {
+    if (period === 0 && !capped) {
         yield plainFrame(
             currentLabels,
             currentAdjacency,
@@ -302,17 +317,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield plainFrame(
         currentLabels,
         currentAdjacency,
-        fixedPoint
-            ? `The orbit reaches a fixed point after ${orbit.length} distinct clique graph(s).`
-            : period > 0
-              ? `The orbit enters a cycle of period ${period} after ${orbit.length} distinct clique graph(s).`
-              : `The orbit did not repeat within ${orbit.length} iteration(s).`,
+        capped
+            ? `The orbit is undecided after ${orbit.length} iteration(s): the clique search was capped.`
+            : fixedPoint
+              ? `The orbit reaches a fixed point after ${orbit.length} distinct clique graph(s).`
+              : period > 0
+                ? `The orbit enters a cycle of period ${period} after ${orbit.length} distinct clique graph(s).`
+                : `The orbit did not repeat within ${orbit.length} iteration(s).`,
         7,
         {
             orbit: orbitSizes,
             fixedPoint,
             period,
             iterations: orbit.length,
+            capped,
         },
         new Map(currentLabels.map((label) => [label, "sorted" as EntityState])),
     );

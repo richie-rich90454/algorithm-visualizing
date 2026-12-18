@@ -71,8 +71,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ["F", "D"],
         ] as Array<[string, string]>,
     };
-    const nodes = [...graph.nodes];
     const edges = graph.edges.map((edge) => [...edge] as [string, string]);
+    const nodes = [...new Set([...graph.nodes, ...edges.flat()])];
     const k = Math.max(2, typeof task.k === "number" ? task.k : 3);
     const indexOf = new Map(nodes.map((node, index) => [node, index]));
     const adjacency = adjacencyOf(nodes, edges);

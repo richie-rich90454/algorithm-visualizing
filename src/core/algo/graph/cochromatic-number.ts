@@ -57,6 +57,8 @@ const DEFAULT_EDGES: Array<[number, number]> = [
 
 const PALETTE: EntityState[] = ["active", "comparing", "visited", "sorted", "highlight", "pivot"];
 
+const MAX_VERTICES = 12;
+
 interface Event {
     line: number;
     description: string;
@@ -126,8 +128,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: edges.length,
     });
 
-    let best = vertices.length;
-    for (let k = 1; k <= vertices.length; k += 1) {
+    const capped = vertices.length > MAX_VERTICES;
+    let best = capped ? -1 : vertices.length;
+    for (let k = 1; k <= vertices.length && !capped; k += 1) {
         record(1, `Try to partition the vertices into k = ${k} part(s).`, [], k);
         const parts: string[][] = [];
         let succeeded = false;
@@ -211,7 +214,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    record(6, `The cochromatic number is ${best}.`, [], best, { cochromatic: best });
+    record(
+        6,
+        capped
+            ? `Input has ${vertices.length} vertices; the exact partition search is capped at ${MAX_VERTICES}, so the cochromatic number is undecided.`
+            : `The cochromatic number is ${best}.`,
+        [],
+        best,
+        capped ? { cochromatic: "undecided", capped: true } : { cochromatic: best },
+    );
 
     let step = 0;
     for (const event of events) {

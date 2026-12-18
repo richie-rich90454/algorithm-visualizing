@@ -104,6 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const v = index.get(target);
             if (v === undefined || u === v) continue;
             neighborMask[u] |= 1 << v;
+            neighborMask[v] |= 1 << u;
         }
     }
 

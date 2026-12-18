@@ -39,6 +39,9 @@ type Adj = Record<string, string[]>;
 
 const PALETTE: EntityState[] = ["active", "comparing", "visited", "highlight", "pivot", "sorted"];
 
+// Color sets are 32-bit masks, so the DP is only exact on small vertex sets.
+const MAX_VERTICES = 20;
+
 function rng(seed: number): () => number {
     let state = seed >>> 0;
     return () => {
@@ -124,6 +127,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (vertices.length === 0) {
         yield snap("Empty graph - no simple path exists.", 0);
+        return;
+    }
+
+    if (vertices.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${vertices.length} vertices; the subset DP is capped at ${MAX_VERTICES}, so the search is undecided.`,
+            0,
+            { capped: true, vertices: vertices.length },
+        );
         return;
     }
 

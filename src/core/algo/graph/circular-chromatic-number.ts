@@ -35,6 +35,8 @@ interface Task {
     edges?: Array<[string, string]>;
 }
 
+const MAX_VERTICES = 10;
+
 const DEFAULT_EDGES: Array<[string, string]> = [
     ["A", "B"],
     ["B", "C"],
@@ -129,6 +131,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
     };
+
+    if (n > MAX_VERTICES) {
+        yield snapshot(
+            `Input has ${n} vertices; the exact circular-coloring search is capped at ${MAX_VERTICES}, so the circular chromatic number is undecided.`,
+            0,
+            { capped: true, bestRatio: "undecided", bestValue: "undecided" },
+        );
+        return;
+    }
 
     yield snapshot(
         `Read ${n} vertices and ${edgesIn.length} edges; order vertices by decreasing degree.`,

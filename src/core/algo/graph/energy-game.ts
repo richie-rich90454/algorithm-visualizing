@@ -161,7 +161,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         v: string,
     ): { next: string; weight: number; cost: number; nextValue: number } => {
         const targets = adjacency[v];
-        if (targets.length === 0) return { next: "", weight: 0, cost: INF, nextValue: INF };
+        if (targets.length === 0) {
+            // No move: Max cannot guarantee survival, while Min has nothing to play.
+            return isMax(v)
+                ? { next: "", weight: 0, cost: INF, nextValue: INF }
+                : { next: "", weight: 0, cost: 0, nextValue: 0 };
+        }
         let bestTarget = targets[0][0];
         let bestWeight = targets[0][1];
         let bestCost = Math.max(0, (value.get(bestTarget) ?? 0) - bestWeight);
