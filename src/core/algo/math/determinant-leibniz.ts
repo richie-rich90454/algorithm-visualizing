@@ -83,7 +83,11 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DeterminantInput | null) ?? {};
-    const raw = Array.isArray(task.matrix) ? task.matrix : null;
+    // Cap at 8x8: the Leibniz walk enumerates n! permutations.
+    const capped = Array.isArray(task.matrix)
+        ? task.matrix.slice(0, 8).map((row) => (Array.isArray(row) ? row.slice(0, 8) : row))
+        : null;
+    const raw = capped;
     const matrix =
         raw && raw.length > 0 && raw.every((row) => Array.isArray(row) && row.length === raw.length)
             ? raw.map((row) => row.slice())

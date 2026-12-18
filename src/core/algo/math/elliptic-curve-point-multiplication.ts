@@ -139,7 +139,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             b?: number;
         } | null) ?? {};
     const curve: Curve = {
-        p: typeof task.p === "number" ? Math.trunc(task.p) : DEFAULT_CURVE.p,
+        p:
+            typeof task.p === "number" && Number.isFinite(task.p)
+                ? Math.min(100000, Math.trunc(task.p))
+                : DEFAULT_CURVE.p,
         a: typeof task.a === "number" ? Math.trunc(task.a) : DEFAULT_CURVE.a,
         b: typeof task.b === "number" ? Math.trunc(task.b) : DEFAULT_CURVE.b,
     };

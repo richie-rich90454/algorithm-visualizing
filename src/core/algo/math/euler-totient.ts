@@ -83,7 +83,10 @@ function makeCells(n: number, coprime: boolean[], active = -1): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.max(0, Math.min(1000, Math.trunc(task.n))) : 12;
+    const n =
+        typeof task.n === "number" && Number.isFinite(task.n)
+            ? Math.max(0, Math.min(1000, Math.trunc(task.n)))
+            : 12;
 
     const coprime = new Array<boolean>(n + 1).fill(false);
     let count = 0;

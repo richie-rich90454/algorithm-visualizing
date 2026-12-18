@@ -110,9 +110,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         hot: number,
     ): VisualFrame => ({
         stepNumber: step,
-        entities: history
-            .slice(0, shown)
-            .map((h, i) => cell(i, `1/${h.term}`, i === hot ? "comparing" : "sorted")),
+        entities:
+            history.length === 0
+                ? [cell(0, `${originalN}/${originalD}`, "comparing")]
+                : history
+                      .slice(0, shown)
+                      .map((h, i) => cell(i, `1/${h.term}`, i === hot ? "comparing" : "sorted")),
         edges: [],
         description,
         codeLineNumber,
@@ -129,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: [],
+        entities: [cell(0, `${originalN}/${originalD}`, "comparing")],
         edges: [],
         description: `Greedy Egyptian fraction expansion of ${originalN}/${originalD}.`,
         codeLineNumber: 0,

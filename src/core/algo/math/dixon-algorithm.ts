@@ -179,8 +179,10 @@ function makeCells(base: number[], exponents: number[], factor = 0): VisualEntit
 /** The Dixon algorithm generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; bound?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.trunc(task.n) : 8051;
-    const bound = typeof task.bound === "number" ? Math.trunc(task.bound) : 30;
+    const rawN = typeof task.n === "number" ? Math.trunc(task.n) : 8051;
+    const n = Number.isFinite(rawN) ? Math.max(0, Math.min(100000, rawN)) : 8051;
+    const rawBound = typeof task.bound === "number" ? Math.trunc(task.bound) : 30;
+    const bound = Number.isFinite(rawBound) ? Math.max(3, Math.min(100, rawBound)) : 30;
     const base = primesUpTo(Math.max(3, bound));
     let step = 0;
 

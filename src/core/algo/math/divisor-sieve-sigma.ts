@@ -26,7 +26,8 @@ function C(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { n?: number } | null) ?? {};
-    const n = typeof t.n === "number" ? Math.trunc(t.n) : 12;
+    const n =
+        typeof t.n === "number" && Number.isFinite(t.n) ? Math.min(5000, Math.trunc(t.n)) : 12;
     let step = 0;
     if (!(n >= 1)) {
         yield {

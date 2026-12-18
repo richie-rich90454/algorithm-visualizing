@@ -36,7 +36,8 @@ function cell(
 
 function readN(input: unknown): number {
     const task = (input as { n?: unknown } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.trunc(task.n) : DEFAULT_N;
+    const n =
+        typeof task.n === "number" && Number.isFinite(task.n) ? Math.trunc(task.n) : DEFAULT_N;
     return Math.min(6, Math.max(1, n));
 }
 

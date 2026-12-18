@@ -16,4 +16,17 @@ describe("EvenPerfectNumbersEuler", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("builds 496 and 8128 from Mersenne primes", () => {
+        for (const [p, expected] of [
+            [5, 496],
+            [7, 8128],
+        ]) {
+            const frames = [...mod.run({ p })];
+            const last = frames[frames.length - 1]?.meta;
+            expect(last["perf"]).toBe(expected);
+            expect(last["perfect"]).toBe(true);
+        }
+        const composite = [...mod.run({ p: 11 })];
+        expect(composite[composite.length - 1]?.meta["perfect"]).toBe(false);
+    });
 });

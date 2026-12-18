@@ -207,7 +207,10 @@ function makeCells(values: number[], labels: string[], active = -1): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { generators?: Term[][]; modulus?: number } | null) ?? {};
-    const p = typeof task.modulus === "number" && task.modulus > 2 ? task.modulus : 101;
+    const p =
+        typeof task.modulus === "number" && task.modulus > 2
+            ? Math.min(32003, Math.trunc(task.modulus))
+            : 101;
     const generators: Term[][] = task.generators ?? [
         [
             [1, 2, 0],

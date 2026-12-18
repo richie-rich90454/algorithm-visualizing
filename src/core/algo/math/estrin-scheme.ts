@@ -48,7 +48,9 @@ function horner(coeffs: number[], x: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { coefficients?: number[]; x?: number } | null) ?? {};
-    const coefficients: number[] = task.coefficients ?? [1, -2, 3, -4, 5];
+    const coefficients: number[] = Array.isArray(task.coefficients)
+        ? task.coefficients
+        : [1, -2, 3, -4, 5];
     const x = typeof task.x === "number" ? task.x : 2;
     let step = 0;
 

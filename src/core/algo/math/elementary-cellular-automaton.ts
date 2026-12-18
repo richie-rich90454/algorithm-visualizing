@@ -52,9 +52,18 @@ function evolve(row: number[], rule: number): number[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rule?: number; width?: number; generations?: number } | null) ?? {};
-    const rule = Number.isInteger(task.rule) && (task.rule as number) >= 0 && (task.rule as number) <= 255 ? (task.rule as number) : 110;
-    const width = Math.max(3, Math.min(63, Number.isInteger(task.width) ? (task.width as number) : 31));
-    const generations = Math.max(1, Math.min(64, Number.isInteger(task.generations) ? (task.generations as number) : 16));
+    const rule =
+        Number.isInteger(task.rule) && (task.rule as number) >= 0 && (task.rule as number) <= 255
+            ? (task.rule as number)
+            : 110;
+    const width = Math.max(
+        3,
+        Math.min(63, Number.isInteger(task.width) ? (task.width as number) : 31),
+    );
+    const generations = Math.max(
+        1,
+        Math.min(64, Number.isInteger(task.generations) ? (task.generations as number) : 16),
+    );
 
     const first = new Array<number>(width).fill(0);
     first[Math.floor(width / 2)] = 1;
@@ -62,7 +71,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let preview: number[] | null = null;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         const paint = (row: number[], rowIndex: number, previewRow: boolean): void => {
             row.forEach((value, col) => {
@@ -97,7 +110,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 width,
                 generation: rows.length - 1,
                 rows: rows.map((row) => row.slice()),
-                alive: rows.reduce((total, row) => total + row.reduce((sum, value) => sum + value, 0), 0),
+                alive: rows.reduce(
+                    (total, row) => total + row.reduce((sum, value) => sum + value, 0),
+                    0,
+                ),
                 ...extra,
             },
         };
@@ -152,7 +168,7 @@ const module: AlgorithmModule = {
             "Cook, Universality in Elementary Cellular Automata, 2004",
         ],
         workedExample:
-            "Rule 90 is the XOR rule: a cell is alive exactly when one of its neighbors is alive. Starting from a single seed, generation 2 is 1 0 0 1, the beginning of the Sierpinski triangle.",
+            "Rule 90 is the XOR rule: a cell is alive exactly when one of its neighbors is alive. Starting from a single seed, generation 1 is two live cells and generation 2 is 1 0 1, the beginning of the Sierpinski triangle.",
     },
     id: "elementary-cellular-automaton",
     name: "Elementary Cellular Automaton",

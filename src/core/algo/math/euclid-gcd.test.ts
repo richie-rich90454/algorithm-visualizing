@@ -22,4 +22,17 @@ describe("EuclidGcd", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("reports the greatest common divisor", () => {
+        const cases: Array<[number, number, number]> = [
+            [48, 36, 12],
+            [17, 5, 1],
+            [0, 9, 9],
+            [-4, 6, 2],
+            [270, 192, 6],
+        ];
+        for (const [a, b, expected] of cases) {
+            const frames = [...euclidGcd.run({ a, b })];
+            expect(frames[frames.length - 1]?.meta["gcd"]).toBe(expected);
+        }
+    });
 });

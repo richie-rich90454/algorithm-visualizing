@@ -16,4 +16,12 @@ describe("DivisorSieveSigma", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("reports sigma(12) equal to the direct divisor sum", () => {
+        const frames = [...mod.run({ n: 12 })];
+        const sigma = Number(frames[frames.length - 1]?.meta["sigma"]);
+        let expected = 0;
+        for (let d = 1; d <= 12; d += 1) if (12 % d === 0) expected += d;
+        expect(sigma).toBe(expected);
+        expect(sigma).toBe(28);
+    });
 });

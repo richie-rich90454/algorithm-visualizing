@@ -43,7 +43,8 @@ function modInv(a: number, p: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t =
         (input as { p?: number; g?: number; x?: number; m?: number; k?: number } | null) ?? {};
-    const p = typeof t.p === "number" ? Math.trunc(t.p) : 11;
+    const p =
+        typeof t.p === "number" && Number.isFinite(t.p) ? Math.min(100000, Math.trunc(t.p)) : 11;
     const g = typeof t.g === "number" ? Math.trunc(t.g) : 2;
     const x = typeof t.x === "number" ? Math.trunc(t.x) : 3;
     const m = typeof t.m === "number" ? Math.trunc(t.m) : 5;
@@ -144,7 +145,7 @@ const module: AlgorithmModule = {
             "Menezes et al., Handbook of Applied Cryptography, Chapter 8",
         ],
         workedExample:
-            "With p = 11, g = 2, secret x = 3, public h = 8, message m = 5, and random k = 4: c1 = 2^4 = 5, c2 = 5*8^4 mod 11 = 3. The receiver computes (5^3)^-1 = 9^-1 = 5 and 3*5 mod 11 = 5, recovering the message.",
+            "With p = 11, g = 2, secret x = 3, public h = 8, message m = 5, and random k = 4: c1 = 2^4 = 5, c2 = 5*8^4 mod 11 = 5*4 = 9. The receiver computes (5^3)^-1 = 4^-1 = 3 and 9*3 mod 11 = 5, recovering the message.",
     },
     id: "elgamal-encryption-toy",
     name: "ElGamal Encryption (Toy)",

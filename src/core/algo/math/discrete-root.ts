@@ -196,9 +196,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Case 2: brute force over candidates.
     const candidates: number[] = [];
+    const target = ((a % p) + p) % p;
     for (let x = 0; x < p; x += 1) {
         candidates.push(x);
-        if (modPow(x, k, p) === a % p) {
+        if (modPow(x, k, p) === target) {
             root = x;
             yield {
                 stepNumber: step,

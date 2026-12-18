@@ -99,8 +99,9 @@ function makeCells(
 ): VisualEntity[] {
     const cells: VisualEntity[] = [];
     const cols = 10;
+    const emirpSet = new Set(emirps);
     for (let n = 2; n <= limit; n += 1) {
-        const fallback: EntityState = emirps.includes(n)
+        const fallback: EntityState = emirpSet.has(n)
             ? "path"
             : n === current
               ? "comparing"

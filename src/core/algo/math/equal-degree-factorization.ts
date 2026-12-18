@@ -98,10 +98,14 @@ function makeCells(values: number[], labels: string[], active = -1): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { polynomial?: number[]; degree?: number } | null) ?? {};
-    const rawPoly = Array.isArray(task.polynomial) ? task.polynomial : [1, 1, 1, 1, 1, 1, 1];
+    const rawPoly = Array.isArray(task.polynomial)
+        ? task.polynomial.slice(0, 33)
+        : [1, 1, 1, 1, 1, 1, 1];
     let f: Poly = trim(rawPoly.map((v) => (Number.isFinite(v) ? v & 1 : 0)));
     if (f.length === 0 || (f.length === 1 && f[0] === 0)) f = [1, 1, 1, 1, 1, 1, 1];
-    const d = typeof task.degree === "number" && task.degree >= 1 ? task.degree : 3;
+    const requestedD =
+        typeof task.degree === "number" && task.degree >= 1 ? Math.trunc(task.degree) : 3;
+    const d = Math.max(1, Math.min(deg(f), requestedD));
     let step = 0;
 
     yield {

@@ -47,7 +47,10 @@ function cell(index: number, value: number, state: EntityState): VisualEntity {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.max(1, Math.trunc(task.n)) : 24;
+    const n =
+        typeof task.n === "number" && Number.isFinite(task.n)
+            ? Math.max(1, Math.min(500, Math.trunc(task.n)))
+            : 24;
     const tau = new Array<number>(n + 1).fill(0);
     let step = 0;
 

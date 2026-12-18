@@ -64,7 +64,7 @@ function toPrimary(a: Eis): Eis | null {
 }
 
 function findPrimaryPrime(p: number): Eis | null {
-    const bound = Math.ceil(Math.sqrt(p)) + 1;
+    const bound = Math.ceil(2 * Math.sqrt(p / 3)) + 1;
     for (let a = -bound; a <= bound; a += 1) {
         for (let b = -bound; b <= bound; b += 1) {
             if (norm([a, b]) === p) {
@@ -117,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities.push({
                     id: `cell-${i}-${j}`,
                     type: "cell",
-                    label: i === j ? "-" : CHAR_LABEL[char ?? 0] ?? "?",
+                    label: i === j ? "-" : (CHAR_LABEL[char ?? 0] ?? "?"),
                     value: char ?? -1,
                     state: i === j ? "idle" : active ? "active" : "unvisited",
                     x: 0,
@@ -152,7 +152,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Primary Eisenstein primes: ${primary.map((pi, i) => (pi ? `${primes[i]}: ${pi[0]} + ${pi[1]}w` : `${primes[i]}: none`)).join(", ")}.`,
         codeLineNumber: 1,
         layout: "grid",
-        meta: { rows: primes.length, cols: primes.length, primes, primary: primary.map((pi) => (pi ? pi.join(",") : "none")) },
+        meta: {
+            rows: primes.length,
+            cols: primes.length,
+            primes,
+            primary: primary.map((pi) => (pi ? pi.join(",") : "none")),
+        },
     };
     step += 1;
 
@@ -208,7 +213,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Cubic reciprocity verified on ${pairs} prime pairs with ${failures} failure(s).`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: primes.length, cols: primes.length, pairs, failures, verified: failures === 0 },
+        meta: {
+            rows: primes.length,
+            cols: primes.length,
+            pairs,
+            failures,
+            verified: failures === 0,
+        },
     };
 }
 

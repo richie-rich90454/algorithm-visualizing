@@ -104,7 +104,9 @@ function makeCells(values: number[], labels: string[], active = -1): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { polynomial?: number[] } | null) ?? {};
-    const rawPoly = Array.isArray(task.polynomial) ? task.polynomial : [1, 1, 1, 1, 1, 1, 1];
+    const rawPoly = Array.isArray(task.polynomial)
+        ? task.polynomial.slice(0, 33)
+        : [1, 1, 1, 1, 1, 1, 1];
     let f: Poly = trim(rawPoly.map((v) => (Number.isFinite(v) ? v & 1 : 0)));
     if (deg(f) < 2) f = [1, 1, 1, 1, 1, 1, 1];
     let step = 0;

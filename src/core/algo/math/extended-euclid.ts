@@ -71,8 +71,8 @@ function makeBars(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number; b?: number } | null) ?? {};
-    let a = typeof task.a === "number" ? task.a : 48;
-    let b = typeof task.b === "number" ? task.b : 36;
+    let a = typeof task.a === "number" && Number.isFinite(task.a) ? Math.trunc(task.a) : 48;
+    let b = typeof task.b === "number" && Number.isFinite(task.b) ? Math.trunc(task.b) : 36;
 
     // Coefficients: a = oldR · x + oldS · y is maintained at every step.
     let oldR = a;
