@@ -115,21 +115,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { triangle?: unknown } | null) ?? {};
     const [A, B, C] = sanitizeTriangle(task.triangle);
     const scale = 45;
-    const angles = [
-        angleAt(A, B, C),
-        angleAt(B, A, C),
-        angleAt(C, A, B),
-    ] as [number, number, number];
+    const angles = [angleAt(A, B, C), angleAt(B, A, C), angleAt(C, A, B)] as [
+        number,
+        number,
+        number,
+    ];
     const bisector = (vertex: Pt, p: Pt, q: Pt): Pt => {
         const u = normalize(subtract(p, vertex));
         const v = normalize(subtract(q, vertex));
         return normalize([u[0] + v[0], u[1] + v[1]]);
     };
-    const bisectors: [Pt, Pt, Pt] = [
-        bisector(A, B, C),
-        bisector(B, A, C),
-        bisector(C, A, B),
-    ];
+    const bisectors: [Pt, Pt, Pt] = [bisector(A, B, C), bisector(B, A, C), bisector(C, A, B)];
     const vertices = [A, B, C] as [Pt, Pt, Pt];
     const side = Math.hypot(B[0] - A[0], B[1] - A[1]);
     const otherSide = Math.hypot(C[0] - A[0], C[1] - A[1]);
@@ -166,8 +162,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const circles = (): VisualEntity[] =>
         radii.map((radius, index) => {
             const center = centerOf(index, radius);
-            const state: EntityState =
-                converged ? "sorted" : highlight === index ? "active" : "comparing";
+            const state: EntityState = converged
+                ? "sorted"
+                : highlight === index
+                  ? "active"
+                  : "comparing";
             return {
                 id: `circle-${index}`,
                 type: "node" as const,
@@ -189,15 +188,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const edges = (): VisualEdge[] => {
         const out: VisualEdge[] = [
-            { id: "side-AB", sourceId: "vertex-0", targetId: "vertex-1", label: "AB", state: "idle", directed: false },
-            { id: "side-BC", sourceId: "vertex-1", targetId: "vertex-2", label: "BC", state: "idle", directed: false },
-            { id: "side-CA", sourceId: "vertex-2", targetId: "vertex-0", label: "CA", state: "idle", directed: false },
+            {
+                id: "side-AB",
+                sourceId: "vertex-0",
+                targetId: "vertex-1",
+                label: "AB",
+                state: "idle",
+                directed: false,
+            },
+            {
+                id: "side-BC",
+                sourceId: "vertex-1",
+                targetId: "vertex-2",
+                label: "BC",
+                state: "idle",
+                directed: false,
+            },
+            {
+                id: "side-CA",
+                sourceId: "vertex-2",
+                targetId: "vertex-0",
+                label: "CA",
+                state: "idle",
+                directed: false,
+            },
         ];
         if (converged) {
             out.push(
-                { id: "tangent-AB", sourceId: "circle-0", targetId: "circle-1", label: "", state: "path", directed: false },
-                { id: "tangent-BC", sourceId: "circle-1", targetId: "circle-2", label: "", state: "path", directed: false },
-                { id: "tangent-CA", sourceId: "circle-2", targetId: "circle-0", label: "", state: "path", directed: false },
+                {
+                    id: "tangent-AB",
+                    sourceId: "circle-0",
+                    targetId: "circle-1",
+                    label: "",
+                    state: "path",
+                    directed: false,
+                },
+                {
+                    id: "tangent-BC",
+                    sourceId: "circle-1",
+                    targetId: "circle-2",
+                    label: "",
+                    state: "path",
+                    directed: false,
+                },
+                {
+                    id: "tangent-CA",
+                    sourceId: "circle-2",
+                    targetId: "circle-0",
+                    label: "",
+                    state: "path",
+                    directed: false,
+                },
             );
         }
         return out;
@@ -244,22 +285,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `The angles are ${angles.map((angle) => ((angle * 180) / Math.PI).toFixed(2)).join(", ")} degrees; each bisector starts a circle center ray.`,
         { angleA: (angles[0] * 180) / Math.PI },
     );
-    yield frame(2, "Guess equal radii and put each center at r / sin(angle/2) along its bisector.", {
-        initialRadius: inradius / 3,
-    });
+    yield frame(
+        2,
+        "Guess equal radii and put each center at r / sin(angle/2) along its bisector.",
+        {
+            initialRadius: inradius / 3,
+        },
+    );
 
     for (let iteration = 0; iteration < 60; iteration += 1) {
         iterations = iteration;
         highlight = iteration % 3;
-        yield frame(3, `Iteration ${iteration}: residual norm ${norm(residual).toExponential(3)}.`, {
-            residual: norm(residual),
-        });
-        yield frame(4, `Tangency gaps are ${residual.map((value) => value.toFixed(5)).join(", ")}.`, {
-            residual: norm(residual),
-        });
+        yield frame(
+            3,
+            `Iteration ${iteration}: residual norm ${norm(residual).toExponential(3)}.`,
+            {
+                residual: norm(residual),
+            },
+        );
+        yield frame(
+            4,
+            `Tangency gaps are ${residual.map((value) => value.toFixed(5)).join(", ")}.`,
+            {
+                residual: norm(residual),
+            },
+        );
 
         const h = 1e-6;
-        const jacobian: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+        const jacobian: number[][] = [
+            [0, 0, 0],
+            [0, 0, 0],
+            [0, 0, 0],
+        ];
         for (let column = 0; column < 3; column += 1) {
             const plus = [...radii];
             const minus = [...radii];
@@ -268,17 +325,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const fp = residuals(plus);
             const fm = residuals(minus);
             for (let row = 0; row < 3; row += 1) {
-                jacobian[row]![column] =
-                    ((fp[row] as number) - (fm[row] as number)) / (2 * h);
+                jacobian[row]![column] = ((fp[row] as number) - (fm[row] as number)) / (2 * h);
             }
         }
         const delta = solve3(
             jacobian,
             residual.map((value) => -value),
         );
-        yield frame(5, `Solve J delta = -F: delta = (${delta.map((value) => value.toFixed(5)).join(", ")}).`, {
-            delta: [...delta],
-        });
+        yield frame(
+            5,
+            `Solve J delta = -F: delta = (${delta.map((value) => value.toFixed(5)).join(", ")}).`,
+            {
+                delta: [...delta],
+            },
+        );
 
         let lambda = 1;
         let accepted = false;
@@ -311,13 +371,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (norm(residual) < 1e-11) break;
     }
 
-    converged = true;
+    converged = norm(residual) < 1e-6;
     highlight = -1;
-    yield frame(7, `Converged: radii ${radii.map((value) => value.toFixed(5)).join(", ")} are mutually tangent.`, {
-        finalRadii: [...radii],
-        finalResidual: norm(residual),
-        solved: norm(residual) < 1e-6 ? 1 : 0,
-    });
+    yield frame(
+        7,
+        `${converged ? "Converged" : "Stopped"}: radii ${radii.map((value) => value.toFixed(5)).join(", ")} ${converged ? "are mutually tangent" : "still leave tangency gaps"}.`,
+        {
+            finalRadii: [...radii],
+            finalResidual: norm(residual),
+            solved: norm(residual) < 1e-6 ? 1 : 0,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

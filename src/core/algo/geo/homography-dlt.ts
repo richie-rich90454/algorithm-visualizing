@@ -34,7 +34,14 @@
  *   - H is normalized so h33 = 1.
  *   - Exact four-point data yields near-zero residuals.
  */
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 type Pt = [number, number];
 
@@ -63,7 +70,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pairs = Math.min(n, 12);
     let step = 0;
 
-    const position = (p: Pt, shift: number): [number, number] => [p[0] * 60 + 60 + shift, -p[1] * 60 + 280];
+    const position = (p: Pt, shift: number): [number, number] => [
+        p[0] * 60 + 60 + shift,
+        -p[1] * 60 + 280,
+    ];
 
     const emit = (
         active: number,
@@ -159,7 +169,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    yield emit(-1, [], "Set h33 = 1 and stack two equations per correspondence.", 1, { unknowns: 8 });
+    yield emit(-1, [], "Set h33 = 1 and stack two equations per correspondence.", 1, {
+        unknowns: 8,
+    });
 
     const A: number[][] = [];
     const b: number[] = [];
@@ -173,7 +185,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(i, [], `Stack equations for correspondence ${i}.`, 2, { rows: A.length });
     }
 
-    const M: number[][] = A.map((row, i) => [...row, b[i] ?? 0]);
+    // Normal equations A^T A h = A^T b, so every correspondence contributes
+    // even when there are more than four of them.
+    const M: number[][] = Array.from({ length: 8 }, () => new Array<number>(9).fill(0));
+    for (let r = 0; r < A.length; r += 1) {
+        const row = A[r]!;
+        const rhs = b[r] ?? 0;
+        for (let i = 0; i < 8; i += 1) {
+            for (let j = 0; j < 8; j += 1) {
+                M[i]![j] = (M[i]![j] ?? 0) + (row[i] ?? 0) * (row[j] ?? 0);
+            }
+            M[i]![8] = (M[i]![8] ?? 0) + (row[i] ?? 0) * rhs;
+        }
+    }
     let singular = false;
     for (let col = 0; col < 8; col += 1) {
         let pivot = col;
@@ -182,7 +206,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (Math.abs(M[pivot]?.[col] ?? 0) < 1e-12) {
             singular = true;
-            yield emit(-1, [], `Column ${col} has no pivot – the system is singular.`, 3, { column: col });
+            yield emit(-1, [], `Column ${col} has no pivot – the system is singular.`, 3, {
+                column: col,
+            });
             break;
         }
         const tmp = M[col] ?? [];
@@ -197,11 +223,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 row[c] = (row[c] ?? 0) - factor * (upper[c] ?? 0);
             }
         }
-        yield emit(-1, [], `Pivot row ${pivot} into column ${col} and eliminate below.`, 3, { column: col });
+        yield emit(-1, [], `Pivot row ${pivot} into column ${col} and eliminate below.`, 3, {
+            column: col,
+        });
     }
 
     if (singular) {
-        yield emit(-1, [], "No unique homography for degenerate correspondences.", 6, { maxResidual: null });
+        yield emit(-1, [], "No unique homography for degenerate correspondences.", 6, {
+            maxResidual: null,
+        });
         return;
     }
 
@@ -220,7 +250,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [h[3] ?? 0, h[4] ?? 0, h[5] ?? 0],
         [h[6] ?? 0, h[7] ?? 0, 1],
     ];
-    yield emit(-1, [], "Assemble H from the solution vector.", 4, { h11: H[0]?.[0] ?? 0, h22: H[1]?.[1] ?? 0 });
+    yield emit(-1, [], "Assemble H from the solution vector.", 4, {
+        h11: H[0]?.[0] ?? 0,
+        h22: H[1]?.[1] ?? 0,
+    });
 
     const mapped: Array<Pt | null> = new Array<Pt | null>(pairs).fill(null);
     let maxResidual = 0;
@@ -231,15 +264,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         mapped[i] = q;
         const residual = Math.hypot(q[0] - target[0], q[1] - target[1]);
         maxResidual = Math.max(maxResidual, residual);
-        yield emit(i, [...mapped], `Map s${i} to (${q[0].toFixed(4)}, ${q[1].toFixed(4)}); residual ${residual.toExponential(2)}.`, 5, {
-            residual,
-        });
+        yield emit(
+            i,
+            [...mapped],
+            `Map s${i} to (${q[0].toFixed(4)}, ${q[1].toFixed(4)}); residual ${residual.toExponential(2)}.`,
+            5,
+            {
+                residual,
+            },
+        );
     }
 
-    yield emit(-1, mapped, `Done: H recovered with maximum residual ${maxResidual.toExponential(2)}.`, 6, {
-        maxResidual,
-        h: H,
-    });
+    yield emit(
+        -1,
+        mapped,
+        `Done: H recovered with maximum residual ${maxResidual.toExponential(2)}.`,
+        6,
+        {
+            maxResidual,
+            h: H,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

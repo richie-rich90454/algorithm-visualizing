@@ -21,4 +21,14 @@ describe("LargestEmptyCircle", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds the hand-computed largest empty circle of the default rectangle", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const final = frames[frames.length - 1]!;
+        expect(Number(final.meta.radius)).toBeCloseTo(2.5, 9);
+        const [cx, cy] = final.meta.center as [number, number];
+        for (const [x, y] of (mod.defaultInput as { points: Array<[number, number]> }).points) {
+            expect(Math.hypot(x - cx, y - cy)).toBeGreaterThanOrEqual(2.5 - 1e-9);
+        }
+    });
 });

@@ -19,4 +19,14 @@ describe("MidpointCircleRasterization", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("places every pixel within half a cell of the true circle", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const pixels = frames[frames.length - 1]!.meta.pixels as string[];
+        expect(pixels.length).toBe(16);
+        for (const pixel of pixels) {
+            const [x, y] = pixel.split(",").map(Number);
+            expect(Math.abs(Math.hypot(x!, y!) - 3)).toBeLessThan(0.6);
+        }
+    });
 });

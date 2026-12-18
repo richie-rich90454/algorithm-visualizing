@@ -30,7 +30,14 @@
  *   - Every point belongs to exactly one bin.
  *   - The rounded axial pair is the hexagon whose center is nearest the point.
  */
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 type Pt = [number, number];
 type Bin = { q: number; r: number; count: number; center: Pt; members: number[] };
@@ -83,7 +90,13 @@ function hexCenter(q: number, r: number, size: number): Pt {
     return [size * SQRT3 * (q + r / 2), size * (3 / 2) * r];
 }
 
-function node(id: string, p: Pt, state: EntityState, label: string, metadata: Record<string, number | string | boolean> = {}): VisualEntity {
+function node(
+    id: string,
+    p: Pt,
+    state: EntityState,
+    label: string,
+    metadata: Record<string, number | string | boolean> = {},
+): VisualEntity {
     return {
         id,
         type: "node" as const,
@@ -103,7 +116,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const points = task.points ?? DEFAULT_POINTS;
     const size = typeof task.size === "number" && task.size > 0 ? task.size : 1;
 
-    const pointEntities = points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), { index: i }));
+    const pointEntities = points.map((p, i) =>
+        node(`p-${i}`, p, "unvisited", String(i), { index: i }),
+    );
     const pointById = new Map(pointEntities.map((e) => [e.id, e]));
     const centerEntities = new Map<string, VisualEntity>();
     const bins = new Map<string, Bin>();
@@ -111,8 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const assignments: Pt[] = [];
     let step = 0;
 
-    const binList = (): Bin[] =>
-        [...bins.values()].sort((a, b) => a.q - b.q || a.r - b.r);
+    const binList = (): Bin[] => [...bins.values()].sort((a, b) => a.q - b.q || a.r - b.r);
 
     const snapshot = (
         description: string,
@@ -136,7 +150,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "point",
-            meta: { size, bins: binList().map((b) => ({ q: b.q, r: b.r, count: b.count })), ...meta },
+            meta: {
+                size,
+                bins: binList().map((b) => ({ q: b.q, r: b.r, count: b.count })),
+                ...meta,
+            },
         };
     };
 
@@ -148,11 +166,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entity.state = "active";
 
         const [qf, rf] = pointToAxial(point[0], point[1], size);
-        yield snapshot(`Point ${i}: fractional axial coordinates (${qf.toFixed(2)}, ${rf.toFixed(2)}).`, 1, {
-            point: i,
-            qFractional: Number(qf.toFixed(4)),
-            rFractional: Number(rf.toFixed(4)),
-        });
+        yield snapshot(
+            `Point ${i}: fractional axial coordinates (${qf.toFixed(2)}, ${rf.toFixed(2)}).`,
+            1,
+            {
+                point: i,
+                qFractional: Number(qf.toFixed(4)),
+                rFractional: Number(rf.toFixed(4)),
+            },
+        );
 
         const [q, r] = cubeRound(qf, rf);
         yield snapshot(`Round in cube space to hexagon (${q}, ${r}).`, 2, { point: i, q, r });
@@ -195,9 +217,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
     }
 
-    yield snapshot(`Occupied bins: ${binList().map((b) => `(${b.q},${b.r})=${b.count}`).join(", ")}.`, 5, {
-        occupied: bins.size,
-    });
+    yield snapshot(
+        `Occupied bins: ${binList()
+            .map((b) => `(${b.q},${b.r})=${b.count}`)
+            .join(", ")}.`,
+        5,
+        {
+            occupied: bins.size,
+        },
+    );
 
     for (const entity of pointEntities) entity.state = "sorted";
     yield snapshot("Done: every point belongs to exactly one hexagon.", 6, {
@@ -229,7 +257,7 @@ const module: AlgorithmModule = {
             "Carr et al., Hexbin: Hexagonal Binning Routines, R package documentation",
         ],
         workedExample:
-            "For size 1 and point (0, 0): q = 0 and r = 0, so it lands in (0, 0). For point (1.7, 0.9): q = sqrt(3)/3 * 1.7 - 0.3 = 0.68 and r = 0.6, which cubes to (1, 1), the hexagon whose center is at (2.60, 1.50).",
+            "For size 1 and point (0, 0): q = 0 and r = 0, so it lands in (0, 0). For point (1.7, 0.9): q = sqrt(3)/3 * 1.7 - 0.3 = 0.68 and r = 0.6, which cubes to (1, 0), the hexagon whose center is at (1.73, 0.00).",
     },
     id: "hexbin-hexagonal-binning",
     name: "Hexagonal Binning (Hexbin)",

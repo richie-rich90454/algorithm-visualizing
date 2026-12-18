@@ -21,4 +21,14 @@ describe("LineCircleIntersectionPoints", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("places both hits on the circle of radius 2 about (2, 1)", () => {
+        const frames = [...lc.run(lc.defaultInput)];
+        const points = frames[frames.length - 1]!.meta.points as string[];
+        expect(points.length).toBe(2);
+        for (const point of points) {
+            const [x, y] = point.split(",").map(Number);
+            expect(Math.hypot(x! - 2, y! - 1)).toBeCloseTo(2, 1);
+        }
+    });
 });

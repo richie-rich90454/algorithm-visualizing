@@ -130,17 +130,26 @@ function edge(id: string, sourceId: string, targetId: string, state: EntityState
 
 /** Classify endpoints, choose entry and exit, and emit the clipped segment. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        p0?: Pt; p1?: Pt; window?: Window;
-    } | null) ?? {};
+    const task =
+        (input as {
+            p0?: Pt;
+            p1?: Pt;
+            window?: Window;
+        } | null) ?? {};
     const p0: Pt = task.p0 ?? [-2, 5];
     const p1: Pt = task.p1 ?? [12, 3];
     const w: Window = task.window ?? { xmin: 0, ymin: 0, xmax: 10, ymax: 8 };
 
-    const corners: Pt[] = [[w.xmin, w.ymax], [w.xmax, w.ymax], [w.xmax, w.ymin], [w.xmin, w.ymin]];
+    const corners: Pt[] = [
+        [w.xmin, w.ymax],
+        [w.xmax, w.ymax],
+        [w.xmax, w.ymin],
+        [w.xmin, w.ymin],
+    ];
     const windowNodes = corners.map((p, i) => node(`corner-${i}`, p, "idle", `w${i}`));
     const windowEdges = corners.map((_p, i) =>
-        edge(`win-${i}`, `corner-${i}`, `corner-${(i + 1) % 4}`, "idle"));
+        edge(`win-${i}`, `corner-${i}`, `corner-${(i + 1) % 4}`, "idle"),
+    );
     const endpoints = [node("p0", p0, "active", "p0"), node("p1", p1, "active", "p1")];
     const segmentEdge = edge("segment", "p0", "p1", "active");
 
@@ -218,10 +227,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalEntities = [
         ...windowNodes,
         ...endpoints,
-        ...(accepted ? [
-            node("clipped-a", entry as Pt, "path", "a"),
-            node("clipped-b", exit as Pt, "path", "b"),
-        ] : []),
+        ...(accepted
+            ? [
+                  node("clipped-a", entry as Pt, "path", "a"),
+                  node("clipped-b", exit as Pt, "path", "b"),
+              ]
+            : []),
     ];
     const finalEdges = [
         ...windowEdges,
@@ -236,7 +247,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Accept only when both an entry and an exit exist: ${accepted ? "accepted" : "rejected"}.`,
         codeLineNumber: 4,
         layout: "point",
-        meta: { region0, region1, entry: entry ? [entry[0], entry[1]] : [], exit: exit ? [exit[0], exit[1]] : [], accepted },
+        meta: {
+            region0,
+            region1,
+            entry: entry ? [entry[0], entry[1]] : [],
+            exit: exit ? [exit[0], exit[1]] : [],
+            accepted,
+        },
     };
     step += 1;
     yield {
@@ -282,7 +299,7 @@ const module: AlgorithmModule = {
             "Foley, van Dam, Feiner and Hughes, Computer Graphics: Principles and Practice",
         ],
         workedExample:
-            "For p0 = (-2, 5) and p1 = (12, 3) with a window from (0,0) to (10,8), p0 is in the left region. The first valid boundary is x = 0 at y about 4.43, and from p1 the first valid boundary is x = 10 at y about 3.29, so the clipped segment runs between those two points.",
+            "For p0 = (-2, 5) and p1 = (12, 3) with a window from (0,0) to (10,8), p0 is in the left region. The first valid boundary is x = 0 at y about 4.71, and from p1 the first valid boundary is x = 10 at y about 3.29, so the clipped segment runs between those two points.",
     },
     id: "line-clipping-nicholl-lee",
     name: "Nicholl-Lee-Nicholl Line Clipping",

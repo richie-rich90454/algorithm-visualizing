@@ -50,7 +50,9 @@ function foot(p: Pt, a: Pt, b: Pt): Pt {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { triangle?: Pt[] } | null) ?? {};
     const triangle =
-        Array.isArray(task.triangle) && task.triangle.length === 3 ? task.triangle : DEFAULT_TRIANGLE;
+        Array.isArray(task.triangle) && task.triangle.length === 3
+            ? task.triangle
+            : DEFAULT_TRIANGLE;
     const [a, b, c] = triangle as [Pt, Pt, Pt];
     const o = circumcenter(a, b, c);
 
@@ -71,7 +73,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         metadata: { x: p[0], y: p[1] },
     });
 
-    const frame = (line: number, description: string, meta: Record<string, unknown> = {}): VisualFrame => ({
+    const frame = (
+        line: number,
+        description: string,
+        meta: Record<string, unknown> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((e) => ({ ...e })),
         edges: edges.map((e) => ({ ...e })),
@@ -81,7 +87,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta as Record<string, never>,
     });
 
-    nodes.push(node("v0", a, "A", "active"), node("v1", b, "B", "active"), node("v2", c, "C", "active"));
+    nodes.push(
+        node("v0", a, "A", "active"),
+        node("v1", b, "B", "active"),
+        node("v2", c, "C", "active"),
+    );
     for (let i = 0; i < 3; i += 1) {
         edges.push({
             id: `side-${i}`,
@@ -100,7 +110,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         nodes.forEach((n) => {
             n.state = "error";
         });
-        yield frame(1, "The three vertices are collinear – there is no nine-point circle.", { degenerate: true });
+        yield frame(1, "The three vertices are collinear – there is no nine-point circle.", {
+            degenerate: true,
+        });
         return;
     }
 
@@ -231,7 +243,7 @@ const module: AlgorithmModule = {
             "Weisstein, Nine-Point Circle, MathWorld",
         ],
         workedExample:
-            "For the triangle (0,0), (6,0), (2,5): O = (3, 0.9), H = (2, 3.2), so N = (2.5, 2.05) and r9 = R/2. The nine points listed all sit at distance r9 from N.",
+            "For the triangle (0,0), (6,0), (2,5): O = (3, 1.7), H = (2, 1.6), so N = (2.5, 1.65) and r9 = R/2 ≈ 1.724. The nine points listed all sit at distance r9 from N.",
     },
 };
 

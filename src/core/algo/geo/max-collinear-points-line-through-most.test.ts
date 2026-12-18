@@ -21,4 +21,12 @@ describe("MaxCollinearPoints", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds the four points on the diagonal y = x", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const final = frames[frames.length - 1]!;
+        // (0,0), (1,1), (2,2), (3,3) are collinear.
+        expect(final.meta.count).toBe(4);
+        expect((final.meta.members as number[]).length).toBe(4);
+    });
 });

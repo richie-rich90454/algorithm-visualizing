@@ -111,14 +111,31 @@ function clusterEdges(clusters: Cluster[], keys: Set<string>, newest: string): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MapperInput | null) ?? {};
-    const points: Array<[number, number]> = Array.isArray(task.points) && task.points.length > 0
-        ? task.points.map((p) => [Number(p[0] ?? 0), Number(p[1] ?? 0)] as [number, number])
-        : [
-            [0, 0], [1, 0.5], [1, -0.5], [2, 0], [4, 1], [5, 0],
-            [5, 1], [6, 0.5], [8, -1], [9, 0], [9, 1], [10, 0.5],
-        ];
-    const intervalCount = typeof task.intervals === "number" && task.intervals > 0 ? Math.floor(task.intervals) : 4;
-    const overlap = Math.min(0.9, Math.max(0, typeof task.overlap === "number" ? task.overlap : 0.35));
+    const points: Array<[number, number]> =
+        Array.isArray(task.points) && task.points.length > 0
+            ? task.points.map((p) => [Number(p[0] ?? 0), Number(p[1] ?? 0)] as [number, number])
+            : [
+                  [0, 0],
+                  [1, 0.5],
+                  [1, -0.5],
+                  [2, 0],
+                  [4, 1],
+                  [5, 0],
+                  [5, 1],
+                  [6, 0.5],
+                  [8, -1],
+                  [9, 0],
+                  [9, 1],
+                  [10, 0.5],
+              ];
+    const intervalCount =
+        typeof task.intervals === "number" && task.intervals > 0
+            ? Math.min(12, Math.floor(task.intervals))
+            : 4;
+    const overlap = Math.min(
+        0.9,
+        Math.max(0, typeof task.overlap === "number" ? task.overlap : 0.35),
+    );
     const epsilon = typeof task.epsilon === "number" && task.epsilon > 0 ? task.epsilon : 1.5;
 
     const filter = points.map((p) => p[0]);
@@ -168,7 +185,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: step,
-            entities: makePointEntities(points, new Map(selected.map((index) => [index, "active" as EntityState]))),
+            entities: makePointEntities(
+                points,
+                new Map(selected.map((index) => [index, "active" as EntityState])),
+            ),
             edges: [],
             description: `Interval ${interval} [${range[0].toFixed(2)}, ${range[1].toFixed(2)}] contains ${selected.length} points.`,
             codeLineNumber: 2,
@@ -194,7 +214,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let b = a + 1; b < selected.length; b += 1) {
                 const i = selected[a]!;
                 const j = selected[b]!;
-                const distance = Math.hypot(points[i]![0] - points[j]![0], points[i]![1] - points[j]![1]);
+                const distance = Math.hypot(
+                    points[i]![0] - points[j]![0],
+                    points[i]![1] - points[j]![1],
+                );
                 if (distance > epsilon) continue;
                 const ri = find(i);
                 const rj = find(j);
@@ -203,7 +226,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     joins.push([i, j]);
                     yield {
                         stepNumber: step,
-                        entities: makePointEntities(points, new Map([[i, "comparing"], [j, "comparing"]])),
+                        entities: makePointEntities(
+                            points,
+                            new Map([
+                                [i, "comparing"],
+                                [j, "comparing"],
+                            ]),
+                        ),
                         edges: [
                             {
                                 id: `join-${interval}-${i}-${j}`,
@@ -226,7 +255,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (joins.length === 0) {
             yield {
                 stepNumber: step,
-                entities: makePointEntities(points, new Map(selected.map((index) => [index, "active" as EntityState]))),
+                entities: makePointEntities(
+                    points,
+                    new Map(selected.map((index) => [index, "active" as EntityState])),
+                ),
                 edges: [],
                 description: `Interval ${interval}: no pair is within ${epsilon}, so each point is its own cluster.`,
                 codeLineNumber: 3,
@@ -273,7 +305,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         for (const point of shared) {
             const left = clusters.find((c) => c.interval === interval && c.members.includes(point));
-            const right = clusters.find((c) => c.interval === interval + 1 && c.members.includes(point));
+            const right = clusters.find(
+                (c) => c.interval === interval + 1 && c.members.includes(point),
+            );
             if (!left || !right) continue;
             const key = `n-${left.interval}-${left.index}--n-${right.interval}-${right.index}`;
             if (mapperEdges.has(key)) continue;
@@ -281,7 +315,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield {
                 stepNumber: step,
                 entities: makeClusterEntities(clusters, -1),
-                edges: clusterEdges(clusters, mapperEdges, `n-${left.interval}-${left.index}--n-${right.interval}-${right.index}`),
+                edges: clusterEdges(
+                    clusters,
+                    mapperEdges,
+                    `n-${left.interval}-${left.index}--n-${right.interval}-${right.index}`,
+                ),
                 description: `Intervals ${interval} and ${interval + 1} share p${point}, so their clusters are connected.`,
                 codeLineNumber: 5,
                 layout: "graph",
@@ -295,7 +333,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeClusterEntities(clusters, -1),
             edges: [],
-            description: "No cluster spans two intervals, so the Mapper graph has isolated nodes only.",
+            description:
+                "No cluster spans two intervals, so the Mapper graph has isolated nodes only.",
             codeLineNumber: 5,
             layout: "graph",
             meta: { edges: 0 },
